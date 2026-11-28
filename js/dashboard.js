@@ -1060,7 +1060,7 @@ function activateApplicationMode() {
         const notice = document.createElement("div");
         notice.id = "eis-form-protection-notice";
         notice.className = "eis-form-protection-notice";
-        notice.innerHTML = '<span><strong>Payment confirmed</strong>Your payment has been received. Complete the form below to submit your application.</span>';
+        notice.innerHTML = '<span><strong>Payment confirmed</strong>After you submit your application, processing typically takes 24–48 hours. Network or service delays may extend this timeframe.</span>';
         const heading = form.querySelector("h2");
         if (heading) heading.insertAdjacentElement("afterend", notice);
         else form.prepend(notice);
@@ -1196,7 +1196,7 @@ async function restoreVerifiedPayment(reference) {
         saveApplicationDraft();
 
         showMessage(
-            "Payment confirmed. Complete the form below to submit your application.",
+            "After you submit your application, processing typically takes 24–48 hours. Network or service delays may extend this timeframe.",
             "ok",
             "form-msg"
         );
