@@ -674,6 +674,7 @@ async function loadServices() {
 
         // Keep the loaded services available for payment restoration.
         servicesCache = services;
+        updateCustomerApplicationServiceFilter();
 
         container.replaceChildren();
 
@@ -766,6 +767,9 @@ function selectService(service) {
     }
 
     selectedService = service;
+    const historyFilter = $("customer-application-service-filter");
+    if (historyFilter) historyFilter.value = String(service.name || "");
+    if (currentUser) loadApplications();
 
     // Restore saved form fields only after the customer deliberately selects
     // the same service again. A page refresh must never reopen Payment Summary.
@@ -1536,6 +1540,21 @@ button{padding:11px 18px;border:0;border-radius:5px;background:#287b70;color:#ff
    LOAD APPLICATIONS
 ========================================= */
 
+function updateCustomerApplicationServiceFilter() {
+    const select = $("customer-application-service-filter");
+    if (!select) return;
+    const current = select.value || "all";
+    const names = [...new Set([
+        ...servicesCache.map(service => String(service.name || "").trim()),
+        ...customerApplicationsCache.map(application => String(application.service_name || "").trim())
+    ].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    select.innerHTML = '<option value="all">All services</option>' +
+        names.map(name => '<option value="' + escapeHTML(name) + '">' + escapeHTML(name) + '</option>').join("");
+    select.value = names.includes(current) ? current : "all";
+}
+
+let customerApplicationsCache = [];
+
 async function loadApplications() {
     const container = $("apps-list");
 
@@ -1552,10 +1571,16 @@ async function loadApplications() {
 
         if (error) throw error;
 
-        updateApplicationOverview(data || []);
+        customerApplicationsCache = data || [];
+        updateCustomerApplicationServiceFilter();
+        const selectedServiceName = $("customer-application-service-filter")?.value || "all";
+        const visibleApplications = selectedServiceName === "all"
+            ? customerApplicationsCache
+            : customerApplicationsCache.filter(application => String(application.service_name || "").trim() === selectedServiceName);
+        updateApplicationOverview(visibleApplications);
         container.replaceChildren();
 
-        if (!data?.length) {
+        if (!visibleApplications.length) {
             const row = document.createElement("tr");
             const cell = document.createElement("td");
 
@@ -1569,7 +1594,7 @@ async function loadApplications() {
             return;
         }
 
-        data.forEach(application => {
+        visibleApplications.forEach(application => {
             const row = document.createElement("tr");
 
             const name = document.createElement("td");
@@ -2269,6 +2294,7 @@ async function initializeDashboard() {
 
     await loadUserProfile();
     populateProfileSettings();
+    $("customer-application-service-filter")?.addEventListener("change", loadApplications);
 
     await Promise.all([
         loadServices(),
