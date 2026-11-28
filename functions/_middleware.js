@@ -69,7 +69,7 @@ async function readSiteLogo(request) {
         const value = rows?.[0]?.setting_value;
         const parsed = typeof value === "string" ? (() => { try { return JSON.parse(value); } catch (_) { return value; } })() : value;
         const logoUrl = typeof parsed === "string" ? parsed : (parsed?.url || parsed?.publicUrl || parsed?.public_url || "");
-        const safeLogoUrl = /^https:\\/\\//i.test(String(logoUrl || "")) ? String(logoUrl) : "";
+        const safeLogoUrl = String(logoUrl || "").toLowerCase().startsWith("https://") ? String(logoUrl) : "";
         if (typeof caches !== "undefined" && caches.default) {
             await caches.default.put(cacheKey, new Response(safeLogoUrl, { headers: { "Content-Type": "text/plain", "Cache-Control": "public, max-age=60" } }));
         }
