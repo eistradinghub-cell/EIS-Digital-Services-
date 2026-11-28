@@ -422,3 +422,101 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
 @media(prefers-reduced-motion:reduce){
     .dashboard-page #services-container .service-card{transition:none!important}
 }
+
+
+/* Application Overview: restrained, professional status cards. */
+.dashboard-page .dashboard-overview .overview-grid {
+    align-items: stretch;
+}
+
+.dashboard-page .dashboard-overview .overview-stat {
+    position: relative;
+    overflow: hidden;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #e2e8e9;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(18, 38, 46, .025);
+    transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.dashboard-page .dashboard-overview .overview-stat::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 14px;
+    width: 28px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: #647b83;
+}
+
+.dashboard-page .dashboard-overview .overview-stat:nth-child(1)::before {
+    background: #168477;
+}
+
+.dashboard-page .dashboard-overview .overview-stat:nth-child(2)::before {
+    background: #c58a32;
+}
+
+.dashboard-page .dashboard-overview .overview-stat:nth-child(3)::before {
+    background: #4779b8;
+}
+
+.dashboard-page .dashboard-overview .overview-stat:nth-child(4)::before {
+    background: #32845e;
+}
+
+.dashboard-page .dashboard-overview .overview-stat-label {
+    color: #687780;
+    font-weight: 600;
+    letter-spacing: .01em;
+}
+
+.dashboard-page .dashboard-overview .overview-stat strong {
+    color: #1c3038;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.025em;
+}
+
+.dashboard-page .dashboard-overview .overview-stat:nth-child(1) strong {
+    color: #176f66;
+}
+
+.dashboard-page .dashboard-overview .overview-stat:nth-child(2) strong {
+    color: #a87320;
+}
+
+.dashboard-page .dashboard-overview .overview-stat:nth-child(3) strong {
+    color: #3b659b;
+}
+
+.dashboard-page .dashboard-overview .overview-stat:nth-child(4) strong {
+    color: #28734f;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .dashboard-page .dashboard-overview .overview-stat:hover {
+        border-color: #d2dddf;
+        box-shadow: 0 4px 12px rgba(18, 38, 46, .055);
+        transform: translateY(-1px);
+    }
+}
+
+@media (max-width: 760px) {
+    .dashboard-page .dashboard-overview .overview-stat {
+        border-radius: 9px;
+        box-shadow: 0 1px 2px rgba(18, 38, 46, .025);
+    }
+
+    .dashboard-page .dashboard-overview .overview-stat::before {
+        left: 12px;
+        width: 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-page .dashboard-overview .overview-stat {
+        transition: none;
+    }
+}
