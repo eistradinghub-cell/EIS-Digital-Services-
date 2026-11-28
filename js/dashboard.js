@@ -690,9 +690,7 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true) {
         selectedService = null;
         clearPaymentReference();
     }
-    initCustomerServiceCategories();
-
-loadServices();
+    loadServices().then(() => loadApplications());
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
