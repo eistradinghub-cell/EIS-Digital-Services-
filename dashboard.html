@@ -1607,7 +1607,7 @@ body.customer-category-active.customer-category-full-page .dashboard-main>.custo
     </div>
 </section>
 <section class="customer-category-page" id="customer-category-page" hidden>
-    <button type="button" class="customer-category-back" id="customer-category-back">Back</button>
+    <button type="button" class="customer-category-back" id="customer-category-back"><svg class="customer-category-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
     <div class="customer-category-page-heading">
         <h2 id="customer-category-page-title"></h2>
         <p id="customer-category-page-description">Select a service to continue.</p>
@@ -2279,6 +2279,7 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     box-shadow:0 1px 2px rgba(25,45,55,.04);
     transition:background-color .16s ease,border-color .16s ease,color .16s ease;
 }
+.dashboard-page .customer-category-back-icon{display:block;flex:0 0 16px;width:16px;height:16px}
 .dashboard-page .customer-category-back:hover{
     border-color:#9bbdb7;
     background:#f7faf9;
