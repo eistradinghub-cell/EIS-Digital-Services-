@@ -661,7 +661,7 @@ async function updateAccountPassword(event) {
 }
 
 const CUSTOMER_SERVICE_CATEGORIES = {
-    android: { title: "Android BVN Users / License", description: "Choose a Kegow or Parkway BVN user service.", matches: name => /android/i.test(name) && /bvn/i.test(name) },
+    android: { title: "Android BVN User", description: "Choose a Kegow or Parkway BVN user service.", matches: name => /android/i.test(name) && /bvn/i.test(name) },
     bvn: { title: "BVN Modifications", description: "Choose the BVN record you want to modify.", matches: name => /^bvn\s/i.test(name) && /modification/i.test(name) },
     nin: { title: "NIN Modifications", description: "Choose the NIN record you want to modify.", matches: name => /^nin\s/i.test(name) && /modification/i.test(name) }
 };
