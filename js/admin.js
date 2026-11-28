@@ -815,6 +815,28 @@ return matchesQuery && matchesStatus && matchesService && matchesFrom && matches
 });
 }
 
+function renderApplicationServiceTabs() {
+const container = $("application-service-tabs");
+if (!container) return;
+const current = String($("application-service-filter")?.value || "all");
+const names = [...new Set([
+...servicesCache.map(service => String(service.name || "").trim()),
+...applicationsCache.map(app => String(app.service_name || "").trim())
+].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const counts = new Map();
+applicationsCache.forEach(app => {
+const name = String(app.service_name || "").trim();
+counts.set(name, (counts.get(name) || 0) + 1);
+});
+const tabs = [{ value: "all", label: "All services", count: applicationsCache.length },
+...names.map(name => ({ value: name, label: name, count: counts.get(name) || 0 }))];
+container.innerHTML = tabs.map(tab => {
+const active = tab.value.toLowerCase() === current.toLowerCase();
+return '<button type="button" class="admin-application-service-tab' + (active ? ' is-active' : '') + '" data-application-service-tab="' + escapeHTML(tab.value) + '" aria-pressed="' + String(active) + '">' +
+'<span>' + escapeHTML(tab.label) + '</span><strong>' + tab.count.toLocaleString() + '</strong></button>';
+}).join("");
+}
+
 function updateApplicationServiceOptions() {
 const select = $("application-service-filter");
 if (!select) return;
@@ -827,6 +849,7 @@ select.innerHTML = '<option value="all">All services</option>' + services.map(se
 select.value = services.some(service => service.toLowerCase() === current.toLowerCase())
 ? services.find(service => service.toLowerCase() === current.toLowerCase())
 : "all";
+renderApplicationServiceTabs();
 }
 
 function getApplicationServiceGroup(app) {
@@ -2918,6 +2941,16 @@ $("export-payments-csv")?.addEventListener("click", exportPaymentsCSV);
 $("payments-prev-page")?.addEventListener("click", () => { paymentsPage = Math.max(1, paymentsPage - 1); loadPayments(); });
 $("payments-next-page")?.addEventListener("click", () => { paymentsPage += 1; loadPayments(); });
 
+$("application-service-tabs")?.addEventListener("click", event => {
+const button = event.target.closest("[data-application-service-tab]");
+if (!button) return;
+const filter = $("application-service-filter");
+if (!filter) return;
+filter.value = button.dataset.applicationServiceTab || "all";
+applicationsPage = 1;
+renderApplicationServiceTabs();
+renderApplications();
+});
 ["application-reference-search", "application-status-filter", "application-service-filter", "application-date-from", "application-date-to"].forEach(id => {
 $(id)?.addEventListener(id === "application-reference-search" ? "input" : "change", () => {
 applicationsPage = 1;
