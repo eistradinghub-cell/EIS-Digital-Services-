@@ -1190,8 +1190,6 @@ function deactivateApplicationMode() {
         activeForm.removeAttribute("aria-modal");
         activeForm.removeAttribute("aria-label");
     });
-    if (form) {
-    }
 }
 
 window.addEventListener("beforeunload", event => {
@@ -1319,122 +1317,47 @@ async function submitGenericServiceApplication(event) {
 
 async function restoreVerifiedPayment(reference) {
     const section = $("pay-section");
-
     if (section) {
         section.style.display = "block";
-
-        section.innerHTML = `
-            <h3>Confirming your payment</h3>
-            <p id="pay-msg" class="msg info" style="display:block;">
-                This usually takes a few moments. Please keep this page open while we check your payment.
-            </p>
-        `;
+        section.innerHTML = '<h3>Confirming your payment</h3><p id="pay-msg" class="msg info" style="display:block;">This usually takes a few moments. Please keep this page open while we check your payment.</p>';
     }
-
     try {
         const result = await verifyPayment(reference);
-
         currentPaymentReference = result.reference;
-
         savePaymentReference(result.reference);
-
-        const matchingService = servicesCache.find(service =>
-            String(service.name).trim() ===
-            String(result.service_name).trim()
-        );
-
-        selectedService = matchingService || {
-            id: null,
-            name: result.service_name,
-            price: result.amount
-        };
+        const matchingService = servicesCache.find(service => String(service.name).trim() === String(result.service_name).trim());
+        selectedService = matchingService || { id: null, name: result.service_name, price: result.amount, form_schema: [] };
         updateServiceAccountFieldLabel();
-
         if (section) {
-            section.innerHTML = `
-                <h3>Payment confirmed</h3>
-
-                <div class="eis-payment-success">
-                    <strong>Your payment has been confirmed.</strong>
-
-                    <p>
-                        Service
-                        ${escapeHTML(result.service_name)}
-                    </p>
-
-                    <p>
-                        Amount paid
-                        ${formatCurrency(result.amount)}
-                    </p>
-
-                    <p>
-                        Payment reference
-                        ${escapeHTML(result.reference)}
-                    </p>
-
-                    <p>
-                        Your application form is ready. Complete the details below to submit your request.
-                    </p>
-                </div>
-            `;
-
+            section.innerHTML = '<h3>Payment confirmed</h3><div class="eis-payment-success"><strong>Your payment has been confirmed.</strong><p>Service: ' + escapeHTML(result.service_name) + '</p><p>Amount paid: ' + formatCurrency(result.amount) + '</p><p>Payment reference: ' + escapeHTML(result.reference) + '</p><p>Your application form is ready. Complete the details below to submit your request.</p></div>';
             section.style.display = "block";
         }
-
+        let savedFormData = {};
+        try { savedFormData = JSON.parse(localStorage.getItem(getDraftKey()) || "{}").form_data || {}; }
+        catch (error) { console.warn("Saved form data could not be read:", error); }
         if (isLegacyBvnService(selectedService)) {
             const form = $("app-form");
+            if (!form) throw new Error("The application form is unavailable. Please contact support.");
             const heading = form.querySelector("h2");
-            updateServiceAccountFieldLabel();
-
-            if (heading) {
-                heading.textContent = String(selectedService.name || "Service") + " application";
-            }
-
+            if (heading) heading.textContent = String(selectedService.name || "Service") + " application";
             form.style.display = "block";
-
-            let savedFormData = {};
-            try {
-                const draft = JSON.parse(localStorage.getItem(getDraftKey()) || "{}");
-                savedFormData = draft.form_data || {};
-            } catch (error) {
-                console.warn("Saved form data could not be read:", error);
-            }
-
             restoreApplicationFormData(savedFormData);
             activateApplicationMode();
-
-            form.scrollIntoView({
-                behavior: "smooth",
-                block: "start"
-            });
+            form.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+            if (!renderGenericServiceForm(selectedService, savedFormData)) throw new Error("This service's application form has not been configured yet. Please contact support.");
+            activateGenericApplicationMode();
+            $("generic-service-form").scrollIntoView({ behavior: "smooth", block: "start" });
         }
-
         saveApplicationDraft();
-
-        showMessage(
-            "After you submit your application, processing typically takes 24 to 48 hours. Network or service delays from NIBSS may extend this timeframe.",
-            "ok",
-            "form-msg"
-        );
-
+        if (isLegacyBvnService(selectedService)) showMessage("After you submit your application, processing typically takes 24 to 48 hours. Network or service delays from NIBSS may extend this timeframe.", "ok", "form-msg");
         return true;
-
     } catch (error) {
-        console.error("Payment verification error:", error);
-
+        console.error("Payment verification or form loading error:", error);
         currentPaymentReference = null;
-
         if ($("app-form")) $("app-form").style.display = "none";
         if ($("generic-service-form")) $("generic-service-form").style.display = "none";
-        }
-
-        showMessage(
-            error.message ||
-            "We have not been able to confirm this payment yet. Try again in a moment or contact support if you have already been charged.",
-            "err",
-            "pay-msg"
-        );
-
+        showMessage(error.message || "We have not been able to confirm this payment yet. Try again in a moment or contact support if you have already been charged.", "err", "pay-msg");
         return false;
     }
 }
