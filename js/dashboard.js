@@ -1783,9 +1783,12 @@ async function loadApplications() {
         updateCustomerApplicationServiceFilter();
         const selectedServiceName = $("customer-application-service-filter")?.value || "all";
         const categoryApplicationIds = activeServiceCategory ? new Set(servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || ""))).map(service => String(service.id))) : null;
+        const categoryVisibleApplications = categoryApplicationIds
+            ? customerApplicationsCache.filter(application => categoryApplicationIds.has(String(application.service_id)) || (!application.service_id && servicesCache.some(service => categoryApplicationIds.has(String(service.id)) && String(service.name || "").trim().toLowerCase() === String(application.service_name || "").trim().toLowerCase())))
+            : customerApplicationsCache;
         const visibleApplications = selectedServiceName === "all"
-            ? customerApplicationsCache
-            : customerApplicationsCache.filter(application => String(application.service_name || "").trim() === selectedServiceName);
+            ? categoryVisibleApplications
+            : categoryVisibleApplications.filter(application => String(application.service_name || "").trim() === selectedServiceName);
         updateApplicationOverview(visibleApplications);
         if (selectedService && !$("service-workspace")?.hidden) openServiceWorkspace(selectedService, false);
         container.replaceChildren();
@@ -2430,6 +2433,7 @@ function restoreApplicationDraft() {
 ========================================= */
 
 async function initializeDashboard() {
+    initCustomerServiceCategories();
     const authenticated = await checkUserSession();
 
     if (!authenticated) return;
