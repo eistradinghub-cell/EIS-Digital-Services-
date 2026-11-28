@@ -234,8 +234,10 @@
   }
 
   .dashboard-page #services-container .service-card h3 {
-    font-size: clamp(10.5px, 9cqi, 15px) !important;
-    letter-spacing: -.35px !important;
+    font-size: clamp(14px, 4.8vw, 18px) !important;
+    font-weight: 750 !important;
+    letter-spacing: 0 !important;
+    text-align: center !important;
   }
 
   .dashboard-page #services-container .service-card .service-description {
