@@ -1752,9 +1752,17 @@ function updateCustomerApplicationServiceFilter() {
     const select = $("customer-application-service-filter");
     if (!select) return;
     const current = select.value || "all";
+    const categoryServices = activeServiceCategory
+        ? servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
+        : servicesCache;
+    const categoryNames = activeServiceCategory
+        ? new Set(categoryServices.map(service => String(service.name || "").trim()))
+        : null;
     const names = [...new Set([
-        ...servicesCache.map(service => String(service.name || "").trim()),
-        ...customerApplicationsCache.map(application => String(application.service_name || "").trim())
+        ...categoryServices.map(service => String(service.name || "").trim()),
+        ...customerApplicationsCache
+            .map(application => String(application.service_name || "").trim())
+            .filter(name => !categoryNames || categoryNames.has(name))
     ].filter(Boolean))].sort((a, b) => a.localeCompare(b));
     select.innerHTML = '<option value="all">All services</option>' +
         names.map(name => '<option value="' + escapeHTML(name) + '">' + escapeHTML(name) + '</option>').join("");
