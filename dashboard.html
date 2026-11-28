@@ -1434,6 +1434,30 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
         transition:none!important;
     }
 }
+
+/* Keep long BVN service titles centered and safely inside their cards. */
+.dashboard-page #services-container .service-card h3{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+    padding:0 4px!important;
+    text-align:center!important;
+    white-space:normal!important;
+    overflow-wrap:break-word!important;
+    word-break:normal!important;
+    hyphens:auto!important;
+    line-height:1.35!important;
+}
+@media(max-width:700px){
+    .dashboard-page #services-container .service-card h3{
+        font-size:14px!important;
+        letter-spacing:-.15px!important;
+    }
+}
 </style>
 
 
