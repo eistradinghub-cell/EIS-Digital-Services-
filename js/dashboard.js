@@ -863,7 +863,8 @@ function selectService(service) {
         pendingApplicationDraft &&
         String(pendingApplicationDraft.service_id) === String(service.id)
     ) {
-        restoreApplicationFormData(pendingApplicationDraft.form_data || {});
+        if (isLegacyBvnService(service)) restoreApplicationFormData(pendingApplicationDraft.form_data || {});
+        else renderGenericServiceForm(service, pendingApplicationDraft.form_data || {});
     }
     pendingApplicationDraft = null;
 
