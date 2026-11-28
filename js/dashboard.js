@@ -88,7 +88,8 @@ function saveApplicationDraft() {
     if (!key || !selectedService) return;
 
     try {
-        const formData = getApplicationFormData();
+        const formData = $("generic-service-form")?.style.display !== "none" && $("generic-service-form")?.style.display
+            ? getGenericServiceFormData() : getApplicationFormData();
         const safeFormData = {};
 
         Object.entries(formData).forEach(([field, value]) => {
@@ -665,7 +666,7 @@ async function loadServices() {
     try {
         const { data, error } = await supabase
             .from("services")
-            .select("id,name,price")
+            .select("id,name,price,form_schema,form_schema_version")
             .order("created_at", { ascending: false });
 
         if (error) throw error;
@@ -774,7 +775,7 @@ function openServiceWorkspace(service, shouldScroll = true) {
         else counts.pending++;
     });
 
-    const supportedForm = /android/i.test(serviceName) && /bvn/i.test(serviceName);
+    const supportedForm = (/android/i.test(serviceName) && /bvn/i.test(serviceName)) || (Array.isArray(service.form_schema) && service.form_schema.length > 0);
     workspace.hidden = false;
     workspace.innerHTML = `
         <div class="service-workspace-head">
@@ -792,7 +793,7 @@ function openServiceWorkspace(service, shouldScroll = true) {
             <div><span>Completed</span><strong>${counts.completed}</strong></div>
         </div>
         <div class="service-workspace-actions">
-            <button type="button" class="btn btn-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>${supportedForm ? "Start new application" : "Application form coming soon"}</button>
+            <button type="button" class="btn btn-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>${supportedForm ? "Start new application" : "Application form not configured"}</button>
         </div>
         <div class="service-workspace-history">
             <div class="service-workspace-history-head">
@@ -851,6 +852,7 @@ function selectService(service) {
         clearPaymentReference();
 
         $("app-form")?.reset();
+        $("generic-service-form")?.reset();
     }
 
     selectedService = service;
@@ -879,9 +881,8 @@ function selectService(service) {
 
     clearPaymentReference();
 
-    if ($("app-form")) {
-        $("app-form").style.display = "none";
-    }
+    if ($("app-form")) $("app-form").style.display = "none";
+    if ($("generic-service-form")) $("generic-service-form").style.display = "none";
 
     saveApplicationDraft();
 
@@ -917,13 +918,18 @@ function renderPaymentReview() {
         `;
 
         $("btn-start-superadmin-application")?.addEventListener("click", () => {
-            const form = $("app-form");
-            if (!form) return;
-            applicationModeActive = true;
-            updateServiceAccountFieldLabel();
-            form.style.display = "block";
             section.style.display = "none";
-            form.scrollIntoView({ behavior: "smooth", block: "start" });
+            if (isLegacyBvnService(selectedService)) {
+                const form = $("app-form");
+                if (!form) return;
+                applicationModeActive = true;
+                updateServiceAccountFieldLabel();
+                form.style.display = "block";
+                form.scrollIntoView({ behavior: "smooth", block: "start" });
+            } else if (renderGenericServiceForm(selectedService)) {
+                activateGenericApplicationMode();
+                $("generic-service-form").scrollIntoView({ behavior: "smooth", block: "start" });
+            }
         });
         return;
     }
@@ -1120,12 +1126,26 @@ function applyApplicationProtectionStyles() {
     style.id = "eis-application-protection-styles";
     style.textContent = [
         "body.eis-application-mode::before{content:'';position:fixed;inset:0;z-index:9998;background:rgba(13,29,48,.66);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}",
-        "body.eis-application-mode #app-form.eis-application-active{display:block!important;position:fixed!important;top:50%!important;left:50%!important;z-index:9999!important;width:min(760px,calc(100vw - 24px))!important;max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;margin:0!important;overflow:auto!important;overscroll-behavior:contain;transform:translate(-50%,-50%)!important;border:1px solid #dce7e5!important;border-radius:16px!important;background:#fff!important;box-shadow:0 24px 80px rgba(0,0,0,.28)!important;padding:24px!important;-webkit-overflow-scrolling:touch}",
+        "body.eis-application-mode #app-form.eis-application-active,body.eis-application-mode #generic-service-form.eis-application-active{display:block!important;position:fixed!important;top:50%!important;left:50%!important;z-index:9999!important;width:min(760px,calc(100vw - 24px))!important;max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;margin:0!important;overflow:auto!important;overscroll-behavior:contain;transform:translate(-50%,-50%)!important;border:1px solid #dce7e5!important;border-radius:16px!important;background:#fff!important;box-shadow:0 24px 80px rgba(0,0,0,.28)!important;padding:24px!important;-webkit-overflow-scrolling:touch}",
         "#app-form .eis-form-protection-notice{display:flex;align-items:flex-start;gap:10px;margin:0 0 18px;padding:13px 14px;border:1px solid #cfe8df;border-radius:10px;background:#f0faf6;color:#245e50;font-size:13px;line-height:1.6}",
         "#app-form .eis-form-protection-notice strong{display:block;margin-bottom:2px;color:#174f43}",
         "@media(max-width:600px){body.eis-application-mode #app-form.eis-application-active{width:calc(100vw - 16px)!important;max-height:calc(100vh - 16px)!important;max-height:calc(100dvh - 16px)!important;padding:17px!important;border-radius:13px!important}}"
     ].join("\n");
     document.head.appendChild(style);
+}
+
+function activateGenericApplicationMode() {
+    const form = $("generic-service-form");
+    if (!form || applicationModeActive) return;
+    applyApplicationProtectionStyles();
+    applicationModeActive = true;
+    form.style.display = "block";
+    form.classList.add("eis-application-active");
+    form.setAttribute("role", "dialog");
+    form.setAttribute("aria-modal", "true");
+    form.setAttribute("aria-label", "Complete your service application");
+    document.body.classList.add("eis-application-mode");
+    window.history.pushState({ ...(window.history.state || {}), eisApplicationForm: true }, "", window.location.href);
 }
 
 function activateApplicationMode() {
@@ -1163,11 +1183,14 @@ function deactivateApplicationMode() {
     document.body.classList.remove("eis-application-mode");
 
     const form = $("app-form");
+    const genericForm = $("generic-service-form");
+    [form, genericForm].filter(Boolean).forEach(activeForm => {
+        activeForm.classList.remove("eis-application-active");
+        activeForm.removeAttribute("role");
+        activeForm.removeAttribute("aria-modal");
+        activeForm.removeAttribute("aria-label");
+    });
     if (form) {
-        form.classList.remove("eis-application-active");
-        form.removeAttribute("role");
-        form.removeAttribute("aria-modal");
-        form.removeAttribute("aria-label");
     }
 }
 
@@ -1185,6 +1208,114 @@ window.addEventListener("popstate", () => {
         window.location.href
     );
 });
+
+function isLegacyBvnService(service) {
+    const name = String(service?.name || "");
+    return /android/i.test(name) && /bvn/i.test(name);
+}
+
+function renderGenericServiceForm(service, formData = {}) {
+    const form = $("generic-service-form");
+    const grid = $("generic-service-form-grid");
+    const title = $("generic-service-form-title");
+    if (!form || !grid || !service) return false;
+    const schema = Array.isArray(service.form_schema) ? service.form_schema : [];
+    if (!schema.length) {
+        showMessage("This service's application form has not been configured yet. Please contact support.", "err", "generic-service-form-msg");
+        return false;
+    }
+    grid.replaceChildren();
+    title.textContent = service.name + " application";
+    schema.forEach((field, index) => {
+        if (!field || !/^[a-z][a-z0-9_]{1,59}$/i.test(String(field.key || ""))) return;
+        const wrap = document.createElement("div");
+        if (field.type === "textarea") wrap.className = "full";
+        const label = document.createElement("label");
+        const id = "generic-field-" + index;
+        label.htmlFor = id;
+        label.textContent = String(field.label || field.key) + (field.required ? " *" : "");
+        let input;
+        if (field.type === "select") {
+            input = document.createElement("select");
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = "Select an option";
+            input.appendChild(placeholder);
+            (Array.isArray(field.options) ? field.options : []).forEach(optionValue => {
+                const option = document.createElement("option");
+                option.value = String(optionValue);
+                option.textContent = String(optionValue);
+                input.appendChild(option);
+            });
+        } else if (field.type === "textarea") {
+            input = document.createElement("textarea");
+            input.rows = 3;
+        } else {
+            input = document.createElement("input");
+            input.type = ["text","email","tel","number","date"].includes(field.type) ? field.type : "text";
+        }
+        input.id = id;
+        input.name = String(field.key);
+        input.required = Boolean(field.required);
+        input.autocomplete = "off";
+        if (field.placeholder) input.placeholder = String(field.placeholder);
+        if (formData[field.key] !== undefined && !/(bvn|nin|otp|password|passcode|account|card|pin|secret|token)/i.test(field.key)) input.value = String(formData[field.key]);
+        wrap.append(label, input);
+        grid.appendChild(wrap);
+    });
+    form.style.display = "block";
+    return true;
+}
+
+function getGenericServiceFormData() {
+    const data = {};
+    $("generic-service-form")?.querySelectorAll("[name]").forEach(field => {
+        if (field.disabled || ["submit","button","password","file"].includes(field.type)) return;
+        data[field.name] = String(field.value || "").trim();
+    });
+    data.first_name = data.first_name || data.agent_first_name || "";
+    data.last_name = data.last_name || "";
+    data.email = data.email || "";
+    data.phone = data.phone || "";
+    return data;
+}
+
+async function submitGenericServiceApplication(event) {
+    event.preventDefault();
+    const form = $("generic-service-form");
+    const messageId = "generic-service-form-msg";
+    if (!currentUser || !selectedService) return showMessage("Choose a service before submitting.", "err", messageId);
+    const isSuperAdmin = String(currentProfile?.role || "").toLowerCase() === "super_admin";
+    if (!isSuperAdmin && !currentPaymentReference) return showMessage("Payment must be confirmed before submission.", "err", messageId);
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    const formData = getGenericServiceFormData();
+    const button = form.querySelector('button[type="submit"]');
+    if (button) { button.disabled = true; button.textContent = "Submitting application..."; }
+    try {
+        const { data, error } = isSuperAdmin
+            ? await supabase.rpc("submit_application_without_payment", { p_service_id: selectedService.id, p_form_data: formData })
+            : await supabase.rpc("submit_application_with_payment", { p_payment_reference: currentPaymentReference, p_form_data: formData });
+        if (error) throw error;
+        if (!data) throw new Error("We could not confirm your application submission. Please try again.");
+        let receiptSent = false;
+        try { receiptSent = await sendApplicationReceipt(data); } catch (e) { console.warn("Receipt email failed:", e); }
+        clearApplicationDraft();
+        clearPaymentReference();
+        currentPaymentReference = null;
+        selectedService = null;
+        deactivateApplicationMode();
+        form.reset();
+        form.style.display = "none";
+        if ($("pay-section")) $("pay-section").style.display = "none";
+        showMessage(receiptSent ? "Your application has been submitted. A confirmation email has been sent." : "Your application has been submitted successfully. You can track it under Your applications.", "ok", messageId);
+        await loadApplications();
+    } catch (error) {
+        console.error("Generic application submission error:", error);
+        showMessage(error.message || "Unable to submit your application. Please try again.", "err", messageId);
+    } finally {
+        if (button) { button.disabled = false; button.textContent = "Submit application"; }
+    }
+}
 
 async function restoreVerifiedPayment(reference) {
     const section = $("pay-section");
@@ -1250,7 +1381,7 @@ async function restoreVerifiedPayment(reference) {
             section.style.display = "block";
         }
 
-        if ($("app-form")) {
+        if (isLegacyBvnService(selectedService)) {
             const form = $("app-form");
             const heading = form.querySelector("h2");
             updateServiceAccountFieldLabel();
@@ -1293,8 +1424,8 @@ async function restoreVerifiedPayment(reference) {
 
         currentPaymentReference = null;
 
-        if ($("app-form")) {
-            $("app-form").style.display = "none";
+        if ($("app-form")) $("app-form").style.display = "none";
+        if ($("generic-service-form")) $("generic-service-form").style.display = "none";
         }
 
         showMessage(
@@ -2369,6 +2500,7 @@ async function initializeDashboard() {
         }
     });
     $("profile-password-form")?.addEventListener("submit", updateAccountPassword);
+    $("generic-service-form")?.addEventListener("submit", submitGenericServiceApplication);
     $("profile-signout-all")?.addEventListener("click", logoutAllSessions);
     $("profile-new-password")?.addEventListener("input", updatePasswordStrength);
     $("profile-confirm-password")?.addEventListener("input", updatePasswordMatch);
