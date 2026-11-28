@@ -585,7 +585,7 @@ try { display = JSON.stringify(display, null, 2); } catch { display = String(dis
 fields.push({ label: String(field.label || key) + ":", value: String(display) });
 });
 Object.keys(formData).forEach(key => {
-if (seen.has(key) || valueIsEmpty(formData[key])) return;
+if (seen.has(key) || formData[key] === null || formData[key] === undefined || formData[key] === "") return;
 const value = formData[key];
 let display = value;
 if (typeof display === "object") {
