@@ -1187,3 +1187,7 @@ a:focus-visible {
     }
 
     }
+
+
+.customer-application-service-filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;color:#536477;font-size:12px;font-weight:600}
+.customer-application-service-filter select{width:min(100%,320px);min-height:40px;padding:8px 11px;border:1px solid #d4dee8;border-radius:8px;background:#fff;color:#172b4d;font:inherit}
