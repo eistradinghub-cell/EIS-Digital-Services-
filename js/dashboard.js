@@ -676,9 +676,8 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true) {
         nextUrl.hash = `category/${categoryKey}`;
         window.history.pushState({ customerCategory: categoryKey }, "", nextUrl);
     }
-    document.body.classList.remove("customer-category-home-state", "customer-category-android-full-page");
-    document.body.classList.add("customer-category-active");
-    if (categoryKey === "android") document.body.classList.add("customer-category-android-full-page");
+    document.body.classList.remove("customer-category-home-state", "customer-category-android-full-page", "customer-category-full-page");
+    document.body.classList.add("customer-category-active", "customer-category-full-page");
     $("customer-category-page-title").textContent = category.title;
     $("customer-category-page-description").textContent = category.description;
     $("customer-category-page").hidden = false;
@@ -709,7 +708,7 @@ function returnToCustomerCategories(updateHistory = true) {
     if ($("generic-service-form")) $("generic-service-form").style.display = "none";
     if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
     if ($("service-workspace")) { $("service-workspace").hidden = true; $("service-workspace").replaceChildren(); }
-    document.body.classList.remove("customer-category-active", "customer-category-android-full-page");
+    document.body.classList.remove("customer-category-active", "customer-category-android-full-page", "customer-category-full-page");
     document.body.classList.add("customer-category-home-state");
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -1613,9 +1612,13 @@ async function loadPaymentHistory() {
 
         if (error) throw error;
 
+        const visiblePayments = activeServiceCategory
+            ? (data || []).filter(payment => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(payment.service_name || "")))
+            : (data || []);
+
         container.replaceChildren();
 
-        if (!data?.length) {
+        if (!visiblePayments.length) {
             const row = document.createElement("tr");
             const cell = document.createElement("td");
             cell.colSpan = 6;
@@ -1626,7 +1629,7 @@ async function loadPaymentHistory() {
             return;
         }
 
-        data.forEach(payment => {
+        visiblePayments.forEach(payment => {
             const row = document.createElement("tr");
 
             const reference = document.createElement("td");
