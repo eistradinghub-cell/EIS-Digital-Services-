@@ -8,12 +8,16 @@ function escapeHTML(value) {
     })[character]);
 }
 
-function maintenancePage(status) {
+function maintenancePage(status, logoUrl = "") {
     const message = escapeHTML(status.maintenance_message || "We are carrying out scheduled maintenance. Please check back shortly.");
     const returnAt = status.expected_return_at ? new Date(status.expected_return_at) : null;
     const returnText = returnAt && !Number.isNaN(returnAt.getTime())
         ? returnAt.toLocaleString("en-NG", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" })
         : "";
+    const safeLogoUrl = /^https:\/\//i.test(String(logoUrl || "")) ? escapeHTML(logoUrl) : "";
+    const brandMark = safeLogoUrl
+        ? `<img class="brand-logo" src="${safeLogoUrl}" alt="EIS Digital Services">`
+        : `<span class="mark" aria-hidden="true">EIS</span>`;
     return `<!doctype html>
 <html lang="en">
 <head>
@@ -26,7 +30,7 @@ function maintenancePage(status) {
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f7f8;color:#142d4e;font-family:Inter,Segoe UI,Arial,sans-serif}
 main{width:min(100%,560px);padding:clamp(28px,6vw,48px);border:1px solid #e1e8eb;border-radius:18px;background:#fff;box-shadow:0 18px 55px rgba(20,45,78,.08);text-align:center}
-.brand{display:inline-flex;align-items:center;gap:10px;margin-bottom:34px;font-size:17px;font-weight:750;letter-spacing:.01em}.mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#168477;color:white;font-weight:800}
+.brand{display:inline-flex;align-items:center;gap:10px;margin-bottom:34px;font-size:17px;font-weight:750;letter-spacing:.01em}.mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#168477;color:white;font-weight:800}.brand-logo{display:block;width:42px;height:42px;object-fit:contain;border-radius:9px}
 .status{display:inline-flex;align-items:center;gap:8px;margin-bottom:18px;padding:7px 11px;border-radius:20px;background:#fff5e9;color:#945318;font-size:11px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}.dot{width:7px;height:7px;border-radius:50%;background:#d18a31}
 h1{margin:0 0 14px;font-size:clamp(27px,5vw,36px);line-height:1.15;letter-spacing:-.035em}p{margin:0;color:#61717f;font-size:15px;line-height:1.75}
 .return{margin-top:22px;padding:14px;border-radius:10px;background:#f4f8f7;color:#536c68;font-size:13px;line-height:1.5}.return strong{display:block;margin-bottom:3px;color:#142d4e}
@@ -35,19 +39,19 @@ h1{margin:0 0 14px;font-size:clamp(27px,5vw,36px);line-height:1.15;letter-spacin
 </head>
 <body>
 <main>
-<div class="brand"><span class="mark">EIS</span><span>EIS Digital Services</span></div>
+<div class="brand">${brandMark}<span>EIS Digital Services</span></div>
 <div class="status"><span class="dot"></span> Scheduled maintenance</div>
 <h1>We’ll be back shortly.</h1>
 <p>${message}</p>
 ${returnText ? `<div class="return"><strong>Expected return</strong>${escapeHTML(returnText)}</div>` : ""}
 <div class="footer">Your submitted information remains safe. Thank you for your patience.</div>
-<a class="admin" href="/index.html?admin_access=1">Administrator sign-in</a>
+
 </main>
 </body>
 </html>`;
 }
 
-async function readMaintenanceStatus(request) {
+async function readSiteLogo(request) {\n    const cacheKey = new Request(new URL("/__eis-internal/site-logo-cache", request.url).toString());\n    try {\n        if (typeof caches !== "undefined" && caches.default) {\n            const cached = await caches.default.match(cacheKey);\n            if (cached) return await cached.text();\n        }\n    } catch (_) {}\n\n    try {\n        const response = await fetch(SUPABASE_URL + "/rest/v1/site_settings?select=setting_value&setting_key=eq.site_logo", {\n            headers: { "apikey": SUPABASE_PUBLIC_KEY, "Authorization": "Bearer " + SUPABASE_PUBLIC_KEY, "Accept": "application/json" }\n        });\n        if (!response.ok) return "";\n        const rows = await response.json();\n        const value = rows?.[0]?.setting_value;\n        const parsed = typeof value === "string" ? (() => { try { return JSON.parse(value); } catch (_) { return value; } })() : value;\n        const logoUrl = typeof parsed === "string" ? parsed : (parsed?.url || parsed?.publicUrl || parsed?.public_url || "");\n        const safeLogoUrl = /^https:\\/\\//i.test(String(logoUrl || "")) ? String(logoUrl) : "";\n        if (typeof caches !== "undefined" && caches.default) {\n            await caches.default.put(cacheKey, new Response(safeLogoUrl, { headers: { "Content-Type": "text/plain", "Cache-Control": "public, max-age=60" } }));\n        }\n        return safeLogoUrl;\n    } catch (error) {\n        console.warn("EIS maintenance logo could not be loaded:", error);\n        return "";\n    }\n}\n\nasync function readMaintenanceStatus(request) {
     const cacheKey = new Request(new URL("/__eis-internal/maintenance-status-cache", request.url).toString());
     try {
         if (typeof caches !== "undefined" && caches.default) {
@@ -110,7 +114,7 @@ export async function onRequest(context) {
                 headers: { ...headers, "Content-Type": "application/json; charset=utf-8" }
             });
         }
-        return new Response(maintenancePage(status), {
+        const logoUrl = await readSiteLogo(context.request);\n        return new Response(maintenancePage(status, logoUrl), {
             status: 503,
             headers: { ...headers, "Content-Type": "text/html; charset=utf-8" }
         });
