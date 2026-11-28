@@ -559,14 +559,17 @@ customer: profileMap.get(app.user_id) || null
 function getApplicationFields(app) {
 const fields = [];
 const formData = (() => {
-if (app.form_data && typeof app.form_data === "object") return app.form_data;
+if (app.form_data && typeof app.form_data === "object" && !Array.isArray(app.form_data)) return app.form_data;
 if (typeof app.form_data === "string") {
-try { return JSON.parse(app.form_data); } catch { return {}; }
+try {
+const parsed = JSON.parse(app.form_data);
+return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+} catch { return {}; }
 }
 return {};
 })();
 const orderedFields = [
-["KEGOW ACC NUMBER:", ["kegow_acc_number", "kegow_acc_number"]],
+["KEGOW / PARKWAY ACCOUNT NUMBER:", ["kegow_acc_number", "parkway_acc_number"]],
 ["AGENT LOCATION STATE:", ["agent_location_state"]],
 ["BVN NO:", ["bvn_no"]],
 ["BANK NAME:", ["bank_name"]],
@@ -585,21 +588,38 @@ const orderedFields = [
 ["LOCAL GOVT:", ["local_govt", "local_government"]],
 ["GEO POLITICAL ZONE:", ["geo_political_zone", "geopolitical_zone"]]
 ];
-orderedFields.forEach(([label, keys]) => {
-const key = keys.find(name => Object.prototype.hasOwnProperty.call(formData, name));
-if (key === undefined) return;
+const usedKeys = new Set();
+const addField = (label, key) => {
 const value = formData[key];
 if (value === null || value === undefined || value === "") return;
+usedKeys.add(key);
 let display = value;
 if (typeof display === "object") {
 try { display = JSON.stringify(display, null, 2); }
 catch { display = String(display); }
 }
 fields.push({ label, value: String(display) });
+};
+orderedFields.forEach(([label, keys]) => {
+const key = keys.find(name => Object.prototype.hasOwnProperty.call(formData, name));
+if (key !== undefined) addField(label, key);
+});
+// Keep future service forms readable in Admin without requiring a code
+// change every time a new service introduces additional fields.
+Object.keys(formData).forEach(key => {
+if (usedKeys.has(key)) return;
+const value = formData[key];
+if (value === null || value === undefined || value === "") return;
+const label = key
+.replace(/([A-Z])/g, " $1")
+.replace(/[_-]+/g, " ")
+.replace(/\\s+/g, " ")
+.trim()
+.replace(/\\b\\w/g, character => character.toUpperCase()) + ":";
+addField(label, key);
 });
 return fields;
 }
-
 function getApplicationHTML(app) {
 const account = app.customer || {};
 const accountEmail = account.email || "Account email unavailable";
