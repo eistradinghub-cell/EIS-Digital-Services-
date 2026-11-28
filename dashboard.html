@@ -2025,14 +2025,19 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 
 
 <style id="eis-android-service-title-size">
-/* Android/mobile viewport only: keep desktop typography unchanged. */
-@media screen and (max-width:700px) {
-  html body.dashboard-page #services-container .service-card h3 {
+/* Apply only on Android devices; desktop browsers remain unchanged. */
+html.android-device body.dashboard-page #services-container .service-card h3 {
     font-size:18px !important;
     line-height:1.35 !important;
-  }
 }
 </style>
+<script>
+(function () {
+    if (/Android/i.test(navigator.userAgent)) {
+        document.documentElement.classList.add("android-device");
+    }
+})();
+</script>
 <!-- Android-only service title size override -->
 
 </body>
