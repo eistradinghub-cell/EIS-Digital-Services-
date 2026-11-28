@@ -2115,6 +2115,22 @@ return `
 }).join('');
 }
 
+async function markConversationRead(conversationId) {
+    if (!conversationId) return;
+    const { error } = await supabase
+        .from("chat_messages")
+        .update({ is_read: true })
+        .eq("conversation_id", conversationId)
+        .eq("sender_role", "customer")
+        .eq("is_read", false);
+    if (error) {
+        console.warn("Mark customer messages as read failed:", error);
+        return;
+    }
+    // The database trigger decrements unread_admin_count for each read message.
+    await loadConversations();
+}
+
 async function openConversation(conversationId) {
 const conversation = conversationsCache.find(item => item.id === conversationId);
 if (!conversation) { showNotice("Conversation not found.", "error"); return; }
@@ -2138,14 +2154,19 @@ if ($("chat-customer-email")) $("chat-customer-email").textContent = conversatio
 if ($("chat-customer-avatar")) $("chat-customer-avatar").textContent = getInitials(name);
 const closed = String(conversation.status || "Open").toLowerCase() === "closed";
 if ($("chat-customer-status")) $("chat-customer-status").textContent = closed ? "Closed conversation" : "Open conversation";
+const statusButton = $("admin-chat-toggle-status");
+if (statusButton) {
+    statusButton.textContent = closed ? "Reopen conversation" : "Close conversation";
+    statusButton.setAttribute("aria-label", closed ? "Reopen this conversation" : "Close this conversation");
+}
 if ($("chat-conversation-activity")) $("chat-conversation-activity").textContent = `Last activity: ${formatDate(conversation.last_message_at || conversation.created_at)}`;
 if ($("export-chat-transcript")) $("export-chat-transcript").disabled = currentChatMessages.length === 0;
 
 }
 
-async function loadChatMessages(conversationId) {
+async function loadChatMessages(conversationId, { showLoading = true } = {}) {
 const requestId = ++chatMessageLoadSequence;
-setLoading("admin-chat-messages", "Loading messages...");
+if (showLoading) setLoading("admin-chat-messages", "Loading messages...");
 const { data, error } = await supabase.from("chat_messages")
 .select("id,conversation_id,sender_id,sender_role,content,attachment_url,is_read,created_at")
 .eq("conversation_id", conversationId)
@@ -2159,6 +2180,10 @@ renderChatMessages(data || []);
 function renderChatMessages(messages) {
 const container = $("admin-chat-messages");
 if (!container) return;
+const previousScrollTop = container.scrollTop;
+const hadRenderedMessages = container.querySelector(".chat-message") !== null;
+const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+const shouldStickToBottom = !hadRenderedMessages || distanceFromBottom <= 90;
 currentChatMessages = Array.isArray(messages) ? messages : [];
 if ($("export-chat-transcript")) $("export-chat-transcript").disabled = currentChatMessages.length === 0;
 
@@ -2193,7 +2218,11 @@ ${escapeHTML(formatDate(message.created_at))}
 `;
 }).join("");
 
-container.scrollTop = container.scrollHeight;
+if (shouldStickToBottom) {
+    container.scrollTop = container.scrollHeight;
+} else {
+    container.scrollTop = previousScrollTop;
+}
 }
 
 function exportCurrentChatTranscript() {
@@ -2227,6 +2256,36 @@ function exportCurrentChatTranscript() {
     URL.revokeObjectURL(url);
 }
 
+async function toggleCurrentConversationStatus() {
+    const conversation = currentConversation;
+    if (!conversation) return;
+    const conversationId = conversation.id;
+    const isClosed = String(conversation.status || "Open").toLowerCase() === "closed";
+    const nextStatus = isClosed ? "Open" : "Closed";
+    const button = $("admin-chat-toggle-status");
+    if (button) {
+        button.disabled = true;
+        button.textContent = isClosed ? "Reopening..." : "Closing...";
+    }
+    try {
+        const { error } = await supabase
+            .from("chat_conversations")
+            .update({ status: nextStatus })
+            .eq("id", conversationId);
+        if (error) throw error;
+        await loadConversations();
+        currentConversation = conversationsCache.find(item => item.id === conversationId) || currentConversation;
+        updateChatConversationHeader(currentConversation);
+        showNotice("Conversation " + nextStatus.toLowerCase() + ".");
+    } catch (error) {
+        console.error("Conversation status update failed:", error);
+        showNotice("Could not update conversation status. Please try again.", "error");
+        updateChatConversationHeader(currentConversation);
+    } finally {
+        if (button) button.disabled = false;
+    }
+}
+
 async function sendChatMessage(event) {
 event.preventDefault();
 if (isSendingMessage) return;
@@ -2242,7 +2301,7 @@ try {
 const { error } = await supabase.from("chat_messages").insert({ conversation_id: conversationId, sender_id: currentUser.id, sender_role: "admin", content, is_read: false });
 if (error) throw error;
 if (currentConversation?.id === conversationId && input?.value.trim() === content) input.value = '';
-if (currentConversation?.id === conversationId) await loadChatMessages(conversationId);
+if (currentConversation?.id === conversationId) await loadChatMessages(conversationId, { showLoading: false });
 await loadConversations();
 if (currentConversation?.id === conversationId) updateChatConversationHeader(currentConversation);
 showNotice("Reply sent successfully.");
@@ -3036,6 +3095,7 @@ $("chat-inbox-search")?.addEventListener("input", renderConversations);
 $("chat-inbox-filter")?.addEventListener("change", renderConversations);
 $("chat-inbox-sort")?.addEventListener("change", renderConversations);
 $("export-chat-transcript")?.addEventListener("click", exportCurrentChatTranscript);
+$("admin-chat-toggle-status")?.addEventListener("click", toggleCurrentConversationStatus);
 document.getElementById("admin-chat-back")?.addEventListener("click", () => {
     document.querySelector("#section-customer-care .admin-chat-layout")?.classList.remove("has-active-conversation");
 });
@@ -3264,7 +3324,7 @@ if (
 currentConversation &&
 payload.new?.conversation_id === currentConversation.id
 ) {
-loadChatMessages(currentConversation.id);
+loadChatMessages(currentConversation.id, { showLoading: false });
 }
 
 loadConversations();
