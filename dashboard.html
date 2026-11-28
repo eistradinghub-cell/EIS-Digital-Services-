@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f5f6f7">
 <meta name="description" content="EIS Digital Services Customer Dashboard">
 <title>Dashboard | EIS Digital Services</title>
-<link rel="stylesheet" href="css/styles.css?v=18">
+<link rel="stylesheet" href="css/styles.css?v=19">
 <link rel="stylesheet" href="css/shared-navigation.css?v=3">
 <link rel="stylesheet" href="css/dashboard-notifications.css?v=2">
 <link rel="stylesheet" href="css/customer-dashboard-refresh.css?v=13">
@@ -1965,6 +1965,13 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
         <p id="form-msg" class="msg"></p>
     </form>
 
+    <form class="card dashboard-card" id="generic-service-form" style="display:none;" novalidate>
+        <h2 class="section-heading" id="generic-service-form-title">Service application</h2>
+        <div class="form-grid" id="generic-service-form-grid"></div>
+        <button class="btn btn-primary" type="submit">Submit application</button>
+        <p id="generic-service-form-msg" class="msg" aria-live="polite"></p>
+    </form>
+
     <section class="card dashboard-card">
         <h2 class="section-heading" id="my-applications">Your applications</h2>
         <p class="section-description">View the applications you have submitted and check their latest status.</p>
@@ -2026,7 +2033,7 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=51"></script>
+<script type="module" src="js/dashboard.js?v=52"></script>
 
 
 <style id="eis-android-service-title-size">
