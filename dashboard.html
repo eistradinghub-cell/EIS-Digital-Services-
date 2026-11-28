@@ -2262,30 +2262,31 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 .dashboard-page .customer-category-back{
     display:inline-flex;
     align-items:center;
+    justify-content:center;
     gap:8px;
-    min-height:36px;
+    min-height:38px;
     margin:0 0 16px;
-    padding:4px 0;
-    border:0;
-    border-radius:0;
-    background:transparent;
-    color:#52636a;
+    padding:8px 14px;
+    border:1px solid #d8e0e3;
+    border-radius:6px;
+    background:#fff;
+    color:#34454d;
     font-family:inherit;
     font-size:13px;
     font-weight:600;
-    line-height:1.4;
+    line-height:1.3;
     cursor:pointer;
-    box-shadow:none;
-    transition:color .16s ease;
+    box-shadow:0 1px 2px rgba(25,45,55,.04);
+    transition:background-color .16s ease,border-color .16s ease,color .16s ease;
 }
 .dashboard-page .customer-category-back:hover{
-    color:#16796f;
-    background:transparent;
+    border-color:#9bbdb7;
+    background:#f7faf9;
+    color:#176f65;
 }
 .dashboard-page .customer-category-back:focus-visible{
-    outline:2px solid rgba(22,121,111,.35);
-    outline-offset:4px;
-    border-radius:3px;
+    outline:2px solid rgba(22,121,111,.3);
+    outline-offset:2px;
 }
 .dashboard-page .customer-category-page-heading{
     margin:0 0 20px;
@@ -2313,8 +2314,9 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
         padding:0 14px;
     }
     .dashboard-page .customer-category-back{
-        min-height:34px;
+        min-height:36px;
         margin-bottom:13px;
+        padding:7px 12px;
         font-size:12px;
     }
     .dashboard-page .customer-category-page-heading{
