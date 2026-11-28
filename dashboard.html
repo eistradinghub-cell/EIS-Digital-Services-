@@ -1185,6 +1185,8 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 .dashboard-page .field-hint{display:block;margin-top:6px;color:#697582;font-size:12px;line-height:1.5}
 .dashboard-page .form-grid label{line-height:1.45}
 .dashboard-page .field-optional{display:inline-block;margin-left:4px;color:#74818D;font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;vertical-align:middle}
+.dashboard-page .compact-bank-note{margin:7px 0 0;padding:7px 10px;font-size:11px;line-height:1.35;border-radius:6px}
+.dashboard-page .compact-bank-note strong{font-size:11px}
 </style>
 
 
@@ -1686,8 +1688,8 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
             <div>
                 <label for="f-bank-name">BANK NAME:</label>
                 <input type="text" id="f-bank-name" name="bank_name" placeholder="e.g. Access Bank, FirstBank, UBA, GTBank" autocomplete="off" required>
-                <div class="privacy-note">
-                    <strong>Note:</strong> Please use a bank account only. Wallet accounts such as OPay and PalmPay are not accepted.
+                <div class="privacy-note compact-bank-note">
+                    <strong>Note:</strong> Bank accounts only. OPay, PalmPay and other wallet accounts are not accepted.
                 </div>
             </div>
 
