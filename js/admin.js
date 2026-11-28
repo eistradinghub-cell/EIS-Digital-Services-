@@ -568,6 +568,34 @@ return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed :
 }
 return {};
 })();
+const configuredService = servicesCache.find(service => String(service.id) === String(app.service_id));
+const configuredSchema = Array.isArray(configuredService?.form_schema) ? configuredService.form_schema : [];
+if (configuredSchema.length) {
+const seen = new Set();
+configuredSchema.forEach(field => {
+const key = String(field?.key || field?.name || "").trim();
+if (!key || seen.has(key) || !Object.prototype.hasOwnProperty.call(formData, key)) return;
+seen.add(key);
+const value = formData[key];
+if (value === null || value === undefined || value === "") return;
+let display = value;
+if (typeof display === "object") {
+try { display = JSON.stringify(display, null, 2); } catch { display = String(display); }
+}
+fields.push({ label: String(field.label || key) + ":", value: String(display) });
+});
+Object.keys(formData).forEach(key => {
+if (seen.has(key) || valueIsEmpty(formData[key])) return;
+const value = formData[key];
+let display = value;
+if (typeof display === "object") {
+try { display = JSON.stringify(display, null, 2); } catch { display = String(display); }
+}
+const label = key.replace(/([A-Z])/g, " $1").replace(/[_-]+/g, " ").replace(/\\s+/g, " ").trim().replace(/\\b\\w/g, character => character.toUpperCase()) + ":";
+fields.push({ label, value: String(display) });
+});
+return fields;
+}
 const orderedFields = [
 ["KEGOW / PARKWAY ACCOUNT NUMBER:", ["kegow_acc_number", "parkway_acc_number"]],
 ["AGENT LOCATION STATE:", ["agent_location_state"]],
@@ -1742,7 +1770,7 @@ setLoading(
 
 const { data, error } = await supabase
 .from("services")
-.select("id,name,price,created_at")
+.select("id,name,price,created_at,form_schema")
 .order("created_at", { ascending: false });
 
 if (error) {
