@@ -1227,3 +1227,8 @@ a:focus-visible {
 #generic-service-form button[type="submit"]{width:100%;margin-top:18px;min-height:46px}
 #generic-service-form.eis-application-active{display:block!important;position:fixed!important;top:50%!important;left:50%!important;z-index:9999!important;width:min(760px,calc(100vw - 24px))!important;max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;margin:0!important;overflow:auto!important;transform:translate(-50%,-50%)!important;border-radius:16px!important;background:#fff!important;box-shadow:0 24px 80px rgba(0,0,0,.28)!important;padding:24px!important}
 @media(max-width:600px){#generic-service-form.eis-application-active{width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;padding:17px!important}}
+
+
+/* Group headings inside configurable service application forms */
+#generic-service-form .generic-form-group-heading{grid-column:1/-1;margin:22px 0 2px;padding:11px 13px;border:1px solid #e3eaf0;border-radius:8px;background:#f6f8fa;color:#263746;font-size:13px;font-weight:700;letter-spacing:.035em}
+#generic-service-form .generic-form-group-heading:first-child{margin-top:4px}
