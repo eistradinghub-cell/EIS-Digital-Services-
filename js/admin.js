@@ -1732,6 +1732,7 @@ return;
 }
 
 servicesCache = data || [];
+renderApplicationServiceTabs();
 renderServices();
 renderStatistics();
 }
