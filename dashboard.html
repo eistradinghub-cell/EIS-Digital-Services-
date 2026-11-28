@@ -1185,6 +1185,13 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 .dashboard-page .field-hint{display:block;margin-top:6px;color:#697582;font-size:12px;line-height:1.5}
 .dashboard-page .form-grid label{line-height:1.45}
 .dashboard-page .field-optional{display:inline-block;margin-left:4px;color:#74818D;font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;vertical-align:middle}
+.dashboard-page .parkway-promo{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0 20px;padding:14px 16px;border:1px solid #dce8e5;border-radius:9px;background:#f5f9f8}
+.dashboard-page .parkway-promo-copy{min-width:0}
+.dashboard-page .parkway-promo-copy strong{display:block;color:#243b39;font-size:13px;font-weight:650;line-height:1.4}
+.dashboard-page .parkway-promo-copy p{margin:4px 0 0;color:#64736f;font-size:12px;line-height:1.5}
+.dashboard-page .parkway-promo-link{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:9px 14px;border-radius:6px;background:var(--eis-teal,#168477);color:#fff!important;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}
+.dashboard-page .parkway-promo-link:hover{filter:brightness(.94)}
+@media(max-width:520px){.dashboard-page .parkway-promo{align-items:flex-start;flex-direction:column;gap:10px}.dashboard-page .parkway-promo-link{width:100%;box-sizing:border-box}}
 .dashboard-page .compact-bank-note{margin:7px 0 0;padding:7px 10px;font-size:11px;line-height:1.35;border-radius:6px}
 .dashboard-page .compact-bank-note strong{font-size:11px}
 </style>
@@ -1667,7 +1674,14 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 
     <form class="card dashboard-card" id="app-form" style="display:none;">
         <h2 class="section-heading">STILL ON BONANZA</h2>
-        <p class="section-description">Please complete all the details below carefully. Make sure the information matches your official records.</p>
+
+        <div class="parkway-promo">
+            <div class="parkway-promo-copy">
+                <strong>Don’t have a Parkway account? No problem.</strong>
+                <p>Download the Parkway app and create your account using my referral link.</p>
+            </div>
+            <a class="parkway-promo-link" href="https://wallet.parkway.ng/referral/iliyasusabiu1" target="_blank" rel="noopener noreferrer">Get Parkway</a>
+        </div>
 
         <div class="form-grid">
             <div>
