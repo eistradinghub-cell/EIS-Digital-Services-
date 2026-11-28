@@ -660,6 +660,58 @@ async function updateAccountPassword(event) {
     }
 }
 
+const CUSTOMER_SERVICE_CATEGORIES = {
+    android: { title: "Android BVN User", description: "Choose a Kegow or Parkway BVN user service.", matches: name => /android/i.test(name) && /bvn/i.test(name) },
+    bvn: { title: "BVN Modifications", description: "Choose the BVN record you want to modify.", matches: name => /^bvn\\s/i.test(name) && /modification/i.test(name) },
+    nin: { title: "NIN Modifications", description: "Choose the NIN record you want to modify.", matches: name => /^nin\\s/i.test(name) && /modification/i.test(name) }
+};
+let activeServiceCategory = null;
+
+function showCustomerServiceCategory(categoryKey) {
+    const category = CUSTOMER_SERVICE_CATEGORIES[categoryKey];
+    if (!category) return;
+    activeServiceCategory = categoryKey;
+    document.body.classList.remove("customer-category-home-state");
+    document.body.classList.add("customer-category-active");
+    $("customer-category-page-title").textContent = category.title;
+    $("customer-category-page-description").textContent = category.description;
+    $("customer-category-page").hidden = false;
+    const workspace = $("service-workspace");
+    if (workspace) { workspace.hidden = true; workspace.replaceChildren(); }
+    if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
+    if ($("app-form")) $("app-form").style.display = "none";
+    if ($("generic-service-form")) $("generic-service-form").style.display = "none";
+    if (selectedService && !category.matches(selectedService.name || "")) {
+        selectedService = null;
+        clearPaymentReference();
+    }
+    initCustomerServiceCategories();
+
+loadServices();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function returnToCustomerCategories() {
+    if (paymentBusy || applicationModeActive || currentPaymentReference) return;
+    activeServiceCategory = null;
+    selectedService = null;
+    clearPaymentReference();
+    if ($("app-form")) $("app-form").style.display = "none";
+    if ($("generic-service-form")) $("generic-service-form").style.display = "none";
+    if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
+    if ($("service-workspace")) { $("service-workspace").hidden = true; $("service-workspace").replaceChildren(); }
+    document.body.classList.remove("customer-category-active");
+    document.body.classList.add("customer-category-home-state");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function initCustomerServiceCategories() {
+    document.querySelectorAll("[data-service-category]").forEach(button => {
+        button.addEventListener("click", () => showCustomerServiceCategory(button.dataset.serviceCategory));
+    });
+    $("customer-category-back")?.addEventListener("click", returnToCustomerCategories);
+}
+
 async function loadServices() {
     const container = $("services-container");
 
@@ -676,6 +728,10 @@ async function loadServices() {
         if (error) throw error;
 
         const services = data || [];
+        const visibleServices = activeServiceCategory
+            ? services.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
+            : [];
+
 
         // Keep the loaded services available for payment restoration.
         servicesCache = services;
@@ -683,14 +739,14 @@ async function loadServices() {
 
         container.replaceChildren();
 
-        if (!services.length) {
+        if (!visibleServices.length) {
             container.textContent =
-                "There are no services available right now. Please check back later.";
+                "No services are currently available in this category.";
 
             return;
         }
 
-        services.forEach(service => {
+        visibleServices.forEach(service => {
             const card = document.createElement("article");
 
             card.className = "service-card";
@@ -1726,6 +1782,7 @@ async function loadApplications() {
         customerApplicationsCache = data || [];
         updateCustomerApplicationServiceFilter();
         const selectedServiceName = $("customer-application-service-filter")?.value || "all";
+        const categoryApplicationIds = activeServiceCategory ? new Set(servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || ""))).map(service => String(service.id))) : null;
         const visibleApplications = selectedServiceName === "all"
             ? customerApplicationsCache
             : customerApplicationsCache.filter(application => String(application.service_name || "").trim() === selectedServiceName);
