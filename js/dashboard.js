@@ -459,7 +459,7 @@ function escapeHTML(value) {
 }
 
 function getServiceDescription() {
-    return "View fee and apply.";
+    return "Review the service fee and submit your application.";
 }
 
 function updateServiceAccountFieldLabel() {
