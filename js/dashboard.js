@@ -692,13 +692,10 @@ async function loadServices() {
 
             const title = document.createElement("h3");
 
-            title.textContent = "Android BVN User";
-
-            const provider = document.createElement("span");
-            provider.className = "service-provider-label";
-            provider.textContent = /parkway/i.test(String(service.name || ""))
-                ? "Parkway"
-                : "Kegow";
+            const isParkwayService = /parkway/i.test(String(service.name || ""));
+            title.textContent = isParkwayService
+                ? "Parkway BVN User"
+                : "Kegow BVN User";
 
             const description = document.createElement("div");
 
@@ -733,7 +730,6 @@ async function loadServices() {
 
             card.append(
                 title,
-                provider,
                 description,
                 price,
                 button
