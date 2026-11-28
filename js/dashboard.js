@@ -1226,13 +1226,14 @@ function renderGenericServiceForm(service, formData = {}) {
     grid.replaceChildren();
     title.textContent = service.name + " application";
     schema.forEach((field, index) => {
-        if (!field || !/^[a-z][a-z0-9_]{1,59}$/i.test(String(field.key || ""))) return;
+        const fieldKey = String(field?.key || field?.name || "").trim();
+        if (!field || !/^[a-z][a-z0-9_]{1,59}$/i.test(fieldKey)) return;
         const wrap = document.createElement("div");
         if (field.type === "textarea") wrap.className = "full";
         const label = document.createElement("label");
         const id = "generic-field-" + index;
         label.htmlFor = id;
-        label.textContent = String(field.label || field.key) + (field.required ? " *" : "");
+        label.textContent = String(field.label || fieldKey) + (field.required ? " *" : "");
         let input;
         if (field.type === "select") {
             input = document.createElement("select");
@@ -1254,11 +1255,11 @@ function renderGenericServiceForm(service, formData = {}) {
             input.type = ["text","email","tel","number","date"].includes(field.type) ? field.type : "text";
         }
         input.id = id;
-        input.name = String(field.key);
+        input.name = fieldKey;
         input.required = Boolean(field.required);
         input.autocomplete = "off";
         if (field.placeholder) input.placeholder = String(field.placeholder);
-        if (formData[field.key] !== undefined && !/(bvn|nin|otp|password|passcode|account|card|pin|secret|token)/i.test(field.key)) input.value = String(formData[field.key]);
+        if (formData[fieldKey] !== undefined && !/(bvn|nin|otp|password|passcode|account|card|pin|secret|token)/i.test(fieldKey)) input.value = String(formData[fieldKey]);
         wrap.append(label, input);
         grid.appendChild(wrap);
     });
