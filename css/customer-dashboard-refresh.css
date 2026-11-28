@@ -72,7 +72,7 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
  .dashboard-page .dashboard-card{padding:19px 15px!important}
  .dashboard-page .svcs{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
  .dashboard-page .service-card{min-height:0;padding:14px!important}
- .dashboard-page .service-card h3{font-size:14px!important}
+ .dashboard-page .service-card h3{font-size:17px!important}
  .dashboard-page .service-card p{font-size:16px!important}
  .dashboard-page .service-card .service-description{font-size:11px!important}
  .dashboard-page .service-card button{font-size:12px!important;padding:10px 6px!important}
