@@ -1521,8 +1521,8 @@ async function loadPaymentHistory() {
     const container = $("payments-list");
     if (!currentUser || !container) return;
 
-    // Keep the current rows visible while refreshing so the page does not collapse
-    // and pull the customer away from their current scroll position.
+    // Fetch first, then replace the rows in one pass. This preserves the
+    // current layout while preventing duplicate rows after a refresh or retry.
     try {
         const { data, error } = await supabase
             .from("payments")
@@ -1531,6 +1531,8 @@ async function loadPaymentHistory() {
             .order("created_at", { ascending: false });
 
         if (error) throw error;
+
+        container.replaceChildren();
 
         if (!data?.length) {
             const row = document.createElement("tr");
@@ -1590,6 +1592,7 @@ async function loadPaymentHistory() {
         });
     } catch (error) {
         console.error("Payment history loading error:", error);
+        container.replaceChildren();
 
         const row = document.createElement("tr");
         const cell = document.createElement("td");
