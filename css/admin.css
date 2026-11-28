@@ -4251,3 +4251,24 @@
         width: 100%;
     }
 }
+
+
+/* Service-specific application workspaces */
+.admin-application-service-tabs{
+ display:flex;gap:9px;overflow-x:auto;padding:2px 0 13px;margin:0 0 14px;
+ scrollbar-width:thin;
+}
+.admin-application-service-tab{
+ flex:0 0 auto;display:inline-flex;align-items:center;gap:12px;min-height:40px;
+ padding:8px 13px;border:1px solid #dce4ec;border-radius:9px;background:#fff;
+ color:#34465a;font:600 12px/1.25 inherit;cursor:pointer;white-space:nowrap;
+}
+.admin-application-service-tab strong{
+ display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;
+ padding:0 6px;border-radius:20px;background:#eef2f6;color:#536477;font-size:11px;
+}
+.admin-application-service-tab:hover{border-color:#0f8f83;color:#0f766e}
+.admin-application-service-tab.is-active{
+ border-color:#0f8f83;background:#eaf6f4;color:#086d64;
+}
+.admin-application-service-tab.is-active strong{background:#0f8f83;color:#fff}
