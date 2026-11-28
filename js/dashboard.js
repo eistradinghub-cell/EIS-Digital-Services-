@@ -790,8 +790,8 @@ async function loadServices() {
             const isKegowService = /kegow/i.test(rawServiceName);
             title.textContent = activeServiceCategory === "bvn"
                 ? (/date of birth/i.test(rawServiceName)
-                    ? "Date of birth modification"
-                    : "Name modification")
+                    ? "Date of Birth Mod."
+                    : "Name Mod.")
                 : isParkwayService
                     ? "Parkway BVN User"
                     : isKegowService
