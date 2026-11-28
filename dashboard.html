@@ -1027,13 +1027,11 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
  min-height:190px!important;
  margin:0 0 22px!important;
  padding:30px 42px!important;
- background:linear-gradient(135deg,rgba(255,255,255,.78) 0%,rgba(224,246,241,.58) 100%)!important;
- border:1px solid rgba(22,132,119,.22)!important;
- border-left:1px solid rgba(22,132,119,.22)!important;
- border-radius:26px!important;
- box-shadow:0 12px 32px rgba(20,45,78,.07), inset 0 1px 0 rgba(255,255,255,.82)!important;
- backdrop-filter:blur(16px) saturate(150%)!important;
- -webkit-backdrop-filter:blur(16px) saturate(150%)!important;
+ background:#fff!important;
+ border:1px solid #e0e7e9!important;
+ border-left:5px solid #168477!important;
+ border-radius:24px!important;
+ box-shadow:0 2px 9px rgba(20,45,78,.045)!important;
 }
 .dashboard-page main.dashboard-main > .dashboard-intro h1{
  max-width:1050px!important;
@@ -2050,40 +2048,6 @@ html.android-device body.dashboard-page #services-container .service-card h3 {
 </script>
 <!-- Android-only service title size override -->
 
-
-<style id="eis-welcome-glass-final">
-/* Glass bubble treatment for the customer dashboard welcome panel. */
-html body.dashboard-page main.dashboard-main > section.dashboard-intro{
-  position:relative!important;
-  isolation:isolate!important;
-  overflow:hidden!important;
-  background:linear-gradient(120deg,rgba(221,246,240,.88) 0%,rgba(236,248,250,.76) 52%,rgba(255,255,255,.72) 100%)!important;
-  border:1px solid rgba(22,132,119,.28)!important;
-  border-left:1px solid rgba(22,132,119,.28)!important;
-  border-radius:24px!important;
-  box-shadow:0 12px 30px rgba(25,75,69,.10),inset 0 1px 0 rgba(255,255,255,.9)!important;
-  -webkit-backdrop-filter:blur(20px) saturate(165%)!important;
-  backdrop-filter:blur(20px) saturate(165%)!important;
-}
-html body.dashboard-page main.dashboard-main > section.dashboard-intro::before{
-  content:""!important;
-  position:absolute!important;
-  z-index:-1!important;
-  width:190px!important;
-  height:190px!important;
-  top:-105px!important;
-  right:-45px!important;
-  border-radius:50%!important;
-  background:rgba(255,255,255,.42)!important;
-  filter:blur(2px)!important;
-  pointer-events:none!important;
-}
-@media(max-width:700px){
- html body.dashboard-page main.dashboard-main > section.dashboard-intro{
-  border-radius:18px!important;
- }
-}
-</style>
 </body>
 </html>
  
