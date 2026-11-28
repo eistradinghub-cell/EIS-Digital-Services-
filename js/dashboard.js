@@ -667,10 +667,15 @@ const CUSTOMER_SERVICE_CATEGORIES = {
 };
 let activeServiceCategory = null;
 
-function showCustomerServiceCategory(categoryKey) {
+function showCustomerServiceCategory(categoryKey, updateHistory = true) {
     const category = CUSTOMER_SERVICE_CATEGORIES[categoryKey];
     if (!category) return;
     activeServiceCategory = categoryKey;
+    if (updateHistory) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.hash = `category/${categoryKey}`;
+        window.history.pushState({ customerCategory: categoryKey }, "", nextUrl);
+    }
     document.body.classList.remove("customer-category-home-state");
     document.body.classList.add("customer-category-active");
     $("customer-category-page-title").textContent = category.title;
@@ -691,8 +696,13 @@ loadServices();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function returnToCustomerCategories() {
+function returnToCustomerCategories(updateHistory = true) {
     if (paymentBusy || applicationModeActive || currentPaymentReference) return;
+    if (updateHistory) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.hash = "";
+        window.history.pushState({ customerCategory: null }, "", nextUrl);
+    }
     activeServiceCategory = null;
     selectedService = null;
     clearPaymentReference();
@@ -709,7 +719,23 @@ function initCustomerServiceCategories() {
     document.querySelectorAll("[data-service-category]").forEach(button => {
         button.addEventListener("click", () => showCustomerServiceCategory(button.dataset.serviceCategory));
     });
-    $("customer-category-back")?.addEventListener("click", returnToCustomerCategories);
+    $("customer-category-back")?.addEventListener("click", () => {
+        if (/^#category\/(android|bvn|nin)$/.test(window.location.hash)) {
+            window.history.back();
+        } else {
+            returnToCustomerCategories(false);
+        }
+    });
+    window.addEventListener("popstate", () => {
+        const match = window.location.hash.match(/^#category\/(android|bvn|nin)$/);
+        if (match) showCustomerServiceCategory(match[1], false);
+        else returnToCustomerCategories(false);
+    });
+    const initialMatch = window.location.hash.match(/^#category\/(android|bvn|nin)$/);
+    if (initialMatch) {
+        // Defer category loading until the authenticated dashboard has initialized.
+        window.__eisInitialCustomerCategory = initialMatch[1];
+    }
 }
 
 async function loadServices() {
@@ -2445,6 +2471,12 @@ async function initializeDashboard() {
     const authenticated = await checkUserSession();
 
     if (!authenticated) return;
+
+    if (window.__eisInitialCustomerCategory) {
+        const initialCategory = window.__eisInitialCustomerCategory;
+        delete window.__eisInitialCustomerCategory;
+        showCustomerServiceCategory(initialCategory, false);
+    }
 
     setupNotificationDropdown();
 
