@@ -2050,59 +2050,18 @@ html.android-device body.dashboard-page #services-container .service-card h3 {
 
 
 <style id="eis-welcome-white-premium">
-/* Modern minimal abstract accents on a clean white welcome panel. */
+/* Clean, restrained white welcome panel. Keep its existing dimensions and content. */
 .dashboard-page main.dashboard-main > .dashboard-intro{
   position:relative!important;
-  isolation:isolate!important;
-  overflow:hidden!important;
   background:#fff!important;
   border-color:#e3e9e9!important;
   border-left-color:#168477!important;
-  box-shadow:0 5px 18px rgba(20,45,78,.055),inset 0 1px 0 rgba(255,255,255,.98)!important;
+  box-shadow:0 2px 9px rgba(20,45,78,.045)!important;
 }
-.dashboard-page main.dashboard-main > .dashboard-intro::before{
-  content:""!important;
-  position:absolute!important;
-  z-index:-1!important;
-  width:390px!important;
-  height:260px!important;
-  top:-150px!important;
-  right:-105px!important;
-  border-radius:48% 52% 58% 42% / 42% 44% 56% 58%!important;
-  background:
-    radial-gradient(ellipse at 32% 68%,rgba(22,132,119,.15) 0%,rgba(22,132,119,.07) 36%,transparent 69%),
-    radial-gradient(ellipse at 72% 34%,rgba(106,190,174,.13) 0%,rgba(106,190,174,.045) 42%,transparent 72%),
-    linear-gradient(135deg,rgba(239,249,246,.18),rgba(255,255,255,0))!important;
-  transform:rotate(-13deg)!important;
-  pointer-events:none!important;
-}
+.dashboard-page main.dashboard-main > .dashboard-intro::before,
 .dashboard-page main.dashboard-main > .dashboard-intro::after{
-  content:""!important;
-  position:absolute!important;
-  z-index:-1!important;
-  width:260px!important;
-  height:145px!important;
-  right:-44px!important;
-  bottom:-91px!important;
-  border:1px solid rgba(22,132,119,.13)!important;
-  border-radius:48% 52% 0 0 / 70% 76% 0 0!important;
-  background:linear-gradient(145deg,rgba(22,132,119,.075),rgba(22,132,119,0) 72%)!important;
-  transform:rotate(-14deg)!important;
-  box-shadow:0 -12px 0 -11px rgba(22,132,119,.11),0 -25px 0 -24px rgba(22,132,119,.08)!important;
-  pointer-events:none!important;
-}
-.dashboard-page main.dashboard-main > .dashboard-intro h1,
-.dashboard-page main.dashboard-main > .dashboard-intro p{
-  position:relative!important;
-  z-index:1!important;
-}
-@media(max-width:700px){
-  .dashboard-page main.dashboard-main > .dashboard-intro::before{
-    width:245px!important;height:175px!important;top:-104px!important;right:-104px!important;
-  }
-  .dashboard-page main.dashboard-main > .dashboard-intro::after{
-    width:170px!important;height:100px!important;right:-39px!important;bottom:-67px!important;
-  }
+  content:none!important;
+  display:none!important;
 }
 </style>
 
