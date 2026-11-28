@@ -743,11 +743,13 @@ async function loadServices() {
 
     const servicesHeading = $("available-services-heading");
     if (servicesHeading) {
-        servicesHeading.textContent = activeServiceCategory === "bvn"
-            ? "BVN Modifications"
-            : activeServiceCategory === "nin"
-                ? "NIN Modifications"
-                : "Available Services";
+        servicesHeading.textContent = activeServiceCategory === "android"
+            ? "Android BVN User"
+            : activeServiceCategory === "bvn"
+                ? "BVN Modifications"
+                : activeServiceCategory === "nin"
+                    ? "NIN Modifications"
+                    : "Available Services";
     }
 
     container.textContent = "Loading services...";
