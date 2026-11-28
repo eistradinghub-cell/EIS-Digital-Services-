@@ -727,11 +727,11 @@ async function loadServices() {
             card.addEventListener("keydown", event => {
                 if (event.target !== card || !["Enter", " "].includes(event.key)) return;
                 event.preventDefault();
-                selectService(service);
+                openServiceWorkspace(service);
             });
 
             button.addEventListener("click", () => {
-                selectService(service);
+                openServiceWorkspace(service);
             });
 
             card.append(
