@@ -1225,8 +1225,17 @@ function renderGenericServiceForm(service, formData = {}) {
     }
     grid.replaceChildren();
     title.textContent = service.name + " application";
+    let activeGroup = "";
     schema.forEach((field, index) => {
         const fieldKey = String(field?.key || field?.name || "").trim();
+        const group = String(field?.group || "").trim();
+        if (group && group !== activeGroup) {
+            activeGroup = group;
+            const heading = document.createElement("h3");
+            heading.className = "generic-form-group-heading full";
+            heading.textContent = group;
+            grid.appendChild(heading);
+        }
         if (!field || !/^[a-z][a-z0-9_]{1,59}$/i.test(fieldKey)) return;
         const wrap = document.createElement("div");
         if (field.type === "textarea") wrap.className = "full";
