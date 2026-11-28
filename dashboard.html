@@ -1466,14 +1466,14 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 
 
 
-<style id="eis-android-category-full-dashboard">
-/* Android BVN category: retain category-scoped services while restoring the full customer dashboard. */
-body.customer-category-active.customer-category-android-full-page .dashboard-main>.dashboard-intro{display:block!important}
-body.customer-category-active.customer-category-android-full-page .dashboard-main>.dashboard-overview,
-body.customer-category-active.customer-category-android-full-page .dashboard-main>.payment-history-section,
-body.customer-category-active.customer-category-android-full-page .dashboard-main>.customer-care-banner{display:block!important}
-body.customer-category-active.customer-category-android-full-page .dashboard-main>.customer-category-home{display:none!important}
-body.customer-category-active.customer-category-android-full-page .dashboard-main>.customer-category-page{display:block!important}
+<style id="eis-category-full-dashboard">
+/* Keep the complete customer dashboard available inside every service category. */
+body.customer-category-active.customer-category-full-page .dashboard-main>.dashboard-intro,
+body.customer-category-active.customer-category-full-page .dashboard-main>.dashboard-overview,
+body.customer-category-active.customer-category-full-page .dashboard-main>.payment-history-section,
+body.customer-category-active.customer-category-full-page .dashboard-main>.customer-care-banner{display:block!important}
+body.customer-category-active.customer-category-full-page .dashboard-main>.customer-category-home{display:none!important}
+body.customer-category-active.customer-category-full-page .dashboard-main>.customer-category-page{display:block!important}
 </style>
 </head>
 
@@ -1998,7 +1998,7 @@ body.customer-category-active.customer-category-android-full-page .dashboard-mai
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=58"></script>
+<script type="module" src="js/dashboard.js?v=59"></script>
 
 
 
