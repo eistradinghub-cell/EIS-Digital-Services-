@@ -745,7 +745,9 @@ async function loadServices() {
     if (servicesHeading) {
         servicesHeading.textContent = activeServiceCategory === "bvn"
             ? "BVN Modifications"
-            : "Available Services";
+            : activeServiceCategory === "nin"
+                ? "NIN Modifications"
+                : "Available Services";
     }
 
     container.textContent = "Loading services...";
@@ -788,7 +790,7 @@ async function loadServices() {
             const rawServiceName = String(service.name || "Service").trim();
             const isParkwayService = /parkway/i.test(rawServiceName);
             const isKegowService = /kegow/i.test(rawServiceName);
-            title.textContent = activeServiceCategory === "bvn"
+            title.textContent = ["bvn", "nin"].includes(activeServiceCategory)
                 ? (/date of birth/i.test(rawServiceName)
                     ? "DOB Mod."
                     : "Name Mod.")
