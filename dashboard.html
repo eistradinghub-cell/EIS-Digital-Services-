@@ -1190,10 +1190,11 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 .dashboard-page .form-progress-note{margin:0 0 16px;padding:10px 12px;border:1px solid #dce8e5;border-radius:7px;background:#f5f9f8;color:#52645f;font-size:12px;line-height:1.5}
 .dashboard-page .form-progress-note strong{color:#245e50;font-weight:650}
 .dashboard-page .parkway-promo-copy strong{display:block;color:#243b39;font-size:13px;font-weight:650;line-height:1.4}
+.dashboard-page .kegow-statement-break{display:inline}
 .dashboard-page .parkway-promo-copy p{margin:4px 0 0;color:#64736f;font-size:12px;line-height:1.5}
 .dashboard-page .parkway-promo-link{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:9px 14px;border-radius:6px;background:var(--eis-teal,#168477);color:#fff!important;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}
 .dashboard-page .parkway-promo-link:hover{filter:brightness(.94)}
-@media(max-width:520px){.dashboard-page .parkway-promo{align-items:flex-start;flex-direction:column;gap:10px}.dashboard-page .parkway-promo-link{width:100%;box-sizing:border-box}}
+@media(max-width:520px){.dashboard-page .parkway-promo{align-items:flex-start;flex-direction:column;gap:10px}.dashboard-page .parkway-promo-link{width:100%;box-sizing:border-box}.dashboard-page .kegow-statement-break{display:block}}
 .dashboard-page .compact-bank-note{margin:7px 0 0;padding:7px 10px;font-size:11px;line-height:1.35;border-radius:6px}
 .dashboard-page .compact-bank-note strong{font-size:11px}
 </style>
@@ -1687,7 +1688,7 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 
         <div class="parkway-promo" data-provider-promo="kegow" style="display:none;">
             <div class="parkway-promo-copy">
-                <strong>Don’t have a Kegow account? No problem.</strong>
+                <strong>Don’t have a Kegow account?<span class="kegow-statement-break"> No problem.</span></strong>
                 <p>Download the Kegow app and create your account. You can leave this page and come back later. Your progress will be saved.</p>
             </div>
             <a class="parkway-promo-link" href="https://app.kegow.com/referral/IS241276" target="_blank" rel="noopener noreferrer">Get Kegow</a>
