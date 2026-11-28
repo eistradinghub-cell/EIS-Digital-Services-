@@ -1131,6 +1131,25 @@
             <div class="admin-loading">Loading services...</div>
         </div>
     </div>
+
+    <div class="admin-panel" id="service-form-builder-panel">
+        <div class="admin-panel-header">
+            <div><h3>Service application forms</h3><p>Configure the fields customers complete for each service.</p></div>
+        </div>
+        <div id="service-form-builder-access" class="admin-settings-notice" role="status" aria-live="polite">Loading form builder...</div>
+        <div id="service-form-builder" hidden>
+            <div class="admin-form-group">
+                <label for="form-builder-service">Choose service</label>
+                <select id="form-builder-service" class="admin-form-input"></select>
+            </div>
+            <div id="service-form-fields" class="service-form-fields"></div>
+            <div class="service-form-builder-actions">
+                <button type="button" class="admin-secondary-button" id="service-form-add-field">Add field</button>
+                <button type="button" class="admin-primary-button" id="service-form-save">Save form</button>
+            </div>
+            <p class="admin-form-help">An empty form configuration keeps the existing Android BVN form. New form configurations will be used by the customer form renderer once enabled.</p>
+        </div>
+    </div>
 </section>
 
 <section class="admin-section" id="section-broadcast">
@@ -1529,6 +1548,7 @@
 
 <!-- Main administration functionality -->
 <script type="module" src="js/admin.js?v=28"></script>
+<script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
 <script type="module" src="js/marketplace-admin.js?v=6"></script>
