@@ -693,10 +693,14 @@ async function loadServices() {
 
             const title = document.createElement("h3");
 
-            const isParkwayService = /parkway/i.test(String(service.name || ""));
+            const rawServiceName = String(service.name || "Service").trim();
+            const isParkwayService = /parkway/i.test(rawServiceName);
+            const isKegowService = /kegow/i.test(rawServiceName);
             title.textContent = isParkwayService
                 ? "Parkway BVN User"
-                : "Kegow BVN User";
+                : isKegowService
+                    ? "Kegow BVN User"
+                    : rawServiceName;
             title.style.setProperty("color", "#0f8f83", "important");
 
             const description = document.createElement("div");
@@ -712,13 +716,13 @@ async function loadServices() {
             const button = document.createElement("button");
 
             button.type = "button";
-            button.textContent = "Select";
+            button.textContent = "View service";
 
             card.tabIndex = 0;
             card.setAttribute("aria-label", `Select ${service.name || "service"}`);
             card.addEventListener("click", event => {
                 if (event.target.closest("button")) return;
-                selectService(service);
+                openServiceWorkspace(service);
             });
             card.addEventListener("keydown", event => {
                 if (event.target !== card || !["Enter", " "].includes(event.key)) return;
@@ -748,6 +752,88 @@ async function loadServices() {
     }
 }
 
+function openServiceWorkspace(service) {
+    if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
+    selectedService = service;
+    const workspace = $("service-workspace");
+    if (!workspace) {
+        selectService(service);
+        return;
+    }
+
+    const serviceName = String(service.name || "Service");
+    const applications = customerApplicationsCache.filter(application =>
+        String(application.service_name || "").trim().toLowerCase() === serviceName.trim().toLowerCase()
+    );
+    const counts = { total: applications.length, pending: 0, progress: 0, completed: 0 };
+    applications.forEach(application => {
+        const status = String(application.status || "").toLowerCase();
+        if (status.includes("complete")) counts.completed++;
+        else if (status.includes("progress")) counts.progress++;
+        else counts.pending++;
+    });
+
+    const supportedForm = /android/i.test(serviceName) && /bvn/i.test(serviceName);
+    workspace.hidden = false;
+    workspace.innerHTML = `
+        <div class="service-workspace-head">
+            <div>
+                <span class="service-workspace-eyebrow">SERVICE WORKSPACE</span>
+                <h3>${escapeHTML(serviceName)}</h3>
+                <p>View the service fee, submit a new application and track applications for this service.</p>
+            </div>
+            <button type="button" class="service-workspace-close" id="close-service-workspace" aria-label="Close service details">×</button>
+        </div>
+        <div class="service-workspace-summary">
+            <div class="service-workspace-fee"><span>Service fee</span><strong>${formatCurrency(service.price)}</strong></div>
+            <div><span>Applications</span><strong>${counts.total}</strong></div>
+            <div><span>In progress</span><strong>${counts.pending + counts.progress}</strong></div>
+            <div><span>Completed</span><strong>${counts.completed}</strong></div>
+        </div>
+        <div class="service-workspace-actions">
+            <button type="button" class="btn btn-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>${supportedForm ? "Start new application" : "Application form coming soon"}</button>
+        </div>
+        <div class="service-workspace-history">
+            <div class="service-workspace-history-head">
+                <h4>Applications for this service</h4>
+                <span>${applications.length} total</span>
+            </div>
+            <div class="table-wrapper">
+                <table class="applications-table">
+                    <thead><tr><th>Reference</th><th>Date submitted</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        ${applications.length ? applications.map(application => {
+                            const ref = String(application.id || "").toUpperCase();
+                            return '<tr><td>' + escapeHTML(ref.startsWith("EIS-") ? ref : "EIS-" + ref) +
+                                '</td><td>' + escapeHTML(formatDate(application.created_at)) +
+                                '</td><td>' + escapeHTML(application.status || "In review") +
+                                '</td><td><button type="button" class="application-track-button" data-service-track="' + escapeHTML(application.id) + '">Track</button></td></tr>';
+                        }).join("") : '<tr><td colspan="4" class="table-message">No applications have been submitted for this service yet.</td></tr>'}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    `;
+
+    workspace.querySelector("#close-service-workspace")?.addEventListener("click", () => {
+        workspace.hidden = true;
+        workspace.replaceChildren();
+    });
+    workspace.querySelector("#start-service-application")?.addEventListener("click", () => selectService(service));
+    workspace.querySelectorAll("[data-service-track]").forEach(button => {
+        button.addEventListener("click", () => {
+            const application = applications.find(item => String(item.id) === button.dataset.serviceTrack);
+            if (application) openApplicationTracking(application);
+        });
+    });
+    document.querySelectorAll("#services-container .service-card").forEach(card => {
+        const active = card.dataset.serviceId === String(service.id);
+        card.classList.toggle("is-selected", active);
+        card.setAttribute("aria-current", active ? "true" : "false");
+    });
+    workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 /* =========================================
    SELECT SERVICE
 ========================================= */
@@ -767,9 +853,6 @@ function selectService(service) {
     }
 
     selectedService = service;
-    const historyFilter = $("customer-application-service-filter");
-    if (historyFilter) historyFilter.value = String(service.name || "");
-    if (currentUser) loadApplications();
 
     // Restore saved form fields only after the customer deliberately selects
     // the same service again. A page refresh must never reopen Payment Summary.
@@ -1578,6 +1661,7 @@ async function loadApplications() {
             ? customerApplicationsCache
             : customerApplicationsCache.filter(application => String(application.service_name || "").trim() === selectedServiceName);
         updateApplicationOverview(visibleApplications);
+        if (selectedService && !$("service-workspace")?.hidden) openServiceWorkspace(selectedService);
         container.replaceChildren();
 
         if (!visibleApplications.length) {
@@ -2332,6 +2416,7 @@ window.EISDashboard = {
     loadNotifications,
     loadUserProfile,
     selectService,
+    openServiceWorkspace,
     logoutUser,
     saveApplicationDraft,
     clearApplicationDraft,
