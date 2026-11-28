@@ -2426,6 +2426,10 @@ async function initializeDashboard() {
     });
     $("profile-password-form")?.addEventListener("submit", updateAccountPassword);
     $("generic-service-form")?.addEventListener("submit", submitGenericServiceApplication);
+    // Persist safe generic-form fields as customers type, matching the
+    // existing legacy application form's draft behaviour.
+    $("generic-service-form")?.addEventListener("input", saveApplicationDraft);
+    $("generic-service-form")?.addEventListener("change", saveApplicationDraft);
     $("profile-signout-all")?.addEventListener("click", logoutAllSessions);
     $("profile-new-password")?.addEventListener("input", updatePasswordStrength);
     $("profile-confirm-password")?.addEventListener("input", updatePasswordMatch);
