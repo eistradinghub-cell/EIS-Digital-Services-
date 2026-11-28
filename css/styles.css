@@ -1219,3 +1219,11 @@ a:focus-visible {
  .service-workspace-summary strong{font-size:14px}
  .service-workspace-actions button{width:100%}
 }
+
+/* Configurable service application form */
+#generic-service-form .form-grid{gap:0 18px}
+#generic-service-form .form-grid>div{min-width:0}
+#generic-service-form .form-grid label{color:var(--ink)}
+#generic-service-form button[type="submit"]{width:100%;margin-top:18px;min-height:46px}
+#generic-service-form.eis-application-active{display:block!important;position:fixed!important;top:50%!important;left:50%!important;z-index:9999!important;width:min(760px,calc(100vw - 24px))!important;max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;margin:0!important;overflow:auto!important;transform:translate(-50%,-50%)!important;border-radius:16px!important;background:#fff!important;box-shadow:0 24px 80px rgba(0,0,0,.28)!important;padding:24px!important}
+@media(max-width:600px){#generic-service-form.eis-application-active{width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;padding:17px!important}}
