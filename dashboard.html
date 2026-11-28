@@ -1465,6 +1465,16 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 </style>
 
 
+
+<style id="eis-android-category-full-dashboard">
+/* Android BVN category: retain category-scoped services while restoring the full customer dashboard. */
+body.customer-category-active.customer-category-android-full-page .dashboard-main>.dashboard-intro{display:block!important}
+body.customer-category-active.customer-category-android-full-page .dashboard-main>.dashboard-overview,
+body.customer-category-active.customer-category-android-full-page .dashboard-main>.payment-history-section,
+body.customer-category-active.customer-category-android-full-page .dashboard-main>.customer-care-banner{display:block!important}
+body.customer-category-active.customer-category-android-full-page .dashboard-main>.customer-category-home{display:none!important}
+body.customer-category-active.customer-category-android-full-page .dashboard-main>.customer-category-page{display:block!important}
+</style>
 </head>
 
 <body class="dashboard-page customer-category-home-state">
@@ -1988,7 +1998,7 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=56"></script>
+<script type="module" src="js/dashboard.js?v=58"></script>
 
 
 
