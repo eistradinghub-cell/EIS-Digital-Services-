@@ -464,12 +464,20 @@ function getServiceDescription() {
 
 function updateServiceAccountFieldLabel() {
     const label = document.querySelector('label[for="f-kegow-account"]');
-    if (!label) return;
+    const serviceName = String(selectedService?.name || "");
+    const isParkwayService = /parkway/i.test(serviceName);
 
-    const isParkwayService = /parkway/i.test(String(selectedService?.name || ""));
-    label.textContent = isParkwayService
-        ? "PARKWAY ACCOUNT NUMBER:"
-        : "KEGOW ACC NUMBER:";
+    if (label) {
+        label.textContent = isParkwayService
+            ? "PARKWAY ACCOUNT NUMBER:"
+            : "KEGOW ACC NUMBER:";
+    }
+
+    document.querySelectorAll("[data-provider-promo]").forEach(promo => {
+        promo.style.display = promo.dataset.providerPromo === (isParkwayService ? "parkway" : "kegow")
+            ? ""
+            : "none";
+    });
 }
 
 
