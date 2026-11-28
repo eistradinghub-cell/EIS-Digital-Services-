@@ -251,3 +251,12 @@
     font-size: 11px !important;
   }
 }
+
+
+/* Android only: tighten the spacing between the service cards. */
+@media (max-width: 700px) {
+  html.android-device .dashboard-page #services-container.svcs {
+    column-gap: 5px !important;
+    row-gap: 5px !important;
+  }
+}
