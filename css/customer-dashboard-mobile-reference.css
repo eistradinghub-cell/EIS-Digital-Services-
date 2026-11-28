@@ -153,7 +153,7 @@
     max-width: 100% !important;
     min-width: 0 !important;
     box-sizing: border-box !important;
-    margin: 3px 0 12px !important;
+    margin: 0 !important;
     padding: 0 3px !important;
     color: var(--eis-navy, #142d4e) !important;
     font-size: clamp(12px, 3.8vw, 15px) !important;
