@@ -31,7 +31,7 @@ function showMessage(message, type = "info", targetId = "pay-msg") {
     if (!box) return;
 
     box.textContent = message;
-    box.className = `msg ${type}`;
+    box.className = `msg ${type}${targetId === "form-msg" && message.startsWith("After you submit your application, processing typically takes 24 to 48 hours.") ? " application-processing-note" : ""}`;
     box.style.display = "block";
 }
 
