@@ -1436,50 +1436,7 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 }
 </style>
 
-<style id="eis-service-cards-layout-fix">
-/* Service cards: restore a clean responsive layout without fixed card heights. */
-.dashboard-page .svcs{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  align-items:stretch!important;
-  gap:18px!important;
-}
-.dashboard-page .service-card{
-  min-width:0!important;
-  min-height:0!important;
-  height:auto!important;
-  padding:18px!important;
-  display:flex!important;
-  flex-direction:column!important;
-  border:1px solid var(--eis-line,#e1e8eb)!important;
-  border-top:3px solid var(--eis-teal,#168477)!important;
-  border-radius:10px!important;
-  background:#fff!important;
-  box-shadow:0 2px 8px rgba(20,45,78,.035)!important;
-}
-.dashboard-page .service-card h3{font-size:15px!important;line-height:1.45!important}
-.dashboard-page .service-card .service-description{font-size:12px!important;line-height:1.6!important}
-.dashboard-page .service-card button{
-  width:100%!important;
-  min-height:42px!important;
-  margin-top:auto!important;
-  padding:10px 12px!important;
-}
-@media(max-width:900px){
-  .dashboard-page .svcs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-}
-@media(max-width:700px){
-  .dashboard-page .svcs{
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:12px!important;
-  }
-  .dashboard-page .service-card{padding:16px!important}
-  .dashboard-page .service-card h3{font-size:15px!important}
-  .dashboard-page .service-card p{font-size:17px!important}
-  .dashboard-page .service-card .service-description{font-size:12px!important}
-  .dashboard-page .service-card button{min-height:44px!important;font-size:13px!important}
-}
-</style>
+
     <link rel="stylesheet" href="css/customer-dashboard-mobile-reference.css?v=4">
 
 <style id="eis-service-provider-label">
@@ -1507,42 +1464,7 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 }
 </style>
 
-<style id="eis-service-card-sizing">
-/* Keep service cards evenly sized and make the service name easier to read. */
-.dashboard-page #services-container{
-    grid-auto-rows:1fr;
-    align-items:stretch;
-}
-.dashboard-page #services-container .service-card{
-    height:100%;
-    min-height:250px;
-    padding:20px;
-}
-.dashboard-page #services-container .service-card h3{
-    margin:4px 0 12px;
-    font-size:19px;
-    line-height:1.35;
-    font-weight:750;
-    letter-spacing:-.25px;
-}
-.dashboard-page #services-container .service-provider-label{
-    margin-bottom:14px;
-}
-@media(max-width:700px){
-    .dashboard-page #services-container .service-card{
-        min-height:232px;
-        padding:17px 15px;
-    }
-    .dashboard-page #services-container .service-card h3{
-        font-size:18px;
-        line-height:1.35;
-        margin-bottom:11px;
-    }
-    .dashboard-page #services-container .service-provider-label{
-        margin-bottom:12px;
-    }
-}
-</style>
+
 </head>
 
 <body class="dashboard-page">
@@ -2033,24 +1955,10 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=53"></script>
+<script type="module" src="js/dashboard.js?v=54"></script>
 
 
-<style id="eis-android-service-title-size">
-/* Apply only on Android devices; desktop browsers remain unchanged. */
-html.android-device body.dashboard-page #services-container .service-card h3 {
-    font-size:17px !important;
-    line-height:1.35 !important;
-    display:flex !important;
-    align-items:center !important;
-    justify-content:center !important;
-    align-self:stretch !important;
-    width:100% !important;
-    margin-left:auto !important;
-    margin-right:auto !important;
-    text-align:center !important;
-}
-</style>
+
 <script>
 (function () {
     if (/Android/i.test(navigator.userAgent)) {
