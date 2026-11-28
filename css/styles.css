@@ -1191,3 +1191,31 @@ a:focus-visible {
 
 .customer-application-service-filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;color:#536477;font-size:12px;font-weight:600}
 .customer-application-service-filter select{width:min(100%,320px);min-height:40px;padding:8px 11px;border:1px solid #d4dee8;border-radius:8px;background:#fff;color:#172b4d;font:inherit}
+
+
+/* Dedicated customer workspace for each service */
+.service-workspace{margin-top:18px;padding:20px;border:1px solid #dfe8ed;border-radius:14px;background:#fff;box-shadow:0 8px 24px rgba(18,43,67,.05)}
+.service-workspace[hidden]{display:none!important}
+.service-workspace-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.service-workspace-eyebrow{display:block;margin-bottom:6px;color:#0f8f83;font-size:10px;font-weight:800;letter-spacing:.08em}
+.service-workspace-head h3{margin:0;color:#172b4d;font-size:19px;font-weight:700}
+.service-workspace-head p{margin:7px 0 0;color:#647487;font-size:13px;line-height:1.55}
+.service-workspace-close{width:34px;height:34px;border:1px solid #e1e8ed;border-radius:9px;background:#fff;color:#647487;font-size:22px;cursor:pointer}
+.service-workspace-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.service-workspace-summary>div{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid #e8edf1;border-radius:10px;background:#f9fbfc}
+.service-workspace-summary span{color:#6c7b89;font-size:11px}
+.service-workspace-summary strong{color:#172b4d;font-size:16px;font-weight:700}
+.service-workspace-fee strong{color:#0f8f83}
+.service-workspace-actions{display:flex;justify-content:flex-start;padding-bottom:16px;border-bottom:1px solid #edf1f4}
+.service-workspace-actions button:disabled{opacity:.55;cursor:not-allowed}
+.service-workspace-history{padding-top:16px}
+.service-workspace-history-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.service-workspace-history-head h4{margin:0;color:#172b4d;font-size:14px}
+.service-workspace-history-head span{color:#6b7a89;font-size:12px}
+@media(max-width:640px){
+ .service-workspace{padding:15px;border-radius:11px}
+ .service-workspace-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .service-workspace-summary>div{padding:10px}
+ .service-workspace-summary strong{font-size:14px}
+ .service-workspace-actions button{width:100%}
+}
