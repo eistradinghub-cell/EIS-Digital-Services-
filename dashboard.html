@@ -1541,6 +1541,12 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 
 <main class="dashboard-main">
 
+<section class="dashboard-intro">
+        <h1>Welcome to EIS Digital Services</h1>
+        <p>Access the services you need, submit applications<br class="intro-mobile-break"> and keep track of your requests in one place.</p>
+    </section>
+
+
     <section class="customer-category-home" id="customer-category-home" aria-label="Choose a service category">
     <div class="customer-category-heading">
         <h2>Select a service category</h2>
@@ -1571,10 +1577,7 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
         <p id="customer-category-page-description">Select a service to continue.</p>
     </div>
 </section>
-<section class="dashboard-intro">
-        <h1>Welcome to EIS Digital Services</h1>
-        <p>Access the services you need, submit applications<br class="intro-mobile-break"> and keep track of your requests in one place.</p>
-    </section>
+
 
 
     <dialog class="profile-settings-dialog" id="profile-settings-dialog" aria-labelledby="profile-settings-title">
@@ -2021,11 +2024,13 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 .customer-category-heading,.customer-category-page-heading{margin:0 0 18px}
 .customer-category-heading h2,.customer-category-page-heading h2{margin:0 0 6px;color:#183b45;font-size:22px;font-weight:700}
 .customer-category-heading p,.customer-category-page-heading p{margin:0;color:#687b83;font-size:13px;line-height:1.6}
-.customer-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.customer-category-card{display:flex;min-height:158px;flex-direction:column;align-items:flex-start;gap:12px;padding:22px;text-align:left;background:#fff;border:1px solid #dce8e7;border-radius:12px;box-shadow:0 3px 12px rgba(20,55,60,.045);cursor:pointer;transition:border-color .18s,transform .18s,box-shadow .18s}
-.customer-category-card:hover{border-color:#168477;transform:translateY(-2px);box-shadow:0 8px 20px rgba(20,55,60,.08)}
-.customer-category-card-title{color:#183b45;font-size:17px;font-weight:700}
-.customer-category-card-copy{color:#687b83;font-size:12px;line-height:1.5}
+.customer-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.customer-category-card{position:relative;display:flex;min-width:0;min-height:154px;flex-direction:column;align-items:flex-start;gap:11px;padding:22px;text-align:left;background:linear-gradient(145deg,#fff 0%,#f8fbfa 100%);border:1px solid #dce8e7;border-radius:13px;box-shadow:0 3px 12px rgba(20,55,60,.045);cursor:pointer;transition:border-color .2s,transform .2s,box-shadow .2s}
+.customer-category-card:before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 4px 4px 0;background:#168477}
+.customer-category-card:hover{border-color:#8dbdb4;transform:translateY(-3px);box-shadow:0 10px 24px rgba(20,55,60,.09)}
+.customer-category-card:focus-visible{outline:3px solid rgba(22,132,119,.24);outline-offset:3px}
+.customer-category-card-title{color:#183b45;font-size:17px;font-weight:700;line-height:1.35}
+.customer-category-card-copy{color:#687b83;font-size:12px;line-height:1.55}
 .customer-category-card-action{margin-top:auto;color:#168477;font-size:13px;font-weight:700}
 .customer-category-back{margin:0 0 18px;padding:9px 13px;background:#fff;border:1px solid #d7e3e1;border-radius:7px;color:#28615b;font-size:13px;font-weight:600;cursor:pointer}
 body.customer-category-home-state .dashboard-main>.dashboard-overview,
@@ -2045,7 +2050,7 @@ body.customer-category-active .dashboard-main>.card.dashboard-card,
 body.customer-category-active .dashboard-main>form.dashboard-card{display:block}
 body.customer-category-active #service-workspace[hidden],
 body.customer-category-active #pay-section[hidden]{display:none!important}
-@media(max-width:760px){.customer-category-grid{grid-template-columns:1fr;gap:11px}.customer-category-card{min-height:125px;padding:17px}.customer-category-home,.customer-category-page{padding:0 14px}.customer-category-heading h2,.customer-category-page-heading h2{font-size:19px}}
+@media(max-width:760px){.customer-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.customer-category-card{min-height:132px;padding:16px 13px 15px 17px;gap:8px}.customer-category-card-title{font-size:14px}.customer-category-card-copy{font-size:11px}.customer-category-card-action{font-size:12px}.customer-category-home,.customer-category-page{padding:0 14px}.customer-category-heading h2,.customer-category-page-heading h2{font-size:19px}}@media(max-width:340px){.customer-category-grid{gap:8px}.customer-category-card{padding:13px 10px 13px 14px}.customer-category-card-title{font-size:13px}.customer-category-card-copy{font-size:10px}}
 </style>
 </body>
 </html>
