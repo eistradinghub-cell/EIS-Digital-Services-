@@ -841,8 +841,10 @@ function updateApplicationServiceOptions() {
 const select = $("application-service-filter");
 if (!select) return;
 const current = select.value || "all";
-const services = [...new Set(applicationsCache.map(app => String(app.service_name || "").trim()).filter(Boolean))]
-.sort((a, b) => a.localeCompare(b));
+const services = [...new Set([
+...servicesCache.map(service => String(service.name || "").trim()),
+...applicationsCache.map(app => String(app.service_name || "").trim())
+].filter(Boolean))].sort((a, b) => a.localeCompare(b));
 select.innerHTML = '<option value="all">All services</option>' + services.map(service =>
 `<option value="${escapeHTML(service)}">${escapeHTML(service)}</option>`
 ).join("");
