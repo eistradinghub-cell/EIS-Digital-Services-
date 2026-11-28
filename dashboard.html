@@ -2023,6 +2023,18 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 
 <script type="module" src="js/dashboard.js?v=51"></script>
 
+
+<style id="eis-android-service-title-size">
+/* Android/mobile viewport only: keep desktop typography unchanged. */
+@media screen and (max-width:700px) {
+  html body.dashboard-page #services-container .service-card h3 {
+    font-size:20px !important;
+    line-height:1.35 !important;
+  }
+}
+</style>
+<!-- Android-only service title size override -->
+
 </body>
 </html>
  
