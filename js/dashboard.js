@@ -752,7 +752,7 @@ async function loadServices() {
     }
 }
 
-function openServiceWorkspace(service) {
+function openServiceWorkspace(service, shouldScroll = true) {
     if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
     selectedService = service;
     const workspace = $("service-workspace");
@@ -762,9 +762,10 @@ function openServiceWorkspace(service) {
     }
 
     const serviceName = String(service.name || "Service");
-    const applications = customerApplicationsCache.filter(application =>
-        String(application.service_name || "").trim().toLowerCase() === serviceName.trim().toLowerCase()
-    );
+    const applications = customerApplicationsCache.filter(application => {
+        if (application.service_id) return String(application.service_id) === String(service.id);
+        return String(application.service_name || "").trim().toLowerCase() === serviceName.trim().toLowerCase();
+    });
     const counts = { total: applications.length, pending: 0, progress: 0, completed: 0 };
     applications.forEach(application => {
         const status = String(application.status || "").toLowerCase();
@@ -831,7 +832,7 @@ function openServiceWorkspace(service) {
         card.classList.toggle("is-selected", active);
         card.setAttribute("aria-current", active ? "true" : "false");
     });
-    workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (shouldScroll) workspace.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 /* =========================================
@@ -1648,7 +1649,7 @@ async function loadApplications() {
     try {
         const { data, error } = await supabase
             .from("applications")
-            .select("id,user_id,service_name,amount,status,created_at,applicant_name")
+            .select("id,user_id,service_id,service_name,amount,status,created_at,applicant_name")
             .eq("user_id", currentUser.id)
             .order("created_at", { ascending: false });
 
@@ -1661,7 +1662,7 @@ async function loadApplications() {
             ? customerApplicationsCache
             : customerApplicationsCache.filter(application => String(application.service_name || "").trim() === selectedServiceName);
         updateApplicationOverview(visibleApplications);
-        if (selectedService && !$("service-workspace")?.hidden) openServiceWorkspace(selectedService);
+        if (selectedService && !$("service-workspace")?.hidden) openServiceWorkspace(selectedService, false);
         container.replaceChildren();
 
         if (!visibleApplications.length) {
