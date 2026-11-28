@@ -741,6 +741,13 @@ async function loadServices() {
 
     if (!container) return;
 
+    const servicesHeading = $("available-services-heading");
+    if (servicesHeading) {
+        servicesHeading.textContent = activeServiceCategory === "bvn"
+            ? "BVN Modifications"
+            : "Available Services";
+    }
+
     container.textContent = "Loading services...";
 
     try {
@@ -781,11 +788,15 @@ async function loadServices() {
             const rawServiceName = String(service.name || "Service").trim();
             const isParkwayService = /parkway/i.test(rawServiceName);
             const isKegowService = /kegow/i.test(rawServiceName);
-            title.textContent = isParkwayService
-                ? "Parkway BVN User"
-                : isKegowService
-                    ? "Kegow BVN User"
-                    : rawServiceName;
+            title.textContent = activeServiceCategory === "bvn"
+                ? (/date of birth/i.test(rawServiceName)
+                    ? "Date of birth modification"
+                    : "Name modification")
+                : isParkwayService
+                    ? "Parkway BVN User"
+                    : isKegowService
+                        ? "Kegow BVN User"
+                        : rawServiceName;
             title.style.setProperty("color", "#0f8f83", "important");
 
             const description = document.createElement("div");
