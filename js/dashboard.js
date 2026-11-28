@@ -1196,7 +1196,7 @@ async function restoreVerifiedPayment(reference) {
         saveApplicationDraft();
 
         showMessage(
-            "After you submit your application, processing typically takes 24 to 48 hours. Network or service delays may extend this timeframe.",
+            "After you submit your application, processing typically takes 24 to 48 hours. Network or service delays from NIBSS may extend this timeframe.",
             "ok",
             "form-msg"
         );
