@@ -88,8 +88,12 @@ function saveApplicationDraft() {
     if (!key || !selectedService) return;
 
     try {
-        const formData = $("generic-service-form")?.style.display !== "none" && $("generic-service-form")?.style.display
-            ? getGenericServiceFormData() : getApplicationFormData();
+        const genericService = selectedService && !isLegacyBvnService(selectedService);
+        const genericForm = $("generic-service-form");
+        // Do not overwrite a generic-form draft while its form is intentionally
+        // hidden during service selection or payment review.
+        if (genericService && (!genericForm || genericForm.style.display === "none")) return;
+        const formData = genericService ? getGenericServiceFormData() : getApplicationFormData();
         const safeFormData = {};
 
         Object.entries(formData).forEach(([field, value]) => {
@@ -857,16 +861,12 @@ function selectService(service) {
 
     selectedService = service;
 
-    // Restore saved form fields only after the customer deliberately selects
-    // the same service again. A page refresh must never reopen Payment Summary.
-    if (
-        pendingApplicationDraft &&
-        String(pendingApplicationDraft.service_id) === String(service.id)
-    ) {
-        if (isLegacyBvnService(service)) restoreApplicationFormData(pendingApplicationDraft.form_data || {});
-        else renderGenericServiceForm(service, pendingApplicationDraft.form_data || {});
+    // Keep any saved draft intact until payment is verified and the
+    // matching application form is actually displayed. Never render a
+    // generic form underneath the payment review panel.
+    if (pendingApplicationDraft && String(pendingApplicationDraft.service_id) !== String(service.id)) {
+        pendingApplicationDraft = null;
     }
-    pendingApplicationDraft = null;
 
     // Keep exactly one service visibly selected.
     const serviceCards = document.querySelectorAll("#services-container .service-card");
