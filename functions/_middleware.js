@@ -51,7 +51,36 @@ ${returnText ? `<div class="return"><strong>Expected return</strong>${escapeHTML
 </html>`;
 }
 
-async function readSiteLogo(request) {\n    const cacheKey = new Request(new URL("/__eis-internal/site-logo-cache", request.url).toString());\n    try {\n        if (typeof caches !== "undefined" && caches.default) {\n            const cached = await caches.default.match(cacheKey);\n            if (cached) return await cached.text();\n        }\n    } catch (_) {}\n\n    try {\n        const response = await fetch(SUPABASE_URL + "/rest/v1/site_settings?select=setting_value&setting_key=eq.site_logo", {\n            headers: { "apikey": SUPABASE_PUBLIC_KEY, "Authorization": "Bearer " + SUPABASE_PUBLIC_KEY, "Accept": "application/json" }\n        });\n        if (!response.ok) return "";\n        const rows = await response.json();\n        const value = rows?.[0]?.setting_value;\n        const parsed = typeof value === "string" ? (() => { try { return JSON.parse(value); } catch (_) { return value; } })() : value;\n        const logoUrl = typeof parsed === "string" ? parsed : (parsed?.url || parsed?.publicUrl || parsed?.public_url || "");\n        const safeLogoUrl = /^https:\\/\\//i.test(String(logoUrl || "")) ? String(logoUrl) : "";\n        if (typeof caches !== "undefined" && caches.default) {\n            await caches.default.put(cacheKey, new Response(safeLogoUrl, { headers: { "Content-Type": "text/plain", "Cache-Control": "public, max-age=60" } }));\n        }\n        return safeLogoUrl;\n    } catch (error) {\n        console.warn("EIS maintenance logo could not be loaded:", error);\n        return "";\n    }\n}\n\nasync function readMaintenanceStatus(request) {
+async function readSiteLogo(request) {
+    const cacheKey = new Request(new URL("/__eis-internal/site-logo-cache", request.url).toString());
+    try {
+        if (typeof caches !== "undefined" && caches.default) {
+            const cached = await caches.default.match(cacheKey);
+            if (cached) return await cached.text();
+        }
+    } catch (_) {}
+
+    try {
+        const response = await fetch(SUPABASE_URL + "/rest/v1/site_settings?select=setting_value&setting_key=eq.site_logo", {
+            headers: { "apikey": SUPABASE_PUBLIC_KEY, "Authorization": "Bearer " + SUPABASE_PUBLIC_KEY, "Accept": "application/json" }
+        });
+        if (!response.ok) return "";
+        const rows = await response.json();
+        const value = rows?.[0]?.setting_value;
+        const parsed = typeof value === "string" ? (() => { try { return JSON.parse(value); } catch (_) { return value; } })() : value;
+        const logoUrl = typeof parsed === "string" ? parsed : (parsed?.url || parsed?.publicUrl || parsed?.public_url || "");
+        const safeLogoUrl = /^https:\\/\\//i.test(String(logoUrl || "")) ? String(logoUrl) : "";
+        if (typeof caches !== "undefined" && caches.default) {
+            await caches.default.put(cacheKey, new Response(safeLogoUrl, { headers: { "Content-Type": "text/plain", "Cache-Control": "public, max-age=60" } }));
+        }
+        return safeLogoUrl;
+    } catch (error) {
+        console.warn("EIS maintenance logo could not be loaded:", error);
+        return "";
+    }
+}
+
+async function readMaintenanceStatus(request) {
     const cacheKey = new Request(new URL("/__eis-internal/maintenance-status-cache", request.url).toString());
     try {
         if (typeof caches !== "undefined" && caches.default) {
@@ -114,7 +143,8 @@ export async function onRequest(context) {
                 headers: { ...headers, "Content-Type": "application/json; charset=utf-8" }
             });
         }
-        const logoUrl = await readSiteLogo(context.request);\n        return new Response(maintenancePage(status, logoUrl), {
+        const logoUrl = await readSiteLogo(context.request);
+        return new Response(maintenancePage(status, logoUrl), {
             status: 503,
             headers: { ...headers, "Content-Type": "text/html; charset=utf-8" }
         });
