@@ -797,9 +797,9 @@ async function loadServices() {
                     ? "DOB Mod."
                     : "Name Mod.")
                 : isParkwayService
-                    ? "Parkway BVN User"
+                    ? "Parkway User"
                     : isKegowService
-                        ? "Kegow BVN User"
+                        ? "Kegow User"
                         : rawServiceName;
             title.style.setProperty("color", "#0f8f83", "important");
 
