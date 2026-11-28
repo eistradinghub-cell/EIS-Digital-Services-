@@ -1467,7 +1467,7 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 
 </head>
 
-<body class="dashboard-page">
+<body class="dashboard-page customer-category-home-state">
 
 <header class="site-header">
     <div class="nav-row">
@@ -1541,7 +1541,37 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 
 <main class="dashboard-main">
 
-    <section class="dashboard-intro">
+    <section class="customer-category-home" id="customer-category-home" aria-label="Choose a service category">
+    <div class="customer-category-heading">
+        <h2>Select a service category</h2>
+        <p>Choose a category to view the services available in it.</p>
+    </div>
+    <div class="customer-category-grid">
+        <button type="button" class="customer-category-card" data-service-category="android">
+            <span class="customer-category-card-title">Android BVN User</span>
+            <span class="customer-category-card-copy">Kegow and Parkway BVN user services</span>
+            <span class="customer-category-card-action">View services <span aria-hidden="true">→</span></span>
+        </button>
+        <button type="button" class="customer-category-card" data-service-category="bvn">
+            <span class="customer-category-card-title">BVN Modifications</span>
+            <span class="customer-category-card-copy">Name and date of birth modifications</span>
+            <span class="customer-category-card-action">View services <span aria-hidden="true">→</span></span>
+        </button>
+        <button type="button" class="customer-category-card" data-service-category="nin">
+            <span class="customer-category-card-title">NIN Modifications</span>
+            <span class="customer-category-card-copy">Name and date of birth modifications</span>
+            <span class="customer-category-card-action">View services <span aria-hidden="true">→</span></span>
+        </button>
+    </div>
+</section>
+<section class="customer-category-page" id="customer-category-page" hidden>
+    <button type="button" class="customer-category-back" id="customer-category-back">← All categories</button>
+    <div class="customer-category-page-heading">
+        <h2 id="customer-category-page-title"></h2>
+        <p id="customer-category-page-description">Select a service to continue.</p>
+    </div>
+</section>
+<section class="dashboard-intro">
         <h1>Welcome to EIS Digital Services</h1>
         <p>Access the services you need, submit applications<br class="intro-mobile-break"> and keep track of your requests in one place.</p>
     </section>
@@ -1985,6 +2015,37 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 }
 </style>
 
+
+<style id="eis-customer-category-navigation">
+.customer-category-home,.customer-category-page{max-width:1200px;margin:0 auto 22px;padding:0 20px}
+.customer-category-heading,.customer-category-page-heading{margin:0 0 18px}
+.customer-category-heading h2,.customer-category-page-heading h2{margin:0 0 6px;color:#183b45;font-size:22px;font-weight:700}
+.customer-category-heading p,.customer-category-page-heading p{margin:0;color:#687b83;font-size:13px;line-height:1.6}
+.customer-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.customer-category-card{display:flex;min-height:158px;flex-direction:column;align-items:flex-start;gap:12px;padding:22px;text-align:left;background:#fff;border:1px solid #dce8e7;border-radius:12px;box-shadow:0 3px 12px rgba(20,55,60,.045);cursor:pointer;transition:border-color .18s,transform .18s,box-shadow .18s}
+.customer-category-card:hover{border-color:#168477;transform:translateY(-2px);box-shadow:0 8px 20px rgba(20,55,60,.08)}
+.customer-category-card-title{color:#183b45;font-size:17px;font-weight:700}
+.customer-category-card-copy{color:#687b83;font-size:12px;line-height:1.5}
+.customer-category-card-action{margin-top:auto;color:#168477;font-size:13px;font-weight:700}
+.customer-category-back{margin:0 0 18px;padding:9px 13px;background:#fff;border:1px solid #d7e3e1;border-radius:7px;color:#28615b;font-size:13px;font-weight:600;cursor:pointer}
+body.customer-category-home-state .dashboard-main>.dashboard-overview,
+body.customer-category-home-state .dashboard-main>.payment-history-section,
+body.customer-category-home-state .dashboard-main>section.card.dashboard-card,
+body.customer-category-home-state .dashboard-main>form.dashboard-card,
+body.customer-category-home-state .dashboard-main>.customer-care-banner,
+body.customer-category-home-state .dashboard-main>.customer-category-page{display:none!important}
+body.customer-category-home-state .dashboard-main>.customer-category-home{display:block}
+body.customer-category-active .dashboard-main>.customer-category-home{display:none!important}
+body.customer-category-active .dashboard-main>.customer-category-page{display:block}
+body.customer-category-active .dashboard-main>.dashboard-overview,
+body.customer-category-active .dashboard-main>.payment-history-section,
+body.customer-category-active .dashboard-main>.customer-care-banner{display:none!important}
+body.customer-category-active .dashboard-main>.card.dashboard-card,
+body.customer-category-active .dashboard-main>form.dashboard-card{display:block}
+body.customer-category-active #service-workspace[hidden],
+body.customer-category-active #pay-section[hidden]{display:none!important}
+@media(max-width:760px){.customer-category-grid{grid-template-columns:1fr;gap:11px}.customer-category-card{min-height:125px;padding:17px}.customer-category-home,.customer-category-page{padding:0 14px}.customer-category-heading h2,.customer-category-page-heading h2{font-size:19px}}
+</style>
 </body>
 </html>
  
