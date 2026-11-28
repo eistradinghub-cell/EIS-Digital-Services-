@@ -1056,16 +1056,6 @@ function activateApplicationMode() {
     form.setAttribute("aria-label", "Complete your paid service application");
     document.body.classList.add("eis-application-mode");
 
-    if (!$("eis-form-protection-notice")) {
-        const notice = document.createElement("div");
-        notice.id = "eis-form-protection-notice";
-        notice.className = "eis-form-protection-notice";
-        notice.innerHTML = '<span><strong>Payment confirmed</strong>Your payment has been received. Complete the form below to submit your application.</span>';
-        const heading = form.querySelector("h2");
-        if (heading) heading.insertAdjacentElement("afterend", notice);
-        else form.prepend(notice);
-    }
-
     window.history.pushState(
         { ...(window.history.state || {}), eisApplicationForm: true },
         "",
