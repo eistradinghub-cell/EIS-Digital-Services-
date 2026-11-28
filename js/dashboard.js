@@ -696,6 +696,7 @@ async function loadServices() {
             title.textContent = isParkwayService
                 ? "Parkway BVN User"
                 : "Kegow BVN User";
+            title.style.color = "#0f8f83";
 
             const description = document.createElement("div");
 
