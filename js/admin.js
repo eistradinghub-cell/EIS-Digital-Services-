@@ -389,11 +389,13 @@ new Date().getFullYear();
 }
 
 async function loadAllDashboardData() {
+// Load service schemas before applications so custom fields can be
+// rendered in the exact order configured in the Service Form Builder.
 await Promise.allSettled([
-loadApplications(),
 loadServices(),
 loadConversations()
 ]);
+await loadApplications();
 
 renderStatistics();
 }
