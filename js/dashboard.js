@@ -1102,7 +1102,7 @@ async function showBrandedPaymentHandoff() {
     const amountBox = document.createElement('div'); amountBox.className = 'eis-checkout-total';
     const amountLabel = document.createElement('span'); amountLabel.textContent = 'Total amount';
     const amountValue = document.createElement('strong'); amountValue.textContent = formatCurrency(selectedService?.price); amountBox.append(amountLabel, amountValue);
-    const continueButton = document.createElement('button'); continueButton.type = 'button'; continueButton.id = 'eis-checkout-continue'; continueButton.className = 'eis-checkout-continue'; continueButton.textContent = 'Continue to secure payment'; continueButton.addEventListener('click', initializePayment);
+    const continueButton = document.createElement('button'); continueButton.type = 'button'; continueButton.id = 'eis-checkout-continue'; continueButton.className = 'eis-checkout-continue'; continueButton.textContent = 'Pay Now'; continueButton.addEventListener('click', initializePayment);
     const error = document.createElement('p'); error.id = 'eis-checkout-error'; error.className = 'eis-checkout-error'; error.hidden = true;
     const backButton = document.createElement('button'); backButton.type = 'button'; backButton.className = 'eis-checkout-back'; backButton.textContent = 'Back to services'; backButton.addEventListener('click', () => { overlay.remove(); $('start-service-application')?.focus(); });
     const secure = document.createElement('div'); secure.className = 'eis-checkout-secure'; secure.textContent = '🔒 Secure checkout powered by Paystack';
