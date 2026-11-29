@@ -892,13 +892,26 @@ applicationsCache.forEach(app => {
 const name = String(app.service_name || "").trim();
 counts.set(name, (counts.get(name) || 0) + 1);
 });
-const tabs = [{ value: "all", label: "All services", count: applicationsCache.length },
-...names.map(name => ({ value: name, label: name, count: counts.get(name) || 0 }))];
-container.innerHTML = tabs.map(tab => {
-const active = tab.value.toLowerCase() === current.toLowerCase();
-return '<button type="button" class="admin-application-service-tab' + (active ? ' is-active' : '') + '" data-application-service-tab="' + escapeHTML(tab.value) + '" aria-pressed="' + String(active) + '">' +
-'<span>' + escapeHTML(tab.label) + '</span><strong>' + tab.count.toLocaleString() + '</strong></button>';
-}).join("");
+if (current !== "all") {
+const selectedName = names.find(name => name.toLowerCase() === current.toLowerCase()) || current;
+const count = counts.get(selectedName) || 0;
+container.innerHTML = '<div class="admin-service-detail-heading">' +
+'<button type="button" class="admin-service-back" data-application-service-tab="all"><span aria-hidden="true">‹</span> Back to services</button>' +
+'<div><h3>' + escapeHTML(selectedName) + '</h3><span>' + count.toLocaleString() + ' ' + (count === 1 ? 'application' : 'applications') + '</span></div></div>';
+container.dataset.view = "detail";
+} else {
+container.innerHTML = '<div class="admin-service-card-grid">' + names.map(name => {
+const count = counts.get(name) || 0;
+const initials = name.trim().split(/\\s+/).slice(0, 2).map(part => part.charAt(0)).join("").toUpperCase();
+return '<button type="button" class="admin-service-card" data-application-service-tab="' + escapeHTML(name) + '">' +
+'<span class="admin-service-card-icon" aria-hidden="true">' + escapeHTML(initials || "S") + '</span>' +
+'<span class="admin-service-card-copy"><strong>' + escapeHTML(name) + '</strong><small>' + count.toLocaleString() + ' ' + (count === 1 ? 'application' : 'applications') + '</small></span>' +
+'<span class="admin-service-card-arrow" aria-hidden="true">›</span></button>';
+}).join("") + '</div>';
+container.dataset.view = "services";
+}
+const toolbar = $("application-service-toolbar");
+if (toolbar) toolbar.hidden = current === "all";
 }
 
 function updateApplicationServiceOptions() {
@@ -949,16 +962,17 @@ return;
 }
 
 if (!filteredApplications.length) {
-showEmpty("applications-full-list", "No applications match these filters.");
+showEmpty("applications-full-list", "No applications have been submitted for this service yet.");
 } else if ($("applications-full-list")) {
-const kegowApplications = visibleApplications.filter(app => getApplicationServiceGroup(app) === "kegow");
-const parkwayApplications = visibleApplications.filter(app => getApplicationServiceGroup(app) === "parkway");
-const otherApplications = visibleApplications.filter(app => getApplicationServiceGroup(app) === "other");
-$("applications-full-list").innerHTML = [
-renderApplicationGroup("Kegow Applications", "kegow", kegowApplications),
-renderApplicationGroup("Parkway Applications", "parkway", parkwayApplications),
-renderApplicationGroup("Other Applications", "other", otherApplications)
-].filter(Boolean).join("");
+const selectedService = String($("application-service-filter")?.value || "all");
+const serviceApplications = selectedService === "all"
+? visibleApplications
+: visibleApplications.filter(app => String(app.service_name || "").trim().toLowerCase() === selectedService.toLowerCase());
+$("applications-full-list").innerHTML = renderApplicationGroup(
+selectedService === "all" ? "Customer Applications" : selectedService + " Applications",
+"service",
+serviceApplications
+);
 }
 
 if ($("applications-count")) {
@@ -3076,6 +3090,10 @@ filter.value = button.dataset.applicationServiceTab || "all";
 applicationsPage = 1;
 renderApplicationServiceTabs();
 renderApplications();
+if (filter.value !== "all") {
+$("application-reference-search")?.focus({ preventScroll: true });
+$("section-applications")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 });
 ["application-reference-search", "application-status-filter", "application-service-filter", "application-date-from", "application-date-to"].forEach(id => {
 $(id)?.addEventListener(id === "application-reference-search" ? "input" : "change", () => {
