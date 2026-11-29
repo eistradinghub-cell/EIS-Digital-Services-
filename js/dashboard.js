@@ -1401,7 +1401,10 @@ function renderGenericServiceForm(service, formData = {}) {
         const label = document.createElement("label");
         const id = "generic-field-" + index;
         label.htmlFor = id;
-        label.textContent = String(field.label || fieldKey) + (field.required ? " *" : "");
+        const fieldLabel = String(field.label || fieldKey);
+        label.textContent = /bvn.*modification/i.test(serviceName)
+            ? fieldLabel.replace(/\*/g, "").trim()
+            : fieldLabel + (field.required ? " *" : "");
         let input;
         if (field.type === "select") {
             input = document.createElement("select");
