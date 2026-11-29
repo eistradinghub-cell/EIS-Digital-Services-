@@ -300,7 +300,15 @@ setupMaintenanceMode();
 // Restore the selected Admin section immediately after access is verified.
 // Do this before loading dashboard data so Overview is never shown as a
 // temporary replacement while the other section's data is being fetched.
-const savedSection = sessionStorage.getItem("eis_admin_current_section");
+let savedSection = "overview";
+try {
+savedSection =
+localStorage.getItem("eis_admin_current_section") ||
+sessionStorage.getItem("eis_admin_current_section") ||
+"overview";
+} catch (storageError) {
+console.warn("Could not read saved Admin section:", storageError);
+}
 const allowedSections = new Set([
 "overview",
 "marketplace",
@@ -2442,12 +2450,16 @@ const target = $("section-" + sectionName);
 if (!target) return;
 
 try {
+localStorage.setItem("eis_admin_current_section", sectionName);
 sessionStorage.setItem("eis_admin_current_section", sectionName);
 } catch (error) {
 console.warn("Could not save current admin section:", error);
 }
 
 target.classList.add("active");
+const restoreGuard = document.getElementById("admin-section-restore-guard");
+if (restoreGuard) restoreGuard.remove();
+document.documentElement.removeAttribute("data-admin-restore");
 
 if (sectionName === "applications") markApplicationsAsSeen();
 if (sectionName === "payments") loadPayments();
