@@ -1571,6 +1571,19 @@ body.customer-category-active.customer-category-full-page .dashboard-main>.custo
 }
 </style>
 
+<script>
+/* Restore the selected customer category before the page is first painted. */
+(function () {
+    var match = window.location.hash.match(/^#category\/(android|bvn|nin)$/);
+    if (!match) return;
+    document.documentElement.classList.add("eis-restoring-customer-page");
+    document.addEventListener("DOMContentLoaded", function () {
+        document.body.classList.remove("customer-category-home-state");
+        document.body.classList.add("customer-category-active", "customer-category-full-page");
+    }, { once: true });
+})();
+</script>
+
 </head>
 
 <body class="dashboard-page customer-category-home-state">
