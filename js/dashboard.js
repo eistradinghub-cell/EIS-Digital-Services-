@@ -894,23 +894,22 @@ function openServiceWorkspace(service, shouldScroll = true) {
         <div class="service-workspace-head">
             <div class="service-workspace-heading">
                 <span class="service-workspace-eyebrow">Payment</span>
-                <h3 id="service-workspace-title">Payment summary</h3>
+                <h3 id="service-workspace-title">${escapeHTML(workspaceTitle)}</h3>
             </div>
             <button type="button" class="service-workspace-close" id="close-service-workspace" aria-label="Close service workspace">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
             </button>
         </div>
-        <div class="service-workspace-summary" aria-label="Payment summary">
-            <div class="service-workspace-summary-row">
-                <span>Service</span>
-                <strong>${escapeHTML(workspaceTitle)}</strong>
-            </div>
-            <div class="service-workspace-summary-divider"></div>
+        <div class="service-workspace-summary" aria-label="Amount to pay ${escapeHTML(feeAmount)}">
             <div class="service-workspace-summary-row service-workspace-summary-total">
-                <span>Amount due</span>
+                <span>Amount to pay</span>
                 <strong>${escapeHTML(feeAmount)}</strong>
             </div>
             <p class="service-workspace-summary-note">One-time payment for this application</p>
+        </div>
+        <div class="service-workspace-payment-note">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="5" width="14.4" height="10.5" rx="2"/><path d="M3 8.5h14M6 12h3"/></svg>
+            <span>Payment is required before you can complete and submit the application.</span>
         </div>
         <div class="service-workspace-actions">
             <button type="button" class="service-workspace-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>
