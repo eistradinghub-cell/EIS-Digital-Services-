@@ -995,15 +995,15 @@ function selectService(service) {
         return;
     }
 
-    // Regular customers go straight to Paystack; do not show an
-    // intermediate payment-summary screen.
+    // Show a branded EIS checkout handoff using the logo saved in Site Settings.
+    // Paystack remains the secure payment processor for the actual transaction.
     const paymentSection = $("pay-section");
     if (paymentSection) {
         paymentSection.hidden = true;
         paymentSection.style.display = "none";
         paymentSection.replaceChildren();
     }
-    initializePayment();
+    showBrandedPaymentHandoff();
 }
 
 /* =========================================
@@ -1068,12 +1068,52 @@ function renderPaymentReview() {
    INITIALIZE PAYSTACK PAYMENT
 ========================================= */
 
-async function initializePayment() {
+async async function showBrandedPaymentHandoff() {
+    let logoUrl = '';
+    try {
+        const { data, error } = await supabase.from('site_settings').select('setting_value').eq('setting_key', 'site_logo').maybeSingle();
+        if (error) throw error;
+        logoUrl = data?.setting_value?.url || '';
+    } catch (error) { console.warn('Could not load the current site logo for checkout.', error); }
+    document.getElementById('eis-checkout-handoff')?.remove();
+    if (!document.getElementById('eis-checkout-handoff-style')) {
+        const style = document.createElement('style');
+        style.id = 'eis-checkout-handoff-style';
+        style.textContent = '#eis-checkout-handoff{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:22px;background:rgba(13,27,43,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);font-family:Inter,Arial,sans-serif}#eis-checkout-handoff .eis-checkout-panel{width:min(100%,460px);padding:34px 32px 28px;background:#fff;border:1px solid #e5eaf0;border-radius:20px;box-shadow:0 24px 80px rgba(10,25,45,.24);text-align:center}#eis-checkout-handoff .eis-checkout-brand{height:66px;max-width:190px;max-height:66px;object-fit:contain;margin:0 auto 22px;display:block}#eis-checkout-handoff .eis-checkout-brand-fallback{width:58px;height:58px;margin:0 auto 18px;border-radius:16px;display:grid;place-items:center;background:#e8f5f2;color:#087e70;font-size:21px;font-weight:800;letter-spacing:-1px}#eis-checkout-handoff .eis-checkout-kicker{margin:0 0 9px;color:#168477;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}#eis-checkout-handoff h2{margin:0;color:#172b3a;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-.6px}#eis-checkout-handoff .eis-checkout-desc{margin:11px auto 24px;max-width:330px;color:#687784;font-size:13px;line-height:1.65}#eis-checkout-handoff .eis-checkout-detail{display:flex;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid #edf0f2;text-align:left;font-size:13px}#eis-checkout-handoff .eis-checkout-detail span{color:#71808c}#eis-checkout-handoff .eis-checkout-detail strong{max-width:60%;color:#233746;text-align:right;overflow-wrap:anywhere}#eis-checkout-handoff .eis-checkout-total{margin:0 0 20px;padding:15px 16px;border-radius:12px;background:#f4f8f7;text-align:left}#eis-checkout-handoff .eis-checkout-total span{display:block;color:#71808c;font-size:12px}#eis-checkout-handoff .eis-checkout-total strong{display:block;margin-top:4px;color:#087e70;font-size:25px;font-weight:750}#eis-checkout-handoff .eis-checkout-continue{width:100%;min-height:50px;border:0;border-radius:10px;background:#087e70;color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:background .18s,transform .18s}#eis-checkout-handoff .eis-checkout-continue:hover{background:#06695e;transform:translateY(-1px)}#eis-checkout-handoff .eis-checkout-back{margin:15px 0 0;padding:7px 12px;border:0;background:transparent;color:#687784;font-size:13px;font-weight:600;cursor:pointer}#eis-checkout-handoff .eis-checkout-secure{display:flex;justify-content:center;align-items:center;gap:7px;margin:22px 0 0;color:#89959e;font-size:11px}#eis-checkout-handoff .eis-checkout-error{margin:12px 0 0;color:#b42318;font-size:12px;line-height:1.5}@media(max-width:480px){#eis-checkout-handoff{padding:14px}#eis-checkout-handoff .eis-checkout-panel{padding:28px 21px 22px;border-radius:17px}#eis-checkout-handoff h2{font-size:22px}}';
+        document.head.append(style);
+    }
+    const overlay = document.createElement('div');
+    overlay.id = 'eis-checkout-handoff';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'eis-checkout-title');
+    const panel = document.createElement('div'); panel.className = 'eis-checkout-panel';
+    if (logoUrl) {
+        const logo = document.createElement('img'); logo.className = 'eis-checkout-brand'; logo.src = logoUrl; logo.alt = 'EIS Digital Services';
+        logo.onerror = () => { logo.remove(); const fallback = document.createElement('div'); fallback.className = 'eis-checkout-brand-fallback'; fallback.textContent = 'EIS'; panel.insertBefore(fallback, panel.firstChild); };
+        panel.append(logo);
+    } else { const fallback = document.createElement('div'); fallback.className = 'eis-checkout-brand-fallback'; fallback.textContent = 'EIS'; panel.append(fallback); }
+    const kicker = document.createElement('p'); kicker.className = 'eis-checkout-kicker'; kicker.textContent = 'EIS Digital Services';
+    const title = document.createElement('h2'); title.id = 'eis-checkout-title'; title.textContent = 'Review your payment';
+    const description = document.createElement('p'); description.className = 'eis-checkout-desc'; description.textContent = 'You are about to continue to our secure payment provider to complete this transaction.';
+    const serviceRow = document.createElement('div'); serviceRow.className = 'eis-checkout-detail';
+    const serviceLabel = document.createElement('span'); serviceLabel.textContent = 'Service';
+    const serviceName = document.createElement('strong'); serviceName.textContent = selectedService?.name || 'Selected service'; serviceRow.append(serviceLabel, serviceName);
+    const amountBox = document.createElement('div'); amountBox.className = 'eis-checkout-total';
+    const amountLabel = document.createElement('span'); amountLabel.textContent = 'Total amount';
+    const amountValue = document.createElement('strong'); amountValue.textContent = formatCurrency(selectedService?.price); amountBox.append(amountLabel, amountValue);
+    const continueButton = document.createElement('button'); continueButton.type = 'button'; continueButton.id = 'eis-checkout-continue'; continueButton.className = 'eis-checkout-continue'; continueButton.textContent = 'Continue to secure payment'; continueButton.addEventListener('click', initializePayment);
+    const error = document.createElement('p'); error.id = 'eis-checkout-error'; error.className = 'eis-checkout-error'; error.hidden = true;
+    const backButton = document.createElement('button'); backButton.type = 'button'; backButton.className = 'eis-checkout-back'; backButton.textContent = 'Back to services'; backButton.addEventListener('click', () => { overlay.remove(); $('start-service-application')?.focus(); });
+    const secure = document.createElement('div'); secure.className = 'eis-checkout-secure'; secure.textContent = '🔒 Secure checkout powered by Paystack';
+    panel.append(kicker, title, description, serviceRow, amountBox, continueButton, error, backButton, secure); overlay.append(panel); document.body.append(overlay); continueButton.focus();
+}
+function initializePayment() {
     if (paymentBusy || !currentUser || !selectedService) {
         return;
     }
 
-    const button = $("btn-pay") || $("start-service-application");
+    const button = $("eis-checkout-continue") || $("btn-pay") || $("start-service-application");
 
     paymentBusy = true;
 
@@ -1131,17 +1171,18 @@ async function initializePayment() {
     } catch (error) {
         console.error("Payment initialization error:", error);
 
-        showMessage(
-            error.message || "We could not start the payment. Check your connection and try again.",
-            "err"
-        );
+        const checkoutError = $("eis-checkout-error");
+        if (checkoutError) {
+            checkoutError.textContent = error.message || "We could not start the payment. Check your connection and try again.";
+            checkoutError.hidden = false;
+        } else {
+            showMessage(error.message || "We could not start the payment. Check your connection and try again.", "err");
+        }
 
         if (button) {
             button.disabled = false;
             button.removeAttribute("aria-busy");
-            if (button.id === "btn-pay") {
-                button.textContent = "Try again";
-            }
+            if (button.id === "btn-pay" || button.id === "eis-checkout-continue") button.textContent = "Try again";
         }
 
     } finally {
