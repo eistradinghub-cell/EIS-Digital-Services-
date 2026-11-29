@@ -885,6 +885,14 @@ function openServiceWorkspace(service, shouldScroll = true) {
         if (application.service_id) return String(application.service_id) === String(service.id);
         return String(application.service_name || "").trim().toLowerCase() === serviceName.trim().toLowerCase();
     });
+    const counts = { total: applications.length, pending: 0, progress: 0, completed: 0 };
+    applications.forEach(application => {
+        const status = String(application.status || "").toLowerCase();
+        if (status.includes("complete")) counts.completed++;
+        else if (status.includes("progress")) counts.progress++;
+        else counts.pending++;
+    });
+
     const supportedForm = (/android/i.test(serviceName) && /bvn/i.test(serviceName)) || (Array.isArray(service.form_schema) && service.form_schema.length > 0);
     workspace.hidden = false;
     workspace.innerHTML = `
@@ -897,10 +905,10 @@ function openServiceWorkspace(service, shouldScroll = true) {
             <button type="button" class="service-workspace-close" id="close-service-workspace" aria-label="Close service details">×</button>
         </div>
         <div class="service-workspace-summary">
-            <div class="service-workspace-fee">
-                <span>Service fee</span>
-                <strong>${formatCurrency(service.price)}</strong>
-            </div>
+            <div class="service-workspace-fee"><span>Service fee</span><strong>${formatCurrency(service.price)}</strong></div>
+            <div><span>Applications</span><strong>${counts.total}</strong></div>
+            <div><span>In progress</span><strong>${counts.pending + counts.progress}</strong></div>
+            <div><span>Completed</span><strong>${counts.completed}</strong></div>
         </div>
         <div class="service-workspace-actions">
             <button type="button" class="btn btn-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>${supportedForm ? "Start new application" : "Application form not configured"}</button>
