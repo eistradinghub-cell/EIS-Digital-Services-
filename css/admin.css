@@ -4320,3 +4320,454 @@
         font-size: 9px;
     }
 }
+
+
+/* =====================================================
+   APPLICATIONS — REFINED ADMIN WORKSPACE
+   ===================================================== */
+.admin-page #section-applications .admin-panel {
+    overflow: hidden;
+}
+.admin-page #section-applications .admin-panel-header {
+    padding: 20px 22px;
+    border-bottom: 1px solid #e8edf1;
+    background: #fff;
+}
+.admin-page #section-applications .admin-panel-header h3 {
+    margin: 0;
+    color: #1c3043;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -.2px;
+}
+.admin-page #section-applications .admin-panel-header p {
+    margin: 5px 0 0;
+    color: #718096;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.admin-page #section-applications .admin-result-count {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 11px;
+    border: 1px solid #dce9e5;
+    border-radius: 7px;
+    background: #f3f8f6;
+    color: #087e70;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.admin-page #section-applications .admin-application-service-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 15px 20px 0;
+    overflow-x: auto;
+}
+.admin-page #section-applications .admin-application-toolbar {
+    display: grid;
+    grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(125px, 1fr));
+    gap: 11px;
+    align-items: end;
+    padding: 18px 20px;
+    border-bottom: 1px solid #e9eef2;
+    background: #f8fafb;
+}
+.admin-page #section-applications .admin-application-toolbar > label {
+    display: block;
+    min-width: 0;
+}
+.admin-page #section-applications .admin-application-toolbar .admin-form-input {
+    width: 100%;
+    min-height: 42px;
+    box-sizing: border-box;
+    border: 1px solid #dce4e8;
+    border-radius: 8px;
+    background: #fff;
+    color: #26384a;
+    font: inherit;
+    font-size: 12px;
+}
+.admin-page #section-applications .admin-application-toolbar .admin-form-input:focus {
+    outline: none;
+    border-color: #168477;
+    box-shadow: 0 0 0 3px rgba(22,132,119,.10);
+}
+.admin-page #section-applications .admin-application-filter-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+}
+.admin-page #section-applications .admin-apps-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px;
+    background: #f5f8f9;
+}
+.admin-page #section-applications .admin-application-group {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e1e8eb;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(24,49,63,.035);
+}
+.admin-page #section-applications .admin-application-group-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 17px;
+    border-bottom: 1px solid #e9eef0;
+    background: #fbfcfc;
+}
+.admin-page #section-applications .admin-application-group-heading h3 {
+    margin: 0;
+    color: #203548;
+    font-size: 14px;
+    font-weight: 700;
+}
+.admin-page #section-applications .admin-application-group-heading span {
+    display: block;
+    margin-top: 4px;
+    color: #7b8994;
+    font-size: 11px;
+}
+.admin-page #section-applications .admin-application-group-heading > strong {
+    flex: 0 0 auto;
+    color: #087e70;
+    font-size: 11px;
+    font-weight: 700;
+}
+.admin-page #section-applications .admin-application-group-list {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 13px;
+}
+.admin-page #section-applications .admin-application-card {
+    border: 1px solid #e3e9ec;
+    border-left: 3px solid #168477;
+    border-radius: 9px;
+    box-shadow: none;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+.admin-page #section-applications .admin-application-card:nth-child(3n + 2),
+.admin-page #section-applications .admin-application-card:nth-child(3n + 3) {
+    border-left-color: #168477;
+}
+.admin-page #section-applications .admin-application-card:hover {
+    border-color: #c7d9d5;
+    border-left-color: #087e70;
+    box-shadow: 0 4px 13px rgba(22,70,65,.055);
+}
+.admin-page #section-applications .admin-application-card-head {
+    padding: 0;
+    border: 0;
+    background: #fff;
+}
+.admin-page #section-applications .admin-application-summary {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 17px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.admin-page #section-applications .admin-application-summary:hover {
+    background: #fbfdfc;
+}
+.admin-page #section-applications .admin-application-title {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+.admin-page #section-applications .admin-application-title .admin-account-name {
+    color: #213548;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+.admin-page #section-applications .admin-application-title .admin-account-email {
+    color: #73818c;
+    font-size: 11px;
+    line-height: 1.45;
+}
+.admin-page #section-applications .admin-application-reference {
+    margin-top: 4px;
+    padding: 4px 8px;
+    border: 1px solid #e6ecee;
+    border-radius: 5px;
+    background: #f5f8f8;
+    color: #526772;
+    font-size: 10px;
+    font-weight: 650;
+}
+.admin-page #section-applications .admin-application-summary-meta {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 7px;
+}
+.admin-page #section-applications .admin-application-card-head time {
+    color: #7a8992;
+    font-size: 10px;
+}
+.admin-page #section-applications .admin-status {
+    padding: 5px 9px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+}
+.admin-page #section-applications .admin-application-expand-mark {
+    display: grid;
+    width: 25px;
+    height: 25px;
+    place-items: center;
+    border: 1px solid #e0e8e8;
+    border-radius: 6px;
+    background: #fff;
+    color: #58716f;
+    font-size: 17px;
+    line-height: 1;
+    transition: transform .18s ease, background .18s ease;
+}
+.admin-page #section-applications .admin-application-summary[aria-expanded="true"] .admin-application-expand-mark {
+    transform: rotate(45deg);
+    border-color: #c8e1db;
+    background: #f0f7f5;
+    color: #087e70;
+}
+.admin-page #section-applications .admin-application-details {
+    border-top: 1px solid #edf1f2;
+    background: #fff;
+}
+.admin-page #section-applications .admin-application-fields {
+    padding: 8px 18px 12px;
+}
+.admin-page #section-applications .admin-application-row {
+    display: block;
+    padding: 0;
+    border: 0;
+}
+.admin-page #section-applications .admin-application-field {
+    display: grid;
+    grid-template-columns: minmax(125px, .75fr) minmax(0, 1.8fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 43px;
+    padding: 8px 0;
+    border-bottom: 1px solid #edf1f2;
+}
+.admin-page #section-applications .admin-application-label {
+    color: #71818b;
+    font-size: 11px;
+    font-weight: 500;
+}
+.admin-page #section-applications .admin-application-value {
+    color: #263b4a;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.55;
+}
+.admin-page #section-applications .admin-copy-button {
+    min-height: 27px;
+    padding: 4px 9px;
+    border: 1px solid #dce6e5;
+    border-radius: 6px;
+    background: #fff;
+    color: #39716b;
+    font-size: 10px;
+}
+.admin-page #section-applications .admin-copy-button:hover,
+.admin-page #section-applications .admin-copy-button.is-copied {
+    border-color: #b8d9d1;
+    background: #f0f8f5;
+    color: #087e70;
+}
+.admin-page #section-applications .admin-application-card-foot {
+    align-items: center;
+    padding: 14px 18px;
+    border-top: 1px solid #e9eff0;
+    background: #fafcfc;
+}
+.admin-page #section-applications .admin-application-status-control {
+    gap: 8px;
+}
+.admin-page #section-applications .admin-application-status-control label {
+    color: #566a75;
+    font-size: 11px;
+}
+.admin-page #section-applications .admin-status-select {
+    min-height: 36px;
+    max-width: 165px;
+    border-color: #d9e3e5;
+    border-radius: 7px;
+    font-size: 11px;
+}
+.admin-page #section-applications .admin-save-status {
+    min-height: 36px;
+    border-radius: 7px;
+    background: #087e70;
+    font-size: 11px;
+}
+.admin-page #section-applications .admin-application-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.admin-page #section-applications .admin-copy-all-button,
+.admin-page #section-applications .admin-send-application {
+    min-height: 37px;
+    border-radius: 7px;
+    font-size: 11px;
+}
+.admin-page #section-applications .admin-copy-all-button {
+    padding: 8px 12px;
+    border: 1px solid #d9e3e5;
+    background: #fff;
+    color: #3e5966;
+    font-weight: 650;
+}
+.admin-page #section-applications .admin-send-application {
+    padding: 6px 11px;
+}
+.admin-page #section-applications .admin-application-pagination {
+    padding: 15px 20px;
+    border-top: 1px solid #e8edef;
+    background: #fff;
+}
+@media (max-width: 760px) {
+    .admin-page #section-applications .admin-panel-header {
+        align-items: flex-start;
+        padding: 16px;
+    }
+    .admin-page #section-applications .admin-application-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding: 14px;
+    }
+    .admin-page #section-applications .admin-application-search-wrap,
+    .admin-page #section-applications .admin-application-filter-actions {
+        grid-column: 1 / -1;
+    }
+    .admin-page #section-applications .admin-apps-list {
+        gap: 13px;
+        padding: 12px;
+    }
+    .admin-page #section-applications .admin-application-group-heading {
+        padding: 13px;
+    }
+    .admin-page #section-applications .admin-application-group-list {
+        gap: 9px;
+        padding: 9px;
+    }
+    .admin-page #section-applications .admin-application-summary {
+        align-items: flex-start;
+        gap: 10px;
+        padding: 13px;
+    }
+    .admin-page #section-applications .admin-application-summary-meta {
+        gap: 6px;
+    }
+    .admin-page #section-applications .admin-application-card-head time {
+        max-width: 115px;
+        text-align: right;
+    }
+    .admin-page #section-applications .admin-application-fields {
+        padding: 6px 13px 10px;
+    }
+    .admin-page #section-applications .admin-application-field {
+        grid-template-columns: minmax(88px, .75fr) minmax(0, 1.4fr) auto;
+        gap: 7px;
+        min-height: 40px;
+    }
+    .admin-page #section-applications .admin-application-label {
+        font-size: 10px;
+    }
+    .admin-page #section-applications .admin-application-value {
+        font-size: 11px;
+    }
+    .admin-page #section-applications .admin-application-card-foot {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+        padding: 12px 13px;
+    }
+    .admin-page #section-applications .admin-application-status-control {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .admin-page #section-applications .admin-status-select {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+    }
+    .admin-page #section-applications .admin-application-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .admin-page #section-applications .admin-copy-all-button,
+    .admin-page #section-applications .admin-send-application {
+        justify-content: center;
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+@media (max-width: 420px) {
+    .admin-page #section-applications .admin-application-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .admin-page #section-applications .admin-application-search-wrap,
+    .admin-page #section-applications .admin-application-filter-actions {
+        grid-column: auto;
+    }
+    .admin-page #section-applications .admin-application-filter-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+    .admin-page #section-applications .admin-application-summary {
+        flex-direction: column;
+    }
+    .admin-page #section-applications .admin-application-summary-meta {
+        width: 100%;
+        align-items: center;
+        flex-direction: row;
+        justify-content: space-between;
+    }
+    .admin-page #section-applications .admin-application-field {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 5px 8px;
+        padding: 9px 0;
+    }
+    .admin-page #section-applications .admin-application-label {
+        grid-column: 1 / -1;
+    }
+    .admin-page #section-applications .admin-application-value {
+        grid-column: 1;
+    }
+    .admin-page #section-applications .admin-copy-button {
+        grid-column: 2;
+        grid-row: 2;
+    }
+    .admin-page #section-applications .admin-application-status-control {
+        grid-template-columns: 1fr 1fr;
+    }
+    .admin-page #section-applications .admin-application-status-control label {
+        grid-column: 1 / -1;
+    }
+}
