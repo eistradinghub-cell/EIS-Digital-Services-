@@ -296,21 +296,10 @@ setupSidebar();
 setupEventListeners();
 setupGoogleFormSettings();
 setupMaintenanceMode();
+await loadAllDashboardData();
 
-// Restore the selected Admin section immediately after access is verified.
-// Do this before loading dashboard data so Overview is never shown as a
-// temporary replacement while the other section's data is being fetched.
-let savedSection = "";
-const hashMatch = window.location.hash.match(/^#admin\/([a-z-]+)$/);
-if (hashMatch) savedSection = hashMatch[1];
-try {
-savedSection = savedSection ||
-localStorage.getItem("eis_admin_current_section") ||
-sessionStorage.getItem("eis_admin_current_section") ||
-"overview";
-} catch (storageError) {
-console.warn("Could not read saved Admin section:", storageError);
-}
+// Restore the last admin section after refresh instead of forcing Overview.
+const savedSection = sessionStorage.getItem("eis_admin_current_section");
 const allowedSections = new Set([
 "overview",
 "marketplace",
@@ -327,9 +316,7 @@ const allowedSections = new Set([
 const sectionToRestore = allowedSections.has(savedSection)
 ? savedSection
 : "overview";
-openSection(sectionToRestore, { historyMode: "replace" });
-
-await loadAllDashboardData();
+openSection(sectionToRestore);
 
 setupRealtime();
 
@@ -2435,7 +2422,7 @@ button.textContent = "Send Broadcast";
 }
 }
 
-function openSection(sectionName, options = {}) {
+function openSection(sectionName) {
 if (["site-settings", "staff-management", "audit-log"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
   showNotice("Only the Super Admin can access this section.", "error");
   return;
@@ -2451,23 +2438,13 @@ section.classList.remove("active");
 const target = $("section-" + sectionName);
 if (!target) return;
 
-try { localStorage.setItem("eis_admin_current_section", sectionName); }
-catch (error) { console.warn("Could not save the Admin section in local storage:", error); }
-try { sessionStorage.setItem("eis_admin_current_section", sectionName); }
-catch (error) { console.warn("Could not save the Admin section in session storage:", error); }
-
-// The URL is the source of truth for refreshes and direct Admin links.
-const nextHash = "#admin/" + sectionName;
-if (window.location.hash !== nextHash && options.historyMode !== "none") {
-const method = options.historyMode === "replace" ? "replaceState" : "pushState";
-history[method]({ eisAdminSection: sectionName }, "",
-window.location.pathname + window.location.search + nextHash);
+try {
+sessionStorage.setItem("eis_admin_current_section", sectionName);
+} catch (error) {
+console.warn("Could not save current admin section:", error);
 }
 
 target.classList.add("active");
-const restoreGuard = document.getElementById("admin-section-restore-guard");
-if (restoreGuard) restoreGuard.remove();
-document.documentElement.removeAttribute("data-admin-restore");
 
 if (sectionName === "applications") markApplicationsAsSeen();
 if (sectionName === "payments") loadPayments();
@@ -2525,26 +2502,6 @@ button.addEventListener("click", () => {
 openSection(button.dataset.openSection);
 });
 });
-
-// Restore the Admin tab when the browser Back/Forward buttons traverse tab history.
-if (window.__eisAdminHistoryHandler) {
-window.removeEventListener("popstate", window.__eisAdminHistoryHandler);
-}
-window.__eisAdminHistoryHandler = () => {
-if (!window.location.pathname.toLowerCase().endsWith("/admin.html")) return;
-const prefix = "#admin/";
-const requested = window.location.hash.startsWith(prefix)
-? window.location.hash.slice(prefix.length)
-: "overview";
-const allowed = new Set([
-"overview", "marketplace", "applications", "payments", "reports",
-"customers", "customer-care", "prices", "broadcast", "account-security",
-...(String(currentProfile?.role || "").toLowerCase() === "super_admin"
-? ["site-settings", "staff-management", "audit-log"] : [])
-]);
-openSection(allowed.has(requested) ? requested : "overview", { historyMode: "none" });
-};
-window.addEventListener("popstate", window.__eisAdminHistoryHandler);
 }
 
 function setupSidebar() {
