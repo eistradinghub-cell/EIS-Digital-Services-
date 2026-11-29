@@ -743,7 +743,7 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
 .dashboard-page #generic-service-form .bvn-modification-intro-label {
     display: block;
     margin-bottom: 4px;
-    color: var(--eis-teal-dark);
+    color: #c0392b;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: .07em;
