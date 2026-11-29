@@ -817,6 +817,17 @@ async function loadServices() {
 
             price.textContent = formatCurrency(service.price);
 
+            let nibssLogo = null;
+            if (activeServiceCategory === "android") {
+                card.classList.add("has-nibss-logo");
+                nibssLogo = document.createElement("img");
+                nibssLogo.className = "service-nibss-logo";
+                nibssLogo.src = "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png";
+                nibssLogo.alt = "NIBSS";
+                nibssLogo.loading = "lazy";
+                nibssLogo.decoding = "async";
+            }
+
             const button = document.createElement("button");
 
             button.type = "button";
@@ -842,6 +853,7 @@ async function loadServices() {
                 title,
                 description,
                 price,
+                ...(nibssLogo ? [nibssLogo] : []),
                 button
             );
 
