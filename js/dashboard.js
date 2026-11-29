@@ -895,9 +895,7 @@ function openServiceWorkspace(service, shouldScroll = true) {
                 <span class="service-workspace-eyebrow">Payment</span>
                 <h3 id="service-workspace-title">${escapeHTML(workspaceTitle)}</h3>
             </div>
-            <button type="button" class="service-workspace-close" id="close-service-workspace" aria-label="Close service workspace">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-            </button>
+            <button type="button" class="customer-category-back service-workspace-back" id="close-service-workspace" aria-label="Back to services"><svg class="customer-category-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
         </div>
         <div class="service-workspace-summary" aria-label="Amount to pay ${escapeHTML(feeAmount)}">
             <div class="service-workspace-summary-row service-workspace-summary-total">
