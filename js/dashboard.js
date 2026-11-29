@@ -717,25 +717,51 @@ function returnToCustomerCategories(updateHistory = true) {
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function getCustomerRouteFromHash() {
+    const hash = window.location.hash;
+    const serviceMatch = hash.match(/^#service\/(android|bvn|nin)\/([a-zA-Z0-9_-]+)$/);
+    if (serviceMatch) {
+        return { category: serviceMatch[1], serviceId: serviceMatch[2] };
+    }
+    const categoryMatch = hash.match(/^#category\/(android|bvn|nin)$/);
+    return categoryMatch ? { category: categoryMatch[1], serviceId: null } : null;
+}
+
+async function restoreCustomerRoute(route) {
+    if (!route) {
+        returnToCustomerCategories(false);
+        return;
+    }
+    showCustomerServiceCategory(route.category, false, false);
+    await loadServices();
+    if (route.serviceId) {
+        const service = servicesCache.find(item => String(item.id) === route.serviceId);
+        if (service && CUSTOMER_SERVICE_CATEGORIES[route.category].matches(String(service.name || ""))) {
+            openServiceWorkspace(service, false, false);
+        } else {
+            const categoryUrl = new URL(window.location.href);
+            categoryUrl.hash = `category/${route.category}`;
+            history.replaceState({ customerCategory: route.category }, "", categoryUrl);
+        }
+    }
+}
+
 function initCustomerServiceCategories() {
     document.querySelectorAll("[data-service-category]").forEach(button => {
         button.addEventListener("click", () => showCustomerServiceCategory(button.dataset.serviceCategory));
     });
     $("customer-category-back")?.addEventListener("click", () => {
-        // This is an in-dashboard navigation control, not browser-history
-        // navigation. Returning directly also works when the category URL
-        // was opened or refreshed as the first history entry.
         returnToCustomerCategories(true);
     });
     window.addEventListener("popstate", () => {
-        const match = window.location.hash.match(/^#category\/(android|bvn|nin)$/);
-        if (match) showCustomerServiceCategory(match[1], false);
-        else returnToCustomerCategories(false);
+        restoreCustomerRoute(getCustomerRouteFromHash()).catch(error => {
+            console.error("Customer route restoration error:", error);
+        });
     });
-    const initialMatch = window.location.hash.match(/^#category\/(android|bvn|nin)$/);
-    if (initialMatch) {
-        // Defer category loading until the authenticated dashboard has initialized.
-        window.__eisInitialCustomerCategory = initialMatch[1];
+    const initialRoute = getCustomerRouteFromHash();
+    if (initialRoute) {
+        window.__eisInitialCustomerRoute = initialRoute;
+        window.__eisInitialCustomerCategory = initialRoute.category;
     }
 }
 
@@ -870,9 +896,14 @@ async function loadServices() {
     }
 }
 
-function openServiceWorkspace(service, shouldScroll = true) {
+function openServiceWorkspace(service, shouldScroll = true, updateHistory = true) {
     if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
     selectedService = service;
+    if (updateHistory && activeServiceCategory) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.hash = `service/${activeServiceCategory}/${encodeURIComponent(String(service.id))}`;
+        history.pushState({ customerCategory: activeServiceCategory, customerService: String(service.id) }, "", nextUrl);
+    }
     const workspace = $("service-workspace");
     if (!workspace) {
         selectService(service);
@@ -926,6 +957,11 @@ function openServiceWorkspace(service, shouldScroll = true) {
         workspace.removeAttribute("role");
         workspace.removeAttribute("aria-modal");
         workspace.removeAttribute("aria-labelledby");
+        if (activeServiceCategory) {
+            const categoryUrl = new URL(window.location.href);
+            categoryUrl.hash = `category/${activeServiceCategory}`;
+            history.replaceState({ customerCategory: activeServiceCategory }, "", categoryUrl);
+        }
     });
     workspace.querySelector("#start-service-application")?.addEventListener("click", () => selectService(service));
 
@@ -2648,12 +2684,13 @@ async function initializeDashboard() {
 
     if (!authenticated) return;
 
-    if (window.__eisInitialCustomerCategory) {
-        const initialCategory = window.__eisInitialCustomerCategory;
-        delete window.__eisInitialCustomerCategory;
-        // Set the category view first; load services and applications below
-        // in sequence so the category filter has the service IDs available.
-        showCustomerServiceCategory(initialCategory, false, false);
+    const initialCustomerRoute = window.__eisInitialCustomerRoute || null;
+    delete window.__eisInitialCustomerRoute;
+    delete window.__eisInitialCustomerCategory;
+    if (initialCustomerRoute) {
+        // Restore the category shell before loading data; the selected service
+        // workspace is restored after the service list has been fetched.
+        showCustomerServiceCategory(initialCustomerRoute.category, false, false);
     }
 
     setupNotificationDropdown();
@@ -2737,6 +2774,16 @@ async function initializeDashboard() {
     // category URL is opened directly. Load services first to avoid a race
     // that previously produced empty Overview counts on Android/mobile.
     await loadServices();
+    if (initialCustomerRoute?.serviceId) {
+        const routeService = servicesCache.find(item => String(item.id) === initialCustomerRoute.serviceId);
+        if (routeService && CUSTOMER_SERVICE_CATEGORIES[initialCustomerRoute.category]?.matches(String(routeService.name || ""))) {
+            openServiceWorkspace(routeService, false, false);
+        } else {
+            const categoryUrl = new URL(window.location.href);
+            categoryUrl.hash = `category/${initialCustomerRoute.category}`;
+            history.replaceState({ customerCategory: initialCustomerRoute.category }, "", categoryUrl);
+        }
+    }
     await Promise.all([
         loadApplications(),
         loadPaymentHistory(),
