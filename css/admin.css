@@ -4651,3 +4651,37 @@
         display: inline-flex;
     }
 }
+
+
+/* Compact sorting controls on Android and small screens */
+@media (max-width: 760px) {
+    .admin-page #customer-sort,
+    .admin-page #chat-inbox-sort {
+        width: 100%;
+        min-width: 0;
+        height: 32px;
+        min-height: 32px;
+        padding: 4px 7px;
+        border-radius: 6px;
+        font-size: 9px;
+        line-height: 1.2;
+    }
+
+    .admin-page #section-customer-care .admin-chat-sort-wrap select {
+        height: 32px;
+        min-height: 32px;
+        padding: 4px 7px;
+        font-size: 9px;
+    }
+}
+
+@media (max-width: 420px) {
+    .admin-page #customer-sort,
+    .admin-page #chat-inbox-sort,
+    .admin-page #section-customer-care .admin-chat-sort-wrap select {
+        height: 29px;
+        min-height: 29px;
+        padding: 3px 6px;
+        font-size: 8.5px;
+    }
+}
