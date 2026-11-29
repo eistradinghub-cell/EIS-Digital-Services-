@@ -1068,7 +1068,7 @@ function renderPaymentReview() {
    INITIALIZE PAYSTACK PAYMENT
 ========================================= */
 
-async async function showBrandedPaymentHandoff() {
+async function showBrandedPaymentHandoff() {
     let logoUrl = '';
     try {
         const { data, error } = await supabase.from('site_settings').select('setting_value').eq('setting_key', 'site_logo').maybeSingle();
