@@ -4348,3 +4348,18 @@
 /* Remove service initials/logo badge from Applications cards */
 .admin-page #section-applications .admin-service-card-icon{display:none!important}
 .admin-page #section-applications .admin-service-card{gap:0}
+
+
+/* Application cards: details are always visible; summary is informational, not a toggle. */
+.admin-page #section-applications .admin-application-summary {
+    cursor: default !important;
+}
+.admin-page #section-applications .admin-application-summary:hover {
+    background: #fff !important;
+}
+.admin-page #section-applications .admin-application-expand-mark {
+    display: none !important;
+}
+.admin-page #section-applications .admin-application-details {
+    display: block !important;
+}
