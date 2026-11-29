@@ -926,7 +926,10 @@
 
 @media (max-width: 768px) {
 
+    /* admin.css sets the drawer to 85vw on phones; override that rule here. */
     .admin-page .admin-sidebar {
+        width: 170px !important;
+        max-width: 170px !important;
         background: #142D4E !important;
         color: #ffffff !important;
     }
