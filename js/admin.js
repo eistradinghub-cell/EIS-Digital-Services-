@@ -327,7 +327,7 @@ const allowedSections = new Set([
 const sectionToRestore = allowedSections.has(savedSection)
 ? savedSection
 : "overview";
-openSection(sectionToRestore);
+openSection(sectionToRestore, { historyMode: "replace" });
 
 await loadAllDashboardData();
 
@@ -2435,7 +2435,7 @@ button.textContent = "Send Broadcast";
 }
 }
 
-function openSection(sectionName) {
+function openSection(sectionName, options = {}) {
 if (["site-settings", "staff-management", "audit-log"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
   showNotice("Only the Super Admin can access this section.", "error");
   return;
@@ -2451,16 +2451,17 @@ section.classList.remove("active");
 const target = $("section-" + sectionName);
 if (!target) return;
 
-try {
-localStorage.setItem("eis_admin_current_section", sectionName);
-sessionStorage.setItem("eis_admin_current_section", sectionName);
-/* Keep the selected Admin view in the URL so it is available during HTML parsing. */
+try { localStorage.setItem("eis_admin_current_section", sectionName); }
+catch (error) { console.warn("Could not save the Admin section in local storage:", error); }
+try { sessionStorage.setItem("eis_admin_current_section", sectionName); }
+catch (error) { console.warn("Could not save the Admin section in session storage:", error); }
+
+// The URL is the source of truth for refreshes and direct Admin links.
 const nextHash = "#admin/" + sectionName;
-if (window.location.hash !== nextHash) {
-history.replaceState(null, "", window.location.pathname + window.location.search + nextHash);
-}
-} catch (error) {
-console.warn("Could not save current admin section:", error);
+if (window.location.hash !== nextHash && options.historyMode !== "none") {
+const method = options.historyMode === "replace" ? "replaceState" : "pushState";
+history[method]({ eisAdminSection: sectionName }, "",
+window.location.pathname + window.location.search + nextHash);
 }
 
 target.classList.add("active");
@@ -2524,6 +2525,23 @@ button.addEventListener("click", () => {
 openSection(button.dataset.openSection);
 });
 });
+
+// Restore the Admin tab when the browser Back/Forward buttons traverse tab history.
+if (!window.__eisAdminHistoryHandlerAttached) {
+window.__eisAdminHistoryHandlerAttached = true;
+window.addEventListener("popstate", () => {
+if (!/\\/admin\\.html$/i.test(window.location.pathname)) return;
+const match = window.location.hash.match(/^#admin\\/([a-z-]+)$/);
+const requested = match ? match[1] : "overview";
+const allowed = new Set([
+"overview", "marketplace", "applications", "payments", "reports",
+"customers", "customer-care", "prices", "broadcast", "account-security",
+...(String(currentProfile?.role || "").toLowerCase() === "super_admin"
+? ["site-settings", "staff-management", "audit-log"] : [])
+]);
+openSection(allowed.has(requested) ? requested : "overview", { historyMode: "none" });
+});
+}
 }
 
 function setupSidebar() {
