@@ -25,6 +25,8 @@ let currentConversation = null;
 let currentChatMessages = [];
 let conversationLoadSequence = 0;
 let chatMessageLoadSequence = 0;
+let conversationReloadTimer = null;
+let chatMessagesReloadTimer = null;
 let realtimeChannels = [];
 let noticeTimer = null;
 let isSendingMessage = false;
@@ -2028,22 +2030,37 @@ showNotice(
 }
 }
 
-async function loadConversations() {
+async function loadConversations({ showLoading = conversationsCache.length === 0 } = {}) {
 const requestId = ++conversationLoadSequence;
-setLoading("admin-conversations-list", "Loading conversations...");
+if (showLoading && !conversationsCache.length) setLoading("admin-conversations-list", "Loading conversations...");
 const { data, error } = await supabase.from("chat_conversations")
 .select("id,customer_id,status,last_message,last_message_at,unread_admin_count,unread_customer_count,created_at")
 .order("last_message_at", { ascending: false, nullsFirst: false });
 if (requestId !== conversationLoadSequence) return;
-if (error) { console.error('Conversation error:', error); showError('admin-conversations-list', 'Conversations could not be loaded. Please refresh and try again.'); return; }
+if (error) {
+    console.error("Conversation refresh failed:", error);
+    if (!conversationsCache.length) showError("admin-conversations-list", "Conversations could not be loaded. Please refresh and try again.");
+    return;
+}
 const enriched = await loadConversationCustomers(data || []);
 if (requestId !== conversationLoadSequence) return;
 conversationsCache = enriched;
-if (currentConversation) currentConversation = conversationsCache.find(item => item.id === currentConversation.id) || null;
+if (currentConversation) {
+    const updatedConversation = conversationsCache.find(item => item.id === currentConversation.id) || null;
+    if (updatedConversation) {
+        currentConversation = updatedConversation;
+        updateChatConversationHeader(currentConversation);
+    } else {
+        currentConversation = null;
+        document.querySelector("#section-customer-care .admin-chat-layout")?.classList.remove("has-active-conversation");
+        if ($("admin-chat-active")) $("admin-chat-active").hidden = true;
+        if ($("admin-chat-empty")) $("admin-chat-empty").hidden = false;
+        currentChatMessages = [];
+    }
+}
 updateConversationSummary();
 renderConversations();
-if (currentConversation) updateChatConversationHeader(currentConversation);
-if (typeof renderStatistics === 'function') renderStatistics();
+if (typeof renderStatistics === "function") renderStatistics();
 }
 
 async function loadConversationCustomers(conversations) {
@@ -2090,10 +2107,12 @@ if ($("chat-unread-count")) $("chat-unread-count").textContent = `${unread} unre
 function renderConversations() {
 const container = $("admin-conversations-list");
 if (!container) return;
+const previousScrollTop = container.scrollTop;
 const visible = getVisibleConversations();
 if (!visible.length) {
 const hasConversations = conversationsCache.length > 0;
 showEmpty("admin-conversations-list", hasConversations ? "No conversations match these filters." : "No customer conversations yet.");
+container.scrollTop = 0;
 return;
 }
 container.innerHTML = visible.map(conversation => {
@@ -2113,6 +2132,7 @@ return `
 </span>
 </button>`;
 }).join('');
+container.scrollTop = previousScrollTop;
 }
 
 async function markConversationRead(conversationId) {
@@ -2128,7 +2148,7 @@ async function markConversationRead(conversationId) {
         return;
     }
     // The database trigger decrements unread_admin_count for each read message.
-    await loadConversations();
+    await loadConversations({ showLoading: false });
 }
 
 async function openConversation(conversationId) {
@@ -2168,7 +2188,7 @@ async function loadChatMessages(conversationId, { showLoading = true } = {}) {
 const requestId = ++chatMessageLoadSequence;
 if (showLoading) setLoading("admin-chat-messages", "Loading messages...");
 const { data, error } = await supabase.from("chat_messages")
-.select("id,conversation_id,sender_id,sender_role,content,attachment_url,is_read,created_at")
+.select("id,conversation_id,sender_id,sender_role,content,is_read,created_at")
 .eq("conversation_id", conversationId)
 .order("created_at", { ascending: true });
 if (requestId !== chatMessageLoadSequence || currentConversation?.id !== conversationId) return;
@@ -2200,17 +2220,6 @@ return `
 <div>
 ${escapeHTML(message.content)}
 </div>
-${(() => {
-    const rawUrl = String(message.attachment_url || "").trim();
-    if (!rawUrl) return "";
-    try {
-        const parsed = new URL(rawUrl);
-        if (!["https:", "http:"].includes(parsed.protocol)) return '<p class="chat-attachment-unavailable">Attachment link unavailable.</p>';
-        return `<p class="chat-attachment-link"><a href="${escapeHTML(parsed.href)}" target="_blank" rel="noopener noreferrer">Open attachment</a></p>`;
-    } catch (_) {
-        return '<p class="chat-attachment-unavailable">Attachment link unavailable.</p>';
-    }
-})()}
 <time>
 ${escapeHTML(formatDate(message.created_at))}
 </time>
@@ -2241,7 +2250,6 @@ function exportCurrentChatTranscript() {
         ...currentChatMessages.flatMap(message => [
             `[${formatDate(message.created_at)}] ${String(message.sender_role || "user").toUpperCase()}`,
             String(message.content || ""),
-            message.attachment_url ? `Attachment: ${String(message.attachment_url)}` : "",
             ""
         ])
     ];
@@ -2273,7 +2281,7 @@ async function toggleCurrentConversationStatus() {
             .update({ status: nextStatus })
             .eq("id", conversationId);
         if (error) throw error;
-        await loadConversations();
+        await loadConversations({ showLoading: false });
         currentConversation = conversationsCache.find(item => item.id === conversationId) || currentConversation;
         updateChatConversationHeader(currentConversation);
         showNotice("Conversation " + nextStatus.toLowerCase() + ".");
@@ -2302,7 +2310,7 @@ const { error } = await supabase.from("chat_messages").insert({ conversation_id:
 if (error) throw error;
 if (currentConversation?.id === conversationId && input?.value.trim() === content) input.value = '';
 if (currentConversation?.id === conversationId) await loadChatMessages(conversationId, { showLoading: false });
-await loadConversations();
+await loadConversations({ showLoading: false });
 if (currentConversation?.id === conversationId) updateChatConversationHeader(currentConversation);
 showNotice("Reply sent successfully.");
 } catch (error) {
@@ -3241,6 +3249,19 @@ conversationButton.dataset.conversationId
 });
 }
 
+function scheduleCustomerCareRefresh({ conversationId = null, refreshInbox = true } = {}) {
+    if (refreshInbox) {
+        clearTimeout(conversationReloadTimer);
+        conversationReloadTimer = setTimeout(() => loadConversations({ showLoading: false }), 180);
+    }
+    if (conversationId) {
+        clearTimeout(chatMessagesReloadTimer);
+        chatMessagesReloadTimer = setTimeout(() => {
+            if (currentConversation?.id === conversationId) loadChatMessages(conversationId, { showLoading: false });
+        }, 120);
+    }
+}
+
 function setupRealtime() {
 const applicationsChannel = supabase
 .channel("admin-applications-live")
@@ -3303,7 +3324,7 @@ schema: "public",
 table: "chat_conversations"
 },
 () => {
-loadConversations();
+scheduleCustomerCareRefresh();
 }
 )
 .subscribe();
@@ -3320,14 +3341,11 @@ schema: "public",
 table: "chat_messages"
 },
 payload => {
-if (
-currentConversation &&
-payload.new?.conversation_id === currentConversation.id
-) {
-loadChatMessages(currentConversation.id, { showLoading: false });
+const changedConversationId = payload.new?.conversation_id || null;
+if (changedConversationId && currentConversation?.id === changedConversationId) {
+    scheduleCustomerCareRefresh({ conversationId: changedConversationId, refreshInbox: false });
 }
-
-loadConversations();
+scheduleCustomerCareRefresh({ refreshInbox: true });
 }
 )
 .subscribe();
@@ -3336,6 +3354,10 @@ realtimeChannels.push(messagesChannel);
 }
 
 async function removeRealtimeSubscriptions() {
+clearTimeout(conversationReloadTimer);
+clearTimeout(chatMessagesReloadTimer);
+conversationReloadTimer = null;
+chatMessagesReloadTimer = null;
 for (const channel of realtimeChannels) {
 try {
 await supabase.removeChannel(channel);
