@@ -883,7 +883,7 @@ function openServiceWorkspace(service, shouldScroll = true) {
     const serviceName = String(service.name || "Service");
     const isAndroidKegowBvn = /android/i.test(serviceName) && /kegow/i.test(serviceName) && /bvn/i.test(serviceName);
     const workspaceTitle = isAndroidKegowBvn ? "Android Kegow BVN User" : serviceName;
-    const feeAmount = isAndroidKegowBvn ? "₦8,500.00" : formatCurrency(service.price);
+    const feeAmount = formatCurrency(service.price);
     const supportedForm = (/android/i.test(serviceName) && /bvn/i.test(serviceName)) || (Array.isArray(service.form_schema) && service.form_schema.length > 0);
 
     workspace.hidden = false;
@@ -893,37 +893,32 @@ function openServiceWorkspace(service, shouldScroll = true) {
     workspace.innerHTML = `
         <div class="service-workspace-head">
             <div class="service-workspace-heading">
-                <span class="service-workspace-eyebrow"><span aria-hidden="true"></span>SERVICE WORKSPACE</span>
+                <span class="service-workspace-eyebrow"><span aria-hidden="true"></span>PAYMENT</span>
                 <h3 id="service-workspace-title">${escapeHTML(workspaceTitle)}</h3>
-                <p>Check the service fee, start a new application, and track the progress of your submissions, all in one place.</p>
+                <p>To continue, pay the service fee below. Your application form will be available after payment is confirmed.</p>
             </div>
             <button type="button" class="service-workspace-close" id="close-service-workspace" aria-label="Close service workspace">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
             </button>
         </div>
-        <div class="service-workspace-fee" aria-label="Service fee ${escapeHTML(feeAmount)}">
-            <span class="service-workspace-fee-label">Service fee</span>
+        <div class="service-workspace-fee" aria-label="Amount to pay ${escapeHTML(feeAmount)}">
+            <span class="service-workspace-fee-label">Amount to pay</span>
             <strong>${escapeHTML(feeAmount)}</strong>
-            <span class="service-workspace-fee-note">One-time payment per application</span>
+            <span class="service-workspace-fee-note">One-time payment for this application</span>
         </div>
-        <section class="service-workspace-included" aria-labelledby="service-workspace-included-title">
-            <h4 id="service-workspace-included-title">What's included</h4>
-            <ul>
-                <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>Secure submission of your details</li>
-                <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>Real-time application status</li>
-                <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>Dedicated support when you need it</li>
-            </ul>
-        </section>
+        <div class="service-workspace-payment-note">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="5" width="14.4" height="10.5" rx="2"/><path d="M3 8.5h14M6 12h3"/></svg>
+            <span>Payment is required before you can complete and submit the application.</span>
+        </div>
         <div class="service-workspace-actions">
             <button type="button" class="service-workspace-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>
-                Start new application
+                Proceed to payment
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
             </button>
-            <button type="button" class="service-workspace-secondary" id="track-service-applications">Track applications</button>
         </div>
         <div class="service-workspace-trust">
             <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9"/></svg>
-            <span>Secure and encrypted</span>
+            <span>Secure and encrypted payment</span>
         </div>
     `;
 
@@ -935,10 +930,6 @@ function openServiceWorkspace(service, shouldScroll = true) {
         workspace.removeAttribute("aria-labelledby");
     });
     workspace.querySelector("#start-service-application")?.addEventListener("click", () => selectService(service));
-    workspace.querySelector("#track-service-applications")?.addEventListener("click", () => {
-        const applicationsSection = $("my-applications");
-        applicationsSection?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
 
     document.querySelectorAll("#services-container .service-card").forEach(card => {
         const active = card.dataset.serviceId === String(service.id);
