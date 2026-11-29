@@ -2206,13 +2206,9 @@ container.innerHTML = messages.map(message => {
 const senderRole = String(message.sender_role || "").toLowerCase();
 const isAdmin = senderRole === "admin";
 return `
-<div class="chat-message ${isAdmin ? "admin" : "customer"}">
-<div>
-${escapeHTML(message.content)}
-</div>
-<time>
-${escapeHTML(formatDate(message.created_at))}
-</time>
+<div class="chat-message ${isAdmin ? "admin" : "customer"}" data-sender-role="${isAdmin ? "admin" : "customer"}">
+<div class="chat-message-content">${escapeHTML(message.content || "")}</div>
+<time class="chat-message-time">${escapeHTML(formatDate(message.created_at))}</time>
 </div>
 `;
 }).join("");
