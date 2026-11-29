@@ -4685,3 +4685,527 @@
         font-size: 8.5px;
     }
 }
+
+
+/* Customer Care — refreshed messaging workspace */
+.admin-page #section-customer-care .admin-chat-layout {
+    display: grid;
+    grid-template-columns: minmax(285px, 340px) minmax(0, 1fr);
+    gap: 18px;
+    width: 100%;
+    height: min(720px, calc(100dvh - 235px));
+    min-height: 520px;
+    align-items: stretch;
+}
+
+.admin-page #section-customer-care .admin-chat-list-panel,
+.admin-page #section-customer-care .admin-chat-window {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid #e5ebed;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 5px 22px rgba(24, 48, 58, .045);
+}
+
+.admin-page #section-customer-care .admin-chat-list-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 18px 15px 12px;
+}
+
+.admin-page #section-customer-care .admin-chat-inbox-heading {
+    margin: 0 0 15px;
+    padding: 0 2px 13px;
+    border-bottom: 1px solid #edf1f2;
+}
+
+.admin-page #section-customer-care .admin-chat-inbox-heading h3 {
+    color: #20363b;
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: -.25px;
+}
+
+.admin-page #section-customer-care .admin-chat-inbox-heading p {
+    margin-top: 5px;
+    color: #849397;
+    font-size: 11px;
+}
+
+.admin-page #section-customer-care #chat-unread-count {
+    color: #168276;
+    font-weight: 700;
+}
+
+.admin-page #section-customer-care .admin-chat-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 112px;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.admin-page #section-customer-care .admin-chat-search-wrap {
+    grid-column: 1 / -1;
+}
+
+.admin-page #section-customer-care .admin-chat-tools input,
+.admin-page #section-customer-care .admin-chat-tools select {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid #e2e9e9;
+    border-radius: 8px;
+    background: #f9fbfb;
+    color: #34494d;
+    font-size: 11px;
+    outline: none;
+}
+
+.admin-page #section-customer-care .admin-chat-tools input:focus,
+.admin-page #section-customer-care .admin-chat-tools select:focus {
+    border-color: #75b9b0;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(22, 130, 118, .08);
+}
+
+.admin-page #section-customer-care .admin-conversations-list {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+    padding: 2px 3px 3px 0;
+}
+
+.admin-page #section-customer-care .admin-conversation-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    min-width: 0;
+    padding: 12px 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    text-align: left;
+    transition: background .16s ease, border-color .16s ease;
+}
+
+.admin-page #section-customer-care .admin-conversation-item:hover {
+    border-color: #e7efed;
+    background: #f7faf9;
+}
+
+.admin-page #section-customer-care .admin-conversation-item.active {
+    border-color: #d2e8e3;
+    background: #edf7f4;
+}
+
+.admin-page #section-customer-care .conversation-avatar {
+    flex: 0 0 39px;
+    width: 39px;
+    height: 39px;
+    border-radius: 50%;
+    background: #e5f2ef;
+    color: #16796e;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.admin-page #section-customer-care .conversation-info {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.admin-page #section-customer-care .conversation-info .conversation-item-topline,
+.admin-page #section-customer-care .conversation-info .conversation-item-bottomline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    min-width: 0;
+}
+
+.admin-page #section-customer-care .conversation-info .conversation-item-topline strong {
+    min-width: 0;
+    overflow: hidden;
+    color: #263b3e;
+    font-size: 11px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-page #section-customer-care .conversation-info .conversation-item-topline time {
+    flex: 0 0 auto;
+    color: #98a5a6;
+    font-size: 9px;
+}
+
+.admin-page #section-customer-care .conversation-info .conversation-email,
+.admin-page #section-customer-care .conversation-info .conversation-preview {
+    display: block;
+    max-width: 100%;
+    margin: 0;
+    overflow: hidden;
+    color: #849294;
+    font-size: 9px;
+    line-height: 1.45;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-page #section-customer-care .conversation-info .conversation-preview {
+    color: #53696b;
+}
+
+.admin-page #section-customer-care .admin-chat-window {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    background: #fff;
+}
+
+.admin-page #section-customer-care .admin-chat-empty {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 28px;
+    background: #fbfcfc;
+    text-align: center;
+}
+
+.admin-page #section-customer-care .admin-chat-empty .chat-empty-icon {
+    display: grid;
+    width: 58px;
+    height: 58px;
+    place-items: center;
+    margin-bottom: 15px;
+    border-radius: 18px;
+    background: #eaf5f2;
+    color: #188477;
+    font-size: 25px;
+}
+
+.admin-page #section-customer-care .admin-chat-empty h3 {
+    margin: 0 0 7px;
+    color: #2b4144;
+    font-size: 15px;
+}
+
+.admin-page #section-customer-care .admin-chat-empty p {
+    max-width: 270px;
+    margin: 0;
+    color: #879596;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.admin-page #section-customer-care .admin-chat-active {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.admin-page #section-customer-care .admin-chat-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 15px 19px;
+    border-bottom: 1px solid #edf1f1;
+    background: #fff;
+}
+
+.admin-page #section-customer-care .chat-customer-avatar {
+    flex: 0 0 41px;
+    width: 41px;
+    height: 41px;
+    border-radius: 50%;
+    background: #e5f2ef;
+    color: #16796e;
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.admin-page #section-customer-care .chat-customer-details {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.admin-page #section-customer-care .chat-customer-details h3 {
+    margin: 0 0 4px;
+    overflow: hidden;
+    color: #243a3d;
+    font-size: 13px;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-page #section-customer-care .chat-customer-email,
+.admin-page #section-customer-care .chat-conversation-activity {
+    display: block;
+    overflow: hidden;
+    color: #899798;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-page #section-customer-care .chat-conversation-activity {
+    margin-top: 3px;
+}
+
+.admin-page #section-customer-care .admin-chat-export-button {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 7px 11px;
+    border: 1px solid #dce9e6;
+    border-radius: 8px;
+    background: #fff;
+    color: #27766e;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.admin-page #section-customer-care .admin-chat-messages {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 13px;
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 22px clamp(14px, 3vw, 30px);
+    background-color: #f6f9f8;
+    background-image: radial-gradient(#dfe9e6 0.65px, transparent 0.65px);
+    background-size: 18px 18px;
+    overscroll-behavior: contain;
+}
+
+.admin-page #section-customer-care .chat-message {
+    width: fit-content;
+    max-width: min(76%, 570px);
+    padding: 11px 14px;
+    border-radius: 13px;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    box-shadow: 0 2px 5px rgba(25, 52, 54, .045);
+}
+
+.admin-page #section-customer-care .chat-message.customer {
+    align-self: flex-start;
+    border: 1px solid #e6ecea;
+    border-bottom-left-radius: 4px;
+    background: #fff;
+    color: #34494a;
+}
+
+.admin-page #section-customer-care .chat-message.admin {
+    align-self: flex-end;
+    border: 1px solid #1b8277;
+    border-bottom-right-radius: 4px;
+    background: #21877b;
+    color: #fff;
+}
+
+.admin-page #section-customer-care .admin-chat-form {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: flex-end;
+    gap: 10px;
+    min-width: 0;
+    padding: 13px 16px;
+    border-top: 1px solid #e8eeee;
+    background: #fff;
+}
+
+.admin-page #section-customer-care .admin-chat-form textarea {
+    flex: 1 1 auto;
+    width: 0;
+    min-width: 0;
+    min-height: 45px;
+    max-height: 115px;
+    padding: 12px 13px;
+    border: 1px solid #e0e8e6;
+    border-radius: 10px;
+    background: #fafcfc;
+    color: #2d4445;
+    font-size: 12px;
+    resize: vertical;
+}
+
+.admin-page #section-customer-care .admin-chat-form textarea:focus {
+    border-color: #7bbcb3;
+    outline: none;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(33, 135, 123, .09);
+}
+
+.admin-page #section-customer-care .admin-chat-form button {
+    flex: 0 0 auto;
+    min-height: 45px;
+    padding: 0 19px;
+    border: 1px solid #21877b;
+    border-radius: 9px;
+    background: #21877b;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.admin-page #section-customer-care .admin-chat-form button:hover {
+    background: #176e65;
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+    .admin-page #section-customer-care .admin-chat-layout {
+        grid-template-columns: minmax(255px, 300px) minmax(0, 1fr);
+        gap: 12px;
+        height: min(690px, calc(100dvh - 220px));
+    }
+    .admin-page #section-customer-care .admin-chat-list-panel {
+        padding: 14px 11px 10px;
+    }
+    .admin-page #section-customer-care .admin-chat-header {
+        padding: 13px;
+    }
+}
+
+@media (max-width: 760px) {
+    .admin-page #section-customer-care .admin-chat-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+        width: 100%;
+        height: auto;
+        min-height: 0;
+    }
+    .admin-page #section-customer-care .admin-chat-list-panel {
+        display: flex;
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        max-height: none;
+        padding: 14px 12px 10px;
+        border-radius: 12px;
+    }
+    .admin-page #section-customer-care .admin-conversations-list {
+        flex: 0 1 auto;
+        max-height: min(52dvh, 420px);
+    }
+    .admin-page #section-customer-care .admin-chat-window {
+        display: none;
+        width: 100%;
+        height: min(72dvh, 650px);
+        min-height: 420px;
+        max-height: calc(100dvh - 22px);
+        border-radius: 12px;
+    }
+    .admin-page #section-customer-care .admin-chat-layout.has-active-conversation .admin-chat-list-panel {
+        display: none;
+    }
+    .admin-page #section-customer-care .admin-chat-layout.has-active-conversation .admin-chat-window {
+        display: flex;
+    }
+    .admin-page #section-customer-care > .admin-chat-back-button {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        min-height: 35px;
+        margin: 0 0 10px;
+        padding: 7px 12px;
+        border: 1px solid #dce8e5;
+        border-radius: 8px;
+        background: #fff;
+        color: #28776e;
+        font-size: 11px;
+        font-weight: 700;
+    }
+    .admin-page #section-customer-care:has(.admin-chat-layout.has-active-conversation) > .admin-chat-back-button {
+        display: inline-flex;
+    }
+    .admin-page #section-customer-care .admin-chat-header {
+        gap: 9px;
+        padding: 11px;
+    }
+    .admin-page #section-customer-care .chat-customer-avatar {
+        flex-basis: 36px;
+        width: 36px;
+        height: 36px;
+    }
+    .admin-page #section-customer-care .chat-customer-details {
+        flex: 1 1 100px;
+    }
+    .admin-page #section-customer-care .admin-chat-export-button {
+        padding: 6px 8px;
+        font-size: 9px;
+    }
+    .admin-page #section-customer-care .admin-chat-messages {
+        padding: 14px 11px;
+    }
+    .admin-page #section-customer-care .chat-message {
+        max-width: 86%;
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+    .admin-page #section-customer-care .admin-chat-form {
+        gap: 7px;
+        padding: 9px;
+        padding-bottom: calc(9px + env(safe-area-inset-bottom, 0px));
+    }
+    .admin-page #section-customer-care .admin-chat-form textarea {
+        min-height: 43px;
+        height: 43px;
+        padding: 11px;
+        font-size: 14px;
+    }
+    .admin-page #section-customer-care .admin-chat-form button {
+        min-height: 43px;
+        padding: 0 14px;
+    }
+}
+
+@media (max-width: 420px) {
+    .admin-page #section-customer-care .admin-chat-tools {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .admin-page #section-customer-care .admin-chat-tools input,
+    .admin-page #section-customer-care .admin-chat-tools select {
+        height: 35px;
+        font-size: 10px;
+    }
+    .admin-page #section-customer-care .admin-chat-header {
+        gap: 7px;
+        padding: 9px;
+    }
+    .admin-page #section-customer-care .chat-customer-details h3 {
+        font-size: 12px;
+    }
+    .admin-page #section-customer-care .chat-customer-email,
+    .admin-page #section-customer-care .chat-conversation-activity {
+        font-size: 9px;
+    }
+}
