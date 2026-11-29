@@ -405,14 +405,13 @@ const total = applicationsCache.length;
 
 const review = applicationsCache.filter(app => {
 return [
-"pending", "submitted", "awaiting_review", "awaiting_approval",
-"in_review", "under_review", "in_progress", "processing", "review"
+"in_review",
+"in_progress"
 ].includes(normalizeStatus(app.status));
 }).length;
 
 const completed = applicationsCache.filter(app => {
-return ["completed", "approved", "resolved", "successful", "success", "done"]
-.includes(normalizeStatus(app.status));
+return normalizeStatus(app.status) === "completed";
 }).length;
 
 if ($("stat-total")) {
@@ -504,30 +503,17 @@ async function loadApplications() {
 const listPosition = captureApplicationListPosition();
 setLoading("applications-full-list", "Loading applications...");
 
-let { data, error } = await supabase.rpc("admin_list_applications");
+const { data, error } = await supabase
+.rpc("admin_list_applications");
 
-// If the RPC is unavailable or returns no rows, retry through the
-// applications table. The existing admin RLS policy still restricts this
-// direct query to administrator accounts; customer access is not widened.
-if (error || !Array.isArray(data) || data.length === 0) {
-const rpcError = error;
-const fallback = await supabase
-.from("applications")
-.select("*")
-.order("created_at", { ascending: false });
-
-if (!fallback.error && Array.isArray(fallback.data) && fallback.data.length) {
-data = fallback.data;
-error = null;
-} else if (rpcError || fallback.error) {
-const message = fallback.error?.message || rpcError?.message || "Applications could not be loaded.";
-console.error("Applications loading failed:", { rpcError, fallbackError: fallback.error });
-showError("applications-full-list", message);
+if (error) {
+console.error("Applications error:", error);
+showError("applications-full-list", error.message);
 return;
 }
-}
 
-// Keep every saved customer submission, including older records, newest first.
+// Keep the newest customer submissions first, even if the RPC
+// response ordering changes in a future database update.
 applicationsCache = (data || []).slice().sort((a, b) => {
 const dateA = new Date(a.created_at || 0).getTime();
 const dateB = new Date(b.created_at || 0).getTime();
@@ -684,7 +670,7 @@ const options = [
 return `
 <article class="admin-app-item admin-application-card" data-application-card="${escapeHTML(app.id)}">
 <header class="admin-application-card-head">
-<div class="admin-application-summary">
+<button type="button" class="admin-application-summary" data-toggle-application="${escapeHTML(app.id)}" aria-expanded="false" aria-controls="application-details-${escapeHTML(app.id)}">
 <span class="admin-application-title">
 <strong class="admin-account-name">${escapeHTML(accountName)}</strong>
 <span class="admin-account-email">${escapeHTML(accountEmail)}</span>
@@ -693,10 +679,11 @@ return `
 <span class="admin-application-summary-meta">
 <time>Submitted: ${escapeHTML(formatDate(app.created_at))}</time>
 <span class="admin-status ${escapeHTML(normalizeStatus(app.status))}">${escapeHTML(String(app.status || "In review").replace(/_/g, " "))}</span>
+<span class="admin-application-expand-mark" aria-hidden="true">+</span>
 </span>
-</div>
+</button>
 </header>
-<div class="admin-application-details" id="application-details-${escapeHTML(app.id)}">
+<div class="admin-application-details" id="application-details-${escapeHTML(app.id)}" hidden>
 <div class="admin-application-fields">
 ${pairs.map(pair => `
 <div class="admin-application-row">
@@ -891,24 +878,13 @@ applicationsCache.forEach(app => {
 const name = String(app.service_name || "").trim();
 counts.set(name, (counts.get(name) || 0) + 1);
 });
-if (current !== "all") {
-const selectedName = names.find(name => name.toLowerCase() === current.toLowerCase()) || current;
-const count = counts.get(selectedName) || 0;
-container.innerHTML = '<div class="admin-service-detail-heading">' +
-'<button type="button" class="admin-service-back" data-application-service-tab="all"><span aria-hidden="true">‹</span> Back to services</button>' +
-'<div><h3>' + escapeHTML(selectedName) + '</h3><span>' + count.toLocaleString() + ' ' + (count === 1 ? 'application' : 'applications') + '</span></div></div>';
-container.dataset.view = "detail";
-} else {
-container.innerHTML = '<div class="admin-service-card-grid">' + names.map(name => {
-const count = counts.get(name) || 0;
-return '<button type="button" class="admin-service-card" data-application-service-tab="' + escapeHTML(name) + '">' +
-'<span class="admin-service-card-copy"><strong>' + escapeHTML(name) + '</strong><small>' + count.toLocaleString() + ' ' + (count === 1 ? 'application' : 'applications') + '</small></span>' +
-'<span class="admin-service-card-arrow" aria-hidden="true">›</span></button>';
-}).join("") + '</div>';
-container.dataset.view = "services";
-}
-const toolbar = $("application-service-toolbar");
-if (toolbar) toolbar.hidden = current === "all";
+const tabs = [{ value: "all", label: "All services", count: applicationsCache.length },
+...names.map(name => ({ value: name, label: name, count: counts.get(name) || 0 }))];
+container.innerHTML = tabs.map(tab => {
+const active = tab.value.toLowerCase() === current.toLowerCase();
+return '<button type="button" class="admin-application-service-tab' + (active ? ' is-active' : '') + '" data-application-service-tab="' + escapeHTML(tab.value) + '" aria-pressed="' + String(active) + '">' +
+'<span>' + escapeHTML(tab.label) + '</span><strong>' + tab.count.toLocaleString() + '</strong></button>';
+}).join("");
 }
 
 function updateApplicationServiceOptions() {
@@ -959,17 +935,16 @@ return;
 }
 
 if (!filteredApplications.length) {
-showEmpty("applications-full-list", "No applications have been submitted for this service yet.");
+showEmpty("applications-full-list", "No applications match these filters.");
 } else if ($("applications-full-list")) {
-const selectedService = String($("application-service-filter")?.value || "all");
-const serviceApplications = selectedService === "all"
-? visibleApplications
-: visibleApplications.filter(app => String(app.service_name || "").trim().toLowerCase() === selectedService.toLowerCase());
-$("applications-full-list").innerHTML = renderApplicationGroup(
-selectedService === "all" ? "Customer Applications" : selectedService + " Applications",
-"service",
-serviceApplications
-);
+const kegowApplications = visibleApplications.filter(app => getApplicationServiceGroup(app) === "kegow");
+const parkwayApplications = visibleApplications.filter(app => getApplicationServiceGroup(app) === "parkway");
+const otherApplications = visibleApplications.filter(app => getApplicationServiceGroup(app) === "other");
+$("applications-full-list").innerHTML = [
+renderApplicationGroup("Kegow Applications", "kegow", kegowApplications),
+renderApplicationGroup("Parkway Applications", "parkway", parkwayApplications),
+renderApplicationGroup("Other Applications", "other", otherApplications)
+].filter(Boolean).join("");
 }
 
 if ($("applications-count")) {
@@ -1011,6 +986,8 @@ const count = filtered.length;
 const referenceQuery = String($("application-reference-search")?.value || "").trim();
 if (referenceQuery && filtered[0]) {
     const card = document.querySelector(`[data-application-card="${CSS.escape(String(filtered[0].id))}"]`);
+    const summary = card?.querySelector("[data-toggle-application]");
+    if (summary && summary.getAttribute("aria-expanded") !== "true") summary.click();
     card?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 showNotice(count ? `${count} matching applications found.` : "No applications match these filters.", count ? "success" : "error");
@@ -3085,10 +3062,6 @@ filter.value = button.dataset.applicationServiceTab || "all";
 applicationsPage = 1;
 renderApplicationServiceTabs();
 renderApplications();
-if (filter.value !== "all") {
-$("application-reference-search")?.focus({ preventScroll: true });
-$("section-applications")?.scrollIntoView({ behavior: "smooth", block: "start" });
-}
 });
 ["application-reference-search", "application-status-filter", "application-service-filter", "application-date-from", "application-date-to"].forEach(id => {
 $(id)?.addEventListener(id === "application-reference-search" ? "input" : "change", () => {
@@ -3197,6 +3170,14 @@ const paymentCopyButton = event.target.closest("[data-copy-payment-ref]");
 if (paymentCopyButton) {
 event.preventDefault();
 copyTextToClipboard(paymentCopyButton.dataset.copyPaymentRef || "", paymentCopyButton);
+return;
+}
+const applicationToggle = event.target.closest("[data-toggle-application]");
+if (applicationToggle) {
+const expanded = applicationToggle.getAttribute("aria-expanded") === "true";
+applicationToggle.setAttribute("aria-expanded", String(!expanded));
+const details = document.getElementById(applicationToggle.getAttribute("aria-controls"));
+if (details) details.hidden = expanded;
 return;
 }
 const copyFieldButton = event.target.closest("[data-copy-value]");
