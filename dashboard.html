@@ -2591,6 +2591,42 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     .dashboard-page .service-workspace-summary>div{padding:12px!important}
     .dashboard-page .service-workspace-summary strong{font-size:19px!important}
 }
+
+/* Focus the service workspace on price and the next action. */
+.dashboard-page .service-workspace-summary{
+    display:block!important;
+    margin:22px 0 24px!important;
+}
+.dashboard-page .service-workspace-summary .service-workspace-fee{
+    width:100%!important;
+    max-width:340px!important;
+    min-height:108px!important;
+    padding:18px 20px!important;
+    border-color:#dcebe8!important;
+    background:#f4f9f8!important;
+}
+.dashboard-page .service-workspace-summary .service-workspace-fee span{
+    color:#687a78!important;
+    font-size:14px!important;
+}
+.dashboard-page .service-workspace-summary .service-workspace-fee strong{
+    color:#168477!important;
+    font-size:27px!important;
+    line-height:1.25!important;
+}
+@media(max-width:760px){
+    .dashboard-page .service-workspace-summary{
+        margin:19px 0 21px!important;
+    }
+    .dashboard-page .service-workspace-summary .service-workspace-fee{
+        max-width:none!important;
+        min-height:96px!important;
+        padding:15px 17px!important;
+    }
+    .dashboard-page .service-workspace-summary .service-workspace-fee strong{
+        font-size:25px!important;
+    }
+}
 </style>
 
 </body>
