@@ -1447,7 +1447,7 @@ function renderGenericServiceForm(service, formData = {}) {
         if (field.placeholder) input.placeholder = String(field.placeholder);
         if (formData[fieldKey] !== undefined && !/(bvn|nin|otp|password|passcode|account|card|pin|secret|token)/i.test(fieldKey)) input.value = String(formData[fieldKey]);
         wrap.append(label, input);
-        if (isBvnModificationForm && /date\\s*of\\s*birth/i.test(fieldLabel)) {
+        if (isBvnModificationForm && /date\s*of\s*birth|^dob$/i.test(fieldLabel)) {
             const isOldRecord = /^old records?$/i.test(group);
             const isNewRecord = /^new records?$/i.test(group);
             if (isOldRecord || isNewRecord) {
