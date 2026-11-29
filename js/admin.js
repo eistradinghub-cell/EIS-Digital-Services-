@@ -296,23 +296,10 @@ setupSidebar();
 setupEventListeners();
 setupGoogleFormSettings();
 setupMaintenanceMode();
-// Restore the last Applications service view before rendering its cards.
-const savedApplicationService = localStorage.getItem("eis_admin_application_service") || "all";
-const applicationServiceFilter = $("application-service-filter");
-if (applicationServiceFilter && savedApplicationService !== "all") {
-  const savedOption = document.createElement("option");
-  savedOption.value = savedApplicationService;
-  savedOption.textContent = savedApplicationService;
-  applicationServiceFilter.append(savedOption);
-  applicationServiceFilter.value = savedApplicationService;
-}
-
 await loadAllDashboardData();
 
-// Restore the section saved by navigation (localStorage survives refreshes;
-// sessionStorage remains a fallback for older saved sessions).
-const savedSection = localStorage.getItem("eis_admin_current_section")
-  || sessionStorage.getItem("eis_admin_current_section");
+// Restore the last admin section after refresh instead of forcing Overview.
+const savedSection = sessionStorage.getItem("eis_admin_current_section");
 const allowedSections = new Set([
 "overview",
 "marketplace",
@@ -329,11 +316,7 @@ const allowedSections = new Set([
 const sectionToRestore = allowedSections.has(savedSection)
 ? savedSection
 : "overview";
-openSection(sectionToRestore, { preserveScroll: true });
-
-// Keep the current section and scroll position when this page is refreshed.
-restoreAdminScrollPosition();
-setupAdminPageStatePersistence();
+openSection(sectionToRestore);
 
 setupRealtime();
 
@@ -2439,47 +2422,7 @@ button.textContent = "Send Broadcast";
 }
 }
 
-function setupAdminPageStatePersistence() {
-  let saveTimer = null;
-  const saveState = () => {
-    try {
-      const activeSection = document.querySelector(".admin-section.active")?.id?.replace(/^section-/, "");
-      if (activeSection) {
-        localStorage.setItem("eis_admin_current_section", activeSection);
-        sessionStorage.setItem("eis_admin_current_section", activeSection);
-      }
-      sessionStorage.setItem("eis_admin_scroll_y", String(Math.max(0, window.scrollY || 0)));
-      localStorage.setItem("eis_admin_application_service", $("application-service-filter")?.value || "all");
-    } catch (error) {
-      console.warn("Could not save admin page state:", error);
-    }
-  };
-
-  window.addEventListener("scroll", () => {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(saveState, 180);
-  }, { passive: true });
-
-  window.addEventListener("pagehide", saveState);
-  window.addEventListener("beforeunload", saveState);
-}
-
-function restoreAdminScrollPosition() {
-  let savedY = 0;
-  try {
-    savedY = Math.max(0, Number(sessionStorage.getItem("eis_admin_scroll_y")) || 0);
-  } catch (_) {}
-
-  if (!savedY) return;
-  // Wait until the restored section and its data have rendered before restoring.
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      window.scrollTo({ top: savedY, left: 0, behavior: "auto" });
-    });
-  }
-}
-
-function openSection(sectionName, options = {}) {
+function openSection(sectionName) {
 if (["site-settings", "staff-management", "audit-log"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
   showNotice("Only the Super Admin can access this section.", "error");
   return;
@@ -2496,7 +2439,6 @@ const target = $("section-" + sectionName);
 if (!target) return;
 
 try {
-localStorage.setItem("eis_admin_current_section", sectionName);
 sessionStorage.setItem("eis_admin_current_section", sectionName);
 } catch (error) {
 console.warn("Could not save current admin section:", error);
@@ -2542,12 +2484,10 @@ titleMap[sectionName] || sectionName;
 
 closeSidebar();
 
-if (!options.preserveScroll) {
 window.scrollTo({
 top: 0,
 behavior: "smooth"
 });
-}
 }
 
 function setupNavigation() {
@@ -3145,11 +3085,6 @@ if (!button) return;
 const filter = $("application-service-filter");
 if (!filter) return;
 filter.value = button.dataset.applicationServiceTab || "all";
-try {
-localStorage.setItem("eis_admin_application_service", filter.value);
-} catch (error) {
-console.warn("Could not save Applications service view:", error);
-}
 applicationsPage = 1;
 renderApplicationServiceTabs();
 renderApplications();
@@ -3160,14 +3095,6 @@ $("section-applications")?.scrollIntoView({ behavior: "smooth", block: "start" }
 });
 ["application-reference-search", "application-status-filter", "application-service-filter", "application-date-from", "application-date-to"].forEach(id => {
 $(id)?.addEventListener(id === "application-reference-search" ? "input" : "change", () => {
-if (id === "application-service-filter") {
-try {
-localStorage.setItem("eis_admin_application_service", $("application-service-filter")?.value || "all");
-} catch (error) {
-console.warn("Could not save Applications service view:", error);
-}
-renderApplicationServiceTabs();
-}
 applicationsPage = 1;
 renderApplications();
 });
