@@ -2360,7 +2360,13 @@ button.textContent = "Send Broadcast";
 }
 }
 
+let previousAdminSection = null;
+
 function openSection(sectionName) {
+const currentSection = document.querySelector(".admin-section.active")?.id?.replace("section-", "");
+if (currentSection && currentSection !== sectionName) {
+    previousAdminSection = currentSection;
+}
 if (["site-settings", "staff-management", "audit-log"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
   showNotice("Only the Super Admin can access this section.", "error");
   return;
@@ -2429,6 +2435,12 @@ behavior: "smooth"
 }
 
 function setupNavigation() {
+document.querySelectorAll("[data-admin-back]").forEach(button => {
+    button.addEventListener("click", () => {
+        const destination = previousAdminSection || "overview";
+        openSection(destination);
+    });
+});
 document.querySelectorAll(".sidebar-link").forEach(button => {
 button.addEventListener("click", () => {
 openSection(button.dataset.section);
