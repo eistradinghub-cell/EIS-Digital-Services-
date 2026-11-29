@@ -684,7 +684,7 @@ const options = [
 return `
 <article class="admin-app-item admin-application-card" data-application-card="${escapeHTML(app.id)}">
 <header class="admin-application-card-head">
-<button type="button" class="admin-application-summary" data-toggle-application="${escapeHTML(app.id)}" aria-expanded="false" aria-controls="application-details-${escapeHTML(app.id)}">
+<div class="admin-application-summary">
 <span class="admin-application-title">
 <strong class="admin-account-name">${escapeHTML(accountName)}</strong>
 <span class="admin-account-email">${escapeHTML(accountEmail)}</span>
@@ -693,11 +693,10 @@ return `
 <span class="admin-application-summary-meta">
 <time>Submitted: ${escapeHTML(formatDate(app.created_at))}</time>
 <span class="admin-status ${escapeHTML(normalizeStatus(app.status))}">${escapeHTML(String(app.status || "In review").replace(/_/g, " "))}</span>
-<span class="admin-application-expand-mark" aria-hidden="true">+</span>
 </span>
-</button>
+</div>
 </header>
-<div class="admin-application-details" id="application-details-${escapeHTML(app.id)}" hidden>
+<div class="admin-application-details" id="application-details-${escapeHTML(app.id)}">
 <div class="admin-application-fields">
 ${pairs.map(pair => `
 <div class="admin-application-row">
@@ -1012,8 +1011,6 @@ const count = filtered.length;
 const referenceQuery = String($("application-reference-search")?.value || "").trim();
 if (referenceQuery && filtered[0]) {
     const card = document.querySelector(`[data-application-card="${CSS.escape(String(filtered[0].id))}"]`);
-    const summary = card?.querySelector("[data-toggle-application]");
-    if (summary && summary.getAttribute("aria-expanded") !== "true") summary.click();
     card?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 showNotice(count ? `${count} matching applications found.` : "No applications match these filters.", count ? "success" : "error");
@@ -3200,14 +3197,6 @@ const paymentCopyButton = event.target.closest("[data-copy-payment-ref]");
 if (paymentCopyButton) {
 event.preventDefault();
 copyTextToClipboard(paymentCopyButton.dataset.copyPaymentRef || "", paymentCopyButton);
-return;
-}
-const applicationToggle = event.target.closest("[data-toggle-application]");
-if (applicationToggle) {
-const expanded = applicationToggle.getAttribute("aria-expanded") === "true";
-applicationToggle.setAttribute("aria-expanded", String(!expanded));
-const details = document.getElementById(applicationToggle.getAttribute("aria-controls"));
-if (details) details.hidden = expanded;
 return;
 }
 const copyFieldButton = event.target.closest("[data-copy-value]");
