@@ -5209,3 +5209,23 @@
         font-size: 9px;
     }
 }
+
+/* Admin-only chat privacy: never show staff identity inside messages sent by Admin.
+   This is intentionally scoped to the admin Customer Care panel; customer chat is untouched. */
+.admin-page #section-customer-care .admin-chat-messages .chat-message.admin img,
+.admin-page #section-customer-care .admin-chat-messages .chat-message.admin picture,
+.admin-page #section-customer-care .admin-chat-messages .chat-message.admin svg,
+.admin-page #section-customer-care .admin-chat-messages .chat-message.admin [class*="avatar"],
+.admin-page #section-customer-care .admin-chat-messages .chat-message.admin [class*="logo"],
+.admin-page #section-customer-care .admin-chat-messages .chat-message.admin [class*="sender"],
+.admin-page #section-customer-care .admin-chat-messages .chat-message.admin [class*="author"],
+.admin-page #section-customer-care .admin-chat-messages .chat-message.admin [class*="identity"],
+.admin-page #section-customer-care .admin-chat-messages .chat-message.admin [class*="name"],
+.admin-page #section-customer-care .admin-chat-messages .chat-message.admin::before,
+.admin-page #section-customer-care .admin-chat-messages .chat-message.admin::after {
+  display: none !important;
+  content: none !important;
+}
+.admin-page #section-customer-care .admin-chat-messages .chat-message.admin {
+  background-image: none !important;
+}
