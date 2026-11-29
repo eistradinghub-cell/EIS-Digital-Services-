@@ -493,3 +493,12 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
         transition: none;
     }
 }
+
+
+/* Customer Application Overview status number colours */
+.dashboard-page .dashboard-overview #stat-pending {
+    color: #D99A00 !important;
+}
+.dashboard-page .dashboard-overview #stat-completed {
+    color: #16803D !important;
+}
