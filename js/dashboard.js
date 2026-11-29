@@ -722,11 +722,10 @@ function initCustomerServiceCategories() {
         button.addEventListener("click", () => showCustomerServiceCategory(button.dataset.serviceCategory));
     });
     $("customer-category-back")?.addEventListener("click", () => {
-        if (/^#category\/(android|bvn|nin)$/.test(window.location.hash)) {
-            window.history.back();
-        } else {
-            returnToCustomerCategories(false);
-        }
+        // This is an in-dashboard navigation control, not browser-history
+        // navigation. Returning directly also works when the category URL
+        // was opened or refreshed as the first history entry.
+        returnToCustomerCategories(true);
     });
     window.addEventListener("popstate", () => {
         const match = window.location.hash.match(/^#category\/(android|bvn|nin)$/);
