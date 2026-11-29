@@ -144,8 +144,6 @@ return formData[key] ?? "";
 function setupAdminPanelDisclosures() {
   const attachPanels = (root = document) => {
     const selector = ".admin-section .admin-panel:not(.admin-chat-list-panel):not(.admin-chat-window)";
-    // Applications stays fully open; its service cards are navigation, not disclosures.
-    const applicationsPanel = panel => Boolean(panel.closest("#section-applications"));
     const candidates = [];
 
     if (root instanceof Element && root.matches(selector)) {
@@ -156,7 +154,6 @@ function setupAdminPanelDisclosures() {
     }
 
     candidates.forEach(panel => {
-      if (applicationsPanel(panel)) return;
       if (panel.dataset.disclosureReady === "true") return;
 
       const header = panel.querySelector(":scope > .admin-panel-header");
@@ -687,7 +684,7 @@ const options = [
 return `
 <article class="admin-app-item admin-application-card" data-application-card="${escapeHTML(app.id)}">
 <header class="admin-application-card-head">
-<button type="button" class="admin-application-summary" data-toggle-application-details aria-expanded="false" aria-controls="application-details-${escapeHTML(app.id)}">
+<div class="admin-application-summary">
 <span class="admin-application-title">
 <strong class="admin-account-name">${escapeHTML(accountName)}</strong>
 <span class="admin-account-email">${escapeHTML(accountEmail)}</span>
@@ -696,10 +693,10 @@ return `
 <span class="admin-application-summary-meta">
 <time>Submitted: ${escapeHTML(formatDate(app.created_at))}</time>
 <span class="admin-status ${escapeHTML(normalizeStatus(app.status))}">${escapeHTML(String(app.status || "In review").replace(/_/g, " "))}</span>
-<span class="admin-application-summary-action"><span>View details</span><span class="admin-application-expand-mark" aria-hidden="true">+</span></span>
-</button>
+</span>
+</div>
 </header>
-<div class="admin-application-details" id="application-details-${escapeHTML(app.id)}" hidden>
+<div class="admin-application-details" id="application-details-${escapeHTML(app.id)}">
 <div class="admin-application-fields">
 ${pairs.map(pair => `
 <div class="admin-application-row">
@@ -898,7 +895,7 @@ if (current !== "all") {
 const selectedName = names.find(name => name.toLowerCase() === current.toLowerCase()) || current;
 const count = counts.get(selectedName) || 0;
 container.innerHTML = '<div class="admin-service-detail-heading">' +
-'<button type="button" class="customer-category-back admin-service-back" data-application-service-tab="all" aria-label="Back to services"><svg class="customer-category-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>' +
+'<button type="button" class="admin-service-back" data-application-service-tab="all"><span aria-hidden="true">‹</span> Back to services</button>' +
 '<div><h3>' + escapeHTML(selectedName) + '</h3><span>' + count.toLocaleString() + ' ' + (count === 1 ? 'application' : 'applications') + '</span></div></div>';
 container.dataset.view = "detail";
 } else {
@@ -3153,16 +3150,6 @@ sendChatMessage
 // Application status is saved only when the Save Status button is pressed.
 
 document.addEventListener("click", event => {
-const applicationDetailsToggle = event.target.closest("[data-toggle-application-details]");
-if (applicationDetailsToggle) {
-const expanded = applicationDetailsToggle.getAttribute("aria-expanded") === "true";
-applicationDetailsToggle.setAttribute("aria-expanded", String(!expanded));
-const details = document.getElementById(applicationDetailsToggle.getAttribute("aria-controls"));
-if (details) details.hidden = expanded;
-const actionLabel = applicationDetailsToggle.querySelector(".admin-application-summary-action > span:first-child");
-if (actionLabel) actionLabel.textContent = expanded ? "View details" : "Hide details";
-return;
-}
 const customerToggle = event.target.closest("[data-toggle-customer]");
 if (customerToggle) {
 const expanded = customerToggle.getAttribute("aria-expanded") === "true";
