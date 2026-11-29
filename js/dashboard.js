@@ -1446,7 +1446,7 @@ function renderGenericServiceForm(service, formData = {}) {
     if (isBvnModificationForm) {
         const note = document.createElement("p");
         note.className = "application-processing-note";
-        note.textContent = "After you submit your application, processing typically takes 3 to 7 days. Network or service delays from NIBSS may extend this timeframe.";
+        note.textContent = "Your BVN modification will be completed successfully within 3 to 7 days. Network or service delays from NIBSS may affect this timeframe.";
         note.setAttribute("role", "note");
         const submitButton = form.querySelector('button[type="submit"]');
         if (submitButton) submitButton.insertAdjacentElement("afterend", note);
