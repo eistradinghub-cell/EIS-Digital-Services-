@@ -4397,3 +4397,43 @@
     max-width: 100%;
     box-sizing: border-box;
 }
+
+
+/* Application details start collapsed and expand from the summary control. */
+.admin-page #section-applications .admin-application-summary {
+    cursor: pointer !important;
+}
+.admin-page #section-applications .admin-application-summary:hover {
+    background: #fbfcff !important;
+}
+.admin-page #section-applications .admin-application-summary-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    margin-left: 12px;
+    color: #16796d;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+.admin-page #section-applications .admin-application-summary-action .admin-application-expand-mark {
+    display: inline-flex !important;
+    transition: transform .16s ease;
+}
+.admin-page #section-applications .admin-application-summary[aria-expanded="true"] .admin-application-expand-mark {
+    transform: rotate(45deg);
+}
+.admin-page #section-applications .admin-application-details[hidden] {
+    display: none !important;
+}
+.admin-page #section-applications .admin-application-details:not([hidden]) {
+    display: block !important;
+}
+@media (max-width: 600px) {
+    .admin-page #section-applications .admin-application-summary-action {
+        gap: 5px;
+        margin-left: 6px;
+        font-size: 10px;
+    }
+}
