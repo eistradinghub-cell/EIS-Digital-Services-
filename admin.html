@@ -8,7 +8,7 @@
     <meta name="description" content="Manage EIS Digital Services applications, products and customer messages.">
     <title>Administration | EIS Digital Services</title>
     <link rel="stylesheet" href="css/styles.css?v=28">
-    <link rel="stylesheet" href="css/admin.css?v=62">
+    <link rel="stylesheet" href="css/admin.css?v=63">
     <link rel="stylesheet" href="css/shared-navigation.css?v=3">
     <link rel="stylesheet" href="css/admin-sidebar-light.css?v=2">
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
@@ -779,7 +779,7 @@
     <div class="admin-page-heading">
         <div>
             <h1>Applications</h1>
-            <p>Check submitted details and keep each application up to date.</p>
+            <p>Select a service to view the applications customers have submitted.</p>
         </div>
         <div class="admin-heading-actions">
             <button type="button" class="admin-primary-button" id="refresh-applications">Refresh applications</button>
@@ -792,7 +792,7 @@
             <span class="admin-result-count" id="applications-count">0 Applications</span>
         </div>
         <div class="admin-application-service-tabs" id="application-service-tabs" role="group" aria-label="Applications by service"></div>
-        <div class="admin-application-toolbar">
+        <div class="admin-application-toolbar" id="application-service-toolbar">
             <label class="admin-application-search-wrap">
                 <span class="sr-only">Search applications</span>
                 <input type="search" id="application-reference-search" class="admin-form-input" placeholder="Search reference, customer or service..." aria-label="Search by reference, customer name, email or service">
