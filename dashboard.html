@@ -1506,6 +1506,34 @@ body.customer-category-active.customer-category-full-page .dashboard-main>.custo
 
 
 
+
+<style id="eis-nimc-category-logo-visibility">
+/* Give the NIMC mark more visual weight without changing the card layout. */
+.dashboard-page .customer-category-card[data-service-category="nin"] .customer-category-card-logo-wrap{
+    min-height:54px;
+}
+.dashboard-page .customer-category-card[data-service-category="nin"] .customer-category-card-logo{
+    width:auto;
+    max-width:154px;
+    max-height:50px;
+}
+@media(max-width:700px){
+    .dashboard-page .customer-category-card[data-service-category="nin"] .customer-category-card-logo-wrap{
+        min-height:46px;
+    }
+    .dashboard-page .customer-category-card[data-service-category="nin"] .customer-category-card-logo{
+        max-width:132px;
+        max-height:43px;
+    }
+}
+@media(max-width:350px){
+    .dashboard-page .customer-category-card[data-service-category="nin"] .customer-category-card-logo{
+        max-width:116px;
+        max-height:39px;
+    }
+}
+</style>
+
 </head>
 
 <body class="dashboard-page customer-category-home-state">
