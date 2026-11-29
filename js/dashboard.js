@@ -936,7 +936,7 @@ function openServiceWorkspace(service, shouldScroll = true) {
         card.classList.toggle("is-selected", active);
         card.setAttribute("aria-current", active ? "true" : "false");
     });
-    if (shouldScroll) workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (shouldScroll) workspace.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
 }
 /* =========================================
    SELECT SERVICE
