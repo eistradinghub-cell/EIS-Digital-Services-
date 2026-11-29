@@ -1384,7 +1384,11 @@ function renderGenericServiceForm(service, formData = {}) {
         return false;
     }
     grid.replaceChildren();
-    title.textContent = service.name + " application";
+    const isBvnModificationTitle = /bvn.*modification/i.test(serviceName);
+    title.textContent = isBvnModificationTitle
+        ? "BVN Date of Birth Modification application"
+        : service.name + " application";
+    title.classList.toggle("bvn-modification-form-title", isBvnModificationTitle);
     let activeGroup = "";
     schema.forEach((field, index) => {
         const fieldKey = String(field?.key || field?.name || "").trim();
@@ -1394,6 +1398,10 @@ function renderGenericServiceForm(service, formData = {}) {
             activeGroup = group;
             const heading = document.createElement("h3");
             heading.className = "generic-form-group-heading full";
+            if (/bvn.*modification/i.test(serviceName)) {
+                if (/^old records?$/i.test(group)) heading.classList.add("bvn-record-heading", "bvn-old-record-heading");
+                if (/^new records?$/i.test(group)) heading.classList.add("bvn-record-heading", "bvn-new-record-heading");
+            }
             heading.textContent = group;
             grid.appendChild(heading);
         }
