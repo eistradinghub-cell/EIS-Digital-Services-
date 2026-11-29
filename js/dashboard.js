@@ -1596,11 +1596,11 @@ function updateApplicationOverview(applications) {
     applications.forEach(application => {
         const status = String(application.status || "").trim().toLowerCase().replace(/[ -]+/g, "_");
 
-        if (["pending", "submitted", "awaiting_review", "awaiting_approval"].includes(status)) {
+        if (["pending", "submitted", "awaiting_review", "awaiting_approval", "new", "received"].includes(status)) {
             counts.pending += 1;
-        } else if (["processing", "in_review", "under_review", "in_progress", "review"].includes(status)) {
+        } else if (["processing", "in_review", "under_review", "in_progress", "review", "in progress", "being_processed"].includes(status)) {
             counts.processing += 1;
-        } else if (["completed", "approved", "resolved"].includes(status)) {
+        } else if (["completed", "approved", "resolved", "success", "successful", "done"].includes(status)) {
             counts.completed += 1;
         }
     });
@@ -1832,15 +1832,22 @@ async function loadApplications() {
     container.replaceChildren();
 
     try {
-        const { data, error } = await supabase
+        // Read the complete row so older submissions remain compatible
+        // when optional application columns differ between older and newer forms.
+        let { data, error } = await supabase
             .from("applications")
-            .select("id,user_id,service_id,service_name,amount,status,created_at,applicant_name")
+            .select("*")
             .eq("user_id", currentUser.id)
             .order("created_at", { ascending: false });
 
-        if (error) throw error;
+        if (error) {
+            console.error("Customer applications query failed:", error);
+            throw error;
+        }
 
-        customerApplicationsCache = data || [];
+        customerApplicationsCache = (data || []).slice().sort((a, b) =>
+            new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+        );
         updateCustomerApplicationServiceFilter();
         const selectedServiceName = $("customer-application-service-filter")?.value || "all";
         const categoryServices = activeServiceCategory
