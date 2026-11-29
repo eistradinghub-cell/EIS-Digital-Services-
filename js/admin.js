@@ -296,9 +296,10 @@ setupSidebar();
 setupEventListeners();
 setupGoogleFormSettings();
 setupMaintenanceMode();
-await loadAllDashboardData();
 
-// Restore the last admin section after refresh instead of forcing Overview.
+// Restore the selected Admin section immediately after access is verified.
+// Do this before loading dashboard data so Overview is never shown as a
+// temporary replacement while the other section's data is being fetched.
 const savedSection = sessionStorage.getItem("eis_admin_current_section");
 const allowedSections = new Set([
 "overview",
@@ -317,6 +318,8 @@ const sectionToRestore = allowedSections.has(savedSection)
 ? savedSection
 : "overview";
 openSection(sectionToRestore);
+
+await loadAllDashboardData();
 
 setupRealtime();
 
