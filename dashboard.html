@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="css/styles.css?v=20">
 <link rel="stylesheet" href="css/shared-navigation.css?v=3">
 <link rel="stylesheet" href="css/dashboard-notifications.css?v=2">
-<link rel="stylesheet" href="css/customer-dashboard-refresh.css?v=18">
+<link rel="stylesheet" href="css/customer-dashboard-refresh.css?v=19">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1523,13 +1523,25 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 
 
 <style id="eis-category-full-dashboard">
-/* Keep the complete customer dashboard available inside every service category. */
+/* Keep the complete dashboard visible inside a selected category. */
 body.customer-category-active.customer-category-full-page .dashboard-main>.dashboard-intro,
 body.customer-category-active.customer-category-full-page .dashboard-main>.dashboard-overview,
 body.customer-category-active.customer-category-full-page .dashboard-main>.payment-history-section,
 body.customer-category-active.customer-category-full-page .dashboard-main>.customer-care-banner{display:block!important}
 body.customer-category-active.customer-category-full-page .dashboard-main>.customer-category-home{display:none!important}
 body.customer-category-active.customer-category-full-page .dashboard-main>.customer-category-page{display:block!important}
+
+/*
+ * Refresh fix: the hash is known while the browser is still parsing <head>.
+ * Apply the selected view before first paint instead of waiting for the
+ * dashboard module, Supabase session check, or DOMContentLoaded.
+ */
+html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.dashboard-intro,
+html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.dashboard-overview,
+html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.payment-history-section,
+html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-care-banner{display:block!important}
+html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-category-home{display:none!important}
+html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-category-page{display:block!important}
 </style>
 
 
@@ -1576,8 +1588,35 @@ body.customer-category-active.customer-category-full-page .dashboard-main>.custo
 (function () {
     var match = window.location.hash.match(/^#category\/(android|bvn|nin)$/);
     if (!match) return;
+
+    var categoryKey = match[1];
+    var categoryInfo = {
+        android: {
+            title: "Android BVN User",
+            description: "Choose a Kegow or Parkway BVN user service."
+        },
+        bvn: {
+            title: "BVN Modifications",
+            description: "Choose the BVN record you want to modify."
+        },
+        nin: {
+            title: "NIN Modifications",
+            description: "Choose the NIN record you want to modify."
+        }
+    }[categoryKey];
+
+    /* This class is read by critical inline CSS before the browser paints. */
     document.documentElement.classList.add("eis-restoring-customer-page");
+
     document.addEventListener("DOMContentLoaded", function () {
+        var page = document.getElementById("customer-category-page");
+        var title = document.getElementById("customer-category-page-title");
+        var description = document.getElementById("customer-category-page-description");
+
+        if (title) title.textContent = categoryInfo.title;
+        if (description) description.textContent = categoryInfo.description;
+        if (page) page.hidden = false;
+
         document.body.classList.remove("customer-category-home-state");
         document.body.classList.add("customer-category-active", "customer-category-full-page");
     }, { once: true });
