@@ -1833,9 +1833,26 @@ async function loadApplications() {
         customerApplicationsCache = data || [];
         updateCustomerApplicationServiceFilter();
         const selectedServiceName = $("customer-application-service-filter")?.value || "all";
-        const categoryApplicationIds = activeServiceCategory ? new Set(servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || ""))).map(service => String(service.id))) : null;
-        const categoryVisibleApplications = categoryApplicationIds
-            ? customerApplicationsCache.filter(application => categoryApplicationIds.has(String(application.service_id)) || (!application.service_id && servicesCache.some(service => categoryApplicationIds.has(String(service.id)) && String(service.name || "").trim().toLowerCase() === String(application.service_name || "").trim().toLowerCase())))
+        const categoryServices = activeServiceCategory
+            ? servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
+            : [];
+        const categoryApplicationIds = new Set(categoryServices.map(service => String(service.id)));
+        const categoryApplicationNames = new Set(categoryServices.map(service => String(service.name || "").trim().toLowerCase()).filter(Boolean));
+        const categoryVisibleApplications = activeServiceCategory
+            ? customerApplicationsCache.filter(application => {
+                const applicationServiceName = String(application.service_name || "").trim().toLowerCase();
+
+                // Prefer the saved service name so Android BVN history remains
+                // visible even if a service was renamed, removed, or its ID changed.
+                if (applicationServiceName) {
+                    return CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(application.service_name) ||
+                        categoryApplicationNames.has(applicationServiceName);
+                }
+
+                // Older records may not contain service_name; use the service ID
+                // as a compatibility fallback for those records only.
+                return Boolean(application.service_id) && categoryApplicationIds.has(String(application.service_id));
+            })
             : customerApplicationsCache;
         const visibleApplications = selectedServiceName === "all"
             ? categoryVisibleApplications
