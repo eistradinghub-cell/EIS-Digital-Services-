@@ -1508,28 +1508,36 @@ body.customer-category-active.customer-category-full-page .dashboard-main>.custo
 
 
 <style id="eis-nimc-category-logo-visibility">
-/* Keep all category cards at the same height while retaining a clear NIMC mark. */
+/* Enlarge only the NIMC mark; reserve the same logo-row height as the other cards. */
 .dashboard-page .customer-category-card[data-service-category="nin"] .customer-category-card-logo-wrap{
+    height:34px;
     min-height:34px;
+    flex:0 0 34px;
+    overflow:visible;
 }
 .dashboard-page .customer-category-card[data-service-category="nin"] .customer-category-card-logo{
     width:auto;
-    max-width:112px;
-    max-height:36px;
+    max-width:150px;
+    max-height:48px;
+    transform:scale(1.22);
+    transform-origin:left center;
 }
 @media(max-width:700px){
     .dashboard-page .customer-category-card[data-service-category="nin"] .customer-category-card-logo-wrap{
+        height:29px;
         min-height:29px;
+        flex-basis:29px;
     }
     .dashboard-page .customer-category-card[data-service-category="nin"] .customer-category-card-logo{
-        max-width:94px;
-        max-height:30px;
+        max-width:126px;
+        max-height:40px;
+        transform:scale(1.18);
     }
 }
 @media(max-width:350px){
     .dashboard-page .customer-category-card[data-service-category="nin"] .customer-category-card-logo{
-        max-width:82px;
-        max-height:27px;
+        max-width:108px;
+        max-height:36px;
     }
 }
 </style>
