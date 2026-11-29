@@ -1596,11 +1596,20 @@ function updateApplicationOverview(applications) {
     applications.forEach(application => {
         const status = String(application.status || "").trim().toLowerCase().replace(/[ -]+/g, "_");
 
-        if (["pending", "submitted", "awaiting_review", "awaiting_approval", "new", "received"].includes(status)) {
+        // The customer-facing overview groups pending/submitted and review
+        // statuses under the label "In Review".
+        if ([
+            "pending", "submitted", "awaiting_review", "awaiting_approval",
+            "new", "received", "in_review", "under_review", "review"
+        ].includes(status)) {
             counts.pending += 1;
-        } else if (["processing", "in_review", "under_review", "in_progress", "review", "in progress", "being_processed"].includes(status)) {
+        } else if ([
+            "processing", "in_progress", "being_processed"
+        ].includes(status)) {
             counts.processing += 1;
-        } else if (["completed", "approved", "resolved", "success", "successful", "done"].includes(status)) {
+        } else if ([
+            "completed", "approved", "resolved", "success", "successful", "done"
+        ].includes(status)) {
             counts.completed += 1;
         }
     });
@@ -1610,7 +1619,6 @@ function updateApplicationOverview(applications) {
         if (element) element.textContent = String(value);
     });
 }
-
 
 /* =========================================
    LOAD PAYMENT HISTORY
