@@ -2128,15 +2128,28 @@ body.customer-category-active.customer-category-full-page .dashboard-main>.custo
 </style>
 
 <style id="eis-dashboard-footer-layout-fix">
-/* Keep the customer dashboard footer in normal document flow and compact. */
-.dashboard-page > .site-footer{
+/* Keep the footer at the bottom when the category landing page has little content. */
+html:has(body.dashboard-page){
+    min-height:100%;
+}
+body.dashboard-page{
+    min-height:100vh!important;
+    display:flex!important;
+    flex-direction:column!important;
+}
+body.dashboard-page > .dashboard-main{
+    flex:1 0 auto!important;
+    width:100%;
+}
+body.dashboard-page > .site-footer{
     position:static!important;
     inset:auto!important;
     display:block!important;
+    flex:0 0 auto!important;
     width:100%!important;
     height:auto!important;
     min-height:0!important;
-    margin:24px 0 0!important;
+    margin: auto 0 0!important;
     padding:14px 15px!important;
     transform:none!important;
 }
