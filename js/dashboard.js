@@ -1388,8 +1388,7 @@ function renderGenericServiceForm(service, formData = {}) {
     schema.forEach((field, index) => {
         const fieldKey = String(field?.key || field?.name || "").trim();
         const isBvnModificationForm = /bvn.*modification/i.test(serviceName);
-        const cleanRecordPrefix = value => String(value || "").replace(/\b(old\s+records?|new\s+records?)\b\s*[:\-–—]?\s*/gi, "").replace(/^\s*[:\-–—]\s*/, "").trim();
-        const group = isBvnModificationForm ? cleanRecordPrefix(field?.group) : String(field?.group || "").trim();
+        const group = String(field?.group || "").trim();
         if (group && group !== activeGroup) {
             activeGroup = group;
             const heading = document.createElement("h3");
@@ -1404,7 +1403,7 @@ function renderGenericServiceForm(service, formData = {}) {
         const id = "generic-field-" + index;
         label.htmlFor = id;
         const fieldLabel = isBvnModificationForm
-            ? cleanRecordPrefix(field.label || fieldKey).replace(/\*/g, "").trim()
+            ? String(field.label || fieldKey).replace(/\*/g, "").trim()
             : String(field.label || fieldKey);
         label.textContent = isBvnModificationForm
             ? fieldLabel
