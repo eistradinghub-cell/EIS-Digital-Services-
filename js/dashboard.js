@@ -893,7 +893,7 @@ function openServiceWorkspace(service, shouldScroll = true) {
     workspace.innerHTML = `
         <div class="service-workspace-head">
             <div class="service-workspace-heading">
-                <span class="service-workspace-eyebrow"><span aria-hidden="true"></span>PAYMENT</span>
+                <span class="service-workspace-eyebrow">Payment</span>
                 <h3 id="service-workspace-title">${escapeHTML(workspaceTitle)}</h3>
                 
             </div>
