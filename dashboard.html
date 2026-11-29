@@ -2626,9 +2626,11 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     }
 }
 
-/* Align the payment card with the other dashboard blocks on desktop. */
+/* Expand the payment card across the available desktop content width. */
 @media(min-width:761px){
     .dashboard-page #service-workspace.service-workspace{
+        width:100%!important;
+        max-width:none!important;
         margin-left:0!important;
         margin-right:0!important;
     }
