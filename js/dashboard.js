@@ -1403,7 +1403,10 @@ function renderGenericServiceForm(service, formData = {}) {
         const id = "generic-field-" + index;
         label.htmlFor = id;
         const fieldLabel = isBvnModificationForm
-            ? String(field.label || fieldKey).replace(/\*/g, "").trim()
+            ? String(field.label || fieldKey)
+                .replace(/^\s*(?:old|new)\s+records?\s*[:\-–—]?\s*/i, "")
+                .replace(/\*/g, "")
+                .trim()
             : String(field.label || fieldKey);
         label.textContent = isBvnModificationForm
             ? fieldLabel
