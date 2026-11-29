@@ -657,3 +657,24 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
         font-size:10px!important;
     }
 }
+
+
+/* Keep the applications list compact; scroll inside it when it grows */
+.dashboard-page .customer-applications-table-wrap{
+    max-height:390px!important;
+    overflow-y:auto!important;
+    overflow-x:auto!important;
+    overscroll-behavior:contain!important;
+    scrollbar-gutter:stable!important;
+}
+.dashboard-page .customer-applications-table thead th{
+    position:sticky!important;
+    top:0!important;
+    z-index:2!important;
+}
+@media(max-width:700px){
+    .dashboard-page .customer-applications-table-wrap{
+        max-height:340px!important;
+        scrollbar-gutter:auto!important;
+    }
+}
