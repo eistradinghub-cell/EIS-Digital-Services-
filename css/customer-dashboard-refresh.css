@@ -502,3 +502,9 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
 .dashboard-page .dashboard-overview #stat-completed {
     color: #16803D !important;
 }
+
+
+/* Total applications count */
+.dashboard-page .dashboard-overview #stat-total {
+    color: #000000 !important;
+}
