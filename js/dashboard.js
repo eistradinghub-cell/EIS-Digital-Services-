@@ -895,7 +895,7 @@ function openServiceWorkspace(service, shouldScroll = true) {
             <div class="service-workspace-heading">
                 <span class="service-workspace-eyebrow"><span aria-hidden="true"></span>PAYMENT</span>
                 <h3 id="service-workspace-title">${escapeHTML(workspaceTitle)}</h3>
-                <p>To continue, pay the service fee below. Your application form will be available after payment is confirmed.</p>
+                
             </div>
             <button type="button" class="service-workspace-close" id="close-service-workspace" aria-label="Close service workspace">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
