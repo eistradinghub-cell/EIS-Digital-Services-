@@ -1389,6 +1389,11 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
     transform:scale(1.14);
     transform-origin:left center;
 }
+/* Slightly enlarge NIBSS only; keep its layout footprint unchanged. */
+.dashboard-page #services-container .service-card.has-nibss-logo:not(.has-nimc-logo) .service-nibss-logo{
+    transform:scale(1.14);
+    transform-origin:left center;
+}
 /* NIBSS logo appears directly below the service price. */
 .dashboard-page #services-container .service-card.has-nibss-logo .service-nibss-logo{
     position:static!important;
@@ -2092,7 +2097,7 @@ body.customer-category-active.customer-category-full-page .dashboard-main>.custo
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=70"></script>
+<script type="module" src="js/dashboard.js?v=71"></script>
 
 
 
