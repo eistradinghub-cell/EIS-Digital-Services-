@@ -721,3 +721,10 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
     background: #edf7f4;
     border-left-color: #159681;
 }
+
+
+/* Ensure the BVN modification title overrides the dashboard section-heading color */
+.dashboard-page #generic-service-form-title.bvn-modification-form-title {
+    color: var(--eis-teal) !important;
+    -webkit-text-fill-color: var(--eis-teal) !important;
+}
