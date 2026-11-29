@@ -1389,6 +1389,14 @@ function renderGenericServiceForm(service, formData = {}) {
         ? "BVN Date of Birth Modification application"
         : service.name + " application";
     title.classList.toggle("bvn-modification-form-title", isBvnModificationTitle);
+    form.querySelector(".bvn-modification-intro")?.remove();
+    if (isBvnModificationTitle) {
+        const intro = document.createElement("div");
+        intro.className = "bvn-modification-intro";
+        intro.setAttribute("role", "note");
+        intro.innerHTML = '<span class="bvn-modification-intro-label">PLEASE READ</span><p>Enter your current BVN details under Old Records, then provide the correct date of birth you want updated under New Records. Please check that all information is accurate before submitting.</p>';
+        title.insertAdjacentElement("afterend", intro);
+    }
     let activeGroup = "";
     schema.forEach((field, index) => {
         const fieldKey = String(field?.key || field?.name || "").trim();
