@@ -728,3 +728,22 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
     color: var(--eis-teal) !important;
     -webkit-text-fill-color: var(--eis-teal) !important;
 }
+
+
+/* Compact guidance notes for BVN date-of-birth fields */
+.dashboard-page .bvn-dob-guidance {
+    display: block;
+    margin: 7px 0 0 !important;
+    padding: 8px 10px !important;
+    border: 1px solid #dcebe6 !important;
+    border-left: 3px solid var(--eis-teal) !important;
+    border-radius: 7px !important;
+    background: #f1f8f5 !important;
+    color: #526761 !important;
+    font-size: 11px !important;
+    line-height: 1.5 !important;
+}
+.dashboard-page .bvn-dob-guidance strong {
+    color: var(--eis-teal-dark) !important;
+    font-weight: 700 !important;
+}
