@@ -2527,9 +2527,10 @@ openSection(button.dataset.openSection);
 });
 
 // Restore the Admin tab when the browser Back/Forward buttons traverse tab history.
-if (!window.__eisAdminHistoryHandlerAttached) {
-window.__eisAdminHistoryHandlerAttached = true;
-window.addEventListener("popstate", () => {
+if (window.__eisAdminHistoryHandler) {
+window.removeEventListener("popstate", window.__eisAdminHistoryHandler);
+}
+window.__eisAdminHistoryHandler = () => {
 if (!window.location.pathname.toLowerCase().endsWith("/admin.html")) return;
 const prefix = "#admin/";
 const requested = window.location.hash.startsWith(prefix)
@@ -2542,6 +2543,8 @@ const allowed = new Set([
 ? ["site-settings", "staff-management", "audit-log"] : [])
 ]);
 openSection(allowed.has(requested) ? requested : "overview", { historyMode: "none" });
+};
+window.addEventListener("popstate", window.__eisAdminHistoryHandler);
 });
 }
 }
