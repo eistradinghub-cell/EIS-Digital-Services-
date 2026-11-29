@@ -1586,10 +1586,11 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
 <script>
 /* Restore the selected customer category before the page is first painted. */
 (function () {
-    var match = window.location.hash.match(/^#category\/(android|bvn|nin)$/);
+    var match = window.location.hash.match(/^#(?:category\/(android|bvn|nin)|service\/(android|bvn|nin)\/[a-zA-Z0-9_-]+)$/);
     if (!match) return;
 
-    var categoryKey = match[1];
+    var routeMatch = window.location.hash.match(/^#service\/(android|bvn|nin)\//);
+    var categoryKey = routeMatch ? routeMatch[1] : match[1] || match[2];
     var categoryInfo = {
         android: {
             title: "Android BVN User",
