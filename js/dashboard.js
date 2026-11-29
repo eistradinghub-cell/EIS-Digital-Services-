@@ -1094,8 +1094,8 @@ async function showBrandedPaymentHandoff() {
         panel.append(logo);
     } else { const fallback = document.createElement('div'); fallback.className = 'eis-checkout-brand-fallback'; fallback.textContent = 'EIS'; panel.append(fallback); }
     const kicker = document.createElement('p'); kicker.className = 'eis-checkout-kicker'; kicker.textContent = 'EIS Digital Services';
-    const title = document.createElement('h2'); title.id = 'eis-checkout-title'; title.textContent = 'Review your payment';
-    const description = document.createElement('p'); description.className = 'eis-checkout-desc'; description.textContent = 'You are about to continue to our secure payment provider to complete this transaction.';
+    const title = document.createElement('h2'); title.id = 'eis-checkout-title'; title.textContent = 'Online payment';
+    const description = document.createElement('p'); description.className = 'eis-checkout-desc'; description.textContent = 'Payment is completed online. Please finish your payment within 30 minutes to continue with your application.';
     const serviceRow = document.createElement('div'); serviceRow.className = 'eis-checkout-detail';
     const serviceLabel = document.createElement('span'); serviceLabel.textContent = 'Service';
     const serviceName = document.createElement('strong'); serviceName.textContent = selectedService?.name || 'Selected service'; serviceRow.append(serviceLabel, serviceName);
