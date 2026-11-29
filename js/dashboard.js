@@ -1068,7 +1068,7 @@ function renderPaymentReview() {
    INITIALIZE PAYSTACK PAYMENT
 ========================================= */
 
-async async function showBrandedPaymentHandoff() {
+async function showBrandedPaymentHandoff() {
     let logoUrl = '';
     try {
         const { data, error } = await supabase.from('site_settings').select('setting_value').eq('setting_key', 'site_logo').maybeSingle();
@@ -1108,7 +1108,7 @@ async async function showBrandedPaymentHandoff() {
     const secure = document.createElement('div'); secure.className = 'eis-checkout-secure'; secure.textContent = '🔒 Secure checkout powered by Paystack';
     panel.append(kicker, title, description, serviceRow, amountBox, continueButton, error, backButton, secure); overlay.append(panel); document.body.append(overlay); continueButton.focus();
 }
-function initializePayment() {
+async function initializePayment() {
     if (paymentBusy || !currentUser || !selectedService) {
         return;
     }
