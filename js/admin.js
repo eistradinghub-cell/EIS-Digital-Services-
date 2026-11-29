@@ -898,7 +898,7 @@ if (current !== "all") {
 const selectedName = names.find(name => name.toLowerCase() === current.toLowerCase()) || current;
 const count = counts.get(selectedName) || 0;
 container.innerHTML = '<div class="admin-service-detail-heading">' +
-'<button type="button" class="admin-service-back" data-application-service-tab="all"><span aria-hidden="true">‹</span> Back to services</button>' +
+'<button type="button" class="customer-category-back admin-service-back" data-application-service-tab="all" aria-label="Back to services"><svg class="customer-category-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>' +
 '<div><h3>' + escapeHTML(selectedName) + '</h3><span>' + count.toLocaleString() + ' ' + (count === 1 ? 'application' : 'applications') + '</span></div></div>';
 container.dataset.view = "detail";
 } else {
