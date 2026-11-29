@@ -4365,68 +4365,35 @@
 }
 
 
-/* Applications heading: prevent title, description and refresh action clipping */
-.admin-page #section-applications > .admin-page-heading {
-    display: flex;
+/* Applications section: restore the standard admin heading layout and prevent left-edge clipping. */
+.admin-page #section-applications {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    margin-right: 0;
+    box-sizing: border-box;
+}
+.admin-page #section-applications > .admin-page-heading {
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
-    align-items: flex-start;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 14px 20px;
-    overflow: visible;
 }
 .admin-page #section-applications > .admin-page-heading > div:first-child {
-    flex: 1 1 280px;
     min-width: 0;
     max-width: 100%;
 }
-.admin-page #section-applications > .admin-page-heading h1 {
-    display: block;
-    max-width: 100%;
-    line-height: 1.25;
-    overflow: visible;
-    overflow-wrap: anywhere;
-}
+.admin-page #section-applications > .admin-page-heading h1,
 .admin-page #section-applications > .admin-page-heading p {
-    display: block;
     max-width: 100%;
-    margin-top: 8px;
-    line-height: 1.55;
-    white-space: normal;
-    overflow: visible;
     overflow-wrap: anywhere;
 }
 .admin-page #section-applications > .admin-page-heading .admin-heading-actions {
-    flex: 0 1 auto;
     min-width: 0;
     max-width: 100%;
 }
 .admin-page #section-applications #refresh-applications {
-    min-height: 40px;
-    height: auto;
     max-width: 100%;
     box-sizing: border-box;
-    white-space: normal;
-    line-height: 1.35;
-}
-@media (max-width: 600px) {
-    .admin-page #section-applications > .admin-page-heading {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-        margin-bottom: 20px;
-        padding: 0 2px;
-    }
-    .admin-page #section-applications > .admin-page-heading > div:first-child {
-        flex-basis: auto;
-        width: 100%;
-    }
-    .admin-page #section-applications > .admin-page-heading .admin-heading-actions {
-        width: 100%;
-    }
-    .admin-page #section-applications #refresh-applications {
-        width: 100%;
-    }
 }
