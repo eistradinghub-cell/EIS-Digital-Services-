@@ -8,7 +8,7 @@
     <meta name="description" content="Manage EIS Digital Services applications, products and customer messages.">
     <title>Administration | EIS Digital Services</title>
     <link rel="stylesheet" href="css/styles.css?v=28">
-    <link rel="stylesheet" href="css/admin.css?v=63">
+    <link rel="stylesheet" href="css/admin.css?v=64">
     <link rel="stylesheet" href="css/shared-navigation.css?v=3">
     <link rel="stylesheet" href="css/admin-sidebar-light.css?v=2">
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
@@ -1047,6 +1047,8 @@
         <button type="button" class="admin-primary-button" id="refresh-conversations">↻ Refresh Chats</button>
     </div>
 
+    <button type="button" class="admin-chat-back-button" id="admin-chat-back" aria-label="Back to inbox">← Inbox</button>
+
     <div class="admin-chat-layout">
         <div class="admin-panel admin-chat-list-panel">
             <div class="admin-panel-header admin-chat-inbox-heading">
@@ -1071,7 +1073,6 @@
 
             <div class="admin-chat-active" id="admin-chat-active" hidden>
                 <div class="admin-chat-header">
-                    <button type="button" class="admin-chat-back-button" id="admin-chat-back" aria-label="Back to inbox">← Inbox</button>
                     <div class="chat-customer-avatar" id="chat-customer-avatar">C</div>
                     <div class="chat-customer-details">
                         <h3 id="chat-customer-name">Customer</h3>
@@ -1079,6 +1080,7 @@
                         <span id="chat-customer-status">Conversation</span>
                         <span id="chat-conversation-activity" class="chat-conversation-activity">Select a conversation</span>
                     </div>
+                    <button type="button" class="admin-secondary-button" id="admin-chat-toggle-status">Close conversation</button>
                     <button type="button" class="admin-secondary-button admin-chat-export-button" id="export-chat-transcript" disabled>Export chat</button>
                 </div>
 
@@ -1547,7 +1549,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=31"></script>
+<script type="module" src="js/admin.js?v=32"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
