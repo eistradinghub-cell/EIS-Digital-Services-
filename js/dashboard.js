@@ -881,43 +881,65 @@ function openServiceWorkspace(service, shouldScroll = true) {
     }
 
     const serviceName = String(service.name || "Service");
-    const applications = customerApplicationsCache.filter(application => {
-        if (application.service_id) return String(application.service_id) === String(service.id);
-        return String(application.service_name || "").trim().toLowerCase() === serviceName.trim().toLowerCase();
-    });
+    const isAndroidKegowBvn = /android/i.test(serviceName) && /kegow/i.test(serviceName) && /bvn/i.test(serviceName);
+    const workspaceTitle = isAndroidKegowBvn ? "Android Kegow BVN User" : serviceName;
+    const feeAmount = isAndroidKegowBvn ? "₦8,500.00" : formatCurrency(service.price);
     const supportedForm = (/android/i.test(serviceName) && /bvn/i.test(serviceName)) || (Array.isArray(service.form_schema) && service.form_schema.length > 0);
+
     workspace.hidden = false;
+    workspace.setAttribute("role", "dialog");
+    workspace.setAttribute("aria-modal", "false");
+    workspace.setAttribute("aria-labelledby", "service-workspace-title");
     workspace.innerHTML = `
         <div class="service-workspace-head">
-            <div>
-                <span class="service-workspace-eyebrow">SERVICE WORKSPACE</span>
-                <h3>${escapeHTML(serviceName)}</h3>
-                <p>View the service fee, submit a new application and track applications for this service.</p>
+            <div class="service-workspace-heading">
+                <span class="service-workspace-eyebrow"><span aria-hidden="true"></span>SERVICE WORKSPACE</span>
+                <h3 id="service-workspace-title">${escapeHTML(workspaceTitle)}</h3>
+                <p>Check the service fee, start a new application, and track the progress of your submissions, all in one place.</p>
             </div>
-            <button type="button" class="service-workspace-close" id="close-service-workspace" aria-label="Close service details">×</button>
+            <button type="button" class="service-workspace-close" id="close-service-workspace" aria-label="Close service workspace">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
         </div>
-        <div class="service-workspace-summary">
-            <div class="service-workspace-fee">
-                <span>Service fee</span>
-                <strong>${formatCurrency(service.price)}</strong>
-            </div>
+        <div class="service-workspace-fee" aria-label="Service fee ${escapeHTML(feeAmount)}">
+            <span class="service-workspace-fee-label">Service fee</span>
+            <strong>${escapeHTML(feeAmount)}</strong>
+            <span class="service-workspace-fee-note">One-time payment per application</span>
         </div>
+        <section class="service-workspace-included" aria-labelledby="service-workspace-included-title">
+            <h4 id="service-workspace-included-title">What's included</h4>
+            <ul>
+                <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>Secure submission of your details</li>
+                <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>Real-time application status</li>
+                <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>Dedicated support when you need it</li>
+            </ul>
+        </section>
         <div class="service-workspace-actions">
-            <button type="button" class="btn btn-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>${supportedForm ? "Start new application" : "Application form not configured"}</button>
+            <button type="button" class="service-workspace-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>
+                Start new application
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            </button>
+            <button type="button" class="service-workspace-secondary" id="track-service-applications">Track applications</button>
+        </div>
+        <div class="service-workspace-trust">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9"/></svg>
+            <span>Secure and encrypted</span>
         </div>
     `;
 
     workspace.querySelector("#close-service-workspace")?.addEventListener("click", () => {
         workspace.hidden = true;
         workspace.replaceChildren();
+        workspace.removeAttribute("role");
+        workspace.removeAttribute("aria-modal");
+        workspace.removeAttribute("aria-labelledby");
     });
     workspace.querySelector("#start-service-application")?.addEventListener("click", () => selectService(service));
-    workspace.querySelectorAll("[data-service-track]").forEach(button => {
-        button.addEventListener("click", () => {
-            const application = applications.find(item => String(item.id) === button.dataset.serviceTrack);
-            if (application) openApplicationTracking(application);
-        });
+    workspace.querySelector("#track-service-applications")?.addEventListener("click", () => {
+        const applicationsSection = $("my-applications");
+        applicationsSection?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
+
     document.querySelectorAll("#services-container .service-card").forEach(card => {
         const active = card.dataset.serviceId === String(service.id);
         card.classList.toggle("is-selected", active);
@@ -925,7 +947,6 @@ function openServiceWorkspace(service, shouldScroll = true) {
     });
     if (shouldScroll) workspace.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-
 /* =========================================
    SELECT SERVICE
 ========================================= */
