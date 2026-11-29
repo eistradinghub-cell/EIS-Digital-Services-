@@ -7,37 +7,6 @@
     <meta name="theme-color" content="#173b4b">
     <meta name="description" content="Manage EIS Digital Services applications, products and customer messages.">
     <title>Administration | EIS Digital Services</title>
-    <script>
-    /* Resolve the Admin route before first paint, matching the customer dashboard refresh fix. */
-    (function () {
-        var key = "eis_admin_current_section";
-        var allowed = [
-            "overview", "marketplace", "applications", "payments", "reports",
-            "customers", "customer-care", "prices", "broadcast",
-            "account-security", "site-settings", "staff-management", "audit-log"
-        ];
-        var privileged = ["site-settings", "staff-management", "audit-log"];
-        var section = "";
-        var hashMatch = window.location.hash.match(/^#admin\/([a-z-]+)$/);
-        if (hashMatch) section = hashMatch[1];
-        try {
-            section = section || localStorage.getItem(key) || sessionStorage.getItem(key) || "overview";
-        } catch (error) {
-            section = section || "overview";
-        }
-        if (!allowed.includes(section)) section = "overview";
-        document.documentElement.setAttribute("data-admin-restore", section);
-        document.documentElement.classList.add("eis-restoring-admin-page");
-        var style = document.createElement("style");
-        style.id = "admin-section-restore-guard";
-        var rules = "html.eis-restoring-admin-page .admin-page .admin-section{display:none!important;}";
-        if (!privileged.includes(section)) {
-            rules += "html.eis-restoring-admin-page .admin-page #section-" + section + "{display:block!important;}";
-        }
-        style.textContent = rules;
-        document.head.appendChild(style);
-    })();
-    </script>
     <link rel="stylesheet" href="css/styles.css?v=28">
     <link rel="stylesheet" href="css/admin.css?v=69">
     <link rel="stylesheet" href="css/shared-navigation.css?v=3">
@@ -50,7 +19,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/eis-typography.css?v=1">
-    <link rel="stylesheet" href="css/admin-layout-responsive.css?v=2">
 
 <style>
         .marketplace-form-grid {
@@ -1581,7 +1549,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=41"></script>
+<script type="module" src="js/admin.js?v=34"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
