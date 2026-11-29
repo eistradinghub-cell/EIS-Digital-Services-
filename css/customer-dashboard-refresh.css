@@ -696,7 +696,7 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
 
 /* BVN Date of Birth Modification form headings */
 #generic-service-form-title.bvn-modification-form-title {
-    color: #087f73;
+    color: #159681;
     font-weight: 700;
 }
 
@@ -711,9 +711,9 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
 }
 
 #generic-service-form .bvn-old-record-heading {
-    color: #52647a;
-    background: #f1f4f7;
-    border-left-color: #718096;
+    color: #087f73;
+    background: #edf7f4;
+    border-left-color: #159681;
 }
 
 #generic-service-form .bvn-new-record-heading {
