@@ -393,3 +393,361 @@ body.admin-page #section-applications .admin-application-group-list {
         transition: none !important;
     }
 }
+
+/* =========================================================
+   EIS ADMIN — FINAL RESPONSIVE FRAME
+   One consistent layout for desktop, tablet and Android.
+   This layer only controls the page frame; section content
+   and existing Admin interactions remain unchanged.
+========================================================= */
+
+body.admin-page,
+body.admin-page * {
+    box-sizing: border-box;
+}
+
+body.admin-page {
+    width: 100%;
+    min-width: 320px;
+    overflow-x: hidden;
+}
+
+body.admin-page .global-admin-header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 3000 !important;
+    width: 100%;
+    min-height: 54px;
+}
+
+body.admin-page .global-admin-header-inner {
+    width: 100%;
+    max-width: none;
+    min-height: 54px;
+}
+
+/* Desktop: fixed navigation rail with matching content offset. */
+@media (min-width: 1025px) {
+    body.admin-page .admin-sidebar {
+        position: fixed !important;
+        top: 54px !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: 248px !important;
+        height: auto !important;
+        max-height: calc(100dvh - 54px) !important;
+        transform: none !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        z-index: 2000 !important;
+    }
+
+    body.admin-page .admin-main-wrapper {
+        width: calc(100% - 248px) !important;
+        min-width: 0 !important;
+        margin-left: 248px !important;
+    }
+
+    body.admin-page .admin-topbar {
+        position: relative !important;
+        width: 100%;
+        min-height: 62px;
+        padding: 12px 26px;
+    }
+
+    body.admin-page .admin-content {
+        width: 100%;
+        max-width: 1540px;
+        padding: 28px clamp(22px, 2.5vw, 38px) 42px;
+    }
+
+    body.admin-page .admin-overlay {
+        display: none !important;
+    }
+
+    body.admin-page .admin-stats-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    body.admin-page .admin-overview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Tablet and small laptops: narrower rail, usable content width. */
+@media (min-width: 769px) and (max-width: 1024px) {
+    body.admin-page .admin-sidebar {
+        position: fixed !important;
+        top: 54px !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: 212px !important;
+        height: auto !important;
+        max-height: calc(100dvh - 54px) !important;
+        transform: none !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        z-index: 2000 !important;
+    }
+
+    body.admin-page .admin-main-wrapper {
+        width: calc(100% - 212px) !important;
+        min-width: 0 !important;
+        margin-left: 212px !important;
+    }
+
+    body.admin-page .admin-topbar {
+        min-height: 58px;
+        padding: 10px 16px;
+    }
+
+    body.admin-page .admin-content {
+        padding: 22px 18px 34px;
+    }
+
+    body.admin-page .admin-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.admin-page .admin-overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.admin-page .admin-overlay {
+        display: none !important;
+    }
+}
+
+/* Android and mobile: full-width workspace with slide-in navigation. */
+@media (max-width: 768px) {
+    body.admin-page .global-admin-header-inner {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        min-height: 48px;
+        padding: 5px 12px !important;
+    }
+
+    body.admin-page .global-admin-brand,
+    body.admin-page .global-admin-nav {
+        display: none !important;
+    }
+
+    body.admin-page .global-admin-notice-area {
+        margin-left: auto;
+    }
+
+    body.admin-page .admin-sidebar {
+        position: fixed !important;
+        inset: 0 auto 0 0 !important;
+        width: min(286px, 86vw) !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        margin: 0 !important;
+        transform: translateX(-105%) !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+        z-index: 4100 !important;
+    }
+
+    body.admin-page .admin-sidebar.open {
+        transform: translateX(0) !important;
+    }
+
+    body.admin-page .admin-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        display: none !important;
+        background: rgba(12, 25, 38, .48) !important;
+        z-index: 4000 !important;
+    }
+
+    body.admin-page .admin-overlay.active {
+        display: block !important;
+    }
+
+    body.admin-page .admin-main-wrapper {
+        display: flex !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+    }
+
+    body.admin-page .admin-topbar {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        min-height: 56px;
+        padding: 8px 12px;
+        gap: 8px;
+    }
+
+    body.admin-page .admin-topbar-left,
+    body.admin-page .admin-topbar-right {
+        min-width: 0;
+        gap: 7px;
+    }
+
+    body.admin-page .admin-topbar-right {
+        flex: 0 0 auto;
+    }
+
+    body.admin-page .admin-breadcrumb {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        font-size: 11px;
+    }
+
+    body.admin-page .admin-menu-toggle {
+        display: inline-flex !important;
+        flex: 0 0 38px;
+        width: 38px;
+        min-width: 38px;
+        min-height: 38px;
+        align-items: center;
+        justify-content: center;
+    }
+
+    body.admin-page .topbar-link {
+        display: none !important;
+    }
+
+    body.admin-page .topbar-chat-button {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        min-height: 36px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    body.admin-page .topbar-chat-button span {
+        display: none !important;
+    }
+
+    body.admin-page .topbar-logout {
+        min-height: 34px;
+        padding: 6px 9px;
+        font-size: 10px;
+    }
+
+    body.admin-page .admin-content {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 18px 14px 28px !important;
+    }
+
+    body.admin-page .admin-section,
+    body.admin-page .admin-section > *,
+    body.admin-page .admin-panel,
+    body.admin-page .admin-panel-content {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    body.admin-page .admin-page-heading {
+        display: flex;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+
+    body.admin-page .admin-page-heading h1 {
+        font-size: clamp(21px, 5.8vw, 27px);
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    body.admin-page .admin-page-heading p {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    body.admin-page .admin-heading-actions {
+        display: flex;
+        width: 100%;
+        max-width: 100%;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+    }
+
+    body.admin-page .admin-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    body.admin-page .admin-stat-card {
+        min-width: 0;
+        padding: 12px;
+    }
+
+    body.admin-page .admin-stat-card h2 {
+        font-size: clamp(20px, 5vw, 25px);
+        overflow-wrap: anywhere;
+    }
+
+    body.admin-page .admin-overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    body.admin-page .admin-panel {
+        width: 100%;
+        max-width: 100%;
+        padding: 13px;
+    }
+
+    body.admin-page .admin-panel-header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 9px;
+    }
+
+    body.admin-page .admin-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.admin-page .admin-table-container {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.admin-page .admin-chat-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Small Android screens. */
+@media (max-width: 380px) {
+    body.admin-page .admin-content {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+
+    body.admin-page .admin-stats-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.admin-page .admin-stat-card {
+        padding: 11px;
+    }
+
+    body.admin-page .admin-topbar {
+        padding-left: 9px;
+        padding-right: 9px;
+    }
+
+    body.admin-page .admin-panel {
+        padding: 11px;
+    }
+}
