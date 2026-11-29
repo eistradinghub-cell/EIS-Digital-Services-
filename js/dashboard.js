@@ -907,7 +907,6 @@ function openServiceWorkspace(service, shouldScroll = true) {
         </div>
         <div class="service-workspace-history">
             <div class="service-workspace-history-head">
-                <h4>Applications for this service</h4>
                 <span>${applications.length} total</span>
             </div>
             <div class="table-wrapper">
