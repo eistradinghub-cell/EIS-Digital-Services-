@@ -986,12 +986,24 @@ function selectService(service) {
 
     saveApplicationDraft();
 
-    renderPaymentReview();
+    if (String(currentProfile?.role || "").trim().toLowerCase() === "super_admin") {
+        renderPaymentReview();
+        $("pay-section")?.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+        return;
+    }
 
-    $("pay-section")?.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-    });
+    // Regular customers go straight to Paystack; do not show an
+    // intermediate payment-summary screen.
+    const paymentSection = $("pay-section");
+    if (paymentSection) {
+        paymentSection.hidden = true;
+        paymentSection.style.display = "none";
+        paymentSection.replaceChildren();
+    }
+    initializePayment();
 }
 
 /* =========================================
@@ -1061,13 +1073,17 @@ async function initializePayment() {
         return;
     }
 
-    const button = $("btn-pay");
+    const button = $("btn-pay") || $("start-service-application");
 
     paymentBusy = true;
 
     if (button) {
         button.disabled = true;
-        button.textContent = "Opening secure checkout...";
+        if (button.id === "btn-pay") {
+            button.textContent = "Opening secure checkout...";
+        } else {
+            button.setAttribute("aria-busy", "true");
+        }
     }
 
     try {
@@ -1122,7 +1138,10 @@ async function initializePayment() {
 
         if (button) {
             button.disabled = false;
-            button.textContent = "Try again";
+            button.removeAttribute("aria-busy");
+            if (button.id === "btn-pay") {
+                button.textContent = "Try again";
+            }
         }
 
     } finally {
