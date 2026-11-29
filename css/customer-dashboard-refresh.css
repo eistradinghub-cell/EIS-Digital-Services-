@@ -692,3 +692,32 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
     font-weight: 400;
     line-height: 1.55;
 }
+
+
+/* BVN Date of Birth Modification form headings */
+#generic-service-form-title.bvn-modification-form-title {
+    color: #087f73;
+    font-weight: 700;
+}
+
+#generic-service-form .bvn-record-heading {
+    margin: 18px 0 4px;
+    padding: 10px 13px;
+    border-left: 3px solid;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .07em;
+}
+
+#generic-service-form .bvn-old-record-heading {
+    color: #52647a;
+    background: #f1f4f7;
+    border-left-color: #718096;
+}
+
+#generic-service-form .bvn-new-record-heading {
+    color: #087f73;
+    background: #edf7f4;
+    border-left-color: #159681;
+}
