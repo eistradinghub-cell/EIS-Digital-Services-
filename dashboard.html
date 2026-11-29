@@ -2127,6 +2127,32 @@ body.customer-category-active.customer-category-full-page .dashboard-main>.custo
 }
 </style>
 
+<style id="eis-dashboard-footer-layout-fix">
+/* Keep the customer dashboard footer in normal document flow and compact. */
+.dashboard-page > .site-footer{
+    position:static!important;
+    inset:auto!important;
+    display:block!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    margin:24px 0 0!important;
+    padding:14px 15px!important;
+    transform:none!important;
+}
+.dashboard-page > .site-footer .wrap{
+    width:100%!important;
+    max-width:1180px!important;
+    min-height:0!important;
+    margin:0 auto!important;
+    padding:0!important;
+}
+.dashboard-page > .site-footer p{
+    margin:0!important;
+    line-height:1.5!important;
+}
+</style>
+
 
 <style id="eis-customer-category-navigation">
 .customer-category-home,.customer-category-page{max-width:1200px;margin:0 auto 22px;padding:0 20px}
