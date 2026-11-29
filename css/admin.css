@@ -4343,3 +4343,8 @@
 @media(max-width:1050px){.admin-page #section-applications .admin-service-card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.admin-page #section-applications .admin-service-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.admin-page #section-applications .admin-service-card{min-height:88px;padding:11px 9px;gap:8px;border-radius:9px}.admin-page #section-applications .admin-service-card-icon{width:32px;height:32px;flex-basis:32px;border-radius:8px;font-size:10px}.admin-page #section-applications .admin-service-card-copy strong{font-size:11px}.admin-page #section-applications .admin-service-card-copy small{font-size:9px}.admin-page #section-applications .admin-service-detail-heading{align-items:flex-start;flex-direction:column;gap:10px}}
 @media(max-width:380px){.admin-page #section-applications .admin-service-card-grid{gap:7px}.admin-page #section-applications .admin-service-card{padding:9px 7px}.admin-page #section-applications .admin-service-card-icon{width:29px;height:29px;flex-basis:29px}}
+
+
+/* Remove service initials/logo badge from Applications cards */
+.admin-page #section-applications .admin-service-card-icon{display:none!important}
+.admin-page #section-applications .admin-service-card{gap:0}
