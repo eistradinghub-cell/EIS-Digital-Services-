@@ -2545,8 +2545,6 @@ const allowed = new Set([
 openSection(allowed.has(requested) ? requested : "overview", { historyMode: "none" });
 };
 window.addEventListener("popstate", window.__eisAdminHistoryHandler);
-});
-}
 }
 
 function setupSidebar() {
