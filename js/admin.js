@@ -2079,10 +2079,7 @@ const filter = String($("chat-inbox-filter")?.value || "all").toLowerCase();
 const sort = String($("chat-inbox-sort")?.value || "recent").toLowerCase();
 const filtered = conversationsCache.filter(conversation => {
 const unread = Number(conversation.unread_admin_count || 0) > 0;
-const status = String(conversation.status || "Open").trim().toLowerCase();
 if (filter === "unread" && !unread) return false;
-if (filter === "open" && status !== "open") return false;
-if (filter === "closed" && status !== "closed") return false;
 if (!query) return true;
 const searchable = [getCustomerName(conversation.customer), conversation.customer?.email, conversation.last_message].join(' ').toLocaleLowerCase();
 return searchable.includes(query);
@@ -2120,7 +2117,6 @@ container.innerHTML = visible.map(conversation => {
 const name = getCustomerName(conversation.customer);
 const unread = Number(conversation.unread_admin_count || 0);
 const active = currentConversation?.id === conversation.id;
-const status = String(conversation.status || "Open");
 const lastMessage = conversation.last_message || 'No messages yet';
 return `
 <button type="button" class="admin-conversation-item ${active ? "active" : ""} ${unread > 0 ? "has-unread" : ""}" data-conversation-id="${escapeHTML(conversation.id)}" aria-current="${active ? "true" : "false"}">
@@ -2129,7 +2125,7 @@ return `
 <span class="conversation-item-topline"><strong>${escapeHTML(name)}</strong><time>${escapeHTML(formatShortDate(conversation.last_message_at || conversation.created_at))}</time></span>
 <span class="conversation-email">${escapeHTML(conversation.customer?.email || "Email not available")}</span>
 <span class="conversation-preview">${escapeHTML(lastMessage)}</span>
-<span class="conversation-item-bottomline"><span class="conversation-status-label ${status.toLowerCase() === "closed" ? "closed" : "open"}">${escapeHTML(status)}</span>${unread > 0 ? `<span class="conversation-unread">${unread > 99 ? "99+" : unread}</span>` : ""}</span>
+<span class="conversation-item-bottomline">${unread > 0 ? `<span class="conversation-unread">${unread > 99 ? "99+" : unread}</span>` : ""}</span>
 </span>
 </button>`;
 }).join('');
@@ -2173,13 +2169,6 @@ const name = getCustomerName(conversation.customer);
 if ($("chat-customer-name")) $("chat-customer-name").textContent = name;
 if ($("chat-customer-email")) $("chat-customer-email").textContent = conversation.customer?.email || "Email not available";
 if ($("chat-customer-avatar")) $("chat-customer-avatar").textContent = getInitials(name);
-const closed = String(conversation.status || "Open").toLowerCase() === "closed";
-if ($("chat-customer-status")) $("chat-customer-status").textContent = closed ? "Closed conversation" : "Open conversation";
-const statusButton = $("admin-chat-toggle-status");
-if (statusButton) {
-    statusButton.textContent = closed ? "Reopen conversation" : "Close conversation";
-    statusButton.setAttribute("aria-label", closed ? "Reopen this conversation" : "Close this conversation");
-}
 if ($("chat-conversation-activity")) $("chat-conversation-activity").textContent = `Last activity: ${formatDate(conversation.last_message_at || conversation.created_at)}`;
 if ($("export-chat-transcript")) $("export-chat-transcript").disabled = currentChatMessages.length === 0;
 
@@ -2264,37 +2253,6 @@ function exportCurrentChatTranscript() {
     link.remove();
     URL.revokeObjectURL(url);
 }
-
-async function toggleCurrentConversationStatus() {
-    const conversation = currentConversation;
-    if (!conversation) return;
-    const conversationId = conversation.id;
-    const isClosed = String(conversation.status || "Open").toLowerCase() === "closed";
-    const nextStatus = isClosed ? "Open" : "Closed";
-    const button = $("admin-chat-toggle-status");
-    if (button) {
-        button.disabled = true;
-        button.textContent = isClosed ? "Reopening..." : "Closing...";
-    }
-    try {
-        const { error } = await supabase
-            .from("chat_conversations")
-            .update({ status: nextStatus })
-            .eq("id", conversationId);
-        if (error) throw error;
-        await loadConversations();
-        currentConversation = conversationsCache.find(item => item.id === conversationId) || currentConversation;
-        updateChatConversationHeader(currentConversation);
-        showNotice("Conversation " + nextStatus.toLowerCase() + ".");
-    } catch (error) {
-        console.error("Conversation status update failed:", error);
-        showNotice("Could not update conversation status. Please try again.", "error");
-        updateChatConversationHeader(currentConversation);
-    } finally {
-        if (button) button.disabled = false;
-    }
-}
-
 
 async function sendChatMessage(event) {
 event.preventDefault();
@@ -3105,7 +3063,6 @@ $("chat-inbox-search")?.addEventListener("input", renderConversations);
 $("chat-inbox-filter")?.addEventListener("change", renderConversations);
 $("chat-inbox-sort")?.addEventListener("change", renderConversations);
 $("export-chat-transcript")?.addEventListener("click", exportCurrentChatTranscript);
-$("admin-chat-toggle-status")?.addEventListener("click", toggleCurrentConversationStatus);
 document.getElementById("admin-chat-back")?.addEventListener("click", () => {
     document.querySelector("#section-customer-care .admin-chat-layout")?.classList.remove("has-active-conversation");
 });
