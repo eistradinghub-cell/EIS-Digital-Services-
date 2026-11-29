@@ -1385,28 +1385,35 @@ function renderGenericServiceForm(service, formData = {}) {
     }
     grid.replaceChildren();
     const isBvnModificationTitle = /bvn.*modification/i.test(serviceName);
+    const isNinModificationTitle = /nin.*modification/i.test(serviceName);
+    const isIdentityModificationTitle = isBvnModificationTitle || isNinModificationTitle;
     title.textContent = isBvnModificationTitle
         ? "BVN Date of Birth Modification application"
-        : service.name + " application";
-    title.classList.toggle("bvn-modification-form-title", isBvnModificationTitle);
+        : isNinModificationTitle
+            ? "NIN Date of Birth Modification application"
+            : service.name + " application";
+    title.classList.toggle("bvn-modification-form-title", isIdentityModificationTitle);
     form.querySelector(".bvn-modification-intro")?.remove();
-    if (isBvnModificationTitle) {
+    if (isIdentityModificationTitle) {
         const intro = document.createElement("div");
         intro.className = "bvn-modification-intro";
         intro.setAttribute("role", "note");
-        intro.innerHTML = '<span class="bvn-modification-intro-label">PLEASE READ</span><p>Enter your current BVN details under Old Records, then provide the correct date of birth you want updated under New Records. Please check that all information is accurate before submitting.</p>';
+        const identityName = isBvnModificationTitle ? "BVN" : "NIN";
+        intro.innerHTML = '<span class="bvn-modification-intro-label">PLEASE READ</span><p>Enter your current ' + identityName + ' details under Old Records, then provide the correct date of birth you want updated under New Records. Please check that all information is accurate before submitting.</p>';
         title.insertAdjacentElement("afterend", intro);
     }
     let activeGroup = "";
     schema.forEach((field, index) => {
         const fieldKey = String(field?.key || field?.name || "").trim();
         const isBvnModificationForm = /bvn.*modification/i.test(serviceName);
+        const isNinModificationForm = /nin.*modification/i.test(serviceName);
+        const isIdentityModificationForm = isBvnModificationForm || isNinModificationForm;
         const group = String(field?.group || "").trim();
         if (group && group !== activeGroup) {
             activeGroup = group;
             const heading = document.createElement("h3");
             heading.className = "generic-form-group-heading full";
-            if (/bvn.*modification/i.test(serviceName)) {
+            if (isIdentityModificationForm) {
                 if (/^old records?$/i.test(group)) heading.classList.add("bvn-record-heading", "bvn-old-record-heading");
                 if (/^new records?$/i.test(group)) heading.classList.add("bvn-record-heading", "bvn-new-record-heading");
             }
@@ -1419,13 +1426,13 @@ function renderGenericServiceForm(service, formData = {}) {
         const label = document.createElement("label");
         const id = "generic-field-" + index;
         label.htmlFor = id;
-        const fieldLabel = isBvnModificationForm
+        const fieldLabel = isIdentityModificationForm
             ? String(field.label || fieldKey)
                 .replace(/^\s*(?:old|new)\s+records?\s*[:\-–—]?\s*/i, "")
                 .replace(/\*/g, "")
                 .trim()
             : String(field.label || fieldKey);
-        label.textContent = isBvnModificationForm
+        label.textContent = isIdentityModificationForm
             ? fieldLabel
             : fieldLabel + (field.required ? " *" : "");
         let input;
@@ -1455,26 +1462,30 @@ function renderGenericServiceForm(service, formData = {}) {
         if (field.placeholder) input.placeholder = String(field.placeholder);
         if (formData[fieldKey] !== undefined && !/(bvn|nin|otp|password|passcode|account|card|pin|secret|token)/i.test(fieldKey)) input.value = String(formData[fieldKey]);
         wrap.append(label, input);
-        if (isBvnModificationForm && /date\s*of\s*birth|^dob$/i.test(fieldLabel)) {
+        if (isIdentityModificationForm && /date\s*of\s*birth|^dob$/i.test(fieldLabel)) {
             const isOldRecord = /^old records?$/i.test(group);
             const isNewRecord = /^new records?$/i.test(group);
             if (isOldRecord || isNewRecord) {
                 const hint = document.createElement("div");
                 hint.className = "privacy-note compact-bank-note bvn-dob-guidance";
+                const identityName = isBvnModificationForm ? "BVN" : "NIN";
                 hint.innerHTML = isOldRecord
-                    ? "<strong>Note:</strong> Enter the date of birth currently linked to your BVN."
-                    : "<strong>Note:</strong> Enter the new date of birth you want updated on your BVN.";
+                    ? "<strong>Note:</strong> Enter the date of birth currently linked to your " + identityName + "."
+                    : "<strong>Note:</strong> Enter the new date of birth you want updated on your " + identityName + ".";
                 wrap.appendChild(hint);
             }
         }
         grid.appendChild(wrap);
     });
     const isBvnModificationForm = /bvn.*modification/i.test(serviceName);
+    const isNinModificationForm = /nin.*modification/i.test(serviceName);
     form.querySelector(".application-processing-note")?.remove();
-    if (isBvnModificationForm) {
+    if (isBvnModificationForm || isNinModificationForm) {
         const note = document.createElement("p");
         note.className = "application-processing-note";
-        note.textContent = "Your BVN modification will be completed successfully within 3 to 7 days. Network or service delays from NIBSS may affect this timeframe.";
+        note.textContent = isBvnModificationForm
+            ? "Your BVN modification will be completed successfully within 3 to 7 days. Network or service delays from NIBSS may affect this timeframe."
+            : "Your NIN modification will be completed within the applicable processing timeframe. Delays from NIMC or network issues may affect processing.";
         note.setAttribute("role", "note");
         const submitButton = form.querySelector('button[type="submit"]');
         if (submitButton) submitButton.insertAdjacentElement("afterend", note);
