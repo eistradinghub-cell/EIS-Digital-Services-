@@ -667,7 +667,7 @@ const CUSTOMER_SERVICE_CATEGORIES = {
 };
 let activeServiceCategory = null;
 
-function showCustomerServiceCategory(categoryKey, updateHistory = true) {
+function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData = true) {
     const category = CUSTOMER_SERVICE_CATEGORIES[categoryKey];
     if (!category) return;
     activeServiceCategory = categoryKey;
@@ -690,7 +690,11 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true) {
         selectedService = null;
         clearPaymentReference();
     }
-    loadServices().then(() => loadApplications());
+    if (loadData) {
+        loadServices()
+            .then(() => loadApplications())
+            .catch(error => console.error("Customer category loading error:", error));
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1799,13 +1803,19 @@ function updateCustomerApplicationServiceFilter() {
         ? servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
         : servicesCache;
     const categoryNames = activeServiceCategory
-        ? new Set(categoryServices.map(service => String(service.name || "").trim()))
+        ? new Set(categoryServices.map(service => String(service.name || "").trim().toLowerCase()))
+        : null;
+    const categoryServiceIds = activeServiceCategory
+        ? new Set(categoryServices.map(service => String(service.id)))
         : null;
     const names = [...new Set([
         ...categoryServices.map(service => String(service.name || "").trim()),
         ...customerApplicationsCache
+            .filter(application => !activeServiceCategory ||
+                CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(application.service_name || "")) ||
+                categoryNames.has(String(application.service_name || "").trim().toLowerCase()) ||
+                (application.service_id && categoryServiceIds.has(String(application.service_id))))
             .map(application => String(application.service_name || "").trim())
-            .filter(name => !categoryNames || categoryNames.has(name))
     ].filter(Boolean))].sort((a, b) => a.localeCompare(b));
     select.innerHTML = '<option value="all">All services</option>' +
         names.map(name => '<option value="' + escapeHTML(name) + '">' + escapeHTML(name) + '</option>').join("");
@@ -1841,17 +1851,17 @@ async function loadApplications() {
         const categoryVisibleApplications = activeServiceCategory
             ? customerApplicationsCache.filter(application => {
                 const applicationServiceName = String(application.service_name || "").trim().toLowerCase();
+                const matchesServiceName = Boolean(applicationServiceName) && (
+                    CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(application.service_name) ||
+                    categoryApplicationNames.has(applicationServiceName)
+                );
+                const matchesServiceId = Boolean(application.service_id) &&
+                    categoryApplicationIds.has(String(application.service_id));
 
-                // Prefer the saved service name so Android BVN history remains
-                // visible even if a service was renamed, removed, or its ID changed.
-                if (applicationServiceName) {
-                    return CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(application.service_name) ||
-                        categoryApplicationNames.has(applicationServiceName);
-                }
-
-                // Older records may not contain service_name; use the service ID
-                // as a compatibility fallback for those records only.
-                return Boolean(application.service_id) && categoryApplicationIds.has(String(application.service_id));
+                // A saved service name and service ID are both valid links to a
+                // category. Use either one so older applications remain visible
+                // after a service rename or data migration.
+                return matchesServiceName || matchesServiceId;
             })
             : customerApplicationsCache;
         const visibleApplications = selectedServiceName === "all"
@@ -2509,7 +2519,9 @@ async function initializeDashboard() {
     if (window.__eisInitialCustomerCategory) {
         const initialCategory = window.__eisInitialCustomerCategory;
         delete window.__eisInitialCustomerCategory;
-        showCustomerServiceCategory(initialCategory, false);
+        // Set the category view first; load services and applications below
+        // in sequence so the category filter has the service IDs available.
+        showCustomerServiceCategory(initialCategory, false, false);
     }
 
     setupNotificationDropdown();
@@ -2589,8 +2601,11 @@ async function initializeDashboard() {
     populateProfileSettings();
     $("customer-application-service-filter")?.addEventListener("change", loadApplications);
 
+    // Applications Overview depends on the category's service list when a
+    // category URL is opened directly. Load services first to avoid a race
+    // that previously produced empty Overview counts on Android/mobile.
+    await loadServices();
     await Promise.all([
-        loadServices(),
         loadApplications(),
         loadPaymentHistory(),
         loadNotifications()
