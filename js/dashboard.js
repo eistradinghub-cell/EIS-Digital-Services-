@@ -818,12 +818,14 @@ async function loadServices() {
             price.textContent = formatCurrency(service.price);
 
             let nibssLogo = null;
-            if (["android", "bvn"].includes(activeServiceCategory)) {
+            if (["android", "bvn", "nin"].includes(activeServiceCategory)) {
                 card.classList.add("has-nibss-logo");
                 nibssLogo = document.createElement("img");
                 nibssLogo.className = "service-nibss-logo";
-                nibssLogo.src = "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png";
-                nibssLogo.alt = "NIBSS";
+                nibssLogo.src = activeServiceCategory === "nin"
+                    ? "https://nimc.gov.ng/logo.svg"
+                    : "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png";
+                nibssLogo.alt = activeServiceCategory === "nin" ? "NIMC" : "NIBSS";
                 nibssLogo.loading = "lazy";
                 nibssLogo.decoding = "async";
             }
