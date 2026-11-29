@@ -1597,16 +1597,19 @@ body.customer-category-active.customer-category-full-page .dashboard-main>.custo
         <button type="button" class="customer-category-card" data-service-category="android">
             <span class="customer-category-card-title">Android BVN User</span>
             <span class="customer-category-card-copy">Kegow and Parkway BVN user services</span>
+            <span class="customer-category-card-logo-wrap"><img class="customer-category-card-logo" src="https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png" alt="NIBSS logo" loading="lazy" decoding="async"></span>
             <span class="customer-category-card-action">View services <span aria-hidden="true">→</span></span>
         </button>
         <button type="button" class="customer-category-card" data-service-category="bvn">
             <span class="customer-category-card-title">BVN Modifications</span>
             <span class="customer-category-card-copy">Name and date of birth modifications</span>
+            <span class="customer-category-card-logo-wrap"><img class="customer-category-card-logo" src="https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png" alt="NIBSS logo" loading="lazy" decoding="async"></span>
             <span class="customer-category-card-action">View services <span aria-hidden="true">→</span></span>
         </button>
         <button type="button" class="customer-category-card" data-service-category="nin">
             <span class="customer-category-card-title">NIN Modifications</span>
             <span class="customer-category-card-copy">Name and date of birth modifications</span>
+            <span class="customer-category-card-logo-wrap"><img class="customer-category-card-logo" src="https://nimc.gov.ng/logo.svg" alt="NIMC logo for National Identification Number services" loading="lazy" decoding="async"></span>
             <span class="customer-category-card-action">View services <span aria-hidden="true">→</span></span>
         </button>
     </div>
@@ -2201,6 +2204,22 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     font-size:13px;
     line-height:1.5;
 }
+.dashboard-page .customer-category-card-logo-wrap{
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    width:100%;
+    min-height:34px;
+    margin-top:1px;
+}
+.dashboard-page .customer-category-card-logo{
+    display:block;
+    width:auto;
+    max-width:112px;
+    max-height:36px;
+    object-fit:contain;
+    object-position:left center;
+}
 .dashboard-page .customer-category-card-action{
     display:inline-flex;
     align-items:center;
@@ -2243,6 +2262,8 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
         font-size:11px;
         line-height:1.45;
     }
+    .dashboard-page .customer-category-card-logo-wrap{min-height:29px;margin-top:0}
+    .dashboard-page .customer-category-card-logo{max-width:94px;max-height:30px}
     .dashboard-page .customer-category-card-action{
         padding-top:0;
         font-size:11px;
@@ -2253,6 +2274,7 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     .dashboard-page .customer-category-card{padding-left:11px;padding-right:8px}
     .dashboard-page .customer-category-card-title{font-size:10px;letter-spacing:-.4px}
     .dashboard-page .customer-category-card-copy{font-size:10px}
+    .dashboard-page .customer-category-card-logo{max-width:82px;max-height:27px}
 }
 </style>
 
