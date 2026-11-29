@@ -7,6 +7,31 @@
     <meta name="theme-color" content="#173b4b">
     <meta name="description" content="Manage EIS Digital Services applications, products and customer messages.">
     <title>Administration | EIS Digital Services</title>
+    <script>
+    (function () {
+        var key = "eis_admin_current_section";
+        var allowed = [
+            "overview", "marketplace", "applications", "payments", "reports",
+            "customers", "customer-care", "prices", "broadcast",
+            "account-security", "site-settings", "staff-management", "audit-log"
+        ];
+        var privileged = ["site-settings", "staff-management", "audit-log"];
+        var section = "overview";
+        try {
+            section = localStorage.getItem(key) || sessionStorage.getItem(key) || "overview";
+        } catch (error) {}
+        if (!allowed.includes(section)) section = "overview";
+        document.documentElement.setAttribute("data-admin-restore", section);
+        var style = document.createElement("style");
+        style.id = "admin-section-restore-guard";
+        var rules = ".admin-page .admin-section{display:none!important;}";
+        if (!privileged.includes(section)) {
+            rules += ".admin-page #section-" + section + "{display:block!important;}";
+        }
+        style.textContent = rules;
+        document.head.appendChild(style);
+    })();
+    </script>
     <link rel="stylesheet" href="css/styles.css?v=28">
     <link rel="stylesheet" href="css/admin.css?v=69">
     <link rel="stylesheet" href="css/shared-navigation.css?v=3">
@@ -1549,7 +1574,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=37"></script>
+<script type="module" src="js/admin.js?v=38"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
