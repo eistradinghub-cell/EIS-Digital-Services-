@@ -1138,3 +1138,49 @@
 @media (max-width: 768px) {
     .admin-page .sidebar-link { min-height: 42px !important; font-size: 12px !important; }
 }
+
+
+/* Section navigation: match the customer category Back control. */
+.admin-page .admin-section-back {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    min-height: 38px !important;
+    width: auto !important;
+    margin: 0 0 16px !important;
+    padding: 8px 14px !important;
+    border: 1px solid #d8e0e3 !important;
+    border-radius: 6px !important;
+    background: #fff !important;
+    color: #34454d !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1.3 !important;
+    box-shadow: 0 1px 2px rgba(25,45,55,.04) !important;
+    cursor: pointer !important;
+    transition: background-color .16s ease,border-color .16s ease,color .16s ease !important;
+}
+.admin-page .admin-section-back:hover {
+    border-color: #9bbdb7 !important;
+    background: #f7faf9 !important;
+    color: #176f65 !important;
+}
+.admin-page .admin-section-back:focus-visible {
+    outline: 2px solid rgba(22,121,111,.3) !important;
+    outline-offset: 2px !important;
+}
+.admin-page .admin-section-back-icon {
+    display: block !important;
+    flex: 0 0 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+}
+@media (max-width: 760px) {
+    .admin-page .admin-section-back {
+        min-height: 36px !important;
+        margin-bottom: 13px !important;
+        padding: 7px 12px !important;
+    }
+}
