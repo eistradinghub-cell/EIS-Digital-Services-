@@ -4437,3 +4437,38 @@
         font-size: 10px;
     }
 }
+
+
+/* Admin service detail Back button matches the customer category Back control. */
+.admin-page #section-applications .admin-service-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 9px 13px;
+    min-height: 0;
+    background: #fff;
+    border: 1px solid #d7e3e1;
+    border-radius: 7px;
+    color: #28615b;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: normal;
+    text-decoration: none;
+    cursor: pointer;
+}
+.admin-page #section-applications .admin-service-back .customer-category-back-icon {
+    display: block;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+}
+.admin-page #section-applications .admin-service-back span {
+    font-size: 13px;
+    line-height: normal;
+}
+.admin-page #section-applications .admin-service-back:hover {
+    background: #fbfdfc;
+    border-color: #c8dcd8;
+}
