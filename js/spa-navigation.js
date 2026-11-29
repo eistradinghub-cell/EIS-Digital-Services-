@@ -125,58 +125,6 @@
         }
     }
 
-    function prepareAdminRoute(route) {
-        const root = document.documentElement;
-        const guardId = "admin-section-restore-guard";
-        let guard = document.getElementById(guardId);
-
-        if (route.file !== "admin.html") {
-            guard?.remove();
-            root.classList.remove("eis-restoring-admin-page");
-            root.removeAttribute("data-admin-restore");
-            return;
-        }
-
-        const allowed = [
-            "overview", "marketplace", "applications", "payments", "reports",
-            "customers", "customer-care", "prices", "broadcast",
-            "account-security", "site-settings", "staff-management", "audit-log"
-        ];
-        const privileged = ["site-settings", "staff-management", "audit-log"];
-        const prefix = "#admin/";
-        let section = route.url.hash.startsWith(prefix)
-            ? route.url.hash.slice(prefix.length)
-            : "";
-
-        try {
-            section = section ||
-                localStorage.getItem("eis_admin_current_section") ||
-                sessionStorage.getItem("eis_admin_current_section") ||
-                "overview";
-        } catch (_) {
-            section = section || "overview";
-        }
-
-        if (!allowed.includes(section)) section = "overview";
-
-        root.setAttribute("data-admin-restore", section);
-        root.classList.add("eis-restoring-admin-page");
-
-        if (!guard) {
-            guard = document.createElement("style");
-            guard.id = guardId;
-            document.head.appendChild(guard);
-        }
-
-        let rules = "html.eis-restoring-admin-page .admin-page .admin-section{display:none!important;}";
-        // Privileged sections remain hidden until Admin authentication confirms the role.
-        if (!privileged.includes(section)) {
-            rules += "html.eis-restoring-admin-page .admin-page #section-" +
-                section + "{display:block!important;}";
-        }
-        guard.textContent = rules;
-    }
-
     async function navigate(url, options = {}) {
         const route = getRoute(url);
         if (!route || navigating) return;
@@ -222,8 +170,6 @@
             }
 
             updateStylesheets(parsedDocument);
-            // Apply Admin section visibility before replacing the page body to avoid an Overview flash.
-            prepareAdminRoute(route);
 
             document.title =
                 parsedDocument.title || "EIS Digital Services";
