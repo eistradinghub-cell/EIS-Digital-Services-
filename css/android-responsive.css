@@ -1,0 +1,161 @@
+/* EIS Digital Services — Android/mobile responsive refinements.
+   Layout-only safeguards. Desktop styles and page behaviour are unchanged. */
+
+html {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+img, video, iframe, canvas, svg {
+  max-width: 100%;
+}
+
+button, input, select, textarea {
+  max-width: 100%;
+  font: inherit;
+}
+
+input, select, textarea {
+  min-width: 0;
+}
+
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 760px) {
+  /* Keep page shells inside the device viewport. */
+  .dashboard-page,
+  .admin-page,
+  .marketplace-page,
+  body:not(.dashboard-page):not(.admin-page):not(.marketplace-page) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .dashboard-page .dashboard-main,
+  .admin-page .admin-content,
+  .marketplace-page .marketplace-main,
+  .support-main,
+  .page-shell {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Avoid grid/flex children forcing horizontal page scroll. */
+  .dashboard-page main > *,
+  .admin-page .admin-content > *,
+  .marketplace-page .marketplace-main > *,
+  .support-main > *,
+  .page-shell > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Forms remain readable and touch-friendly on Android. */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    min-height: 42px;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  textarea {
+    min-height: 96px;
+  }
+
+  button, [role="button"], input[type="submit"] {
+    touch-action: manipulation;
+  }
+
+  /* Long references, email addresses and user-submitted values wrap. */
+  .dashboard-page,
+  .admin-page,
+  .marketplace-page,
+  .support-main,
+  .page-shell {
+    overflow-wrap: anywhere;
+  }
+
+  /* Data tables may scroll within their own container, never the page. */
+  .table-wrapper,
+  .table-responsive,
+  .admin-table-wrap,
+  .admin-table-container,
+  .customer-applications-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    max-width: 100%;
+  }
+
+  /* Dialogs and popovers fit the visible screen. */
+  dialog,
+  [role="dialog"],
+  .modal,
+  .dialog,
+  .dropdown-menu {
+    max-width: calc(100vw - 24px);
+  }
+
+  /* Cards and panels must be allowed to shrink inside narrow screens. */
+  .dashboard-page .card,
+  .dashboard-page .panel,
+  .admin-page .admin-panel,
+  .marketplace-page .card,
+  .support-main .card {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .dashboard-page .dashboard-main,
+  .admin-page .admin-content,
+  .marketplace-page .marketplace-main,
+  .support-main,
+  .page-shell {
+    min-width: 0;
+  }
+
+  .dashboard-page button,
+  .admin-page button,
+  .marketplace-page button,
+  .support-main button {
+    max-width: 100%;
+  }
+
+  /* Prevent long labels from pushing action rows wider than the screen. */
+  .dashboard-page h1,
+  .dashboard-page h2,
+  .admin-page h1,
+  .admin-page h2,
+  .marketplace-page h1,
+  .marketplace-page h2,
+  .support-main h1,
+  .support-main h2 {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
