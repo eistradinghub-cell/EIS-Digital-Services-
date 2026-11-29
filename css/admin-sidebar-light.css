@@ -316,7 +316,7 @@
         top: 62px !important;
         left: 0 !important;
 
-        width: 205px !important;
+        width: 170px !important;
         height: calc(100vh - 62px) !important;
 
         display: flex !important;
@@ -338,7 +338,7 @@
     }
 
     .admin-page .admin-main-wrapper {
-        margin-left: 205px !important;
+        margin-left: 170px !important;
         min-width: 0 !important;
     }
 }
