@@ -273,7 +273,7 @@
 
 /* Reduce the side inset of the applications table block on Android. */
 @media (max-width: 700px) {
-  html.android-device .dashboard-page #my-applications + .section-description + .table-wrapper {
+  html.android-device .dashboard-page #my-applications ~ .table-wrapper {
     width: calc(100% + 17px) !important;
     margin-left: -8.5px !important;
     margin-right: -8.5px !important;
@@ -284,25 +284,25 @@
 
 /* Compact the application information table on Android, like a subtle zoom-out. */
 @media (max-width: 700px) {
-  html.android-device .dashboard-page #my-applications + .section-description + .table-wrapper .applications-table {
+  html.android-device .dashboard-page #my-applications ~ .table-wrapper .applications-table {
     min-width: 560px !important;
     table-layout: auto !important;
   }
 
-  html.android-device .dashboard-page #my-applications + .section-description + .table-wrapper .applications-table th {
+  html.android-device .dashboard-page #my-applications ~ .table-wrapper .applications-table th {
     padding: 9px 7px !important;
     font-size: 10px !important;
     line-height: 1.25 !important;
     letter-spacing: -.1px !important;
   }
 
-  html.android-device .dashboard-page #my-applications + .section-description + .table-wrapper .applications-table td {
+  html.android-device .dashboard-page #my-applications ~ .table-wrapper .applications-table td {
     padding: 9px 7px !important;
     font-size: 10px !important;
     line-height: 1.35 !important;
   }
 
-  html.android-device .dashboard-page #my-applications + .section-description + .table-wrapper .status-badge {
+  html.android-device .dashboard-page #my-applications ~ .table-wrapper .status-badge {
     padding: 3px 6px !important;
     font-size: 9px !important;
   }
