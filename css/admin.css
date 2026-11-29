@@ -5229,3 +5229,29 @@
 .admin-page #section-customer-care .admin-chat-messages .chat-message.admin {
   background-image: none !important;
 }
+
+
+/* Customer Care inbox: allow vertical scrolling even when the gesture starts
+   directly on a customer row (especially on touch screens). */
+.admin-page #section-customer-care .admin-conversations-list {
+    min-height: 0 !important;
+    max-height: none;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+}
+.admin-page #section-customer-care .admin-conversation-item {
+    touch-action: pan-y;
+}
+@media (max-width: 760px) {
+    .admin-page #section-customer-care .admin-conversations-list {
+        flex: 0 1 auto;
+        max-height: min(52dvh, 420px) !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+    }
+}
