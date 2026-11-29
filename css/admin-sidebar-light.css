@@ -1078,3 +1078,60 @@
 /* =====================================================
    END OF EIS ADMIN PROFESSIONAL THEME
 ===================================================== */
+
+
+/* Admin navigation icons: consistent, restrained outline icon set. */
+.admin-page .sidebar-icon svg,
+.admin-page .admin-menu-toggle svg,
+.admin-page .admin-sidebar-close svg,
+.admin-page .sidebar-logout svg,
+.admin-page .topbar-chat-button svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.admin-page .sidebar-icon {
+    width: 20px !important;
+    min-width: 20px !important;
+    height: 20px;
+    font-size: 0 !important;
+}
+.admin-page .sidebar-link {
+    gap: 11px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+}
+.admin-page .sidebar-link.active {
+    background: rgba(22,132,119,.18) !important;
+    border-color: rgba(93,190,176,.22) !important;
+    color: #ffffff !important;
+    box-shadow: inset 3px 0 0 #55B9AA !important;
+}
+.admin-page .sidebar-link.active .sidebar-icon { color: #78D0C2 !important; }
+.admin-page .sidebar-link:hover:not(.active) {
+    background: rgba(255,255,255,.06) !important;
+}
+.admin-page .admin-menu-toggle,
+.admin-page .admin-sidebar-close {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+.admin-page .admin-menu-toggle svg { width: 19px; height: 19px; }
+.admin-page .admin-sidebar-close svg { width: 19px; height: 19px; }
+.admin-page .sidebar-logout {
+    justify-content: flex-start !important;
+    font-weight: 500 !important;
+}
+.admin-page .sidebar-logout svg { width: 16px; height: 16px; flex-basis: 16px; }
+.admin-page .topbar-chat-button svg { width: 16px; height: 16px; flex-basis: 16px; }
+@media (max-width: 768px) {
+    .admin-page .sidebar-link { min-height: 42px !important; font-size: 12px !important; }
+}
