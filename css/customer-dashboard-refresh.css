@@ -537,3 +537,123 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
     line-height: 1.2 !important;
   }
 }
+
+
+/* Customer applications table — restrained teal/navy treatment */
+.dashboard-page .customer-applications-table-wrap{
+    border:1px solid #d9e6e3!important;
+    border-radius:12px!important;
+    background:#fff!important;
+    box-shadow:0 2px 7px rgba(25,55,50,.045)!important;
+    overflow-x:auto!important;
+}
+.dashboard-page .customer-applications-table{
+    min-width:650px!important;
+    background:#fff!important;
+}
+.dashboard-page .customer-applications-table thead{
+    border-bottom:1px solid #dbe8e5!important;
+}
+.dashboard-page .customer-applications-table th{
+    background:#edf5f3!important;
+    color:#284c49!important;
+    border-bottom:1px solid #dbe8e5!important;
+    font-size:10px!important;
+    font-weight:700!important;
+    letter-spacing:.45px!important;
+    text-transform:uppercase!important;
+}
+.dashboard-page .customer-applications-table td{
+    background:#fff!important;
+    color:#52616d!important;
+    border-bottom:1px solid #edf1f0!important;
+    vertical-align:middle!important;
+}
+.dashboard-page .customer-applications-table tbody tr:last-child td{
+    border-bottom:0!important;
+}
+.dashboard-page .customer-applications-table tbody tr:hover td{
+    background:#f7fbfa!important;
+}
+.dashboard-page .customer-applications-table td:first-child{
+    color:#243a4b!important;
+    font-weight:650!important;
+}
+.dashboard-page .customer-applications-table td:nth-child(2){
+    color:#315e57!important;
+    font-weight:600!important;
+    font-variant-numeric:tabular-nums!important;
+    letter-spacing:.1px!important;
+}
+.dashboard-page .customer-applications-table .status-badge{
+    border:1px solid transparent!important;
+    font-weight:650!important;
+}
+.dashboard-page .customer-applications-table .status-badge.completed,
+.dashboard-page .customer-applications-table .status-badge.approved,
+.dashboard-page .customer-applications-table .status-badge.resolved{
+    background:#eaf4ee!important;
+    border-color:#d7e9dd!important;
+    color:#286747!important;
+}
+.dashboard-page .customer-applications-table .status-badge.processing,
+.dashboard-page .customer-applications-table .status-badge.in_review{
+    background:#eaf3f1!important;
+    border-color:#d5e7e3!important;
+    color:#28675e!important;
+}
+.dashboard-page .customer-applications-table .status-badge.rejected,
+.dashboard-page .customer-applications-table .status-badge.cancelled{
+    background:#fbefee!important;
+    border-color:#f0d9d7!important;
+    color:#a1443d!important;
+}
+.dashboard-page .customer-applications-table .application-track-button{
+    min-height:32px!important;
+    padding:6px 12px!important;
+    border:1px solid #cbded9!important;
+    border-radius:7px!important;
+    background:#fff!important;
+    color:#28675e!important;
+    font-size:12px!important;
+    font-weight:650!important;
+    white-space:nowrap!important;
+    transition:background .16s ease,border-color .16s ease,color .16s ease!important;
+}
+.dashboard-page .customer-applications-table .application-track-button:hover{
+    background:#edf5f3!important;
+    border-color:#9fc5bc!important;
+    color:#1f574e!important;
+}
+.dashboard-page .customer-applications-table .application-track-button:focus-visible{
+    outline:3px solid rgba(22,132,119,.2)!important;
+    outline-offset:2px!important;
+}
+@media(max-width:700px){
+    .dashboard-page .customer-applications-table-wrap{
+        border-radius:10px!important;
+        box-shadow:none!important;
+    }
+    .dashboard-page .customer-applications-table th{
+        padding:10px 9px!important;
+        font-size:9px!important;
+        letter-spacing:.25px!important;
+    }
+    .dashboard-page .customer-applications-table td{
+        padding:10px 9px!important;
+        font-size:11px!important;
+        line-height:1.45!important;
+    }
+    .dashboard-page .customer-applications-table td:first-child{
+        font-size:11px!important;
+    }
+    .dashboard-page .customer-applications-table .status-badge{
+        padding:4px 7px!important;
+        font-size:9px!important;
+    }
+    .dashboard-page .customer-applications-table .application-track-button{
+        min-height:28px!important;
+        padding:5px 9px!important;
+        font-size:10px!important;
+    }
+}
