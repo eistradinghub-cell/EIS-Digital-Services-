@@ -905,25 +905,6 @@ function openServiceWorkspace(service, shouldScroll = true) {
         <div class="service-workspace-actions">
             <button type="button" class="btn btn-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>${supportedForm ? "Start new application" : "Application form not configured"}</button>
         </div>
-        <div class="service-workspace-history">
-            <div class="service-workspace-history-head">
-                <span>${applications.length} total</span>
-            </div>
-            <div class="table-wrapper">
-                <table class="applications-table">
-                    <thead><tr><th>Reference</th><th>Date submitted</th><th>Status</th><th></th></tr></thead>
-                    <tbody>
-                        ${applications.length ? applications.map(application => {
-                            const ref = String(application.id || "").toUpperCase();
-                            return '<tr><td>' + escapeHTML(ref.startsWith("EIS-") ? ref : "EIS-" + ref) +
-                                '</td><td>' + escapeHTML(formatDate(application.created_at)) +
-                                '</td><td>' + escapeHTML(application.status || "In review") +
-                                '</td><td><button type="button" class="application-track-button" data-service-track="' + escapeHTML(application.id) + '">Track</button></td></tr>';
-                        }).join("") : '<tr><td colspan="4" class="table-message">No applications have been submitted for this service yet.</td></tr>'}
-                    </tbody>
-                </table>
-            </div>
-        </div>
     `;
 
     workspace.querySelector("#close-service-workspace")?.addEventListener("click", () => {
