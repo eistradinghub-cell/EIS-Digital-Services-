@@ -818,7 +818,7 @@ async function loadServices() {
             price.textContent = formatCurrency(service.price);
 
             let nibssLogo = null;
-            if (activeServiceCategory === "android") {
+            if (["android", "bvn"].includes(activeServiceCategory)) {
                 card.classList.add("has-nibss-logo");
                 nibssLogo = document.createElement("img");
                 nibssLogo.className = "service-nibss-logo";
