@@ -405,13 +405,14 @@ const total = applicationsCache.length;
 
 const review = applicationsCache.filter(app => {
 return [
-"in_review",
-"in_progress"
+"pending", "submitted", "awaiting_review", "awaiting_approval",
+"in_review", "under_review", "in_progress", "processing", "review"
 ].includes(normalizeStatus(app.status));
 }).length;
 
 const completed = applicationsCache.filter(app => {
-return normalizeStatus(app.status) === "completed";
+return ["completed", "approved", "resolved", "successful", "success", "done"]
+.includes(normalizeStatus(app.status));
 }).length;
 
 if ($("stat-total")) {
@@ -503,17 +504,30 @@ async function loadApplications() {
 const listPosition = captureApplicationListPosition();
 setLoading("applications-full-list", "Loading applications...");
 
-const { data, error } = await supabase
-.rpc("admin_list_applications");
+let { data, error } = await supabase.rpc("admin_list_applications");
 
-if (error) {
-console.error("Applications error:", error);
-showError("applications-full-list", error.message);
+// If the RPC is unavailable or returns no rows, retry through the
+// applications table. The existing admin RLS policy still restricts this
+// direct query to administrator accounts; customer access is not widened.
+if (error || !Array.isArray(data) || data.length === 0) {
+const rpcError = error;
+const fallback = await supabase
+.from("applications")
+.select("*")
+.order("created_at", { ascending: false });
+
+if (!fallback.error && Array.isArray(fallback.data) && fallback.data.length) {
+data = fallback.data;
+error = null;
+} else if (rpcError || fallback.error) {
+const message = fallback.error?.message || rpcError?.message || "Applications could not be loaded.";
+console.error("Applications loading failed:", { rpcError, fallbackError: fallback.error });
+showError("applications-full-list", message);
 return;
 }
+}
 
-// Keep the newest customer submissions first, even if the RPC
-// response ordering changes in a future database update.
+// Keep every saved customer submission, including older records, newest first.
 applicationsCache = (data || []).slice().sort((a, b) => {
 const dateA = new Date(a.created_at || 0).getTime();
 const dateB = new Date(b.created_at || 0).getTime();
