@@ -1373,6 +1373,7 @@ function isLegacyBvnService(service) {
 }
 
 function renderGenericServiceForm(service, formData = {}) {
+    const serviceName = String(service?.name || "");
     const form = $("generic-service-form");
     const grid = $("generic-service-form-grid");
     const title = $("generic-service-form-title");
@@ -1440,6 +1441,17 @@ function renderGenericServiceForm(service, formData = {}) {
         wrap.append(label, input);
         grid.appendChild(wrap);
     });
+    const isBvnModificationForm = /bvn.*modification/i.test(serviceName);
+    form.querySelector(".application-processing-note")?.remove();
+    if (isBvnModificationForm) {
+        const note = document.createElement("p");
+        note.className = "application-processing-note";
+        note.textContent = "After you submit your application, processing typically takes 3 to 7 days. Network or service delays from NIBSS may extend this timeframe.";
+        note.setAttribute("role", "note");
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton) submitButton.insertAdjacentElement("afterend", note);
+        else form.appendChild(note);
+    }
     form.style.display = "block";
     return true;
 }
