@@ -820,6 +820,7 @@ async function loadServices() {
             let nibssLogo = null;
             if (["android", "bvn", "nin"].includes(activeServiceCategory)) {
                 card.classList.add("has-nibss-logo");
+                if (activeServiceCategory === "nin") card.classList.add("has-nimc-logo");
                 nibssLogo = document.createElement("img");
                 nibssLogo.className = "service-nibss-logo";
                 nibssLogo.src = activeServiceCategory === "nin"
