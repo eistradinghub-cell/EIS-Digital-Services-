@@ -144,6 +144,8 @@ return formData[key] ?? "";
 function setupAdminPanelDisclosures() {
   const attachPanels = (root = document) => {
     const selector = ".admin-section .admin-panel:not(.admin-chat-list-panel):not(.admin-chat-window)";
+    // Applications stays fully open; its service cards are navigation, not disclosures.
+    const applicationsPanel = panel => Boolean(panel.closest("#section-applications"));
     const candidates = [];
 
     if (root instanceof Element && root.matches(selector)) {
@@ -154,6 +156,7 @@ function setupAdminPanelDisclosures() {
     }
 
     candidates.forEach(panel => {
+      if (applicationsPanel(panel)) return;
       if (panel.dataset.disclosureReady === "true") return;
 
       const header = panel.querySelector(":scope > .admin-panel-header");
