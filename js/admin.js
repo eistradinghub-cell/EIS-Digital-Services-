@@ -300,9 +300,11 @@ setupMaintenanceMode();
 // Restore the selected Admin section immediately after access is verified.
 // Do this before loading dashboard data so Overview is never shown as a
 // temporary replacement while the other section's data is being fetched.
-let savedSection = "overview";
+let savedSection = "";
+const hashMatch = window.location.hash.match(/^#admin\/([a-z-]+)$/);
+if (hashMatch) savedSection = hashMatch[1];
 try {
-savedSection =
+savedSection = savedSection ||
 localStorage.getItem("eis_admin_current_section") ||
 sessionStorage.getItem("eis_admin_current_section") ||
 "overview";
@@ -2452,6 +2454,11 @@ if (!target) return;
 try {
 localStorage.setItem("eis_admin_current_section", sectionName);
 sessionStorage.setItem("eis_admin_current_section", sectionName);
+/* Keep the selected Admin view in the URL so it is available during HTML parsing. */
+const nextHash = "#admin/" + sectionName;
+if (window.location.hash !== nextHash) {
+history.replaceState(null, "", window.location.pathname + window.location.search + nextHash);
+}
 } catch (error) {
 console.warn("Could not save current admin section:", error);
 }
