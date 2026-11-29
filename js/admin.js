@@ -902,9 +902,7 @@ container.dataset.view = "detail";
 } else {
 container.innerHTML = '<div class="admin-service-card-grid">' + names.map(name => {
 const count = counts.get(name) || 0;
-const initials = name.trim().split(/\\s+/).slice(0, 2).map(part => part.charAt(0)).join("").toUpperCase();
 return '<button type="button" class="admin-service-card" data-application-service-tab="' + escapeHTML(name) + '">' +
-'<span class="admin-service-card-icon" aria-hidden="true">' + escapeHTML(initials || "S") + '</span>' +
 '<span class="admin-service-card-copy"><strong>' + escapeHTML(name) + '</strong><small>' + count.toLocaleString() + ' ' + (count === 1 ? 'application' : 'applications') + '</small></span>' +
 '<span class="admin-service-card-arrow" aria-hidden="true">›</span></button>';
 }).join("") + '</div>';
