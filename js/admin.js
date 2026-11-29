@@ -2530,9 +2530,11 @@ openSection(button.dataset.openSection);
 if (!window.__eisAdminHistoryHandlerAttached) {
 window.__eisAdminHistoryHandlerAttached = true;
 window.addEventListener("popstate", () => {
-if (!/\\/admin\\.html$/i.test(window.location.pathname)) return;
-const match = window.location.hash.match(/^#admin\\/([a-z-]+)$/);
-const requested = match ? match[1] : "overview";
+if (!window.location.pathname.toLowerCase().endsWith("/admin.html")) return;
+const prefix = "#admin/";
+const requested = window.location.hash.startsWith(prefix)
+? window.location.hash.slice(prefix.length)
+: "overview";
 const allowed = new Set([
 "overview", "marketplace", "applications", "payments", "reports",
 "customers", "customer-care", "prices", "broadcast", "account-security",
