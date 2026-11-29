@@ -5255,3 +5255,243 @@
         touch-action: pan-y;
     }
 }
+
+
+/* Customer Care inbox — compact professional conversation list.
+   The inbox panel owns a fixed available height; only the conversation list scrolls.
+   This gives touch scrolling a real, bounded scroll area on Android and desktop. */
+.admin-page #section-customer-care .admin-chat-list-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    height: min(680px, calc(100dvh - 230px));
+    min-height: 460px !important;
+    max-height: 680px;
+    padding: 16px !important;
+    overflow: hidden !important;
+    border: 1px solid #e5e9ed;
+    border-radius: 13px;
+    background: #fff;
+}
+
+.admin-page #section-customer-care .admin-chat-inbox-heading {
+    flex: 0 0 auto;
+    margin-bottom: 14px;
+    padding: 0 0 13px;
+    border-bottom: 1px solid #edf0f2;
+}
+
+.admin-page #section-customer-care .admin-chat-inbox-heading h3 {
+    margin: 0 0 5px;
+    color: #203247;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -.2px;
+}
+
+.admin-page #section-customer-care .admin-chat-inbox-heading p {
+    margin: 0;
+    color: #82909e;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.admin-page #section-customer-care .admin-chat-inbox-heading strong {
+    color: #168477;
+    font-weight: 650;
+}
+
+.admin-page #section-customer-care .admin-chat-tools {
+    flex: 0 0 auto;
+    gap: 8px;
+    margin-bottom: 11px;
+}
+
+.admin-page #section-customer-care .admin-chat-tools input,
+.admin-page #section-customer-care .admin-chat-tools select {
+    min-height: 40px;
+    border: 1px solid #e3e8eb;
+    border-radius: 8px;
+    background: #fbfcfc;
+    color: #344657;
+    font-size: 12px;
+}
+
+.admin-page #section-customer-care .admin-conversations-list {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0 !important;
+    height: 0;
+    max-height: none !important;
+    gap: 3px;
+    padding: 2px 4px 4px 0;
+    overflow-x: hidden !important;
+    overflow-y: scroll !important;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd6d5 transparent;
+}
+
+.admin-page #section-customer-care .admin-conversations-list::-webkit-scrollbar {
+    width: 5px;
+}
+.admin-page #section-customer-care .admin-conversations-list::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: #cbd6d5;
+}
+
+.admin-page #section-customer-care .admin-conversation-item {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center !important;
+    width: 100%;
+    min-width: 0;
+    min-height: 72px;
+    gap: 11px;
+    padding: 11px 10px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: #fff;
+    color: #344657;
+    text-align: left;
+    cursor: pointer;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s ease, border-color .16s ease;
+}
+
+.admin-page #section-customer-care .admin-conversation-item:hover {
+    border-color: #e8eeed;
+    background: #f8faf9;
+}
+
+.admin-page #section-customer-care .admin-conversation-item.active {
+    border-color: #d8e9e5;
+    background: #f0f7f5;
+}
+
+.admin-page #section-customer-care .admin-conversation-item.active::before {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 0;
+    width: 3px;
+    border-radius: 0 4px 4px 0;
+    background: #168477;
+    content: "";
+}
+
+.admin-page #section-customer-care .conversation-avatar {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border: 1px solid #e1eeeb;
+    border-radius: 50%;
+    background: #edf5f3;
+    color: #27796f;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.admin-page #section-customer-care .conversation-info {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    gap: 4px;
+    overflow: hidden;
+}
+
+.admin-page #section-customer-care .conversation-info .conversation-item-topline,
+.admin-page #section-customer-care .conversation-info .conversation-item-bottomline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    gap: 8px;
+}
+
+.admin-page #section-customer-care .conversation-info .conversation-item-topline strong {
+    min-width: 0;
+    overflow: hidden;
+    color: #26394a;
+    font-size: 12px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-page #section-customer-care .admin-conversation-item.has-unread .conversation-item-topline strong {
+    color: #172f40;
+    font-weight: 750;
+}
+
+.admin-page #section-customer-care .conversation-info .conversation-item-topline time {
+    flex: 0 0 auto;
+    color: #98a3ad;
+    font-size: 9px;
+    white-space: nowrap;
+}
+
+.admin-page #section-customer-care .conversation-info .conversation-email {
+    display: none;
+}
+
+.admin-page #section-customer-care .conversation-info .conversation-preview {
+    display: block;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: #82909b;
+    font-size: 10px;
+    line-height: 1.45;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-page #section-customer-care .conversation-item-bottomline {
+    min-height: 0;
+}
+
+.admin-page #section-customer-care .conversation-unread {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 20px;
+    background: #168477;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+@media (max-width: 760px) {
+    .admin-page #section-customer-care .admin-chat-list-panel {
+        display: flex !important;
+        height: min(68dvh, 590px);
+        min-height: 350px !important;
+        max-height: 590px;
+        padding: 13px !important;
+    }
+    .admin-page #section-customer-care .admin-chat-tools {
+        grid-template-columns: minmax(0, 1fr);
+        margin-bottom: 9px;
+    }
+    .admin-page #section-customer-care .admin-conversations-list {
+        flex: 1 1 0 !important;
+        height: 0;
+        max-height: none !important;
+        overflow-y: scroll !important;
+        touch-action: pan-y;
+    }
+    .admin-page #section-customer-care .admin-conversation-item {
+        min-height: 68px;
+        padding: 10px 8px;
+    }
+}
