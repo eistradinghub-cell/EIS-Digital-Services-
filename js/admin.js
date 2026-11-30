@@ -2009,7 +2009,7 @@ setLoading(
 
 const { data, error } = await supabase
 .from("services")
-.select("id,name,price,processing_time,created_at,form_schema")
+.select("id,name,price,created_at,form_schema")
 .order("created_at", { ascending: false });
 
 if (error) {
@@ -2031,8 +2031,9 @@ return `
 <div class="admin-service-item">
 <div>
 <strong>${escapeHTML(service.name)}</strong>
-<span>Added: ${escapeHTML(formatShortDate(service.created_at))}</span>
-<span>Processing time: ${escapeHTML(service.processing_time || "Not set")}</span>
+<span>
+Added: ${escapeHTML(formatShortDate(service.created_at))}
+</span>
 </div>
 <div class="admin-service-actions">
 <strong class="admin-service-price">
@@ -2132,11 +2133,10 @@ event.preventDefault();
 
 const name = $("service-name")?.value.trim();
 const price = Number($("service-price")?.value);
-const processingTime = $("service-processing-time")?.value.trim();
 
-if (!name || !Number.isFinite(price) || price < 0 || !processingTime) {
+if (!name || !Number.isFinite(price) || price < 0) {
 showNotice(
-"Enter a valid service name, price and processing time.",
+"Enter a valid service name and price.",
 "error"
 );
 return;
@@ -2152,7 +2152,7 @@ button.textContent = "Adding...";
 try {
 const { error } = await supabase
 .from("services")
-.insert({ name, price, processing_time: processingTime });
+.insert({ name, price });
 
 if (error) throw error;
 
@@ -2211,21 +2211,10 @@ showNotice("Enter a valid service price.", "error");
 return;
 }
 
-const newProcessingTime = window.prompt(
-"Enter processing time (for example: 2–3 working days):",
-String(service.processing_time || "")
-);
-if (newProcessingTime === null) return;
-const processing_time = newProcessingTime.trim();
-if (!processing_time) {
-showNotice("Processing time cannot be empty.", "error");
-return;
-}
-
 try {
 const { error } = await supabase
 .from("services")
-.update({ name, price, processing_time })
+.update({ name, price })
 .eq("id", serviceId);
 
 if (error) throw error;
