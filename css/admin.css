@@ -5811,3 +5811,50 @@
 @media(max-width:760px) {
  .admin-page #application-services-home .admin-application-service-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 }
+
+
+/* Larger, easier-to-use sorting and filter dropdowns */
+.admin-page #customer-sort,
+.admin-page #chat-inbox-sort,
+.admin-page .admin-chat-sort-wrap select,
+.admin-page .admin-application-toolbar select,
+.admin-page .admin-payment-toolbar select,
+.admin-page .admin-payment-advanced-toolbar select,
+.admin-page .admin-customer-toolbar select {
+    min-height: 46px;
+    height: 46px;
+    padding: 0 13px;
+    border-radius: 9px;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+@media (max-width: 760px) {
+    .admin-page #customer-sort,
+    .admin-page #chat-inbox-sort,
+    .admin-page .admin-chat-sort-wrap select,
+    .admin-page .admin-application-toolbar select,
+    .admin-page .admin-payment-toolbar select,
+    .admin-page .admin-payment-advanced-toolbar select,
+    .admin-page .admin-customer-toolbar select {
+        min-height: 42px;
+        height: 42px;
+        padding: 0 11px;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 420px) {
+    .admin-page #customer-sort,
+    .admin-page #chat-inbox-sort,
+    .admin-page .admin-chat-sort-wrap select,
+    .admin-page .admin-application-toolbar select,
+    .admin-page .admin-payment-toolbar select,
+    .admin-page .admin-payment-advanced-toolbar select,
+    .admin-page .admin-customer-toolbar select {
+        min-height: 40px;
+        height: 40px;
+        padding: 0 9px;
+        font-size: 10.5px;
+    }
+}
