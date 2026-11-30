@@ -809,6 +809,11 @@ return `
 </button>
 </header>
 <div class="admin-application-details" id="application-details-${escapeHTML(app.id)}" hidden>
+<div class="admin-expanded-reference">
+<span class="admin-application-label">Full Reference Number</span>
+<strong class="admin-application-value">${escapeHTML(String(reference))}</strong>
+<button type="button" class="admin-copy-button" data-copy-value="${escapeHTML(String(reference))}" aria-label="Copy full reference number">Copy</button>
+</div>
 <div class="admin-application-fields">
 ${pairs.map(pair => `
 <div class="admin-application-row">
