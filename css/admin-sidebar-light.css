@@ -1143,7 +1143,7 @@
 
 /* Reduce only the blank space above the Back control on mobile Admin sections. */
 @media (max-width: 760px) {
-    .admin-page .admin-content:has(> .admin-section.active > .admin-section-back) {
+    .admin-page .admin-content:has(.admin-section.active .admin-section-back) {
         padding-top: 6px !important;
     }
 }
