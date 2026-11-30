@@ -483,6 +483,11 @@ async function showVerifiedPaymentCard(form, payment) {
             .eis-paid-submission-error:not(:empty){display:block}
             .eis-paid-submission-button{width:100%;min-height:48px;padding:13px 18px;border:0;border-radius:9px;background:#176b58;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
             .eis-paid-submission-button:disabled{opacity:.65;cursor:wait}
+            .eis-submitted-success-icon{width:58px;height:58px;margin:4px auto 17px;display:grid;place-items:center;border-radius:50%;background:#eaf5ef;color:#238052}
+            .eis-submitted-success-icon svg{width:30px;height:30px}
+            .eis-submitted-success-title{margin:0;color:#253a33;font-size:23px;font-weight:700;line-height:1.35;letter-spacing:-.4px}
+            .eis-submitted-email-note{margin:0 0 15px;color:#8a6b35;font-size:11px;line-height:1.5}
+            .eis-application-submitted-card .eis-paid-submission-copy{margin:10px 0 22px}
             @media(max-width:480px){body.eis-paid-submission-page .dashboard-main{padding:14px 12px}.eis-paid-submission-card{padding:22px 17px 20px;border-radius:12px} .eis-paid-submission-details>div:last-child{gap:6px}.eis-paid-submission-details>div:last-child span{white-space:nowrap}.eis-paid-submission-details [data-payment-reference]{width:100%;max-width:100%;font-size:10px;line-height:1.7;padding:9px 10px}.eis-paid-card-brand{margin-bottom:21px;padding-bottom:17px}.eis-paid-card-logo{max-width:125px;height:43px}.eis-paid-card-brand-copy strong{font-size:21px;letter-spacing:0}.eis-paid-submission-card h1{font-size:19px}.eis-paid-submission-details>div{font-size:11px;gap:8px}}
         `;
         document.head.appendChild(style);
@@ -2155,8 +2160,6 @@ async function submitApplication(event) {
         selectedService = null;
 
         deactivateApplicationMode();
-        document.body.classList.remove("eis-paid-submission-page", "eis-paid-submission-loading");
-        $("eis-paid-submission-page")?.remove();
         const completedCategory = activeServiceCategory || "bvn";
         form.reset();
         form.style.display = "none";
@@ -2165,16 +2168,39 @@ async function submitApplication(event) {
             $("pay-section").style.display = "none";
         }
 
-        showMessage(
-            receiptEmailSent
-                ? "Your application has been received successfully. A confirmation email has been sent to the email address you provided. You can follow its progress under Your applications."
-                : "Your application has been submitted successfully. You can follow its progress under Your applications. We could not send the confirmation email right now.",
-            "ok",
-            "form-msg"
-        );
+        // Keep the customer on a clear confirmation screen after the database
+        // confirms the submission. Do not remove this screen immediately.
+        const successPage = $("eis-paid-submission-page");
+        if (successPage) {
+            const logoUrl = successPage.querySelector(".eis-paid-card-logo")?.src || "";
+            successPage.innerHTML = `
+                <section class="eis-paid-submission-card eis-application-submitted-card" role="status" aria-live="polite">
+                    <header class="eis-paid-card-brand" aria-label="EIS Digital Services">
+                        ${logoUrl ? '<img class="eis-paid-card-logo" alt="EIS website logo" src="' + logoUrl.replace(/"/g, '&quot;') + '">' : ''}
+                        <span class="eis-paid-card-brand-copy">
+                            <strong>EIS</strong>
+                            <small>Digital Services</small>
+                        </span>
+                    </header>
+                    <div class="eis-submitted-success-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="m5.5 12.5 4.1 4.1 8.9-9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                    <h1 class="eis-submitted-success-title">Submitted Successfully</h1>
+                    <p class="eis-paid-submission-copy">${receiptEmailSent
+                        ? "Your application has been received successfully. A confirmation email has been sent to your email address."
+                        : "Your application has been received successfully. You can follow its progress under Your applications."}</p>
+                    ${receiptEmailSent ? "" : '<p class="eis-submitted-email-note">We could not send the confirmation email right now.</p>'}
+                    <button type="button" class="eis-paid-submission-button" id="eis-submitted-done-button">Done</button>
+                </section>
+            `;
+            $("eis-submitted-done-button")?.addEventListener("click", () => {
+                document.body.classList.remove("eis-paid-submission-page", "eis-paid-submission-loading");
+                successPage.remove();
+                showCustomerServiceCategory(completedCategory, false, false);
+            });
+        }
 
         await loadApplications();
-        showCustomerServiceCategory(completedCategory, false, false);
 
     } catch (error) {
         console.error("Application submission error:", error);
