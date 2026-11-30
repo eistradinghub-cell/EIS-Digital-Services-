@@ -135,23 +135,28 @@ body.admin-page .admin-section > .admin-report-grid {
 }
 
 
-/* Desktop layout: use normal block flow for the content column.
+/* Desktop layout: reserve a dedicated 170px sidebar column for the content.
    A fixed 170px sidebar is outside the wrapper, so the wrapper's automatic
    width must fill only the space remaining to its right. Avoid percentage
    width + left margin calculations, which can create horizontal overflow. */
 @media screen and (min-width: 769px) {
+    /* The sidebar is fixed and occupies exactly 170px. Give the main
+       column the remaining viewport width explicitly so it cannot sit
+       beneath the sidebar on any destination, including lower menu pages. */
     body.admin-page > .admin-main-wrapper {
         display: block !important;
-        width: auto !important;
+        position: relative !important;
+        float: none !important;
+        left: auto !important;
+        right: auto !important;
+        transform: none !important;
+        width: calc(100% - 170px) !important;
         min-width: 0 !important;
-        max-width: none !important;
+        max-width: calc(100% - 170px) !important;
         margin: 0 0 0 170px !important;
         padding: 0 !important;
-        position: relative !important;
-        left: auto !important;
-        transform: none !important;
         box-sizing: border-box !important;
-        overflow-x: clip;
+        overflow-x: hidden !important;
     }
 
     body.admin-page > .admin-main-wrapper > .admin-content {
