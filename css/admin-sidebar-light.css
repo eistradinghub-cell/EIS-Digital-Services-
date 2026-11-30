@@ -1186,15 +1186,36 @@
     }
 }
 
-/* Mobile admin layout: keep both headers in normal document flow.
-   The shared navigation remains sticky; the inner topbar must not stick beneath it. */
-@media (max-width: 760px) {
-    .admin-page .admin-topbar {
-        position: relative !important;
-        top: auto !important;
-    }
+/* Admin content flow: prevent a flex-grown content area or scroll anchoring
+   from leaving the active section far below the two navigation headers. */
+.admin-page .admin-main-wrapper {
+    justify-content: flex-start !important;
+}
 
-    .admin-page #section-customer-care.active {
-        margin-top: 0 !important;
+.admin-page .admin-topbar {
+    position: relative !important;
+    top: auto !important;
+    flex: 0 0 auto !important;
+}
+
+.admin-page .admin-content {
+    display: block !important;
+    flex: 0 0 auto !important;
+    align-self: stretch !important;
+    margin: 0 !important;
+    overflow-anchor: none !important;
+}
+
+.admin-page .admin-section.active {
+    position: relative !important;
+    top: 0 !important;
+    margin-top: 0 !important;
+    overflow-anchor: none !important;
+}
+
+/* Keep the two headers; only remove excess space before the content. */
+@media (max-width: 760px) {
+    .admin-page .admin-content {
+        padding-top: 12px !important;
     }
 }
