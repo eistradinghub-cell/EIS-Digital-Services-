@@ -6410,3 +6410,17 @@
         line-height: 1.28;
     }
 }
+
+/* Make NIBSS and NIMC provider logos more visible on Admin service cards. */
+.admin-page #section-applications .admin-service-provider-logo {
+    max-width: 140px;
+    height: 34px;
+    max-height: 34px;
+}
+@media (max-width: 760px) {
+    .admin-page #section-applications .admin-service-provider-logo {
+        max-width: 116px;
+        height: 29px;
+        max-height: 29px;
+    }
+}
