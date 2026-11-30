@@ -16,6 +16,7 @@ let notificationsCache = [];
 let currentPaymentReference = null;
 let paymentBusy = false;
 let applicationModeActive = false;
+let cloudDraftSaveTimer = null;
 
 const $ = id => document.getElementById(id);
 
@@ -220,6 +221,68 @@ function getSavedPaymentReference() {
     }
 }
 
+// Only non-sensitive application fields are synchronized between devices.
+// BVN, NIN, account, card, PIN, OTP, password and token values stay local.
+function getCloudSafeDraftData(formData = {}) {
+    const sensitiveField = /(bvn|nin|otp|password|passcode|account|card|pin|secret|token|security|verification)/i;
+    return Object.fromEntries(
+        Object.entries(formData || {}).filter(([key, value]) =>
+            !sensitiveField.test(String(key)) &&
+            (typeof value === "string" || typeof value === "number" || typeof value === "boolean")
+        )
+    );
+}
+
+async function saveCloudApplicationDraft(formData = {}, reference = currentPaymentReference) {
+    if (!currentUser?.id || !reference) return false;
+    const { error } = await supabase.from("application_drafts").upsert({
+        payment_reference: reference,
+        user_id: currentUser.id,
+        form_data: getCloudSafeDraftData(formData),
+        updated_at: new Date().toISOString()
+    }, { onConflict: "payment_reference" });
+    if (error) throw error;
+    return true;
+}
+
+async function loadCloudApplicationDraft(reference) {
+    if (!currentUser?.id || !reference) return null;
+    const { data, error } = await supabase.from("application_drafts")
+        .select("form_data, updated_at")
+        .eq("payment_reference", reference)
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+    if (error) throw error;
+    return data || null;
+}
+
+async function findOutstandingPaymentReference(excludeReference = null) {
+    if (!currentUser?.id) return null;
+    const { data, error } = await supabase.from("payments")
+        .select("reference, created_at")
+        .eq("user_id", currentUser.id)
+        .eq("status", "successful")
+        .order("created_at", { ascending: true })
+        .limit(30);
+    if (error) throw error;
+    const valid = (data || []).find(payment =>
+        payment.reference !== excludeReference &&
+        /^EIS[-_][a-f0-9]{32}$/i.test(String(payment.reference || ""))
+    );
+    return valid?.reference || null;
+}
+
+async function deleteCloudApplicationDraft(reference) {
+    if (!currentUser?.id || !reference) return;
+    try {
+        const { error } = await supabase.from("application_drafts").delete()
+            .eq("payment_reference", reference).eq("user_id", currentUser.id);
+        if (error) throw error;
+    } catch (error) {
+        console.warn("Cloud application draft cleanup could not be completed:", error);
+    }
+}
+
 function clearPaymentReference() {
     const key = getPaymentKey();
 
@@ -376,6 +439,17 @@ async function showVerifiedPaymentCard(form, payment) {
     visibleSubmit.addEventListener("click", () => {
         const errorBox = $("eis-paid-submission-error");
         if (errorBox) errorBox.textContent = "";
+        // Sensitive fields are not synchronized to cloud drafts. If a customer
+        // resumes on another device, reopen the form for any required details.
+        if (!form.checkValidity()) {
+            document.body.classList.remove("eis-paid-submission-page");
+            visibleSubmit.disabled = false;
+            visibleSubmit.textContent = "Complete application";
+            if (form.id === "app-form") activateApplicationMode();
+            else activateGenericApplicationMode();
+            form.querySelector(":invalid")?.focus();
+            return;
+        }
         visibleSubmit.disabled = true;
         visibleSubmit.textContent = "Submitting application...";
         try {
@@ -996,6 +1070,7 @@ async function submitGenericServiceApplication(event) {
         if (!data) throw new Error("We could not confirm your application submission. Please try again.");
         let receiptSent = false;
         try { receiptSent = await sendApplicationReceipt(data); } catch (e) { console.warn("Receipt email failed:", e); }
+        await deleteCloudApplicationDraft(currentPaymentReference);
         removeVerifiedPaymentCard(form);
         clearApplicationDraft();
         clearPaymentReference();
@@ -1041,17 +1116,26 @@ async function restoreVerifiedPayment(reference) {
             section.style.display = "none";
             section.replaceChildren();
         }
-        let safeFormData = {};
+        let safeDraft = null;
         try {
-            const safeDraft = JSON.parse(localStorage.getItem(getDraftKey()) || "{}");
-            if (matchingService && String(safeDraft.service_id) === String(matchingService.id)) {
-                safeFormData = safeDraft.form_data || {};
-            }
+            safeDraft = JSON.parse(localStorage.getItem(getDraftKey()) || "null");
+            if (!matchingService || String(safeDraft?.service_id) !== String(matchingService.id)) safeDraft = null;
         } catch (error) { console.warn("Saved application draft could not be read:", error); }
         const transientDraft = getTransientFormDraft();
         const transientMatchesService = Boolean(transientDraft && matchingService && String(transientDraft.service_id) === String(matchingService.id));
         if (transientDraft && !transientMatchesService) clearTransientFormDraft();
-        const savedFormData = { ...safeFormData, ...(transientMatchesService ? transientDraft.form_data : {}) };
+
+        let cloudDraft = null;
+        try { cloudDraft = await loadCloudApplicationDraft(result.reference); }
+        catch (error) { console.warn("Cloud application draft could not be loaded:", error); }
+        const draftCandidates = [];
+        if (cloudDraft?.form_data) draftCandidates.push({ form_data: cloudDraft.form_data, updated_at: cloudDraft.updated_at });
+        if (safeDraft?.form_data) draftCandidates.push({ form_data: safeDraft.form_data, updated_at: safeDraft.updated_at });
+        if (transientMatchesService) draftCandidates.push({ form_data: getCloudSafeDraftData(transientDraft.form_data), updated_at: transientDraft.updated_at });
+        draftCandidates.sort((a, b) => (Date.parse(a.updated_at || 0) || 0) - (Date.parse(b.updated_at || 0) || 0));
+        const savedFormData = Object.assign({}, ...draftCandidates.map(item => item.form_data || {}));
+        try { await saveCloudApplicationDraft(savedFormData, result.reference); }
+        catch (error) { console.warn("Cloud application draft could not be saved:", error); }
         if (isLegacyBvnService(selectedService)) {
             const form = $("app-form");
             if (!form) throw new Error("The application form is unavailable. Please contact support.");
@@ -1090,9 +1174,11 @@ async function handlePaymentReturn() {
         url.searchParams.get("trxref");
 
     const savedReference = getSavedPaymentReference();
-
-    const reference = urlReference || savedReference;
-
+    let reference = urlReference || savedReference;
+    if (!reference) {
+        try { reference = await findOutstandingPaymentReference(); }
+        catch (error) { console.warn("Outstanding verified payment could not be found:", error); }
+    }
     if (!reference) return;
 
     if (urlReference) {
@@ -1108,7 +1194,16 @@ async function handlePaymentReturn() {
         );
     }
 
-    const restored = await restoreVerifiedPayment(reference);
+    let restored = await restoreVerifiedPayment(reference);
+    if (!restored && !urlReference) {
+        try {
+            const nextReference = await findOutstandingPaymentReference(reference);
+            if (nextReference) {
+                savePaymentReference(nextReference);
+                restored = await restoreVerifiedPayment(nextReference);
+            }
+        } catch (error) { console.warn("A second outstanding payment could not be restored:", error); }
+    }
     document.body.classList.remove("eis-paid-submission-loading");
     if (!restored) {
         document.body.classList.remove("eis-paid-submission-page");
@@ -1980,6 +2075,7 @@ async function submitApplication(event) {
             console.warn("Application receipt email could not be sent:", emailError);
         }
 
+        await deleteCloudApplicationDraft(currentPaymentReference);
         removeVerifiedPaymentCard(form);
         clearApplicationDraft();
         clearPaymentReference();
