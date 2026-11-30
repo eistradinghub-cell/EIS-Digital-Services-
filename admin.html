@@ -1200,6 +1200,11 @@
                 <input type="number" id="service-price" name="price" min="0" step="0.01" placeholder="Enter service price" required>
             </div>
 
+            <div class="admin-form-group">
+                <label for="service-processing-time">Processing time</label>
+                <input type="text" id="service-processing-time" name="processing_time" maxlength="100" placeholder="e.g. 2–3 working days" required>
+            </div>
+
             <button type="submit" class="admin-primary-button" id="add-service-button">+ Add Service</button>
         </form>
     </div>
@@ -1638,7 +1643,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=45"></script>
+<script type="module" src="js/admin.js?v=46"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
