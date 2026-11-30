@@ -1140,6 +1140,14 @@
 }
 
 
+
+/* Reduce only the blank space above the Back control on mobile Admin sections. */
+@media (max-width: 760px) {
+    .admin-page .admin-content:has(> .admin-section.active > .admin-section-back) {
+        padding-top: 6px !important;
+    }
+}
+
 /* Section navigation: match the customer category Back control. */
 .admin-page .admin-section-back {
     display: none !important;
