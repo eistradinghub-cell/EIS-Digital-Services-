@@ -1234,19 +1234,3 @@ body.admin-page .admin-section-back {
         padding: 12px 24px 36px !important;
     }
 }
-
-
-/* Admin parent content blocks: match the customer dashboard page gutters. */
-body.admin-page .admin-content {
-    width: 100% !important;
-    max-width: 1180px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    padding: 30px 24px !important;
-}
-
-@media (max-width: 760px) {
-    body.admin-page .admin-content {
-        padding: 20px 13px !important;
-    }
-}
