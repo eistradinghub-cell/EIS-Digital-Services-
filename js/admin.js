@@ -1019,8 +1019,18 @@ function getApplicationServiceDisplayName(app) {
         ? servicesCache.find(service => String(service.id) === String(app.service_id))
         : null;
     if (linkedService?.name) return getServiceCardDisplayName(linkedService.name);
-    const savedName = String(app?.service_name || "").trim();
-    return savedName ? getServiceCardDisplayName(savedName) : "Unassigned Service";
+
+    // Older BVN enrollment submissions were created before service_id was
+    // attached. Their form is the Kegow BVN workflow, so keep them inside the
+    // existing Kegow BVN User card instead of creating extra legacy cards.
+    const savedName = String(app?.service_name || "").trim().toLowerCase();
+    if (/^(?:android bvn enrollment|combo bvn enrollment)$/.test(savedName)) {
+        const kegowService = servicesCache.find(service =>
+            getServiceCardDisplayName(service.name).toLowerCase() === "kegow bvn user"
+        );
+        return kegowService ? getServiceCardDisplayName(kegowService.name) : "Kegow BVN User";
+    }
+    return savedName ? getServiceCardDisplayName(app.service_name) : "Unassigned Service";
 }
 
 function getFilteredApplications() {
@@ -1080,12 +1090,11 @@ function sortAdminServiceCardNames(names) {
 function renderApplicationServiceTabs() {
 const container = $("application-service-tabs");
 if (!container) return;
-// Keep every active catalogue service visible and add any historical/orphan
-// service names so no existing customer submission is hidden from Admin.
-const names = [...new Set([
-...servicesCache.map(service => getServiceCardDisplayName(service.name)),
-...applicationsCache.map(app => getApplicationServiceDisplayName(app))
-].map(name => String(name || "").trim()).filter(Boolean))];
+// Admin service cards come only from the active Services catalogue.
+// Historical applications are routed into these existing cards by the resolver above.
+const names = [...new Set(
+    servicesCache.map(service => getServiceCardDisplayName(service.name))
+)].map(name => String(name || "").trim()).filter(Boolean);
 sortAdminServiceCardNames(names);
 const counts = new Map();
 applicationsCache.forEach(app => {
@@ -1117,10 +1126,9 @@ function updateApplicationServiceOptions() {
 const select = $("application-service-filter");
 if (!select) return;
 const current = select.value || "all";
-const services = [...new Set([
-...servicesCache.map(service => getServiceCardDisplayName(service.name)),
-...applicationsCache.map(app => getApplicationServiceDisplayName(app))
-].map(name => String(name || "").trim()).filter(Boolean))];
+const services = [...new Set(
+    servicesCache.map(service => getServiceCardDisplayName(service.name))
+)].map(name => String(name || "").trim()).filter(Boolean);
 sortAdminServiceCardNames(services);
 select.innerHTML = '<option value="all">All services</option>' + services.map(service =>
 `<option value="${escapeHTML(service)}">${escapeHTML(service)}</option>`
