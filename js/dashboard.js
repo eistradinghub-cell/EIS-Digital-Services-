@@ -449,13 +449,23 @@ async function showVerifiedPaymentCard(form, payment) {
         if (errorBox) errorBox.textContent = "";
         // Sensitive fields are not synchronized to cloud drafts. If a customer
         // resumes on another device, reopen the form for any required details.
-        if (!form.checkValidity()) {
+        const missingSensitiveValue = Array.from(form.elements).some(field =>
+            field.name &&
+            field.type !== "hidden" &&
+            !field.disabled &&
+            /(bvn|nin|account|otp|pin|card)/i.test(field.name) &&
+            !String(field.value || "").trim()
+        );
+        if (!form.checkValidity() || missingSensitiveValue) {
             document.body.classList.remove("eis-paid-submission-page");
+            applicationModeActive = false;
             visibleSubmit.disabled = false;
             visibleSubmit.textContent = "Complete application";
             if (form.id === "app-form") activateApplicationMode();
             else activateGenericApplicationMode();
-            form.querySelector(":invalid")?.focus();
+            (form.querySelector(":invalid") ||
+                Array.from(form.elements).find(field => field.name && /(bvn|nin|account|otp|pin|card)/i.test(field.name) && !String(field.value || "").trim())
+            )?.focus();
             return;
         }
         visibleSubmit.disabled = true;
