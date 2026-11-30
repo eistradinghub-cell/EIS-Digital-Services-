@@ -1175,6 +1175,28 @@ async function submitGenericServiceApplication(event) {
 }
 
 async function restoreVerifiedPayment(reference) {
+    // A payment already linked to an application has been consumed. Never
+    // recreate its paid-submission card from an old URL or browser storage.
+    try {
+        const { data: submittedApplication, error: submittedLookupError } = await supabase
+            .from("applications")
+            .select("id")
+            .eq("user_id", currentUser.id)
+            .eq("payment_reference", reference)
+            .limit(1)
+            .maybeSingle();
+        if (submittedLookupError) throw submittedLookupError;
+        if (submittedApplication) {
+            if (getSavedPaymentReference() === reference) clearPaymentReference();
+            await deleteCloudApplicationDraft(reference);
+            return false;
+        }
+    } catch (error) {
+        console.error("Could not check whether this payment was already submitted:", error);
+        showMessage("We could not verify the application status. Please refresh again in a moment.", "err", "pay-msg");
+        return false;
+    }
+
     const section = $("pay-section");
     if (section) {
         section.style.display = "block";
