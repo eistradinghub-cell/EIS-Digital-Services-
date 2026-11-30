@@ -964,12 +964,3 @@
     }
 }
 
-/* Mobile admin drawer width: fixed 169px, overriding the earlier fluid 86vw rule. */
-@media (max-width: 768px) {
-    body.admin-page .admin-sidebar {
-        width: 169px !important;
-        min-width: 169px !important;
-        max-width: 169px !important;
-    }
-}
-
