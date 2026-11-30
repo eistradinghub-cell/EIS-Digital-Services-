@@ -6098,3 +6098,41 @@
         font-size: 18px;
     }
 }
+
+
+/* Application reference: keep long IDs on one compact line on mobile */
+.admin-page #section-applications .admin-application-summary {
+    min-width: 0;
+}
+.admin-page #section-applications .admin-application-title {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+.admin-page #section-applications .admin-application-reference {
+    display: block;
+    width: fit-content;
+    max-width: min(100%, 240px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+@media (max-width: 700px) {
+    .admin-page #section-applications .admin-application-summary {
+        gap: 8px;
+    }
+    .admin-page #section-applications .admin-application-title {
+        overflow: hidden;
+    }
+    .admin-page #section-applications .admin-application-reference {
+        max-width: min(42vw, 150px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.25;
+        padding-top: 1px !important;
+        padding-bottom: 1px !important;
+    }
+    .admin-page #section-applications .admin-application-summary-meta {
+        flex: 0 0 auto;
+    }
+}
