@@ -5774,3 +5774,26 @@
     margin: 0 !important;
   }
 }
+
+
+/* Keep the Applications page title clear of the mobile left edge */
+@media (max-width: 760px) {
+  .admin-page #section-applications > .admin-page-heading {
+    box-sizing: border-box;
+    width: 100%;
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+  .admin-page #section-applications > .admin-page-heading > div:first-child {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+  .admin-page #section-applications > .admin-page-heading h1,
+  .admin-page #section-applications > .admin-page-heading p {
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+}
