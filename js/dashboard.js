@@ -309,7 +309,10 @@ async function showVerifiedPaymentCard(form, payment) {
     const paidServiceName = String(payment.service_name || selectedService?.name || "");
     if (/^(?:android\s+)?(?:kegow|parkway)\s+bvn\s+user\b/i.test(paidServiceName.trim())) {
         const footnote = card.querySelector("#eis-paid-submission-footnote");
-        if (footnote) footnote.textContent = "Your BVN User will be ready within 24 to 48 hours. This may take longer if there are network issues with NIBSS.";
+        if (footnote) {
+            footnote.textContent = "Your BVN User will be ready within 24 to 48 hours. This may take longer if there are network issues with NIBSS.";
+            footnote.classList.add("is-bvn-user");
+        }
     }
     card.querySelector("[data-payment-amount]").textContent = formatCurrency(payment.amount);
     card.querySelector("[data-payment-reference]").textContent = String(payment.reference || "");
@@ -338,6 +341,7 @@ async function showVerifiedPaymentCard(form, payment) {
             .eis-paid-submission-icon svg{width:15px;height:15px}
             .eis-paid-submission-copy{margin:8px 0 21px;color:#6c7973;font-size:13px;line-height:1.6}
             .eis-paid-submission-footnote{margin:13px 0 0;color:#89938e;font-size:10px;line-height:1.4}
+            .eis-paid-submission-footnote.is-bvn-user{color:#e83e8c;font-size:11px;font-weight:600;line-height:1.5}
             .eis-paid-submission-details{margin:0 0 18px;padding:10px 14px;border:1px solid #edf1ee;border-radius:10px;background:#fbfcfb;text-align:left}
             .eis-paid-submission-details>div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;font-size:12px;line-height:1.5}
             .eis-paid-submission-details>div+div{border-top:1px solid #edf1ee}
