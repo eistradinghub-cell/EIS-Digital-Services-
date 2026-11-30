@@ -1185,3 +1185,10 @@
         padding: 7px 12px !important;
     }
 }
+
+/* Customer Care: reduce only the mobile gap above its Back button. */
+@media (max-width: 760px) {
+    .admin-page .admin-content:has(> #section-customer-care.active) {
+        padding-top: 8px !important;
+    }
+}
