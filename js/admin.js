@@ -21,6 +21,7 @@ let auditHasNextPage = false;
 const AUDIT_PAGE_SIZE = 25;
 let servicesCache = [];
 let conversationsCache = [];
+let serviceUnreadCounts = new Map();
 let currentConversation = null;
 let currentChatMessages = [];
 let conversationLoadSequence = 0;
@@ -501,6 +502,45 @@ window.scrollTo(position.scrollX, position.scrollY);
 requestAnimationFrame(() => requestAnimationFrame(restore));
 }
 
+async function refreshServiceUnreadCounts() {
+    try {
+        const { data, error } = await supabase
+            .from("chat_conversations")
+            .select("customer_id,unread_admin_count")
+            .gt("unread_admin_count", 0);
+
+        if (error) throw error;
+
+        const unreadByCustomer = new Map();
+        (data || []).forEach(conversation => {
+            const customerId = String(conversation.customer_id || "");
+            const unread = Math.max(0, Number(conversation.unread_admin_count || 0));
+            if (customerId && unread) unreadByCustomer.set(customerId, unread);
+        });
+
+        const nextCounts = new Map();
+        const countedCustomersByService = new Map();
+
+        applicationsCache.forEach(app => {
+            const serviceName = String(app.service_name || "").trim();
+            const customerId = String(app.user_id || "");
+            if (!serviceName || !customerId || !unreadByCustomer.has(customerId)) return;
+
+            const key = serviceName.toLocaleLowerCase();
+            if (!countedCustomersByService.has(key)) countedCustomersByService.set(key, new Set());
+            const counted = countedCustomersByService.get(key);
+            if (counted.has(customerId)) return;
+            counted.add(customerId);
+            nextCounts.set(key, (nextCounts.get(key) || 0) + unreadByCustomer.get(customerId));
+        });
+
+        serviceUnreadCounts = nextCounts;
+        renderApplicationServiceTabs();
+    } catch (error) {
+        console.warn("Could not refresh unread application-message counts:", error);
+    }
+}
+
 async function loadApplications() {
 const listPosition = captureApplicationListPosition();
 setLoading("applications-full-list", "Loading applications...");
@@ -522,6 +562,7 @@ const dateB = new Date(b.created_at || 0).getTime();
 return dateB - dateA;
 });
 await loadApplicationCustomers();
+await refreshServiceUnreadCounts();
 updateApplicationServiceOptions();
 renderApplications();
 restoreApplicationListPosition(listPosition);
@@ -879,10 +920,14 @@ applicationsCache.forEach(app => {
 const name = String(app.service_name || "").trim();
 counts.set(name, (counts.get(name) || 0) + 1);
 });
-container.innerHTML = names.length ? names.map(name =>
-'<button type="button" class="admin-application-service-tab" data-application-service-tab="' + escapeHTML(name) + '">' +
-'<span>' + escapeHTML(name) + '</span><strong>' + (counts.get(name) || 0).toLocaleString() + '</strong></button>'
-).join("") : '<div class="admin-loading">No services are available yet.</div>';
+container.innerHTML = names.length ? names.map(name => {
+    const unread = Number(serviceUnreadCounts.get(name.toLocaleLowerCase()) || 0);
+    return '<button type="button" class="admin-application-service-tab" data-application-service-tab="' + escapeHTML(name) + '">' +
+        '<span class="admin-service-tab-name">' + escapeHTML(name) + '</span>' +
+        '<span class="admin-service-tab-meta"><strong>' + (counts.get(name) || 0).toLocaleString() + '</strong>' +
+        (unread > 0 ? '<span class="admin-service-unread-badge" aria-label="' + unread + ' unread customer messages">' + (unread > 99 ? '99+' : unread) + '</span>' : '') +
+        '</span></button>';
+}).join("") : '<div class="admin-loading">No services are available yet.</div>';
 }
 
 function updateApplicationServiceOptions() {
@@ -2138,6 +2183,7 @@ async function markConversationRead(conversationId) {
     }
     // The database trigger decrements unread_admin_count for each read message.
     await loadConversations({ showLoading: false });
+    await refreshServiceUnreadCounts();
 }
 
 async function openConversation(conversationId) {
@@ -3295,6 +3341,7 @@ table: "chat_conversations"
 },
 () => {
 scheduleCustomerCareRefresh();
+refreshServiceUnreadCounts();
 }
 )
 .subscribe();
@@ -3316,6 +3363,7 @@ if (changedConversationId && currentConversation?.id === changedConversationId) 
     scheduleCustomerCareRefresh({ conversationId: changedConversationId, refreshInbox: false });
 }
 scheduleCustomerCareRefresh({ refreshInbox: true });
+refreshServiceUnreadCounts();
 }
 )
 .subscribe();
