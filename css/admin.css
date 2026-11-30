@@ -6424,3 +6424,15 @@
         max-height: 29px;
     }
 }
+
+
+/* Keep Parkway BVN User on one line on Android/mobile service cards. */
+@media (max-width: 760px) {
+    .admin-page #section-applications .admin-application-service-tab[data-application-service-tab="Parkway BVN User"] .admin-service-tab-title {
+        min-height: 0;
+        white-space: nowrap;
+        font-size: 10.5px;
+        line-height: 1.2;
+        letter-spacing: -0.15px;
+    }
+}
