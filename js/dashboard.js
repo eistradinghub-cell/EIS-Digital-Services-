@@ -1695,8 +1695,12 @@ async function restoreVerifiedPayment(reference) {
             section.style.display = "block";
         }
         let safeFormData = {};
-        try { safeFormData = JSON.parse(localStorage.getItem(getDraftKey()) || "{}").form_data || {}; }
-        catch (error) { console.warn("Saved application draft could not be read:", error); }
+        try {
+            const safeDraft = JSON.parse(localStorage.getItem(getDraftKey()) || "{}");
+            if (matchingService && String(safeDraft.service_id) === String(matchingService.id)) {
+                safeFormData = safeDraft.form_data || {};
+            }
+        } catch (error) { console.warn("Saved application draft could not be read:", error); }
         const transientDraft = getTransientFormDraft();
         const transientMatchesService = Boolean(transientDraft && matchingService && String(transientDraft.service_id) === String(matchingService.id));
         if (transientDraft && !transientMatchesService) clearTransientFormDraft();
