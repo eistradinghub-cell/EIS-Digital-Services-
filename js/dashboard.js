@@ -270,8 +270,8 @@ async function findOutstandingPaymentReference(excludeReference = null) {
         .select("reference, created_at")
         .eq("user_id", currentUser.id)
         .eq("status", "successful")
-        .order("created_at", { ascending: true })
-        .limit(30);
+        .order("created_at", { ascending: false })
+        .limit(100);
     if (error) throw error;
     const valid = (data || []).find(payment =>
         payment.reference !== excludeReference &&
