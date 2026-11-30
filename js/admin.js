@@ -347,6 +347,12 @@ if (sectionToRestore === "customer-care") {
     }
 }
 
+// The early-paint restore attributes in admin.html are temporary. If they
+// remain on <html>, their CSS keeps forcing the originally restored section
+// to display even after the sidebar changes the .active section.
+document.documentElement.removeAttribute("data-admin-restore-section");
+document.documentElement.removeAttribute("data-admin-restore-service");
+
 // Reveal the Admin interface only after the saved section and nested view
 // have been restored, preventing the default page from flashing first.
 document.body.classList.remove("admin-initializing");
