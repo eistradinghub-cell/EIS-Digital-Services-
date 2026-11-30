@@ -667,14 +667,14 @@
 
         <div class="admin-heading-actions">
             <span class="admin-date" id="admin-date"></span>
-            <button type="button" class="admin-primary-button" id="overview-refresh">↻ Refresh Data</button>
+            <button type="button" class="admin-primary-button" id="overview-refresh"><svg class="overview-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/></svg><span>Refresh Data</span></button>
         </div>
     </div>
 
     <div class="admin-stats-grid">
         <article class="admin-stat-card">
             <div class="stat-card-top">
-                <span>Applications received</span><div class="stat-icon blue">▤</div>
+                <span>Applications received</span><div class="stat-icon blue"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M8.5 12h7M8.5 15.5h7"/></svg></div>
             </div>
             <h2 id="stat-total">0</h2>
             <p>All customer submissions</p>
@@ -682,7 +682,7 @@
 
         <article class="admin-stat-card">
             <div class="stat-card-top">
-                <span>Awaiting review</span><div class="stat-icon orange">◷</div>
+                <span>Awaiting review</span><div class="stat-icon orange"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.25"/><path d="M12 7.5v5l3.25 2"/></svg></div>
             </div>
             <h2 id="stat-review">0</h2>
             <p>Currently being handled</p>
@@ -690,7 +690,7 @@
 
         <article class="admin-stat-card">
             <div class="stat-card-top">
-                <span>Completed</span><div class="stat-icon green">✓</div>
+                <span>Completed</span><div class="stat-icon green"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
             </div>
             <h2 id="stat-completed">0</h2>
             <p>Finished applications</p>
@@ -698,7 +698,7 @@
 
         <article class="admin-stat-card">
             <div class="stat-card-top">
-                <span>Products listed</span><div class="stat-icon purple">▣</div>
+                <span>Products listed</span><div class="stat-icon purple"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 8 12 4l7.5 4v8L12 20l-7.5-4V8Z"/><path d="m4.8 8.2 7.2 4 7.2-4M12 12.2V20"/></svg></div>
             </div>
             <h2 id="stat-products">0</h2>
             <p>Live on the marketplace</p>
@@ -709,7 +709,7 @@
         <div class="admin-panel">
             <div class="admin-panel-header">
                 <div><h3>Services on the website</h3><p>Services customers can request</p></div>
-                <button type="button" class="admin-text-button" data-open-section="prices">Manage →</button>
+                <button type="button" class="admin-text-button overview-manage-button" data-open-section="prices"><span>Manage</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
             </div>
             <div class="admin-services-list" id="admin-services-list">
                 <div class="admin-loading">Loading services...</div>
