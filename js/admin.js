@@ -1032,9 +1032,9 @@ counts.set(name, (counts.get(name) || 0) + 1);
 container.innerHTML = names.length ? names.map(name => {
     const unread = Number(serviceUnreadCounts.get(name.toLocaleLowerCase()) || 0);
     const serviceName = name.toLocaleLowerCase();
-    const providerLogo = /\\bbvn\\b/i.test(serviceName)
+    const providerLogo = /\bbvn\b/i.test(serviceName)
         ? { src: "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png", alt: "NIBSS" }
-        : /\\bnin\\b/i.test(serviceName)
+        : /\bnin\b/i.test(serviceName)
             ? { src: "https://nimc.gov.ng/logo.svg", alt: "NIMC" }
             : null;
     const logoMarkup = providerLogo
