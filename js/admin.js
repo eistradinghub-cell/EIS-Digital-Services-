@@ -781,6 +781,9 @@ const accountName = savedAccountName && savedAccountName.toLowerCase() !== "cust
 : accountEmail;
 const rawReference = app.reference_id ?? app.application_id ?? app.id ?? "Unavailable";
 const reference = formatApplicationReference(rawReference);
+const referenceDisplay = reference.length > 18
+? `${reference.slice(0, 10)}...${reference.slice(-6)}`
+: reference;
 const fields = getApplicationFields(app);
 const pairs = fields.map(field => [field]);
 const options = [
@@ -796,7 +799,7 @@ return `
 <span class="admin-application-title">
 <strong class="admin-account-name">${escapeHTML(accountName)}</strong>
 <span class="admin-account-email">${escapeHTML(accountEmail)}</span>
-<span class="admin-application-reference">Reference: ${escapeHTML(String(reference))}</span>
+<span class="admin-application-reference" title="${escapeHTML(String(reference))}">Reference: ${escapeHTML(String(referenceDisplay))}</span>
 </span>
 <span class="admin-application-summary-meta">
 <time>Submitted: ${escapeHTML(formatDate(app.created_at))}</time>
