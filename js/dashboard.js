@@ -323,7 +323,7 @@ async function showVerifiedPaymentCard(form, payment) {
             body.eis-paid-submission-page #app-form,body.eis-paid-submission-page #generic-service-form{display:none!important}
             #eis-paid-submission-page{width:100%;min-height:calc(100dvh - 48px);display:grid;place-items:center}
             .eis-paid-submission-card{box-sizing:border-box;width:min(100%,470px);padding:28px 28px 24px;border:1px solid #e6ece9;border-radius:14px;background:#fff;box-shadow:0 10px 32px rgba(22,45,38,.065);text-align:center}
-            .eis-paid-card-brand{display:flex;align-items:center;justify-content:center;gap:13px;margin:0 0 25px;padding:0 0 21px;border-bottom:1px solid #edf1ef;text-align:left}
+            .eis-paid-card-brand{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:0 0 25px;padding:0 0 21px;border-bottom:1px solid #edf1ef;text-align:left}
             .eis-paid-card-logo{display:block;flex:0 1 auto;width:auto;max-width:150px;height:52px;object-fit:contain}
             .eis-paid-card-brand-copy{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
             .eis-paid-card-brand-copy strong{display:block;color:#075bff;font-size:21px;font-weight:700;line-height:1.2;letter-spacing:0;white-space:nowrap}
