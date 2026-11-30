@@ -6323,3 +6323,19 @@
     color: var(--admin-navy);
     text-decoration: underline;
 }
+
+
+/* Overview icons: remove added icon colors and backgrounds */
+.admin-page #section-overview .stat-icon,
+.admin-page #section-overview .stat-icon.blue,
+.admin-page #section-overview .stat-icon.orange,
+.admin-page #section-overview .stat-icon.green,
+.admin-page #section-overview .stat-icon.purple {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    color: inherit !important;
+}
+.admin-page #section-overview .stat-icon svg {
+    stroke: currentColor;
+}
