@@ -870,7 +870,6 @@ return matchesQuery && matchesStatus && matchesService && matchesFrom && matches
 function renderApplicationServiceTabs() {
 const container = $("application-service-tabs");
 if (!container) return;
-const current = String($("application-service-filter")?.value || "all");
 const names = [...new Set([
 ...servicesCache.map(service => String(service.name || "").trim()),
 ...applicationsCache.map(app => String(app.service_name || "").trim())
@@ -880,13 +879,10 @@ applicationsCache.forEach(app => {
 const name = String(app.service_name || "").trim();
 counts.set(name, (counts.get(name) || 0) + 1);
 });
-const tabs = [{ value: "all", label: "All services", count: applicationsCache.length },
-...names.map(name => ({ value: name, label: name, count: counts.get(name) || 0 }))];
-container.innerHTML = tabs.map(tab => {
-const active = tab.value.toLowerCase() === current.toLowerCase();
-return '<button type="button" class="admin-application-service-tab' + (active ? ' is-active' : '') + '" data-application-service-tab="' + escapeHTML(tab.value) + '" aria-pressed="' + String(active) + '">' +
-'<span>' + escapeHTML(tab.label) + '</span><strong>' + tab.count.toLocaleString() + '</strong></button>';
-}).join("");
+container.innerHTML = names.length ? names.map(name =>
+'<button type="button" class="admin-application-service-tab" data-application-service-tab="' + escapeHTML(name) + '">' +
+'<span>' + escapeHTML(name) + '</span><strong>' + (counts.get(name) || 0).toLocaleString() + '</strong></button>'
+).join("") : '<div class="admin-loading">No services are available yet.</div>';
 }
 
 function updateApplicationServiceOptions() {
@@ -939,14 +935,7 @@ return;
 if (!filteredApplications.length) {
 showEmpty("applications-full-list", "No applications match these filters.");
 } else if ($("applications-full-list")) {
-const kegowApplications = visibleApplications.filter(app => getApplicationServiceGroup(app) === "kegow");
-const parkwayApplications = visibleApplications.filter(app => getApplicationServiceGroup(app) === "parkway");
-const otherApplications = visibleApplications.filter(app => getApplicationServiceGroup(app) === "other");
-$("applications-full-list").innerHTML = [
-renderApplicationGroup("Kegow Applications", "kegow", kegowApplications),
-renderApplicationGroup("Parkway Applications", "parkway", parkwayApplications),
-renderApplicationGroup("Other Applications", "other", otherApplications)
-].filter(Boolean).join("");
+$("applications-full-list").innerHTML = visibleApplications.map(getApplicationHTML).join("");
 }
 
 if ($("applications-count")) {
@@ -3032,12 +3021,23 @@ $("payments-next-page")?.addEventListener("click", () => { paymentsPage += 1; lo
 $("application-service-tabs")?.addEventListener("click", event => {
 const button = event.target.closest("[data-application-service-tab]");
 if (!button) return;
+const selectedService = button.dataset.applicationServiceTab || "";
 const filter = $("application-service-filter");
 if (!filter) return;
-filter.value = button.dataset.applicationServiceTab || "all";
+filter.value = selectedService;
 applicationsPage = 1;
-renderApplicationServiceTabs();
+$("application-service-title").textContent = selectedService + " Applications";
+$("application-services-home").hidden = true;
+$("application-service-detail").hidden = false;
+try { sessionStorage.setItem("eis_admin_application_service", selectedService); } catch (_) {}
 renderApplications();
+window.scrollTo({ top: 0, behavior: "smooth" });
+});
+$("application-service-back")?.addEventListener("click", () => {
+$("application-service-detail").hidden = true;
+$("application-services-home").hidden = false;
+try { sessionStorage.removeItem("eis_admin_application_service"); } catch (_) {}
+window.scrollTo({ top: 0, behavior: "smooth" });
 });
 ["application-reference-search", "application-status-filter", "application-service-filter", "application-date-from", "application-date-to"].forEach(id => {
 $(id)?.addEventListener(id === "application-reference-search" ? "input" : "change", () => {
