@@ -2534,10 +2534,8 @@ titleMap[sectionName] || sectionName;
 
 closeSidebar();
 
-window.scrollTo({
-top: 0,
-behavior: "smooth"
-});
+/* Reset the document position immediately when changing admin sections. */
+window.scrollTo({ top: 0, left: 0, behavior: "auto" });
 }
 
 function setupNavigation() {
@@ -3496,5 +3494,12 @@ getConversations() {
 return [...conversationsCache];
 }
 };
+
+try {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+} catch (_) {}
+
+/* Avoid restoring a deep scroll offset beneath the sticky shared header. */
+window.scrollTo({ top: 0, left: 0, behavior: "auto" });
 
 initializeAdmin();
