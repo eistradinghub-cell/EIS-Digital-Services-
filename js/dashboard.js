@@ -660,10 +660,35 @@ async function updateAccountPassword(event) {
     }
 }
 
+function isBvnUserService(name = "") {
+    return /(?:android\s+)?(?:kegow|parkway)\s+bvn\s+user\b/i.test(String(name))
+        || (/android/i.test(String(name)) && /bvn/i.test(String(name)));
+}
+
+function isBvnModificationService(name = "") {
+    return /^bvn\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
+}
+
+function isNinModificationService(name = "") {
+    return /^nin\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
+}
+
 const CUSTOMER_SERVICE_CATEGORIES = {
-    android: { title: "Android BVN User", description: "Choose a Kegow or Parkway BVN user service.", matches: name => /android/i.test(name) && /bvn/i.test(name) },
-    bvn: { title: "BVN Modifications", description: "Choose the BVN record you want to modify.", matches: name => /^bvn\s/i.test(name) && /modification/i.test(name) },
-    nin: { title: "NIN Modifications", description: "Choose the NIN record you want to modify.", matches: name => /^nin\s/i.test(name) && /modification/i.test(name) }
+    android: {
+        title: "BVN User Services",
+        description: "Choose your BVN service provider.",
+        matches: name => isBvnUserService(name)
+    },
+    bvn: {
+        title: "BVN Modifications",
+        description: "Select the BVN detail you want to update.",
+        matches: name => isBvnModificationService(name)
+    },
+    nin: {
+        title: "NIN Modifications",
+        description: "Select the NIN detail you want to update.",
+        matches: name => isNinModificationService(name)
+    }
 };
 let activeServiceCategory = null;
 
@@ -773,7 +798,7 @@ async function loadServices() {
     const servicesHeading = $("available-services-heading");
     if (servicesHeading) {
         servicesHeading.textContent = activeServiceCategory === "android"
-            ? "Android BVN Users / License"
+            ? "BVN User Services"
             : activeServiceCategory === "bvn"
                 ? "BVN Modifications"
                 : activeServiceCategory === "nin"
@@ -903,10 +928,9 @@ function openServiceWorkspace(service, shouldScroll = true, updateHistory = true
     }
 
     const serviceName = String(service.name || "Service");
-    const isAndroidKegowBvn = /android/i.test(serviceName) && /kegow/i.test(serviceName) && /bvn/i.test(serviceName);
-    const workspaceTitle = isAndroidKegowBvn ? "Android Kegow BVN User" : serviceName;
+    const workspaceTitle = serviceName;
     const feeAmount = formatCurrency(service.price);
-    const supportedForm = (/android/i.test(serviceName) && /bvn/i.test(serviceName)) || (Array.isArray(service.form_schema) && service.form_schema.length > 0);
+    const supportedForm = isBvnUserService(serviceName) || (Array.isArray(service.form_schema) && service.form_schema.length > 0);
 
     workspace.hidden = false;
     workspace.setAttribute("role", "dialog");
@@ -1394,7 +1418,7 @@ window.addEventListener("popstate", () => {
 
 function isLegacyBvnService(service) {
     const name = String(service?.name || "");
-    return /android/i.test(name) && /bvn/i.test(name);
+    return isBvnUserService(name);
 }
 
 function renderGenericServiceForm(service, formData = {}) {
@@ -1409,8 +1433,8 @@ function renderGenericServiceForm(service, formData = {}) {
         return false;
     }
     grid.replaceChildren();
-    const isBvnModificationTitle = /bvn.*modification/i.test(serviceName);
-    const isNinModificationTitle = /nin.*modification/i.test(serviceName);
+    const isBvnModificationTitle = isBvnModificationService(serviceName);
+    const isNinModificationTitle = isNinModificationService(serviceName);
     const isIdentityModificationTitle = isBvnModificationTitle || isNinModificationTitle;
     title.textContent = isBvnModificationTitle
         ? "BVN Date of Birth Modification application"
@@ -1430,8 +1454,8 @@ function renderGenericServiceForm(service, formData = {}) {
     let activeGroup = "";
     schema.forEach((field, index) => {
         const fieldKey = String(field?.key || field?.name || "").trim();
-        const isBvnModificationForm = /bvn.*modification/i.test(serviceName);
-        const isNinModificationForm = /nin.*modification/i.test(serviceName);
+        const isBvnModificationForm = isBvnModificationService(serviceName);
+        const isNinModificationForm = isNinModificationService(serviceName);
         const isIdentityModificationForm = isBvnModificationForm || isNinModificationForm;
         const group = String(field?.group || "").trim();
         if (group && group !== activeGroup) {
@@ -1502,8 +1526,8 @@ function renderGenericServiceForm(service, formData = {}) {
         }
         grid.appendChild(wrap);
     });
-    const isBvnModificationForm = /bvn.*modification/i.test(serviceName);
-    const isNinModificationForm = /nin.*modification/i.test(serviceName);
+    const isBvnModificationForm = isBvnModificationService(serviceName);
+    const isNinModificationForm = isNinModificationService(serviceName);
     form.querySelector(".application-processing-note")?.remove();
     if (isBvnModificationForm || isNinModificationForm) {
         const note = document.createElement("p");
