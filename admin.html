@@ -6,9 +6,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <meta name="theme-color" content="#173b4b">
     <meta name="description" content="Manage EIS Digital Services applications, products and customer messages.">
+    <script>
+        (() => {
+            try {
+                const allowed = new Set([
+                    "overview", "marketplace", "applications", "payments", "reports",
+                    "customers", "customer-care", "prices", "broadcast",
+                    "account-security", "site-settings", "staff-management", "audit-log"
+                ]);
+                const saved = sessionStorage.getItem("eis_admin_current_section");
+                if (allowed.has(saved)) {
+                    document.documentElement.setAttribute("data-admin-restore-section", saved);
+                }
+            } catch (_) {}
+        })();
+    </script>
     <style>
-        body.admin-page.admin-initializing > * {
-            visibility: hidden !important;
+        /* Render the last-used Admin section on the first paint.
+           Keep the page shell visible while fresh data is loading. */
+        html[data-admin-restore-section] .admin-page .admin-section.active {
+            display: none;
+        }
+        html[data-admin-restore-section="overview"] .admin-page #section-overview,
+        html[data-admin-restore-section="marketplace"] .admin-page #section-marketplace,
+        html[data-admin-restore-section="applications"] .admin-page #section-applications,
+        html[data-admin-restore-section="payments"] .admin-page #section-payments,
+        html[data-admin-restore-section="reports"] .admin-page #section-reports,
+        html[data-admin-restore-section="customers"] .admin-page #section-customers,
+        html[data-admin-restore-section="customer-care"] .admin-page #section-customer-care,
+        html[data-admin-restore-section="prices"] .admin-page #section-prices,
+        html[data-admin-restore-section="broadcast"] .admin-page #section-broadcast,
+        html[data-admin-restore-section="account-security"] .admin-page #section-account-security,
+        html[data-admin-restore-section="site-settings"] .admin-page #section-site-settings,
+        html[data-admin-restore-section="staff-management"] .admin-page #section-staff-management,
+        html[data-admin-restore-section="audit-log"] .admin-page #section-audit-log {
+            display: block;
         }
     </style>
     <title>Administration | EIS Digital Services</title>
@@ -492,7 +524,7 @@
     <link rel="stylesheet" href="css/admin-section-system.css?v=1">
 </head>
 
-<body class="admin-page admin-initializing">
+<body class="admin-page">
 
 
 
