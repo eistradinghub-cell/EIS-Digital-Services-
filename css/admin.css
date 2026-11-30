@@ -6121,18 +6121,13 @@
 }
 
 
-/* Applications: correct target for the customer name/email header in rendered application cards */
+/* Applications: keep the complete submitted-customer information card 5px from each screen edge on Android */
 @media (max-width: 760px) {
-    .admin-page #section-applications #applications-full-list .admin-application-card-head {
-        padding-left: 2px !important;
-        padding-right: 2px !important;
-    }
-    .admin-page #section-applications #applications-full-list .admin-application-summary {
-        padding-left: 2px !important;
-        padding-right: 2px !important;
-    }
-    .admin-page #section-applications #applications-full-list .admin-application-title {
-        margin-left: 0 !important;
-        margin-right: 0 !important;
+    .admin-page #section-applications #applications-full-list .admin-application-card {
+        box-sizing: border-box;
+        width: calc(100% - 10px) !important;
+        max-width: calc(100% - 10px) !important;
+        margin-left: 5px !important;
+        margin-right: 5px !important;
     }
 }
