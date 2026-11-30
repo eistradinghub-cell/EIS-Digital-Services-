@@ -214,6 +214,90 @@ function clearPaymentReference() {
 
     currentPaymentReference = null;
 }
+function removeVerifiedPaymentCard(form) {
+    if (!form) return;
+    const card = form.querySelector(".eis-payment-success-card");
+    const button = card?.querySelector('button[type="submit"]');
+    const marker = form.querySelector("[data-eis-submit-placeholder]");
+    if (button && marker?.parentNode) marker.parentNode.insertBefore(button, marker);
+    marker?.remove();
+    card?.remove();
+}
+
+function showVerifiedPaymentCard(form, payment) {
+    if (!form || !payment) throw new Error("The verified payment confirmation could not be displayed.");
+    removeVerifiedPaymentCard(form);
+    const submitButton = form.querySelector('button[type="submit"]');
+    if (!submitButton) throw new Error("The application submit button is unavailable.");
+
+    const marker = document.createElement("span");
+    marker.hidden = true;
+    marker.dataset.eisSubmitPlaceholder = "true";
+    submitButton.parentNode.insertBefore(marker, submitButton);
+
+    const card = document.createElement("section");
+    card.className = "eis-payment-success-card";
+    card.setAttribute("role", "status");
+    const headingRow = document.createElement("div");
+    headingRow.className = "eis-payment-success-heading";
+    const icon = document.createElement("span");
+    icon.className = "eis-payment-success-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="m6.5 12.5 3.6 3.6 7.5-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const headingCopy = document.createElement("div");
+    const title = document.createElement("h3");
+    title.textContent = "Payment successful";
+    const subtitle = document.createElement("p");
+    subtitle.textContent = "Your payment has been verified. Complete your application and submit it below.";
+    headingCopy.append(title, subtitle);
+    headingRow.append(icon, headingCopy);
+
+    const details = document.createElement("div");
+    details.className = "eis-payment-success-details";
+    const rows = [
+        ["Service", payment.service_name],
+        ["Amount paid", formatCurrency(payment.amount)],
+        ["Payment reference", payment.reference]
+    ];
+    rows.forEach(([label, value]) => {
+        const row = document.createElement("div");
+        row.className = "eis-payment-success-row";
+        const key = document.createElement("span");
+        key.textContent = label;
+        const text = document.createElement("strong");
+        text.textContent = String(value ?? "—");
+        row.append(key, text);
+        details.append(row);
+    });
+
+    submitButton.textContent = "Submit application";
+    submitButton.classList.add("eis-payment-success-submit");
+    card.append(headingRow, details);
+    submitButton.parentNode.insertBefore(card, submitButton);
+    card.appendChild(submitButton);
+
+    if (!$("eis-payment-success-card-style")) {
+        const style = document.createElement("style");
+        style.id = "eis-payment-success-card-style";
+        style.textContent = `
+            .eis-payment-success-card{display:block;margin:18px 0 22px;padding:18px;border:1px solid #cfe7dc;border-radius:13px;background:#f5fbf7;color:#203b32}
+            .eis-payment-success-heading{display:flex;align-items:flex-start;gap:12px}
+            .eis-payment-success-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:#dff3e8;color:#16834e}
+            .eis-payment-success-icon svg{width:20px;height:20px}
+            .eis-payment-success-heading h3{margin:0;color:#176b43;font-size:16px;font-weight:750;line-height:1.35}
+            .eis-payment-success-heading p{margin:4px 0 0;color:#52665c;font-size:13px;line-height:1.55}
+            .eis-payment-success-details{margin:15px 0 16px;padding:11px 13px;border:1px solid #e1eee6;border-radius:9px;background:#fff}
+            .eis-payment-success-row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:7px 0;font-size:12px;line-height:1.5}
+            .eis-payment-success-row+.eis-payment-success-row{border-top:1px solid #edf2ee}
+            .eis-payment-success-row span{color:#718078;flex:0 0 auto}
+            .eis-payment-success-row strong{color:#263b31;text-align:right;overflow-wrap:anywhere;font-weight:650}
+            .eis-payment-success-card .eis-payment-success-submit{display:block;width:100%;margin:0!important}
+            @media(max-width:480px){.eis-payment-success-card{padding:14px;margin:14px 0 18px}.eis-payment-success-row{font-size:11px;gap:8px}}
+        `;
+        document.head.appendChild(style);
+    }
+}
+
 
 async function checkUserSession() {
     try {
@@ -1136,6 +1220,8 @@ function selectService(service) {
     if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
     const different = selectedService && String(selectedService.id) !== String(service.id);
     if (different) {
+        removeVerifiedPaymentCard($("app-form"));
+        removeVerifiedPaymentCard($("generic-service-form"));
         clearApplicationDraft();
         $("app-form")?.reset();
         $("generic-service-form")?.reset();
@@ -1730,6 +1816,7 @@ async function submitGenericServiceApplication(event) {
         if (!data) throw new Error("We could not confirm your application submission. Please try again.");
         let receiptSent = false;
         try { receiptSent = await sendApplicationReceipt(data); } catch (e) { console.warn("Receipt email failed:", e); }
+        removeVerifiedPaymentCard(form);
         clearApplicationDraft();
         clearPaymentReference();
         currentPaymentReference = null;
@@ -1762,8 +1849,9 @@ async function restoreVerifiedPayment(reference) {
         selectedService = matchingService || { id: null, name: result.service_name, price: result.amount, form_schema: [] };
         updateServiceAccountFieldLabel();
         if (section) {
-            section.innerHTML = '<h3>Payment confirmed</h3><div class="eis-payment-success"><strong>Your payment has been confirmed.</strong><p>Service: ' + escapeHTML(result.service_name) + '</p><p>Amount paid: ' + formatCurrency(result.amount) + '</p><p>Payment reference: ' + escapeHTML(result.reference) + '</p><p>Your application form is ready. Complete the details below to submit your request.</p></div>';
-            section.style.display = "block";
+            section.hidden = true;
+            section.style.display = "none";
+            section.replaceChildren();
         }
         let safeFormData = {};
         try {
@@ -1787,6 +1875,7 @@ async function restoreVerifiedPayment(reference) {
             if (submitButton) submitButton.textContent = "Submit application";
             form.querySelector(".eis-prepayment-form-notice")?.remove();
             activateApplicationMode();
+            showVerifiedPaymentCard(form, result);
             form.scrollIntoView({ behavior: "smooth", block: "start" });
         } else {
             if (!renderGenericServiceForm(selectedService, savedFormData, transientMatchesService)) throw new Error("This service's application form has not been configured yet. Please contact support.");
@@ -1794,6 +1883,7 @@ async function restoreVerifiedPayment(reference) {
             if (submitButton) submitButton.textContent = "Submit application";
             $("generic-service-form")?.querySelector(".eis-prepayment-form-notice")?.remove();
             activateGenericApplicationMode();
+            showVerifiedPaymentCard($("generic-service-form"), result);
             $("generic-service-form").scrollIntoView({ behavior: "smooth", block: "start" });
         }
         saveApplicationDraft();
@@ -2706,6 +2796,7 @@ async function submitApplication(event) {
             console.warn("Application receipt email could not be sent:", emailError);
         }
 
+        removeVerifiedPaymentCard(form);
         clearApplicationDraft();
         clearPaymentReference();
 
