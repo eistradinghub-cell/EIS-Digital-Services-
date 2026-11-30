@@ -6217,26 +6217,4 @@
 }
 
 
-/* Mobile: move the submitted date/time left enough to stay on one line */
-@media (max-width: 700px) {
-    .admin-page #section-applications .admin-application-summary {
-        gap: 4px !important;
-    }
-    .admin-page #section-applications .admin-application-summary-meta {
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        align-items: center !important;
-        justify-content: flex-start !important;
-        gap: 4px !important;
-        margin-left: auto;
-        min-width: max-content;
-    }
-    .admin-page #section-applications .admin-application-summary-meta time {
-        display: inline-block;
-        flex: 0 0 auto;
-        max-width: none !important;
-        width: auto;
-        white-space: nowrap !important;
-        text-align: left !important;
-    }
-}
+
