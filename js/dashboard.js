@@ -20,6 +20,7 @@ let applicationModeActive = false;
 const $ = id => document.getElementById(id);
 
 const DRAFT_PREFIX = "eis_application_draft_";
+const SESSION_DRAFT_PREFIX = "eis_application_session_draft_";
 const PAYMENT_PREFIX = "eis_verified_payment_";
 
 const PAYSTACK_INITIALIZE_URL = "/api/paystack/initialize";
@@ -82,6 +83,58 @@ function getPaymentKey() {
         : null;
 }
 
+function getSessionDraftKey() {
+    return currentUser ? `${SESSION_DRAFT_PREFIX}${currentUser.id}` : null;
+}
+
+function getTransientFormDraft() {
+    const key = getSessionDraftKey();
+    if (!key) return null;
+    try {
+        const raw = sessionStorage.getItem(key);
+        if (!raw) return null;
+        const draft = JSON.parse(raw);
+        return draft && draft.service_id && draft.form_data && typeof draft.form_data === "object" ? draft : null;
+    } catch (error) {
+        console.warn("Temporary form draft could not be read.", error);
+        return null;
+    }
+}
+
+function saveTransientFormDraft(formData = null) {
+    const key = getSessionDraftKey();
+    if (!key || !selectedService || currentPaymentReference) return;
+    try {
+        const data = formData || (isLegacyBvnService(selectedService) ? getApplicationFormData() : getGenericServiceFormData());
+        sessionStorage.setItem(key, JSON.stringify({
+            version: 1, service_id: selectedService.id, service_name: selectedService.name,
+            form_data: data, updated_at: new Date().toISOString()
+        }));
+    } catch (error) {
+        console.warn("Temporary form draft could not be saved.", error);
+    }
+}
+
+function clearTransientFormDraft() {
+    const key = getSessionDraftKey();
+    if (!key) return;
+    try { sessionStorage.removeItem(key); }
+    catch (error) { console.warn("Temporary form draft could not be cleared.", error); }
+}
+
+function getSavedFormDraftForService(service) {
+    if (!service || !currentUser) return { formData: {}, hasTransient: false };
+    let safeData = {};
+    try {
+        const raw = localStorage.getItem(getDraftKey());
+        const draft = raw ? JSON.parse(raw) : null;
+        if (draft && String(draft.service_id) === String(service.id) && [7, 8].includes(draft.version)) safeData = draft.form_data || {};
+    } catch (error) { console.warn("Saved application draft could not be read.", error); }
+    const transient = getTransientFormDraft();
+    const hasTransient = Boolean(transient && String(transient.service_id) === String(service.id));
+    return { formData: { ...safeData, ...(hasTransient ? transient.form_data : {}) }, hasTransient };
+}
+
 function saveApplicationDraft() {
     const key = getDraftKey();
 
@@ -102,13 +155,12 @@ function saveApplicationDraft() {
             }
         });
 
-        localStorage.setItem(key, JSON.stringify({
-            version: 8,
-            service_id: selectedService.id,
-            service_name: selectedService.name,
-            form_data: safeFormData,
-            updated_at: new Date().toISOString()
-        }));
+        const draft = {
+            version: 8, service_id: selectedService.id, service_name: selectedService.name,
+            form_data: safeFormData, updated_at: new Date().toISOString()
+        };
+        localStorage.setItem(key, JSON.stringify(draft));
+        pendingApplicationDraft = draft;
     } catch (error) {
         console.warn("Draft saving error:", error);
     }
@@ -116,14 +168,11 @@ function saveApplicationDraft() {
 
 function clearApplicationDraft() {
     const key = getDraftKey();
-
+    clearTransientFormDraft();
+    pendingApplicationDraft = null;
     if (!key) return;
-
-    try {
-        localStorage.removeItem(key);
-    } catch (error) {
-        console.warn("Draft clearing error:", error);
-    }
+    try { localStorage.removeItem(key); }
+    catch (error) { console.warn("Draft clearing error:", error); }
 }
 
 function savePaymentReference(reference) {
@@ -725,6 +774,7 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
 
 function returnToCustomerCategories(updateHistory = true) {
     if (paymentBusy || applicationModeActive || currentPaymentReference) return;
+    clearTransientFormDraft();
     if (updateHistory) {
         const nextUrl = new URL(window.location.href);
         nextUrl.hash = "";
@@ -939,7 +989,7 @@ function openServiceWorkspace(service, shouldScroll = true, updateHistory = true
     workspace.innerHTML = `
         <div class="service-workspace-head">
             <div class="service-workspace-heading">
-                <span class="service-workspace-eyebrow">Payment</span>
+                <span class="service-workspace-eyebrow">Application</span>
                 <h3 id="service-workspace-title">${escapeHTML(workspaceTitle)}</h3>
             </div>
             <button type="button" class="customer-category-back service-workspace-back" id="close-service-workspace" aria-label="Back to services"><svg class="customer-category-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
@@ -949,15 +999,15 @@ function openServiceWorkspace(service, shouldScroll = true, updateHistory = true
                 <span>Amount to pay</span>
                 <strong>${escapeHTML(feeAmount)}</strong>
             </div>
-            <p class="service-workspace-summary-note">One-time payment for this application</p>
+            <p class="service-workspace-summary-note">Service fee. Payment comes after you complete the form.</p>
         </div>
         <div class="service-workspace-payment-note">
             <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="5" width="14.4" height="10.5" rx="2"/><path d="M3 8.5h14M6 12h3"/></svg>
-            <span>Payment is required before you can complete and submit the application.</span>
+            <span>Complete the application form first. You will pay securely before final submission.</span>
         </div>
         <div class="service-workspace-actions">
             <button type="button" class="service-workspace-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>
-                Proceed to payment
+                Complete application form
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
             </button>
         </div>
@@ -993,66 +1043,63 @@ function openServiceWorkspace(service, shouldScroll = true, updateHistory = true
 ========================================= */
 
 function selectService(service) {
-    // Do not allow a paid, unfinished application to be replaced.
     if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
-
-    if (
-        selectedService &&
-        String(selectedService.id) !== String(service.id)
-    ) {
+    const different = selectedService && String(selectedService.id) !== String(service.id);
+    if (different) {
         clearApplicationDraft();
-        clearPaymentReference();
-
         $("app-form")?.reset();
         $("generic-service-form")?.reset();
     }
-
     selectedService = service;
-
-    // Keep any saved draft intact until payment is verified and the
-    // matching application form is actually displayed. Never render a
-    // generic form underneath the payment review panel.
-    if (pendingApplicationDraft && String(pendingApplicationDraft.service_id) !== String(service.id)) {
-        pendingApplicationDraft = null;
-    }
-
-    // Keep exactly one service visibly selected.
-    const serviceCards = document.querySelectorAll("#services-container .service-card");
-    serviceCards.forEach(card => {
-        const isSelected = card.dataset.serviceId === String(service.id);
-        card.classList.toggle("is-selected", isSelected);
-        card.setAttribute("aria-current", isSelected ? "true" : "false");
+    if (pendingApplicationDraft && String(pendingApplicationDraft.service_id) !== String(service.id)) pendingApplicationDraft = null;
+    document.querySelectorAll("#services-container .service-card").forEach(card => {
+        const active = card.dataset.serviceId === String(service.id);
+        card.classList.toggle("is-selected", active);
+        card.setAttribute("aria-current", active ? "true" : "false");
     });
-
     updateServiceAccountFieldLabel();
-
-    currentPaymentReference = null;
-
     clearPaymentReference();
-
-    if ($("app-form")) $("app-form").style.display = "none";
-    if ($("generic-service-form")) $("generic-service-form").style.display = "none";
-
-    saveApplicationDraft();
-
-    if (String(currentProfile?.role || "").trim().toLowerCase() === "super_admin") {
-        renderPaymentReview();
-        $("pay-section")?.scrollIntoView({
-            behavior: "smooth",
-            block: "center"
-        });
-        return;
-    }
-
-    // Show a branded EIS checkout handoff using the logo saved in Site Settings.
-    // Paystack remains the secure payment processor for the actual transaction.
     const paymentSection = $("pay-section");
-    if (paymentSection) {
-        paymentSection.hidden = true;
-        paymentSection.style.display = "none";
-        paymentSection.replaceChildren();
+    if (paymentSection) { paymentSection.hidden = true; paymentSection.style.display = "none"; paymentSection.replaceChildren(); }
+    const workspace = $("service-workspace");
+    if (workspace) {
+        workspace.hidden = true; workspace.replaceChildren();
+        workspace.removeAttribute("role"); workspace.removeAttribute("aria-modal"); workspace.removeAttribute("aria-labelledby");
     }
-    showBrandedPaymentHandoff();
+    const { formData, hasTransient } = getSavedFormDraftForService(service);
+    const isSuperAdmin = String(currentProfile?.role || "").trim().toLowerCase() === "super_admin";
+    const form = isLegacyBvnService(service) ? $("app-form") : $("generic-service-form");
+    if (isLegacyBvnService(service)) {
+        const legacyForm = $("app-form");
+        if (!legacyForm) return;
+        legacyForm.reset();
+        const heading = legacyForm.querySelector("h2");
+        if (heading) heading.textContent = String(service.name || "Service") + " application";
+        restoreApplicationFormData(formData, hasTransient);
+        legacyForm.style.display = "block";
+    } else {
+        $("generic-service-form")?.reset();
+        if (!renderGenericServiceForm(service, formData, hasTransient)) return;
+    }
+    if (form) {
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton) submitButton.textContent = isSuperAdmin ? "Submit application" : "Continue to payment";
+        const message = form.querySelector(".msg");
+        if (message) { message.textContent = ""; message.style.display = "none"; message.className = "msg"; }
+        let notice = form.querySelector(".eis-prepayment-form-notice");
+        if (!isSuperAdmin && !notice) {
+            notice = document.createElement("div");
+            notice.className = "eis-prepayment-form-notice";
+            notice.setAttribute("role", "note");
+            notice.innerHTML = '<strong>Application details</strong><span>Complete the form below. After checking your details, continue to secure payment and then submit your application.</span>';
+            const heading = form.querySelector("h2");
+            if (heading) heading.insertAdjacentElement("afterend", notice); else form.prepend(notice);
+        }
+        if (isSuperAdmin) form.querySelector(".eis-prepayment-form-notice")?.remove();
+    }
+    saveApplicationDraft();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    form?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 /* =========================================
@@ -1301,7 +1348,7 @@ async function verifyPayment(reference) {
    RESTORE VERIFIED PAYMENT
 ========================================= */
 
-async function restoreApplicationFormData(formData = {}) {
+async function restoreApplicationFormData(formData = {}, includeSensitive = false) {
     const form = $("app-form");
     if (!form || !formData || typeof formData !== "object") return;
 
@@ -1310,7 +1357,7 @@ async function restoreApplicationFormData(formData = {}) {
 
     Array.from(form.elements).forEach(field => {
         if (!field.name || field.disabled) return;
-        if (sensitive.test(field.name) || sensitive.test(field.id || "")) return;
+        if (!includeSensitive && (sensitive.test(field.name) || sensitive.test(field.id || ""))) return;
 
         const savedValue = formData[field.name] ??
             formData[aliases[field.name]] ??
@@ -1346,6 +1393,9 @@ function applyApplicationProtectionStyles() {
 function activateGenericApplicationMode() {
     const form = $("generic-service-form");
     if (!form || applicationModeActive) return;
+    const submitButton = form.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.textContent = "Submit application";
+    form.querySelector(".eis-prepayment-form-notice")?.remove();
     applyApplicationProtectionStyles();
     applicationModeActive = true;
     form.style.display = "block";
@@ -1360,6 +1410,9 @@ function activateGenericApplicationMode() {
 function activateApplicationMode() {
     const form = $("app-form");
     if (!form || applicationModeActive) return;
+    const submitButton = form.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.textContent = "Submit application";
+    form.querySelector(".eis-prepayment-form-notice")?.remove();
 
     applyApplicationProtectionStyles();
     applicationModeActive = true;
@@ -1421,7 +1474,7 @@ function isLegacyBvnService(service) {
     return isBvnUserService(name);
 }
 
-function renderGenericServiceForm(service, formData = {}) {
+function renderGenericServiceForm(service, formData = {}, includeSensitive = false) {
     const serviceName = String(service?.name || "");
     const form = $("generic-service-form");
     const grid = $("generic-service-form-grid");
@@ -1514,7 +1567,7 @@ function renderGenericServiceForm(service, formData = {}) {
         input.required = Boolean(field.required);
         input.autocomplete = "off";
         if (field.placeholder) input.placeholder = String(field.placeholder);
-        if (formData[fieldKey] !== undefined && !/(bvn|nin|otp|password|passcode|account|card|pin|secret|token)/i.test(fieldKey)) input.value = String(formData[fieldKey]);
+        if (formData[fieldKey] !== undefined && (includeSensitive || !/(bvn|nin|otp|password|passcode|account|card|pin|secret|token)/i.test(fieldKey))) input.value = String(formData[fieldKey]);
         wrap.append(label, input);
         if (isIdentityModificationForm && /date\s*of\s*birth|^dob$/i.test(fieldLabel)) {
             const isOldRecord = /^old records?$/i.test(group);
@@ -1567,10 +1620,15 @@ async function submitGenericServiceApplication(event) {
     const form = $("generic-service-form");
     const messageId = "generic-service-form-msg";
     if (!currentUser || !selectedService) return showMessage("Choose a service before submitting.", "err", messageId);
-    const isSuperAdmin = String(currentProfile?.role || "").toLowerCase() === "super_admin";
-    if (!isSuperAdmin && !currentPaymentReference) return showMessage("Payment must be confirmed before submission.", "err", messageId);
+    const isSuperAdmin = String(currentProfile?.role || "").trim().toLowerCase() === "super_admin";
     if (!form.checkValidity()) { form.reportValidity(); return; }
     const formData = getGenericServiceFormData();
+    if (!isSuperAdmin && !currentPaymentReference) {
+        saveApplicationDraft();
+        saveTransientFormDraft(formData);
+        showBrandedPaymentHandoff();
+        return;
+    }
     const button = form.querySelector('button[type="submit"]');
     if (button) { button.disabled = true; button.textContent = "Submitting application..."; }
     try {
@@ -1616,20 +1674,30 @@ async function restoreVerifiedPayment(reference) {
             section.innerHTML = '<h3>Payment confirmed</h3><div class="eis-payment-success"><strong>Your payment has been confirmed.</strong><p>Service: ' + escapeHTML(result.service_name) + '</p><p>Amount paid: ' + formatCurrency(result.amount) + '</p><p>Payment reference: ' + escapeHTML(result.reference) + '</p><p>Your application form is ready. Complete the details below to submit your request.</p></div>';
             section.style.display = "block";
         }
-        let savedFormData = {};
-        try { savedFormData = JSON.parse(localStorage.getItem(getDraftKey()) || "{}").form_data || {}; }
-        catch (error) { console.warn("Saved form data could not be read:", error); }
+        let safeFormData = {};
+        try { safeFormData = JSON.parse(localStorage.getItem(getDraftKey()) || "{}").form_data || {}; }
+        catch (error) { console.warn("Saved application draft could not be read:", error); }
+        const transientDraft = getTransientFormDraft();
+        const transientMatchesService = Boolean(transientDraft && matchingService && String(transientDraft.service_id) === String(matchingService.id));
+        if (transientDraft && !transientMatchesService) clearTransientFormDraft();
+        const savedFormData = { ...safeFormData, ...(transientMatchesService ? transientDraft.form_data : {}) };
         if (isLegacyBvnService(selectedService)) {
             const form = $("app-form");
             if (!form) throw new Error("The application form is unavailable. Please contact support.");
             const heading = form.querySelector("h2");
             if (heading) heading.textContent = String(selectedService.name || "Service") + " application";
             form.style.display = "block";
-            restoreApplicationFormData(savedFormData);
+            restoreApplicationFormData(savedFormData, transientMatchesService);
+            const submitButton = form.querySelector('button[type="submit"]');
+            if (submitButton) submitButton.textContent = "Submit application";
+            form.querySelector(".eis-prepayment-form-notice")?.remove();
             activateApplicationMode();
             form.scrollIntoView({ behavior: "smooth", block: "start" });
         } else {
-            if (!renderGenericServiceForm(selectedService, savedFormData)) throw new Error("This service's application form has not been configured yet. Please contact support.");
+            if (!renderGenericServiceForm(selectedService, savedFormData, transientMatchesService)) throw new Error("This service's application form has not been configured yet. Please contact support.");
+            const submitButton = $("generic-service-form")?.querySelector('button[type="submit"]');
+            if (submitButton) submitButton.textContent = "Submit application";
+            $("generic-service-form")?.querySelector(".eis-prepayment-form-notice")?.remove();
             activateGenericApplicationMode();
             $("generic-service-form").scrollIntoView({ behavior: "smooth", block: "start" });
         }
@@ -2410,16 +2478,6 @@ async function submitApplication(event) {
 
     const isSuperAdmin = String(currentProfile?.role || "").trim().toLowerCase() === "super_admin";
 
-    if (!isSuperAdmin && !currentPaymentReference) {
-        showMessage(
-            "We need to confirm your payment before you can submit this application.",
-            "err",
-            "form-msg"
-        );
-
-        return;
-    }
-
     const formData = getApplicationFormData();
 
     if (
@@ -2495,6 +2553,13 @@ async function submitApplication(event) {
             showMessage(label + " must contain exactly 11 digits.", "err", "form-msg");
             return;
         }
+    }
+
+    if (!isSuperAdmin && !currentPaymentReference) {
+        saveApplicationDraft();
+        saveTransientFormDraft(formData);
+        showBrandedPaymentHandoff();
+        return;
     }
 
     const button = form?.querySelector(
@@ -2660,37 +2725,36 @@ async function logoutAllSessions() {
 
 function restoreApplicationDraft() {
     const key = getDraftKey();
-
     if (!key) return;
-
     try {
         const stored = localStorage.getItem(key);
-
-        if (!stored) return;
-
-        const draft = JSON.parse(stored);
-
-        if (!draft || ![7, 8].includes(draft.version)) {
+        const safeDraft = stored ? JSON.parse(stored) : null;
+        const transientDraft = getTransientFormDraft();
+        let draft = safeDraft;
+        if (!draft && transientDraft) {
+            draft = { version: 8, service_id: transientDraft.service_id, service_name: transientDraft.service_name, form_data: {}, updated_at: transientDraft.updated_at };
+        }
+        if (draft && ![7, 8].includes(draft.version)) {
             clearApplicationDraft();
             return;
         }
-
-        const service = servicesCache.find(item =>
-            String(item.id) === String(draft.service_id)
-        );
-
+        if (!draft && !transientDraft) return;
+        const serviceId = transientDraft?.service_id || draft?.service_id;
+        const service = servicesCache.find(item => String(item.id) === String(serviceId));
         if (!service) {
-            clearApplicationDraft();
+            if (safeDraft) clearApplicationDraft(); else clearTransientFormDraft();
             return;
         }
-
-        // Keep the saved application fields available, but do not select a
-        // service or reveal Payment Summary automatically after a refresh.
-        pendingApplicationDraft = draft;
-
+        const transientMatchesService = Boolean(transientDraft && String(transientDraft.service_id) === String(service.id));
+        pendingApplicationDraft = {
+            ...(draft || {}),
+            service_id: service.id,
+            service_name: service.name,
+            form_data: { ...(draft?.form_data || {}), ...(transientMatchesService ? transientDraft.form_data : {}) },
+            hasTransient: transientMatchesService
+        };
     } catch (error) {
         console.error("Draft restoration error:", error);
-
         clearApplicationDraft();
     }
 }
@@ -2738,8 +2802,12 @@ async function initializeDashboard() {
                 field.value = field.value.replace(/\D/g, "").slice(0, limit);
             }
             saveApplicationDraft();
+            saveTransientFormDraft();
         });
-        form.addEventListener("change", saveApplicationDraft);
+        form.addEventListener("change", () => {
+            saveApplicationDraft();
+            saveTransientFormDraft();
+        });
 
         form.style.display = "none";
     }
@@ -2777,8 +2845,14 @@ async function initializeDashboard() {
     $("generic-service-form")?.addEventListener("submit", submitGenericServiceApplication);
     // Persist safe generic-form fields as customers type, matching the
     // existing legacy application form's draft behaviour.
-    $("generic-service-form")?.addEventListener("input", saveApplicationDraft);
-    $("generic-service-form")?.addEventListener("change", saveApplicationDraft);
+    $("generic-service-form")?.addEventListener("input", () => {
+        saveApplicationDraft();
+        saveTransientFormDraft();
+    });
+    $("generic-service-form")?.addEventListener("change", () => {
+        saveApplicationDraft();
+        saveTransientFormDraft();
+    });
     $("profile-signout-all")?.addEventListener("click", logoutAllSessions);
     $("profile-new-password")?.addEventListener("input", updatePasswordStrength);
     $("profile-confirm-password")?.addEventListener("input", updatePasswordMatch);
