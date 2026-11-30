@@ -256,6 +256,26 @@ function applyDashboardWelcomeStyle() {
     style.textContent = `
         /* Welcome panel appearance is controlled by the dashboard stylesheets. */
 
+        .eis-prepayment-form-notice {
+            display: grid;
+            gap: 5px;
+            margin: 0 0 18px;
+            padding: 13px 15px;
+            border: 1px solid #d7e9e4;
+            border-left: 3px solid #287b70;
+            border-radius: 8px;
+            background: #f3f8f6;
+            color: #4d625e;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .eis-prepayment-form-notice strong {
+            color: #244b43;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
         #pay-section .eis-payment-box {
             padding: 17px;
             margin: 14px 0;
