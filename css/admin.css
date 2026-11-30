@@ -6424,3 +6424,11 @@
         max-height: 29px;
     }
 }
+
+/* Give Parkway BVN User title a little more horizontal room on mobile. */
+@media (max-width: 760px) {
+    .admin-page #section-applications .admin-application-service-tab[data-application-service-tab="Parkway BVN User"] {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+}
