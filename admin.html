@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="css/styles.css?v=28">
     <link rel="stylesheet" href="css/admin.css?v=98">
     <link rel="stylesheet" href="css/shared-navigation.css?v=3">
-    <link rel="stylesheet" href="css/admin-sidebar-light.css?v=12">
+    <link rel="stylesheet" href="css/admin-sidebar-light.css?v=13">
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="css/admin-typography.css?v=2">
@@ -577,7 +577,11 @@
                 <span>Customers</span>
             </button>
 
-            
+            <button type="button" class="sidebar-link" data-section="customer-care">
+                <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg></span>
+                <span>Customer messages</span>
+                <span class="sidebar-badge" id="chat-badge">0</span>
+            </button>
 
             <button type="button" class="sidebar-link" data-section="prices">
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 13 13 20a2 2 0 0 1-2.8 0L4 13.8V4h9.8L20 10.2a2 2 0 0 1 0 2.8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg></span><span>Service prices</span>
@@ -639,7 +643,9 @@
     <div class="admin-topbar-right">
         <a href="index.html" class="topbar-link">Website</a>
         <a href="dashboard.html" class="topbar-link">Dashboard</a>
-        
+        <button type="button" class="topbar-chat-button" id="topbar-chat">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5l1.7-3.1A8.5 8.5 0 1 1 21 11.5Z"/></svg> <span>Customer Care</span>
+        </button>
         <button type="button" class="topbar-logout" id="nav-logout">Log Out</button>
     </div>
 </header>
@@ -1057,7 +1063,63 @@
     </div>
 </section>
 
+<section class="admin-section" id="section-customer-care">
 
+    <button type="button" class="admin-section-back customer-category-back" data-admin-back aria-label="Go back"><svg class="admin-section-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
+    <div class="admin-page-heading">
+        <div>
+            
+            <h1>Customer messages</h1>
+            <p>Read messages from customers and reply to them here.</p>
+        </div>
+        <button type="button" class="admin-primary-button" id="refresh-conversations">↻ Refresh Chats</button>
+    </div>
+
+    <button type="button" class="admin-chat-back-button" id="admin-chat-back" aria-label="Back to inbox">← Inbox</button>
+
+    <div class="admin-chat-layout">
+        <div class="admin-panel admin-chat-list-panel">
+            <div class="admin-panel-header admin-chat-inbox-heading">
+                <div><h3>Inbox</h3><p><span id="chat-conversation-count">0 conversations</span><span class="admin-chat-heading-separator">·</span><strong id="chat-unread-count">0 unread</strong></p></div>
+            </div>
+            <div class="admin-chat-tools">
+                <label class="admin-chat-search-wrap" for="chat-inbox-search"><span class="sr-only">Search conversations</span><input type="search" id="chat-inbox-search" placeholder="Search name, email or message..." autocomplete="off"></label>
+                <label class="admin-chat-filter-wrap" for="chat-inbox-filter"><span class="sr-only">Filter conversations</span><select id="chat-inbox-filter"><option value="all">All conversations</option><option value="unread">Needs a reply</option></select></label>
+                <label class="admin-chat-sort-wrap" for="chat-inbox-sort"><span class="sr-only">Sort conversations</span><select id="chat-inbox-sort" aria-label="Sort conversations"><option value="recent">Most recent</option><option value="unread">Unread first</option><option value="oldest">Oldest activity</option></select></label>
+            </div>
+            <div id="admin-conversations-list" class="admin-conversations-list">
+                <div class="admin-loading">Loading conversations...</div>
+            </div>
+        </div>
+
+        <div class="admin-panel admin-chat-window">
+            <div class="admin-chat-empty" id="admin-chat-empty">
+                <div class="chat-empty-icon">☏</div>
+                <h3>Choose a message</h3>
+                <p>Choose a conversation from the inbox to read and reply.</p>
+            </div>
+
+            <div class="admin-chat-active" id="admin-chat-active" hidden>
+                <div class="admin-chat-header">
+                    <div class="chat-customer-avatar" id="chat-customer-avatar">C</div>
+                    <div class="chat-customer-details">
+                        <h3 id="chat-customer-name">Customer</h3>
+                        <span class="chat-customer-email" id="chat-customer-email">Email not available</span>
+                        <span id="chat-conversation-activity" class="chat-conversation-activity">Select a conversation</span>
+                    </div>
+                    <button type="button" class="admin-secondary-button admin-chat-export-button" id="export-chat-transcript" disabled>Export chat</button>
+                </div>
+
+                <div class="admin-chat-messages" id="admin-chat-messages"></div>
+
+                <form id="admin-chat-form" class="admin-chat-form">
+                    <input type="text" id="admin-chat-input" placeholder="Type your message here..." autocomplete="off" maxlength="2000" aria-label="Type your message" required>
+                    <button type="submit" id="admin-chat-send" aria-label="Send message" title="Send message">➤</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
 
 <section class="admin-section" id="section-prices">
 
@@ -1525,7 +1587,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=39"></script>
+<script type="module" src="js/admin.js?v=40"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
