@@ -1,0 +1,98 @@
+/* EIS Digital Services — Admin layout spacing system
+   Central rules for page-level gutters and section rhythm.
+   Component-level spacing remains owned by each component. */
+
+.admin-page {
+    --admin-space-1: 4px;
+    --admin-space-2: 8px;
+    --admin-space-3: 12px;
+    --admin-space-4: 16px;
+    --admin-space-5: 20px;
+    --admin-space-6: 24px;
+    --admin-space-7: 32px;
+    --admin-page-gutter: 32px;
+    --admin-section-gap: 24px;
+    --admin-panel-gap: 20px;
+}
+
+/* One centered content container for every Admin destination. */
+body.admin-page .admin-content {
+    width: 100% !important;
+    max-width: 1420px !important;
+    margin-inline: auto !important;
+    padding: 24px var(--admin-page-gutter) 40px !important;
+    box-sizing: border-box !important;
+}
+
+/* Sections must not create their own horizontal offsets. */
+body.admin-page .admin-section,
+body.admin-page .admin-section.active {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box;
+}
+
+/* Shared heading rhythm across all sections. */
+body.admin-page .admin-section .admin-page-heading {
+    margin-block: 0 var(--admin-section-gap) !important;
+}
+
+/* Consistent separation between top-level panels only.
+   Nested cards and panels retain their own component spacing. */
+body.admin-page .admin-section > .admin-panel {
+    margin-block: 0 var(--admin-panel-gap) !important;
+}
+
+/* Applications had accumulated multiple width expansions and negative
+   margins. Keep its section on the same page grid as every other section. */
+body.admin-page #section-applications {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+}
+
+body.admin-page #section-applications > .admin-page-heading,
+body.admin-page #section-applications > .admin-panel {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* Back navigation sits on the same vertical rhythm on every section. */
+body.admin-page .admin-section > .admin-section-back {
+    margin: 0 0 var(--admin-space-4) !important;
+}
+
+@media (max-width: 1100px) {
+    .admin-page {
+        --admin-page-gutter: 24px;
+        --admin-section-gap: 20px;
+    }
+}
+
+@media (max-width: 760px) {
+    .admin-page {
+        --admin-page-gutter: 14px;
+        --admin-section-gap: 18px;
+        --admin-panel-gap: 16px;
+    }
+
+    body.admin-page .admin-content {
+        padding: 16px var(--admin-page-gutter) 28px !important;
+    }
+}
+
+@media (max-width: 380px) {
+    .admin-page {
+        --admin-page-gutter: 12px;
+        --admin-section-gap: 16px;
+        --admin-panel-gap: 14px;
+    }
+
+    body.admin-page .admin-content {
+        padding-inline: var(--admin-page-gutter) !important;
+    }
+}
