@@ -296,7 +296,7 @@ async function showVerifiedPaymentCard(form, payment) {
         </div>
         <p class="eis-paid-submission-error" id="eis-paid-submission-error" role="alert" aria-live="polite"></p>
         <button type="button" class="eis-paid-submission-button" id="eis-paid-submit-button">Submit application</button>
-        <p class="eis-paid-submission-footnote">Please submit your application to proceed.</p>
+        <p class="eis-paid-submission-footnote" id="eis-paid-submission-footnote">Please submit your application to proceed.</p>
     `;
     const logoElement = card.querySelector(".eis-paid-card-logo");
     if (siteLogoUrl) {
@@ -306,6 +306,11 @@ async function showVerifiedPaymentCard(form, payment) {
         logoElement.remove();
     }
     card.querySelector("[data-payment-service]").textContent = String(payment.service_name || selectedService?.name || "Service");
+    const paidServiceName = String(payment.service_name || selectedService?.name || "");
+    if (/^(?:android\\s+)?(?:kegow|parkway)\\s+bvn\\s+user\\b/i.test(paidServiceName.trim())) {
+        const footnote = card.querySelector("#eis-paid-submission-footnote");
+        if (footnote) footnote.textContent = "Your BVN User will be ready within 24 to 48 hours. This may take longer if there are network issues with NIBSS.";
+    }
     card.querySelector("[data-payment-amount]").textContent = formatCurrency(payment.amount);
     card.querySelector("[data-payment-reference]").textContent = String(payment.reference || "");
     page.appendChild(card);
