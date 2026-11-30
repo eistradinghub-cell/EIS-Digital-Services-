@@ -322,8 +322,8 @@ if (sectionToRestore === "applications") {
     let savedService = "";
     try { savedService = sessionStorage.getItem("eis_admin_application_service") || ""; } catch (_) {}
     const availableService = [...new Set([
-        ...servicesCache.map(item => String(item.name || "").trim()),
-        ...applicationsCache.map(item => String(item.service_name || "").trim())
+        ...servicesCache.map(item => getServiceCardDisplayName(item.name)),
+        ...applicationsCache.map(item => getApplicationServiceDisplayName(item))
     ])].find(name => name.toLocaleLowerCase() === savedService.toLocaleLowerCase());
     if (availableService) {
         const filter = $("application-service-filter");
@@ -598,7 +598,7 @@ async function refreshServiceUnreadCounts() {
         const countedCustomersByService = new Map();
 
         applicationsCache.forEach(app => {
-            const serviceName = String(app.service_name || "").trim();
+            const serviceName = getApplicationServiceDisplayName(app);
             const customerId = String(app.user_id || "");
             if (!serviceName || !customerId) return;
 
@@ -1014,10 +1014,22 @@ function isHiddenLegacyServiceCard(value = "") {
     return /^(?:combo bvn enrollment|android bvn enrollment)$/i.test(String(value || "").trim());
 }
 
+function getApplicationServiceDisplayName(app) {
+    const linkedService = app?.service_id
+        ? servicesCache.find(service => String(service.id) === String(app.service_id))
+        : null;
+    if (linkedService?.name) return getServiceCardDisplayName(linkedService.name);
+    const savedName = String(app?.service_name || "").trim();
+    return savedName ? getServiceCardDisplayName(savedName) : "Unassigned Service";
+}
+
 function getFilteredApplications() {
 const query = String($("application-reference-search")?.value || "").trim().toLowerCase().replace(/^eis-/, "");
 const statusFilter = String($("application-status-filter")?.value || "all").toLowerCase();
 const serviceFilter = String($("application-service-filter")?.value || "all").toLowerCase();
+const selectedService = servicesCache.find(service =>
+    getServiceCardDisplayName(service.name).toLowerCase() === getServiceCardDisplayName(serviceFilter).toLowerCase()
+);
 const fromValue = $("application-date-from")?.value || "";
 const toValue = $("application-date-to")?.value || "";
 const fromTime = fromValue ? new Date(`${fromValue}T00:00:00`).getTime() : null;
@@ -1028,19 +1040,21 @@ const customer = app.customer || {};
 const searchable = [
 getApplicationReference(app),
 app.service_name,
+getApplicationServiceDisplayName(app),
 customer.full_name,
 customer.email
 ].join(" ").toLowerCase();
 const matchesQuery = !query || searchable.includes(query) || getApplicationReference(app).replace(/^eis-/, "").includes(query);
 const matchesStatus = statusFilter === "all" || normalizeStatus(app.status).replace(/_/g, " ") === statusFilter;
-const matchesService = serviceFilter === "all" || getServiceCardDisplayName(app.service_name).toLowerCase() === getServiceCardDisplayName(serviceFilter).toLowerCase();
+const matchesService = serviceFilter === "all" ||
+    (selectedService && String(app.service_id || "") === String(selectedService.id)) ||
+    getApplicationServiceDisplayName(app).toLowerCase() === getServiceCardDisplayName(serviceFilter).toLowerCase();
 const createdAt = new Date(app.created_at || 0).getTime();
 const matchesFrom = fromTime === null || createdAt >= fromTime;
 const matchesTo = toTime === null || createdAt <= toTime;
 return matchesQuery && matchesStatus && matchesService && matchesFrom && matchesTo;
 });
 }
-
 
 function getAdminServiceCardOrder(name) {
     const value = String(name || "").trim().toLowerCase();
@@ -1066,15 +1080,16 @@ function sortAdminServiceCardNames(names) {
 function renderApplicationServiceTabs() {
 const container = $("application-service-tabs");
 if (!container) return;
+// Keep every active catalogue service visible and add any historical/orphan
+// service names so no existing customer submission is hidden from Admin.
 const names = [...new Set([
-...servicesCache.map(service => String(service.name || "").trim()),
-...applicationsCache.map(app => String(app.service_name || "").trim())
-].filter(name => name && !isHiddenLegacyServiceCard(name))
- .map(getServiceCardDisplayName))];
+...servicesCache.map(service => getServiceCardDisplayName(service.name)),
+...applicationsCache.map(app => getApplicationServiceDisplayName(app))
+].map(name => String(name || "").trim()).filter(Boolean))];
 sortAdminServiceCardNames(names);
 const counts = new Map();
 applicationsCache.forEach(app => {
-const name = getServiceCardDisplayName(app.service_name);
+const name = getApplicationServiceDisplayName(app);
 if (!name) return;
 counts.set(name, (counts.get(name) || 0) + 1);
 });
@@ -1103,9 +1118,9 @@ const select = $("application-service-filter");
 if (!select) return;
 const current = select.value || "all";
 const services = [...new Set([
-...servicesCache.map(service => String(service.name || "").trim()),
-...applicationsCache.map(app => String(app.service_name || "").trim())
-] .filter(Boolean).map(getServiceCardDisplayName))];
+...servicesCache.map(service => getServiceCardDisplayName(service.name)),
+...applicationsCache.map(app => getApplicationServiceDisplayName(app))
+].map(name => String(name || "").trim()).filter(Boolean))];
 sortAdminServiceCardNames(services);
 select.innerHTML = '<option value="all">All services</option>' + services.map(service =>
 `<option value="${escapeHTML(service)}">${escapeHTML(service)}</option>`
