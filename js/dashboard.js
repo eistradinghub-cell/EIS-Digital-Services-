@@ -103,6 +103,55 @@ function getPaymentKey() {
         : null;
 }
 
+function getDashboardScrollKey() {
+    return currentUser ? `eis_dashboard_scroll_${currentUser.id}` : null;
+}
+
+let dashboardScrollSaveTimer = null;
+
+function saveDashboardScrollPosition() {
+    const key = getDashboardScrollKey();
+    if (!key || document.body.classList.contains("eis-paid-submission-page")) return;
+    try {
+        sessionStorage.setItem(key, JSON.stringify({
+            scrollY: Math.max(0, window.scrollY || window.pageYOffset || 0),
+            hash: window.location.hash || "",
+            savedAt: Date.now()
+        }));
+    } catch (error) {
+        console.warn("Dashboard scroll position could not be saved:", error);
+    }
+}
+
+function scheduleDashboardScrollSave() {
+    if (dashboardScrollSaveTimer) clearTimeout(dashboardScrollSaveTimer);
+    dashboardScrollSaveTimer = setTimeout(saveDashboardScrollPosition, 120);
+}
+
+async function restoreDashboardScrollPosition() {
+    // A verified payment card is the active screen after checkout; always
+    // keep it in view instead of restoring an older dashboard scroll offset.
+    if (document.body.classList.contains("eis-paid-submission-page") || $("eis-paid-submission-page")) {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+        return;
+    }
+
+    const key = getDashboardScrollKey();
+    if (!key) return;
+    let saved = null;
+    try {
+        saved = JSON.parse(sessionStorage.getItem(key) || "null");
+    } catch (error) {
+        console.warn("Saved dashboard position could not be read:", error);
+    }
+    if (!saved || saved.hash !== (window.location.hash || "") || !Number.isFinite(Number(saved.scrollY))) return;
+
+    // Wait until service cards, applications and other dashboard content have
+    // rendered so the browser can restore the correct position without a jump.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    window.scrollTo({ top: Math.max(0, Number(saved.scrollY)), left: 0, behavior: "instant" });
+}
+
 function getSessionDraftKey() {
     return currentUser ? `${SESSION_DRAFT_PREFIX}${currentUser.id}` : null;
 }
@@ -3078,6 +3127,11 @@ async function initializeDashboard() {
 
     if (!authenticated) return;
 
+    if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+    window.addEventListener("scroll", scheduleDashboardScrollSave, { passive: true });
+    window.addEventListener("pagehide", saveDashboardScrollPosition);
+    window.addEventListener("beforeunload", saveDashboardScrollPosition);
+
     const initialCustomerRoute = window.__eisInitialCustomerRoute || null;
     delete window.__eisInitialCustomerRoute;
     delete window.__eisInitialCustomerCategory;
@@ -3210,6 +3264,10 @@ async function initializeDashboard() {
 
     // Verify Paystack callback only after services and session load.
     await handlePaymentReturn();
+
+    // Keep the customer on the same dashboard position after a refresh.
+    // Category/service routes continue to be restored by the existing URL hash.
+    await restoreDashboardScrollPosition();
 }
 
 /* =========================================
