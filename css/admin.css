@@ -5797,3 +5797,17 @@
     overflow-wrap: break-word;
   }
 }
+
+
+/* Applications service picker and per-service detail view */
+.admin-page #application-services-home .admin-page-heading { margin-bottom: 14px; }
+.admin-page #application-services-home .admin-application-service-tabs {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;
+  padding:3px 1px 14px; margin:0; overflow:visible;
+}
+.admin-page #application-service-detail[hidden],
+.admin-page #application-services-home[hidden] { display:none !important; }
+.admin-page #application-service-detail .admin-page-heading { margin-bottom:16px; }
+@media(max-width:760px) {
+ .admin-page #application-services-home .admin-application-service-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+}
