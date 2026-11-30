@@ -5811,3 +5811,86 @@
 @media(max-width:760px) {
  .admin-page #application-services-home .admin-application-service-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 }
+
+
+/* Applications workspace: enlarge service tiles, filters and submitted customer data */
+.admin-page #application-services-home .admin-application-service-tab,
+.admin-page #application-service-detail .admin-application-service-tab {
+  min-height: 50px;
+  padding: 11px 16px;
+  gap: 14px;
+  font-size: 13px;
+}
+.admin-page #application-services-home .admin-application-service-tab strong,
+.admin-page #application-service-detail .admin-application-service-tab strong {
+  min-width: 26px;
+  height: 26px;
+  font-size: 12px;
+}
+.admin-page #section-applications .admin-application-toolbar {
+  gap: 12px;
+  padding: 18px 20px;
+}
+.admin-page #section-applications .admin-application-toolbar .admin-form-input,
+.admin-page #section-applications .admin-application-toolbar select {
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.admin-page #section-applications .admin-application-summary {
+  padding: 18px 20px;
+  min-height: 66px;
+}
+.admin-page #section-applications .admin-application-fields {
+  padding: 13px 20px 16px;
+}
+.admin-page #section-applications .admin-application-row {
+  gap: 14px;
+  padding: 12px 0;
+}
+.admin-page #section-applications .admin-application-field {
+  gap: 10px;
+}
+.admin-page #section-applications .admin-application-label {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.admin-page #section-applications .admin-application-value {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.admin-page #section-applications .admin-copy-button {
+  min-height: 29px;
+  padding: 5px 9px;
+  font-size: 10px;
+}
+@media (max-width: 760px) {
+  .admin-page #application-services-home .admin-application-service-tab,
+  .admin-page #application-service-detail .admin-application-service-tab {
+    min-height: 48px;
+    padding: 10px 12px;
+    gap: 9px;
+    font-size: 12px;
+  }
+  .admin-page #section-applications .admin-application-toolbar {
+    gap: 10px;
+    padding: 15px;
+  }
+  .admin-page #section-applications .admin-application-toolbar .admin-form-input,
+  .admin-page #section-applications .admin-application-toolbar select {
+    min-height: 46px;
+    font-size: 12px;
+  }
+  .admin-page #section-applications .admin-application-summary {
+    padding: 15px;
+  }
+  .admin-page #section-applications .admin-application-fields {
+    padding: 11px 15px 14px;
+  }
+  .admin-page #section-applications .admin-application-label {
+    font-size: 11px;
+  }
+  .admin-page #section-applications .admin-application-value {
+    font-size: 12px;
+  }
+}
