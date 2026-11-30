@@ -281,6 +281,10 @@ async function findOutstandingPaymentReference(excludeReference = null) {
 }
 
 async function deleteCloudApplicationDraft(reference) {
+    if (cloudDraftSaveTimer) {
+        clearTimeout(cloudDraftSaveTimer);
+        cloudDraftSaveTimer = null;
+    }
     if (!currentUser?.id || !reference) return;
     try {
         const { error } = await supabase.from("application_drafts").delete()
