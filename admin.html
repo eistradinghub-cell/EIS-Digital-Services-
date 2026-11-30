@@ -8,7 +8,7 @@
     <meta name="description" content="Manage EIS Digital Services applications, products and customer messages.">
     <title>Administration | EIS Digital Services</title>
     <link rel="stylesheet" href="css/styles.css?v=28">
-    <link rel="stylesheet" href="css/admin.css?v=84">
+    <link rel="stylesheet" href="css/admin.css?v=85">
     <link rel="stylesheet" href="css/shared-navigation.css?v=3">
     <link rel="stylesheet" href="css/admin-sidebar-light.css?v=7">
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
@@ -552,11 +552,7 @@
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 8.5 4.5L12 12 3.5 7.5 12 3Z"/><path d="m3.5 12 8.5 4.5 8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></svg></span><span>Products</span>
             </button>
 
-            <button type="button" class="sidebar-link" data-section="applications">
-                <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 9h7M8.5 13h7M8.5 17h4"/></svg></span>
-                <span>Applications</span>
-                <span class="sidebar-badge" id="applications-badge">0</span>
-            </button>
+            
 
             <button type="button" class="sidebar-link" data-section="payments">
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h3"/></svg></span>
@@ -778,23 +774,33 @@
 
 <section class="admin-section" id="section-applications">
 
-    <button type="button" class="admin-section-back customer-category-back" data-admin-back aria-label="Go back"><svg class="admin-section-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
-    <div class="admin-page-heading">
-        <div>
-            <h1>Applications</h1>
-            <p>Check submitted details and keep each application up to date.</p>
+    <div id="application-services-home">
+        <div class="admin-page-heading">
+            <div>
+                <h1>Services</h1>
+                <p>Select a service to view its applications.</p>
+            </div>
         </div>
-        <div class="admin-heading-actions">
-            <button type="button" class="admin-primary-button" id="refresh-applications">Refresh applications</button>
-        </div>
+        <div class="admin-application-service-tabs" id="application-service-tabs" role="group" aria-label="Select a service"></div>
     </div>
+
+    <div id="application-service-detail" hidden>
+        <button type="button" class="admin-section-back customer-category-back" id="application-service-back" aria-label="Back to services"><svg class="admin-section-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
+        <div class="admin-page-heading">
+            <div>
+                <h1 id="application-service-title">Service applications</h1>
+                <p>Review and manage submissions for this service.</p>
+            </div>
+            <div class="admin-heading-actions">
+                <button type="button" class="admin-primary-button" id="refresh-applications">Refresh applications</button>
+            </div>
+        </div>
 
     <div class="admin-panel">
         <div class="admin-panel-header">
             <div><h3>Customer applications</h3><p>Newest submissions appear first.</p></div>
             <span class="admin-result-count" id="applications-count">0 Applications</span>
         </div>
-        <div class="admin-application-service-tabs" id="application-service-tabs" role="group" aria-label="Applications by service"></div>
         <div class="admin-application-toolbar">
             <label class="admin-application-search-wrap">
                 <span class="sr-only">Search applications</span>
@@ -897,6 +903,7 @@
                 <button type="button" class="admin-secondary-button" id="payments-next-page" disabled>Next</button>
             </div>
         </div>
+    </div>
     </div>
 </section>
 
