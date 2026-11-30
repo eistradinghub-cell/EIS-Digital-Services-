@@ -135,23 +135,23 @@ body.admin-page .admin-section > .admin-report-grid {
 }
 
 
-/* Desktop: reserve the sidebar's exact 170px column for every Admin section.
-   Keep the main wrapper constrained so report tables/charts cannot flow
-   beneath the fixed navigation rail. */
+/* Desktop layout: use normal block flow for the content column.
+   A fixed 170px sidebar is outside the wrapper, so the wrapper's automatic
+   width must fill only the space remaining to its right. Avoid percentage
+   width + left margin calculations, which can create horizontal overflow. */
 @media screen and (min-width: 769px) {
     body.admin-page > .admin-main-wrapper {
-        display: flex !important;
-        flex-direction: column !important;
-        width: calc(100% - 170px) !important;
+        display: block !important;
+        width: auto !important;
         min-width: 0 !important;
-        max-width: calc(100% - 170px) !important;
-        margin-left: 170px !important;
-        margin-right: 0 !important;
-        padding-left: 0 !important;
+        max-width: none !important;
+        margin: 0 0 0 170px !important;
+        padding: 0 !important;
         position: relative !important;
         left: auto !important;
         transform: none !important;
         box-sizing: border-box !important;
+        overflow-x: clip;
     }
 
     body.admin-page > .admin-main-wrapper > .admin-content {
@@ -160,16 +160,31 @@ body.admin-page .admin-section > .admin-report-grid {
         min-width: 0 !important;
         max-width: none !important;
         margin: 0 !important;
-        padding-inline: clamp(20px, 2.2vw, 32px) !important;
+        padding: 12px clamp(20px, 2.2vw, 32px) 36px !important;
         box-sizing: border-box !important;
     }
 
-    body.admin-page .admin-section,
-    body.admin-page .admin-section.active {
+    body.admin-page > .admin-main-wrapper > .admin-content > .admin-section,
+    body.admin-page > .admin-main-wrapper > .admin-content > .admin-section.active {
+        display: none;
         width: 100% !important;
         min-width: 0 !important;
         max-width: 100% !important;
-        margin-inline: 0 !important;
+        margin: 0 !important;
+        box-sizing: border-box !important;
         transform: none !important;
+    }
+
+    body.admin-page > .admin-main-wrapper > .admin-content > .admin-section.active {
+        display: block !important;
+    }
+
+    body.admin-page .admin-section > *,
+    body.admin-page .admin-section .admin-panel,
+    body.admin-page .admin-section .admin-report-summary-grid,
+    body.admin-page .admin-section .admin-report-detail-grid {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
     }
 }
