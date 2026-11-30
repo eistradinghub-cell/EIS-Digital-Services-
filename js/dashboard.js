@@ -1078,6 +1078,15 @@ function enterApplicationPage(form, paymentConfirmed = false) {
                 border-radius:14px !important; background:#fff !important; box-shadow:0 8px 28px rgba(20,35,50,.06) !important;
                 padding:24px !important;
             }
+            /* Keep the application fields, but remove the outer card appearance. */
+            body.eis-application-page #app-form,
+            body.eis-application-page #generic-service-form {
+                border:0 !important;
+                border-radius:0 !important;
+                background:transparent !important;
+                box-shadow:none !important;
+                padding:0 !important;
+            }
             body.eis-application-page #app-form,
             body.eis-application-page #generic-service-form {
                 display:block !important; width:min(100%,920px); max-width:920px;
