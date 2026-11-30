@@ -6426,13 +6426,22 @@
 }
 
 
-/* Keep Parkway BVN User on one line on Android/mobile service cards. */
+/* Keep Parkway BVN User on one line at the normal mobile title size. */
 @media (max-width: 760px) {
+    .admin-page #section-applications .admin-application-service-tab[data-application-service-tab="Parkway BVN User"] {
+        gap: 5px;
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+    .admin-page #section-applications .admin-application-service-tab[data-application-service-tab="Parkway BVN User"] .admin-service-tab-name {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
     .admin-page #section-applications .admin-application-service-tab[data-application-service-tab="Parkway BVN User"] .admin-service-tab-title {
         min-height: 0;
+        font-size: 12px;
+        line-height: 1.28;
+        letter-spacing: normal;
         white-space: nowrap;
-        font-size: 10.5px;
-        line-height: 1.2;
-        letter-spacing: -0.15px;
     }
 }
