@@ -990,6 +990,30 @@ return formatApplicationReference(app.reference_id ?? app.application_id ?? app.
 const APPLICATIONS_PAGE_SIZE = 10;
 let applicationsPage = 1;
 
+function getServiceCardDisplayName(value = "") {
+    const raw = String(value || "").trim().replace(/\s+/g, " ");
+    const key = raw.toLowerCase().replace(/\.$/, "");
+    const aliases = {
+        "android kegow bvn user": "Kegow BVN User",
+        "kegow bvn user": "Kegow BVN User",
+        "android parkway bvn user": "Parkway BVN User",
+        "parkway bvn user": "Parkway BVN User",
+        "bvn date of birth modification": "BVN DOB Mod.",
+        "bvn dob mod": "BVN DOB Mod.",
+        "bvn name modification": "BVN Name Mod.",
+        "bvn name mod": "BVN Name Mod.",
+        "nin date of birth modification": "NIN DOB Mod.",
+        "nin dob mod": "NIN DOB Mod.",
+        "nin name modification": "NIN Name Mod.",
+        "nin name mod": "NIN Name Mod."
+    };
+    return aliases[key] || raw;
+}
+
+function isHiddenLegacyServiceCard(value = "") {
+    return /^(?:combo bvn enrollment|android bvn enrollment)$/i.test(String(value || "").trim());
+}
+
 function getFilteredApplications() {
 const query = String($("application-reference-search")?.value || "").trim().toLowerCase().replace(/^eis-/, "");
 const statusFilter = String($("application-status-filter")?.value || "all").toLowerCase();
@@ -1009,7 +1033,7 @@ customer.email
 ].join(" ").toLowerCase();
 const matchesQuery = !query || searchable.includes(query) || getApplicationReference(app).replace(/^eis-/, "").includes(query);
 const matchesStatus = statusFilter === "all" || normalizeStatus(app.status).replace(/_/g, " ") === statusFilter;
-const matchesService = serviceFilter === "all" || String(app.service_name || "").trim().toLowerCase() === serviceFilter;
+const matchesService = serviceFilter === "all" || getServiceCardDisplayName(app.service_name).toLowerCase() === getServiceCardDisplayName(serviceFilter).toLowerCase();
 const createdAt = new Date(app.created_at || 0).getTime();
 const matchesFrom = fromTime === null || createdAt >= fromTime;
 const matchesTo = toTime === null || createdAt <= toTime;
@@ -1023,14 +1047,17 @@ if (!container) return;
 const names = [...new Set([
 ...servicesCache.map(service => String(service.name || "").trim()),
 ...applicationsCache.map(app => String(app.service_name || "").trim())
-].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+].filter(name => name && !isHiddenLegacyServiceCard(name))
+ .map(getServiceCardDisplayName))].sort((a, b) => a.localeCompare(b));
 const counts = new Map();
 applicationsCache.forEach(app => {
-const name = String(app.service_name || "").trim();
+const name = getServiceCardDisplayName(app.service_name);
+if (!name) return;
 counts.set(name, (counts.get(name) || 0) + 1);
 });
 container.innerHTML = names.length ? names.map(name => {
-    const unread = Number(serviceUnreadCounts.get(name.toLocaleLowerCase()) || 0);
+    const unread = [...serviceUnreadCounts.entries()].reduce((total, [rawName, count]) =>
+        getServiceCardDisplayName(rawName).toLowerCase() === name.toLowerCase() ? total + Number(count || 0) : total, 0);
     const serviceName = name.toLocaleLowerCase();
     const providerLogo = /\bbvn\b/i.test(serviceName)
         ? { src: "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png", alt: "NIBSS" }
@@ -1055,7 +1082,7 @@ const current = select.value || "all";
 const services = [...new Set([
 ...servicesCache.map(service => String(service.name || "").trim()),
 ...applicationsCache.map(app => String(app.service_name || "").trim())
-].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+].filter(Boolean).map(getServiceCardDisplayName))].sort((a, b) => a.localeCompare(b));
 select.innerHTML = '<option value="all">All services</option>' + services.map(service =>
 `<option value="${escapeHTML(service)}">${escapeHTML(service)}</option>`
 ).join("");
