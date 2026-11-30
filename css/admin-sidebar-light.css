@@ -1186,36 +1186,49 @@
     }
 }
 
-/* Admin content flow: prevent a flex-grown content area or scroll anchoring
-   from leaving the active section far below the two navigation headers. */
+/* Unified Admin layout: every sidebar destination starts directly below
+   the topbar. Keep both headers in normal flow and let content size naturally. */
 .admin-page .admin-main-wrapper {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
     justify-content: flex-start !important;
+    height: auto !important;
+    min-height: calc(100vh - 56px) !important;
+    min-width: 0 !important;
 }
 
 .admin-page .admin-topbar {
     position: relative !important;
-    top: auto !important;
+    inset-block-start: auto !important;
     flex: 0 0 auto !important;
+    width: 100% !important;
+    margin: 0 !important;
 }
 
 .admin-page .admin-content {
     display: block !important;
-    flex: 0 0 auto !important;
+    position: relative !important;
+    flex: 1 0 auto !important;
     align-self: stretch !important;
-    margin: 0 !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding-block-start: 16px !important;
+    overflow: visible !important;
     overflow-anchor: none !important;
 }
 
+.admin-page .admin-section,
 .admin-page .admin-section.active {
     position: relative !important;
-    top: 0 !important;
-    margin-top: 0 !important;
+    inset-block-start: auto !important;
+    margin-block-start: 0 !important;
+    padding-block-start: 0 !important;
     overflow-anchor: none !important;
 }
 
-/* Keep the two headers; only remove excess space before the content. */
 @media (max-width: 760px) {
     .admin-page .admin-content {
-        padding-top: 12px !important;
+        padding: 12px 14px 28px !important;
     }
 }
