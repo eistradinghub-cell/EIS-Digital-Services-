@@ -6119,3 +6119,20 @@
         padding-right: 2px !important;
     }
 }
+
+
+/* Applications: correct target for the customer name/email header in rendered application cards */
+@media (max-width: 760px) {
+    .admin-page #section-applications #applications-full-list .admin-application-card-head {
+        padding-left: 2px !important;
+        padding-right: 2px !important;
+    }
+    .admin-page #section-applications #applications-full-list .admin-application-summary {
+        padding-left: 2px !important;
+        padding-right: 2px !important;
+    }
+    .admin-page #section-applications #applications-full-list .admin-application-title {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+}
