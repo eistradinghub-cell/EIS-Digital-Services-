@@ -96,3 +96,40 @@ body.admin-page .admin-section > .admin-section-back {
         padding-inline: var(--admin-page-gutter) !important;
     }
 }
+
+
+/* Keep every sidebar destination inside the same content column.
+   The fixed desktop sidebar occupies 170px; the main area must begin
+   after it so lower sections cannot slide underneath the navigation. */
+@media (min-width: 769px) {
+    body.admin-page .admin-main-wrapper {
+        width: calc(100% - 170px) !important;
+        min-width: 0 !important;
+        margin-left: 170px !important;
+        box-sizing: border-box !important;
+    }
+
+    body.admin-page .admin-content {
+        width: 100% !important;
+        max-width: 1420px !important;
+        margin-inline: auto !important;
+        box-sizing: border-box !important;
+    }
+}
+
+/* Keep section content within the main column on every sidebar destination. */
+body.admin-page .admin-section,
+body.admin-page .admin-section.active,
+body.admin-page .admin-section > * {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+body.admin-page .admin-section > .admin-panel,
+body.admin-page .admin-section > .admin-page-heading,
+body.admin-page .admin-section > .admin-report-summary-grid,
+body.admin-page .admin-section > .admin-report-chart-grid,
+body.admin-page .admin-section > .admin-report-grid {
+    width: 100%;
+    max-width: 100%;
+}
