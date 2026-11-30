@@ -267,6 +267,19 @@ function showVerifiedPaymentCard(form, payment) {
     const card = document.createElement("section");
     card.className = "eis-paid-submission-card";
     card.innerHTML = `
+        <header class="eis-paid-card-brand" aria-label="EIS Trading Hub">
+            <span class="eis-paid-card-logo" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                    <path d="M8 10.5C8 8.57 9.57 7 11.5 7h25A3.5 3.5 0 0 1 40 10.5v27a3.5 3.5 0 0 1-3.5 3.5h-25A3.5 3.5 0 0 1 8 37.5v-27Z" fill="#087F73"/>
+                    <path d="M15 15h18M15 23.8h14M15 32.5h18" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+                    <path d="M33 15v17.5" stroke="#B8E7DC" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+            </span>
+            <span class="eis-paid-card-brand-copy">
+                <strong>EIS Trading Hub</strong>
+                <small>Digital Services</small>
+            </span>
+        </header>
         <div class="eis-paid-submission-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none"><path d="m6.5 12.5 3.6 3.6 7.5-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
@@ -297,7 +310,13 @@ function showVerifiedPaymentCard(form, payment) {
             body.eis-paid-submission-page .dashboard-main>:not(#eis-paid-submission-page){display:none!important}
             body.eis-paid-submission-page #app-form,body.eis-paid-submission-page #generic-service-form{display:none!important}
             #eis-paid-submission-page{width:100%;min-height:calc(100dvh - 48px);display:grid;place-items:center}
-            .eis-paid-submission-card{width:min(100%,460px);padding:28px 24px;border:1px solid #e1e9e5;border-radius:16px;background:#fff;box-shadow:0 12px 36px rgba(25,45,40,.07);text-align:center}
+            .eis-paid-submission-card{width:min(100%,460px);padding:25px 26px 28px;border:1px solid #e1e9e5;border-radius:16px;background:#fff;box-shadow:0 14px 38px rgba(25,45,40,.075);text-align:center}
+            .eis-paid-card-brand{display:flex;align-items:center;justify-content:center;gap:11px;margin:0 0 24px;padding:0 0 19px;border-bottom:1px solid #edf1ef;text-align:left}
+            .eis-paid-card-logo{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px}
+            .eis-paid-card-logo svg{display:block;width:43px;height:43px}
+            .eis-paid-card-brand-copy{display:flex;flex-direction:column;gap:3px}
+            .eis-paid-card-brand-copy strong{color:#173b37;font-size:15px;font-weight:750;line-height:1.25;letter-spacing:-.2px}
+            .eis-paid-card-brand-copy small{color:#75837f;font-size:10px;font-weight:600;line-height:1.3;letter-spacing:.08em;text-transform:uppercase}
             .eis-paid-submission-icon{width:52px;height:52px;margin:0 auto 16px;display:grid;place-items:center;border-radius:50%;background:#e8f6ee;color:#16834e}
             .eis-paid-submission-icon svg{width:27px;height:27px}
             .eis-paid-submission-card h1{margin:0;color:#176b43;font-size:21px;font-weight:750;line-height:1.35}
@@ -311,7 +330,7 @@ function showVerifiedPaymentCard(form, payment) {
             .eis-paid-submission-error:not(:empty){display:block}
             .eis-paid-submission-button{width:100%;min-height:48px;padding:13px 18px;border:0;border-radius:9px;background:#176b58;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
             .eis-paid-submission-button:disabled{opacity:.65;cursor:wait}
-            @media(max-width:480px){body.eis-paid-submission-page .dashboard-main{padding:14px 12px}.eis-paid-submission-card{padding:23px 17px;border-radius:13px}.eis-paid-submission-card h1{font-size:19px}.eis-paid-submission-details>div{font-size:11px;gap:8px}}
+            @media(max-width:480px){body.eis-paid-submission-page .dashboard-main{padding:14px 12px}.eis-paid-submission-card{padding:21px 17px 23px;border-radius:13px}.eis-paid-card-brand{margin-bottom:21px;padding-bottom:16px}.eis-paid-card-logo,.eis-paid-card-logo svg{width:39px;height:39px}.eis-paid-card-logo{flex-basis:39px}.eis-paid-card-brand-copy strong{font-size:14px}.eis-paid-submission-card h1{font-size:19px}.eis-paid-submission-details>div{font-size:11px;gap:8px}}
         `;
         document.head.appendChild(style);
     }
