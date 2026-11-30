@@ -1141,10 +1141,12 @@
 
 
 
-/* Reduce only the blank space above the Back control on mobile Admin sections. */
+/* Align the Back control with the tighter content spacing used on other pages.
+   Use a direct child selector so this does not depend on :has() support. */
 @media (max-width: 760px) {
-    .admin-page .admin-content:has(.admin-section.active .admin-section-back) {
-        padding-top: 6px !important;
+    .admin-page .admin-section > .admin-section-back {
+        margin-top: -16px !important;
+        margin-bottom: 13px !important;
     }
 }
 
