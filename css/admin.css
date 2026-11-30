@@ -5683,8 +5683,8 @@
         align-items: stretch;
     }
     .admin-page #section-applications .admin-application-service-tab {
-        min-height: 55px;
-        height: 55px;
+        min-height: 60px;
+        height: 60px;
         padding: 7px 9px;
         gap: 6px;
         border-radius: 9px;
@@ -5708,8 +5708,8 @@
         gap: 6px;
     }
     .admin-page #section-applications .admin-application-service-tab {
-        min-height: 55px;
-        height: 55px;
+        min-height: 60px;
+        height: 60px;
         padding: 6px 7px;
         font-size: 10px;
     }
