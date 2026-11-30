@@ -19,6 +19,25 @@ let applicationModeActive = false;
 
 const $ = id => document.getElementById(id);
 
+const CUSTOMER_SERVICE_CATEGORIES = {
+    android: {
+        title: "BVN User Services",
+        description: "Choose your BVN service provider.",
+        matches: name => isBvnUserService(name)
+    },
+    bvn: {
+        title: "BVN Modifications",
+        description: "Select the BVN detail you want to update.",
+        matches: name => isBvnModificationService(name)
+    },
+    nin: {
+        title: "NIN Modifications",
+        description: "Select the NIN detail you want to update.",
+        matches: name => isNinModificationService(name)
+    }
+};
+let activeServiceCategory = null;
+
 const DRAFT_PREFIX = "eis_application_draft_";
 const SESSION_DRAFT_PREFIX = "eis_application_session_draft_";
 const PAYMENT_PREFIX = "eis_verified_payment_";
@@ -2104,6 +2123,815 @@ function restoreApplicationDraft() {
 
 /* =========================================
    INITIALIZE DASHBOARD
+========================================= */
+
+
+/* Restored customer dashboard services, profile, and category handlers. */
+async function checkUserSession() {
+    try {
+        const {
+            data: { user },
+            error
+        } = await supabase.auth.getUser();
+
+        if (error) throw error;
+
+        if (!user) {
+            window.location.replace("index.html");
+            return false;
+        }
+
+        currentUser = user;
+
+        return true;
+
+    } catch (error) {
+        console.error("Authentication error:", error);
+
+        window.location.replace("index.html");
+
+        return false;
+    }
+}
+
+/* =========================================
+   DASHBOARD WELCOME STYLE
+========================================= */
+
+function applyDashboardWelcomeStyle() {
+    if ($("eis-dashboard-welcome-style")) return;
+
+    const style = document.createElement("style");
+
+    style.id = "eis-dashboard-welcome-style";
+
+    style.textContent = `
+        /* Welcome panel appearance is controlled by the dashboard stylesheets. */
+
+        #pay-section .eis-payment-box {
+            padding: 17px;
+            margin: 14px 0;
+            border: 1px solid #e3e7eb;
+            border-radius: 9px;
+            background: #fff;
+        }
+
+        #pay-section .eis-payment-label {
+            color: #697582;
+            font-size: 12px;
+            margin-bottom: 7px;
+        }
+
+        #pay-section .eis-payment-price {
+            color: #20665d;
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        #pay-section .eis-payment-note {
+            margin: 14px 0;
+            padding: 13px;
+            border-radius: 8px;
+            background: #edf6f4;
+            color: #45665f;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        #pay-section #btn-pay {
+            width: 100%;
+            min-height: 48px;
+            padding: 13px;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+
+        #pay-section #btn-pay:disabled {
+            opacity: .65;
+            cursor: wait;
+        }
+
+        .eis-payment-success {
+            padding: 16px;
+            margin-top: 15px;
+            border: 1px solid #b8e1c8;
+            border-radius: 9px;
+            background: #effaf3;
+            color: #17683a;
+            line-height: 1.7;
+        }
+    `;
+
+    document.head.appendChild(style);
+}
+
+/* =========================================
+   CUSTOMER PROFILE
+========================================= */
+
+function cleanCustomerName(value) {
+    if (typeof value !== "string") return "";
+
+    const name = value.replace(/\s+/g, " ").trim();
+
+    if (!name) return "";
+
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(name)) {
+        return "";
+    }
+
+    const placeholders = new Set([
+        "customer",
+        "user",
+        "admin",
+        "administrator",
+        "unknown",
+        "guest",
+        "null",
+        "undefined",
+        "there"
+    ]);
+
+    return placeholders.has(name.toLowerCase())
+        ? ""
+        : name;
+}
+
+function joinCustomerName(firstName, lastName) {
+    const first = cleanCustomerName(firstName);
+    const last = cleanCustomerName(lastName);
+
+    if (!first || !last) return "";
+
+    return `${first} ${last}`.trim();
+}
+
+function normalizeCustomerFormData(value) {
+    if (!value) return {};
+
+    if (typeof value === "string") {
+        try {
+            const parsed = JSON.parse(value);
+
+            return parsed &&
+                typeof parsed === "object" &&
+                !Array.isArray(parsed)
+                ? parsed
+                : {};
+
+        } catch {
+            return {};
+        }
+    }
+
+    return typeof value === "object" &&
+        !Array.isArray(value)
+        ? value
+        : {};
+}
+
+function getCustomerDisplayName(
+    profile,
+    user,
+    applicationFormData = null
+) {
+    const metadata = user?.user_metadata || {};
+
+    const application =
+        normalizeCustomerFormData(applicationFormData);
+
+    const identityData = (user?.identities || [])
+        .map(identity => identity?.identity_data || {});
+
+    const sources = [
+        profile || {},
+        metadata,
+        application,
+        ...identityData
+    ];
+
+    for (const source of sources) {
+        const name = joinCustomerName(
+            source.first_name ??
+            source.firstName ??
+            source.given_name ??
+            source.givenName,
+
+            source.last_name ??
+            source.lastName ??
+            source.family_name ??
+            source.familyName ??
+            source.surname
+        );
+
+        if (name) return name;
+    }
+
+    const keys = [
+        "full_name",
+        "fullName",
+        "fullname",
+        "display_name",
+        "displayName",
+        "customer_name",
+        "customerName",
+        "customer_full_name",
+        "customerFullName",
+        "name"
+    ];
+
+    for (const source of sources) {
+        for (const key of keys) {
+            const name = cleanCustomerName(source?.[key]);
+
+            if (name) return name;
+        }
+    }
+
+    return "";
+}
+
+async function loadUserProfile() {
+    applyDashboardWelcomeStyle();
+
+    if (!currentUser) return;
+
+    const welcome = $("welcome");
+    const adminButton = $("nav-admin");
+
+    let verifiedRole = "";
+
+    if (adminButton) {
+        adminButton.hidden = true;
+        adminButton.classList.remove("is-admin-nav");
+    }
+
+    try {
+        const { data, error } = await supabase
+            .from("profiles")
+            .select("*")
+            .eq("id", currentUser.id)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        currentProfile = data || null;
+
+        verifiedRole = String(data?.role || "")
+            .trim()
+            .toLowerCase();
+
+    } catch (error) {
+        console.error("Profile loading error:", error);
+
+        currentProfile = null;
+    }
+
+    let displayName = getCustomerDisplayName(
+        currentProfile,
+        currentUser
+    );
+
+    currentCustomerName = displayName;
+
+    if (welcome) {
+        welcome.textContent = displayName
+            ? `Welcome back, ${displayName}`
+            : "Welcome back";
+    }
+
+    if (
+        ["admin", "super_admin"].includes(verifiedRole) &&
+        adminButton
+    ) {
+        adminButton.hidden = false;
+        adminButton.classList.add("is-admin-nav");
+    }
+}
+
+/* =========================================
+   SERVICES
+========================================= */
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+}
+
+function getServiceDescription() {
+    return "Review the service fee and submit your application.";
+}
+
+function updateServiceAccountFieldLabel() {
+    const label = document.querySelector('label[for="f-kegow-account"]');
+    const serviceName = String(selectedService?.name || "");
+    const isParkwayService = /parkway/i.test(serviceName);
+
+    if (label) {
+        label.textContent = isParkwayService
+            ? "PARKWAY ACCOUNT NUMBER:"
+            : "KEGOW ACC NUMBER:";
+    }
+
+    document.querySelectorAll("[data-provider-promo]").forEach(promo => {
+        promo.style.display = promo.dataset.providerPromo === (isParkwayService ? "parkway" : "kegow")
+            ? ""
+            : "none";
+    });
+}
+
+
+/* =========================================
+   PROFILE & ACCOUNT SETTINGS
+========================================= */
+
+function setProfileSettingsMessage(targetId, message, type = "success") {
+    const element = $(targetId);
+    if (!element) return;
+    element.textContent = message;
+    element.dataset.state = type;
+}
+
+function populateProfileSettings() {
+    if (!currentUser) return;
+    const email = $("profile-account-email");
+    const fullName = $("profile-full-name");
+    const phone = $("profile-phone");
+    if (email) email.value = currentUser.email || "";
+    if (fullName) fullName.value = currentProfile?.full_name || currentCustomerName || "";
+    if (phone) phone.value = currentProfile?.phone || "";
+    ["full_name", "phone"].forEach(field => {
+        const input = $(field === "full_name" ? "profile-full-name" : "profile-phone");
+        const action = document.querySelector('[data-profile-edit="' + field + '"]');
+        if (input) input.readOnly = true;
+        if (action) action.textContent = "Edit";
+    });
+}
+
+async function saveProfileField(field, button) {
+    if (!currentUser || !["full_name", "phone"].includes(field)) return;
+    const input = $(field === "full_name" ? "profile-full-name" : "profile-phone");
+    const value = input?.value.trim() || "";
+    if (field === "full_name" && !value) {
+        setProfileSettingsMessage("profile-details-message", "Please enter your full name.", "error");
+        input?.focus();
+        return;
+    }
+    if (field === "phone" && value && !/^[+()\d\s.-]{7,20}$/.test(value)) {
+        setProfileSettingsMessage("profile-details-message", "Enter a valid phone number.", "error");
+        input?.focus();
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Saving...";
+    try {
+        const update = field === "full_name" ? { full_name: value } : { phone: value || null };
+        const { data, error } = await supabase
+            .from("profiles")
+            .update(update)
+            .eq("id", currentUser.id)
+            .select("id, full_name, phone")
+            .maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error("Your profile could not be updated. Please refresh and try again.");
+
+        currentProfile = { ...(currentProfile || {}), ...data };
+        if (field === "full_name") {
+            currentCustomerName = data.full_name || value;
+            const welcome = $("welcome");
+            if (welcome) welcome.textContent = "Welcome back, " + currentCustomerName;
+        }
+        input.readOnly = true;
+        button.textContent = "Edit";
+        setProfileSettingsMessage("profile-details-message", field === "full_name" ? "Your full name has been saved." : "Your phone number has been saved.");
+    } catch (error) {
+        console.error("Profile field update error:", error);
+        setProfileSettingsMessage("profile-details-message", error.message || "We could not save your changes. Please try again.", "error");
+        button.textContent = "Save";
+    } finally {
+        button.disabled = false;
+    }
+}
+
+function getPasswordStrength(password) {
+    return {
+        length: password.length >= 8,
+        upper: /[A-Z]/.test(password),
+        lower: /[a-z]/.test(password),
+        number: /\d/.test(password),
+        symbol: /[^A-Za-z0-9]/.test(password)
+    };
+}
+
+function updatePasswordStrength() {
+    const password = $("profile-new-password")?.value || "";
+    const rules = getPasswordStrength(password);
+    const passed = Object.values(rules).filter(Boolean).length;
+    document.querySelectorAll("[data-password-rule]").forEach(item => {
+        const valid = Boolean(rules[item.dataset.passwordRule]);
+        item.classList.toggle("is-met", valid);
+        item.setAttribute("aria-label", item.textContent + (valid ? ", met" : ", not met"));
+    });
+    const fill = $("profile-password-strength-fill");
+    const label = $("profile-password-strength-label");
+    const strength = passed === 5 ? "Strong" : passed >= 3 ? "Getting stronger" : password ? "Weak" : "Password strength";
+    if (fill) {
+        fill.style.width = (passed * 20) + "%";
+        fill.dataset.strength = passed === 5 ? "strong" : passed >= 3 ? "medium" : "weak";
+    }
+    if (label) label.textContent = strength;
+    updatePasswordMatch();
+}
+
+function updatePasswordMatch() {
+    const password = $("profile-new-password")?.value || "";
+    const confirmation = $("profile-confirm-password")?.value || "";
+    const message = $("profile-password-match");
+    if (!message) return;
+    if (!confirmation) {
+        message.textContent = "Re-enter your new password to confirm it.";
+        message.dataset.state = "neutral";
+    } else if (password === confirmation) {
+        message.textContent = "Passwords match.";
+        message.dataset.state = "success";
+    } else {
+        message.textContent = "Passwords do not match.";
+        message.dataset.state = "error";
+    }
+}
+
+async function updateAccountPassword(event) {
+    event.preventDefault();
+    if (!currentUser) return;
+
+    const button = $("profile-password-save");
+    const currentPassword = $("profile-current-password")?.value || "";
+    const password = $("profile-new-password")?.value || "";
+    const confirmation = $("profile-confirm-password")?.value || "";
+
+    if (!currentPassword) {
+        setProfileSettingsMessage("profile-password-message", "Enter your current password to continue.", "error");
+        $("profile-current-password")?.focus();
+        return;
+    }
+    const rules = getPasswordStrength(password);
+    if (!Object.values(rules).every(Boolean)) {
+        setProfileSettingsMessage("profile-password-message", "Your new password must include an uppercase letter, a lowercase letter, a number and a special character.", "error");
+        $("profile-new-password")?.focus();
+        return;
+    }
+    if (password === currentPassword) {
+        setProfileSettingsMessage("profile-password-message", "Your new password must be different from your current password.", "error");
+        $("profile-new-password")?.focus();
+        return;
+    }
+    if (password !== confirmation) {
+        setProfileSettingsMessage("profile-password-message", "The new passwords do not match. Please check and try again.", "error");
+        $("profile-confirm-password")?.focus();
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Updating...";
+    try {
+        const { error } = await supabase.auth.updateUser({
+            current_password: currentPassword,
+            password
+        });
+        if (error) throw error;
+
+        $("profile-password-form")?.reset();
+        updatePasswordStrength();
+        setProfileSettingsMessage("profile-password-message", "Your password has been updated successfully.");
+    } catch (error) {
+        console.error("Password update error:", error);
+        const message = /current password|password.*(incorrect|invalid)|invalid.*password/i.test(error.message || "")
+            ? "Your current password is incorrect. Please check it and try again."
+            : error.message || "We could not update your password. Please try again.";
+        setProfileSettingsMessage("profile-password-message", message, "error");
+    } finally {
+        button.disabled = false;
+        button.textContent = "Update password";
+    }
+}
+
+function isBvnUserService(name = "") {
+    return /(?:android\s+)?(?:kegow|parkway)\s+bvn\s+user\b/i.test(String(name))
+        || (/android/i.test(String(name)) && /bvn/i.test(String(name)));
+}
+
+function isBvnModificationService(name = "") {
+    return /^bvn\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
+}
+
+function isNinModificationService(name = "") {
+    return /^nin\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
+}
+
+function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData = true) {
+    const category = CUSTOMER_SERVICE_CATEGORIES[categoryKey];
+    if (!category) return;
+    activeServiceCategory = categoryKey;
+    if (updateHistory) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.hash = `category/${categoryKey}`;
+        window.history.pushState({ customerCategory: categoryKey }, "", nextUrl);
+    }
+    document.body.classList.remove("customer-category-home-state", "customer-category-android-full-page", "customer-category-full-page");
+    document.body.classList.add("customer-category-active", "customer-category-full-page");
+    $("customer-category-page-title").textContent = category.title;
+    $("customer-category-page-description").textContent = category.description;
+    $("customer-category-page").hidden = false;
+    const workspace = $("service-workspace");
+    if (workspace) { workspace.hidden = true; workspace.replaceChildren(); }
+    if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
+    if ($("app-form")) $("app-form").style.display = "none";
+    if ($("generic-service-form")) $("generic-service-form").style.display = "none";
+    if (selectedService && !category.matches(selectedService.name || "")) {
+        selectedService = null;
+        clearPaymentReference();
+    }
+    if (loadData) {
+        loadServices()
+            .then(() => loadApplications())
+            .catch(error => console.error("Customer category loading error:", error));
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function returnToCustomerCategories(updateHistory = true) {
+    if (paymentBusy || applicationModeActive || currentPaymentReference) return;
+    if (updateHistory) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.hash = "";
+        window.history.pushState({ customerCategory: null }, "", nextUrl);
+    }
+    activeServiceCategory = null;
+    selectedService = null;
+    clearPaymentReference();
+    if ($("app-form")) $("app-form").style.display = "none";
+    if ($("generic-service-form")) $("generic-service-form").style.display = "none";
+    if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
+    if ($("service-workspace")) { $("service-workspace").hidden = true; $("service-workspace").replaceChildren(); }
+    document.body.classList.remove("customer-category-active", "customer-category-android-full-page", "customer-category-full-page");
+    document.body.classList.add("customer-category-home-state");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function getCustomerRouteFromHash() {
+    const hash = window.location.hash;
+    const serviceMatch = hash.match(/^#service\/(android|bvn|nin)\/([a-zA-Z0-9_-]+)$/);
+    if (serviceMatch) {
+        return { category: serviceMatch[1], serviceId: serviceMatch[2] };
+    }
+    const categoryMatch = hash.match(/^#category\/(android|bvn|nin)$/);
+    return categoryMatch ? { category: categoryMatch[1], serviceId: null } : null;
+}
+
+async function restoreCustomerRoute(route) {
+    if (!route) {
+        returnToCustomerCategories(false);
+        return;
+    }
+    showCustomerServiceCategory(route.category, false, false);
+    await loadServices();
+    if (route.serviceId) {
+        const service = servicesCache.find(item => String(item.id) === route.serviceId);
+        if (service && CUSTOMER_SERVICE_CATEGORIES[route.category].matches(String(service.name || ""))) {
+            openServiceWorkspace(service, false, false);
+        } else {
+            const categoryUrl = new URL(window.location.href);
+            categoryUrl.hash = `category/${route.category}`;
+            history.replaceState({ customerCategory: route.category }, "", categoryUrl);
+        }
+    }
+}
+
+function initCustomerServiceCategories() {
+    document.querySelectorAll("[data-service-category]").forEach(button => {
+        button.addEventListener("click", () => showCustomerServiceCategory(button.dataset.serviceCategory));
+    });
+    $("customer-category-back")?.addEventListener("click", () => {
+        returnToCustomerCategories(true);
+    });
+    window.addEventListener("popstate", () => {
+        restoreCustomerRoute(getCustomerRouteFromHash()).catch(error => {
+            console.error("Customer route restoration error:", error);
+        });
+    });
+    const initialRoute = getCustomerRouteFromHash();
+    if (initialRoute) {
+        window.__eisInitialCustomerRoute = initialRoute;
+        window.__eisInitialCustomerCategory = initialRoute.category;
+    }
+}
+
+async function loadServices() {
+    const container = $("services-container");
+
+    if (!container) return;
+
+    const servicesHeading = $("available-services-heading");
+    if (servicesHeading) {
+        servicesHeading.textContent = activeServiceCategory === "android"
+            ? "BVN User Services"
+            : activeServiceCategory === "bvn"
+                ? "BVN Modifications"
+                : activeServiceCategory === "nin"
+                    ? "NIN Modifications"
+                    : "Available Services";
+    }
+
+    container.textContent = "Loading services...";
+
+    try {
+        const { data, error } = await supabase
+            .from("services")
+            .select("id,name,price,form_schema,form_schema_version")
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        const services = data || [];
+        const visibleServices = activeServiceCategory
+            ? services.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
+            : [];
+
+
+        // Keep the loaded services available for payment restoration.
+        servicesCache = services;
+        updateCustomerApplicationServiceFilter();
+
+        container.replaceChildren();
+
+        if (!visibleServices.length) {
+            container.textContent =
+                "No services are currently available in this category.";
+
+            return;
+        }
+
+        visibleServices.forEach(service => {
+            const card = document.createElement("article");
+
+            card.className = "service-card";
+            card.dataset.serviceId = String(service.id);
+
+            const title = document.createElement("h3");
+
+            const rawServiceName = String(service.name || "Service").trim();
+            // Display the configured service name exactly as saved by the admin.
+            // This keeps the customer cards consistent with the Admin service list.
+            title.textContent = rawServiceName;
+            title.style.setProperty("color", "#0f8f83", "important");
+
+            const description = document.createElement("div");
+
+            description.className = "service-description";
+
+            description.textContent = getServiceDescription();
+
+            const price = document.createElement("p");
+
+            price.textContent = formatCurrency(service.price);
+
+            let nibssLogo = null;
+            if (["android", "bvn", "nin"].includes(activeServiceCategory)) {
+                card.classList.add("has-nibss-logo");
+                if (activeServiceCategory === "nin") card.classList.add("has-nimc-logo");
+                nibssLogo = document.createElement("img");
+                nibssLogo.className = "service-nibss-logo";
+                nibssLogo.src = activeServiceCategory === "nin"
+                    ? "https://nimc.gov.ng/logo.svg"
+                    : "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png";
+                nibssLogo.alt = activeServiceCategory === "nin" ? "NIMC" : "NIBSS";
+                nibssLogo.loading = "lazy";
+                nibssLogo.decoding = "async";
+            }
+
+            const button = document.createElement("button");
+
+            button.type = "button";
+            button.textContent = "View service";
+
+            card.tabIndex = 0;
+            card.setAttribute("aria-label", `Select ${service.name || "service"}`);
+            card.addEventListener("click", event => {
+                if (event.target.closest("button")) return;
+                openServiceWorkspace(service);
+            });
+            card.addEventListener("keydown", event => {
+                if (event.target !== card || !["Enter", " "].includes(event.key)) return;
+                event.preventDefault();
+                openServiceWorkspace(service);
+            });
+
+            button.addEventListener("click", () => {
+                openServiceWorkspace(service);
+            });
+
+            card.append(
+                title,
+                description,
+                price,
+                ...(nibssLogo ? [nibssLogo] : []),
+                button
+            );
+
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Services loading error:", error);
+
+        container.textContent =
+            "We could not load the services. Refresh the page to try again.";
+    }
+}
+
+function openServiceWorkspace(service, shouldScroll = true, updateHistory = true) {
+    if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
+    selectedService = service;
+    if (updateHistory && activeServiceCategory) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.hash = `service/${activeServiceCategory}/${encodeURIComponent(String(service.id))}`;
+        history.pushState({ customerCategory: activeServiceCategory, customerService: String(service.id) }, "", nextUrl);
+    }
+    const workspace = $("service-workspace");
+    if (!workspace) {
+        selectService(service);
+        return;
+    }
+
+    const serviceName = String(service.name || "Service");
+    const workspaceTitle = serviceName;
+    const feeAmount = formatCurrency(service.price);
+    const supportedForm = isBvnUserService(serviceName) || (Array.isArray(service.form_schema) && service.form_schema.length > 0);
+
+    workspace.hidden = false;
+    workspace.setAttribute("role", "dialog");
+    workspace.setAttribute("aria-modal", "false");
+    workspace.setAttribute("aria-labelledby", "service-workspace-title");
+    workspace.innerHTML = `
+        <div class="service-workspace-head">
+            <div class="service-workspace-heading">
+                <span class="service-workspace-eyebrow">Payment</span>
+                <h3 id="service-workspace-title">${escapeHTML(workspaceTitle)}</h3>
+            </div>
+            <button type="button" class="customer-category-back service-workspace-back" id="close-service-workspace" aria-label="Back to services"><svg class="customer-category-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
+        </div>
+        <div class="service-workspace-summary" aria-label="Amount to pay ${escapeHTML(feeAmount)}">
+            <div class="service-workspace-summary-row service-workspace-summary-total">
+                <span>Amount to pay</span>
+                <strong>${escapeHTML(feeAmount)}</strong>
+            </div>
+            <p class="service-workspace-summary-note">One-time payment for this application</p>
+        </div>
+        <div class="service-workspace-payment-note">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="5" width="14.4" height="10.5" rx="2"/><path d="M3 8.5h14M6 12h3"/></svg>
+            <span>Payment is required before you can complete and submit the application.</span>
+        </div>
+        <div class="service-workspace-actions">
+            <button type="button" class="service-workspace-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>
+                Proceed to payment
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            </button>
+        </div>
+        <div class="service-workspace-trust">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9"/></svg>
+            <span>Secure and encrypted payment</span>
+        </div>
+    `;
+
+    workspace.querySelector("#close-service-workspace")?.addEventListener("click", () => {
+        workspace.hidden = true;
+        workspace.replaceChildren();
+        workspace.removeAttribute("role");
+        workspace.removeAttribute("aria-modal");
+        workspace.removeAttribute("aria-labelledby");
+        if (activeServiceCategory) {
+            const categoryUrl = new URL(window.location.href);
+            categoryUrl.hash = `category/${activeServiceCategory}`;
+            history.replaceState({ customerCategory: activeServiceCategory }, "", categoryUrl);
+        }
+    });
+    workspace.querySelector("#start-service-application")?.addEventListener("click", () => selectService(service));
+
+    document.querySelectorAll("#services-container .service-card").forEach(card => {
+        const active = card.dataset.serviceId === String(service.id);
+        card.classList.toggle("is-selected", active);
+        card.setAttribute("aria-current", active ? "true" : "false");
+    });
+    if (shouldScroll) workspace.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+}
+/* =========================================
+   SELECT SERVICE
 ========================================= */
 
 async function initializeDashboard() {
