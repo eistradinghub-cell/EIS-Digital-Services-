@@ -6098,3 +6098,27 @@
         font-size: 18px;
     }
 }
+
+/* Applications: balanced side spacing for customer information cards */
+.admin-page #application-service-detail .admin-application-group-list {
+    box-sizing: border-box;
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+}
+.admin-page #application-service-detail .admin-application-card {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+@media (max-width: 760px) {
+    .admin-page #application-service-detail .admin-application-group-list {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+}
+@media (max-width: 380px) {
+    .admin-page #application-service-detail .admin-application-group-list {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+}
