@@ -1031,8 +1031,17 @@ counts.set(name, (counts.get(name) || 0) + 1);
 });
 container.innerHTML = names.length ? names.map(name => {
     const unread = Number(serviceUnreadCounts.get(name.toLocaleLowerCase()) || 0);
+    const serviceName = name.toLocaleLowerCase();
+    const providerLogo = /\\bbvn\\b/i.test(serviceName)
+        ? { src: "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png", alt: "NIBSS" }
+        : /\\bnin\\b/i.test(serviceName)
+            ? { src: "https://nimc.gov.ng/logo.svg", alt: "NIMC" }
+            : null;
+    const logoMarkup = providerLogo
+        ? '<img class="admin-service-provider-logo" src="' + providerLogo.src + '" alt="' + providerLogo.alt + '" loading="lazy" decoding="async" onerror="this.hidden=true">'
+        : '';
     return '<button type="button" class="admin-application-service-tab" data-application-service-tab="' + escapeHTML(name) + '">' +
-        '<span class="admin-service-tab-name">' + escapeHTML(name) + '</span>' +
+        '<span class="admin-service-tab-name"><span class="admin-service-tab-title">' + escapeHTML(name) + '</span>' + logoMarkup + '</span>' +
         '<span class="admin-service-tab-meta"><strong>' + (counts.get(name) || 0).toLocaleString() + '</strong>' +
         (unread > 0 ? '<span class="admin-service-unread-badge" aria-label="' + unread + ' unread customer messages">' + (unread > 99 ? '99+' : unread) + '</span>' : '') +
         '</span></button>';
