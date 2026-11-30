@@ -290,7 +290,7 @@ function showVerifiedPaymentCard(form, payment) {
             .eis-paid-submission-details strong{max-width:65%;color:#263b31;text-align:right;overflow-wrap:anywhere;font-weight:650}
             .eis-paid-submission-error{display:none;margin:0 0 12px;color:#b42318;font-size:12px;line-height:1.5;text-align:left}
             .eis-paid-submission-error:not(:empty){display:block}
-            .eis-paid-submission-button{width:100%;min-height:48px;padding:13px 18px;border:0;border-radius:9px;background:#176b58;color:#fff;font:700 14px inherit;cursor:pointer}
+            .eis-paid-submission-button{width:100%;min-height:48px;padding:13px 18px;border:0;border-radius:9px;background:#176b58;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
             .eis-paid-submission-button:disabled{opacity:.65;cursor:wait}
             @media(max-width:480px){body.eis-paid-submission-page .dashboard-main{padding:14px 12px}.eis-paid-submission-card{padding:23px 17px;border-radius:13px}.eis-paid-submission-card h1{font-size:19px}.eis-paid-submission-details>div{font-size:11px;gap:8px}}
         `;
