@@ -319,13 +319,16 @@ const sectionToRestore = allowedSections.has(savedSection)
 : "overview";
 openSection(sectionToRestore);
 
-/* Re-apply the top position after async dashboard data and section restoration
-   have completed, preventing Android scroll anchoring from leaving a blank gap. */
-requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-    });
-});
+/* Re-apply the position after all async dashboard data and section restoration. */
+requestAnimationFrame(() => requestAnimationFrame(() => {
+    const content = document.querySelector(".admin-page .admin-content");
+    const wrapper = document.querySelector(".admin-page .admin-main-wrapper");
+    if (content) content.scrollTop = 0;
+    if (wrapper) wrapper.scrollTop = 0;
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+}));
 
 setupRealtime();
 
@@ -2542,8 +2545,18 @@ titleMap[sectionName] || sectionName;
 
 closeSidebar();
 
-/* Reset the document position immediately when changing admin sections. */
-window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+/* Reset every possible Admin scroll container when changing sections. */
+const resetAdminScroll = () => {
+    const content = document.querySelector(".admin-page .admin-content");
+    const wrapper = document.querySelector(".admin-page .admin-main-wrapper");
+    if (content) content.scrollTop = 0;
+    if (wrapper) wrapper.scrollTop = 0;
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+};
+resetAdminScroll();
+requestAnimationFrame(resetAdminScroll);
 }
 
 function setupNavigation() {
