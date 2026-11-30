@@ -1,0 +1,437 @@
+/* EIS Admin — unified section and panel design system
+   Shared visual rules for every destination in the Admin sidebar.
+   Keeps existing component markup, IDs, and JavaScript behavior intact. */
+
+.admin-page {
+  --admin-ui-bg: #f4f7f8;
+  --admin-ui-surface: #ffffff;
+  --admin-ui-border: #e1e8eb;
+  --admin-ui-border-soft: #edf1f2;
+  --admin-ui-text: #253342;
+  --admin-ui-muted: #687783;
+  --admin-ui-teal: #168477;
+  --admin-ui-teal-hover: #116b61;
+  --admin-ui-radius: 12px;
+  --admin-ui-shadow: 0 2px 10px rgba(20, 45, 78, .045);
+  --admin-ui-gap: 18px;
+}
+
+/* Every sidebar destination uses the same content rhythm. */
+.admin-page .admin-content {
+  min-width: 0;
+  background: var(--admin-ui-bg);
+}
+
+.admin-page .admin-section,
+.admin-page .admin-section.active {
+  min-width: 0;
+  width: 100%;
+}
+
+.admin-page .admin-section > .admin-page-heading,
+.admin-page .admin-section > div > .admin-page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 20px !important;
+  padding: 0;
+}
+
+.admin-page .admin-page-heading h1 {
+  margin: 0;
+  color: var(--admin-ui-text);
+  font-size: clamp(23px, 2.2vw, 29px);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+
+.admin-page .admin-page-heading p {
+  margin: 6px 0 0;
+  color: var(--admin-ui-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.admin-page .admin-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-width: 0;
+}
+
+/* One card surface and one spacing rule across all Admin sections. */
+.admin-page .admin-section > .admin-panel,
+.admin-page .admin-section .admin-panel {
+  min-width: 0;
+  border: 1px solid var(--admin-ui-border) !important;
+  border-radius: var(--admin-ui-radius) !important;
+  background: var(--admin-ui-surface) !important;
+  box-shadow: var(--admin-ui-shadow) !important;
+}
+
+.admin-page .admin-section > .admin-panel {
+  margin: 0 0 var(--admin-ui-gap) !important;
+}
+
+.admin-page .admin-section .admin-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 62px;
+  margin: 0 !important;
+  padding: 15px 18px !important;
+  border: 0;
+  border-bottom: 1px solid var(--admin-ui-border-soft);
+  background: #fff !important;
+}
+
+.admin-page .admin-section .admin-panel-header > div:first-child {
+  min-width: 0;
+}
+
+.admin-page .admin-section .admin-panel-header h3,
+.admin-page .admin-section .admin-panel-header h4 {
+  margin: 0;
+  color: var(--admin-ui-text);
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: -.015em;
+}
+
+.admin-page .admin-section .admin-panel-header p {
+  margin: 4px 0 0;
+  color: var(--admin-ui-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Panel disclosure controls retain their current open/close behavior. */
+.admin-page .admin-section .admin-panel-toggle {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--admin-ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-page .admin-section .admin-panel-toggle-label {
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.admin-page .admin-section .admin-panel-toggle-mark {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin: 0 3px 3px 0;
+  border-right: 1.7px solid #778692;
+  border-bottom: 1.7px solid #778692;
+  transform: rotate(45deg);
+  transition: transform .18s ease;
+}
+
+.admin-page .admin-section .admin-panel.is-expanded .admin-panel-toggle-mark {
+  transform: rotate(225deg);
+}
+
+.admin-page .admin-section .admin-panel-content {
+  min-width: 0;
+  padding: 18px !important;
+  border-top: 0;
+  background: #fff;
+}
+
+.admin-page .admin-section .admin-panel-content[hidden] {
+  display: none !important;
+}
+
+/* Shared controls: same height, radius, focus and disabled states. */
+.admin-page .admin-section input:not([type="checkbox"]):not([type="radio"]),
+.admin-page .admin-section select,
+.admin-page .admin-section textarea {
+  max-width: 100%;
+  border: 1px solid #d8e1e5;
+  border-radius: 8px;
+  color: var(--admin-ui-text);
+  background: #fff;
+  font: inherit;
+}
+
+.admin-page .admin-section input:not([type="checkbox"]):not([type="radio"]),
+.admin-page .admin-section select {
+  min-height: 42px;
+  padding: 9px 12px;
+}
+
+.admin-page .admin-section textarea {
+  min-height: 100px;
+  padding: 10px 12px;
+  line-height: 1.55;
+}
+
+.admin-page .admin-section input:focus,
+.admin-page .admin-section select:focus,
+.admin-page .admin-section textarea:focus {
+  border-color: var(--admin-ui-teal) !important;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(22, 132, 119, .11);
+}
+
+.admin-page .admin-section label {
+  color: #465766;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-page .admin-section .admin-primary-button,
+.admin-page .admin-section .admin-secondary-button,
+.admin-page .admin-section .admin-danger-button {
+  min-height: 40px;
+  padding: 9px 15px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.admin-page .admin-section .admin-primary-button {
+  border: 1px solid var(--admin-ui-teal);
+  background: var(--admin-ui-teal);
+  color: #fff;
+}
+
+.admin-page .admin-section .admin-primary-button:hover:not(:disabled) {
+  border-color: var(--admin-ui-teal-hover);
+  background: var(--admin-ui-teal-hover);
+}
+
+.admin-page .admin-section button:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+
+/* Consistent table/list framing without changing their data layout. */
+.admin-page .admin-section table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-page .admin-section th {
+  color: #536574;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.admin-page .admin-section td {
+  color: #354654;
+  font-size: 12px;
+}
+
+.admin-page .admin-section .admin-notice,
+.admin-page .admin-section .admin-settings-notice {
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Overview summary cards use the same restrained surface language. */
+.admin-page .admin-stats-grid {
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.admin-page .admin-stat-card {
+  min-width: 0;
+  border: 1px solid var(--admin-ui-border) !important;
+  border-radius: var(--admin-ui-radius) !important;
+  box-shadow: var(--admin-ui-shadow) !important;
+}
+
+/* Section back control is visually identical wherever it appears. */
+.admin-page .admin-section > .admin-section-back,
+.admin-page .admin-section .admin-section-back {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 16px !important;
+  padding: 6px 10px;
+  border: 1px solid var(--admin-ui-border);
+  border-radius: 8px;
+  background: #fff;
+  color: #435563;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-page .admin-section-back:hover {
+  border-color: #bfdcd5;
+  background: #f2f8f6;
+  color: var(--admin-ui-teal-hover);
+}
+
+/* Keep specialist work areas functional while aligning their outer frame. */
+.admin-page #section-customer-care .admin-chat-list-panel,
+.admin-page #section-customer-care .admin-chat-window {
+  overflow: hidden;
+}
+
+.admin-page #section-site-settings .admin-panel-header {
+  min-height: 62px;
+}
+
+.admin-page #section-site-settings .admin-panel-content {
+  padding: 18px !important;
+}
+
+@media (max-width: 760px) {
+  .admin-page {
+    --admin-ui-gap: 14px;
+  }
+
+  .admin-page .admin-section > .admin-page-heading,
+  .admin-page .admin-section > div > .admin-page-heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 16px !important;
+  }
+
+  .admin-page .admin-page-heading h1 {
+    font-size: 23px;
+  }
+
+  .admin-page .admin-page-heading p {
+    font-size: 12px;
+  }
+
+  .admin-page .admin-heading-actions {
+    justify-content: flex-start;
+  }
+
+  .admin-page .admin-section .admin-panel-header {
+    min-height: 56px;
+    gap: 10px;
+    padding: 13px 14px !important;
+  }
+
+  .admin-page .admin-section .admin-panel-header h3,
+  .admin-page .admin-section .admin-panel-header h4 {
+    font-size: 14px;
+  }
+
+  .admin-page .admin-section .admin-panel-content {
+    padding: 14px !important;
+  }
+
+  .admin-page .admin-section .admin-primary-button,
+  .admin-page .admin-section .admin-secondary-button,
+  .admin-page .admin-section .admin-danger-button {
+    min-height: 38px;
+    padding: 8px 12px;
+  }
+
+  .admin-page .admin-stats-grid {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-page .admin-section .admin-panel-header {
+    align-items: flex-start;
+  }
+
+  .admin-page .admin-section .admin-panel-content {
+    padding: 12px !important;
+  }
+
+  .admin-page .admin-section .admin-panel-header > button {
+    flex: 0 0 auto;
+    max-width: 45%;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-page .admin-section,
+  .admin-page .admin-section *,
+  .admin-page .admin-section *::before,
+  .admin-page .admin-section *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Desktop: keep the content column physically to the right of the fixed
+   170px sidebar. Apply the same positioning to every section so pages
+   added later in the sidebar cannot inherit an accidental horizontal offset. */
+@media screen and (min-width: 769px) {
+  body.admin-page > .admin-main-wrapper {
+    position: relative !important;
+    inset-inline: auto !important;
+    float: none !important;
+    display: block !important;
+    width: calc(100% - 170px) !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 0 0 170px !important;
+    padding: 0 !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+    overflow-x: clip !important;
+  }
+
+  body.admin-page > .admin-main-wrapper > .admin-topbar,
+  body.admin-page > .admin-main-wrapper > .admin-content {
+    position: relative !important;
+    inset-inline: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  body.admin-page > .admin-main-wrapper > .admin-content {
+    display: block !important;
+    padding-inline: clamp(20px, 2.2vw, 32px) !important;
+  }
+
+  body.admin-page .admin-content > .admin-section,
+  body.admin-page .admin-content > .admin-section.active {
+    position: relative !important;
+    inset-inline: auto !important;
+    float: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+    transform: none !important;
+    translate: none !important;
+    box-sizing: border-box !important;
+  }
+
+  body.admin-page .admin-content > .admin-section.active {
+    display: block !important;
+  }
+}
