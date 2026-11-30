@@ -4,6 +4,14 @@
 <link rel="stylesheet" href="css/page-transitions.css?v=1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+    document.documentElement.classList.add("eis-dashboard-booting");
+</script>
+<style>
+    html.eis-dashboard-booting body.dashboard-page .dashboard-main {
+        visibility: hidden !important;
+    }
+</style>
 <meta name="theme-color" content="#f5f6f7">
 <meta name="description" content="EIS Digital Services Customer Dashboard">
 <title>Dashboard | EIS Digital Services</title>
