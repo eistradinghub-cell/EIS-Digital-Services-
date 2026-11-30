@@ -319,6 +319,14 @@ const sectionToRestore = allowedSections.has(savedSection)
 : "overview";
 openSection(sectionToRestore);
 
+/* Re-apply the top position after async dashboard data and section restoration
+   have completed, preventing Android scroll anchoring from leaving a blank gap. */
+requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    });
+});
+
 setupRealtime();
 
 console.log("EIS Admin Dashboard initialized.");
