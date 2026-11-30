@@ -1274,3 +1274,95 @@ body.admin-page .admin-section > .admin-report-summary-grid {
         padding-inline: 12px !important;
     }
 }
+
+
+/* Final content-gutter alignment across every Admin sidebar destination.
+   The content wrapper owns the page gutter; section-level blocks share
+   the same full-width content edge without adding a second inset. */
+body.admin-page .admin-content {
+    width: 100% !important;
+    max-width: 1180px !important;
+    margin-inline: auto !important;
+    padding: 12px 24px 36px !important;
+    box-sizing: border-box !important;
+}
+
+body.admin-page .admin-content > .admin-section,
+body.admin-page .admin-content > .admin-notice,
+body.admin-page .admin-section,
+body.admin-page .admin-section.active {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Align page titles, filters/toolbars, summary blocks and primary cards. */
+body.admin-page .admin-section > .admin-page-heading,
+body.admin-page .admin-section > .admin-stats-grid,
+body.admin-page .admin-section > .admin-overview-grid,
+body.admin-page .admin-section > .admin-report-summary-grid,
+body.admin-page .admin-section > .admin-report-detail-grid,
+body.admin-page .admin-section > .admin-panel,
+body.admin-page .admin-section > .admin-application-service-tabs,
+body.admin-page .admin-section > .admin-chat-layout,
+body.admin-page .admin-section > .admin-security-grid,
+body.admin-page .admin-section > .admin-audit-tools,
+body.admin-page .admin-section > .admin-payment-toolbar,
+body.admin-page .admin-section > .admin-application-toolbar,
+body.admin-page .admin-section > .admin-customer-toolbar {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Applications has an extra nested service-home/detail wrapper. */
+body.admin-page #section-applications #application-services-home,
+body.admin-page #section-applications #application-service-detail {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+}
+body.admin-page #section-applications #application-services-home > *,
+body.admin-page #section-applications #application-service-detail > * {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+body.admin-page #section-applications > .admin-page-heading {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+body.admin-page #section-applications > .admin-panel {
+    border-left: 1px solid #e1e8eb !important;
+    border-right: 1px solid #e1e8eb !important;
+    border-radius: 10px !important;
+}
+
+/* Preserve the useful inner spacing inside each panel. */
+body.admin-page .admin-panel,
+body.admin-page .admin-report-panel,
+body.admin-page .admin-panel-header,
+body.admin-page .admin-panel-content {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+@media (max-width: 760px) {
+    body.admin-page .admin-content {
+        max-width: 100% !important;
+        padding: 8px 17px 28px !important;
+    }
+}
+@media (max-width: 380px) {
+    body.admin-page .admin-content {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+}
