@@ -1140,16 +1140,6 @@
 }
 
 
-
-/* Align the Back control with the tighter content spacing used on other pages.
-   Use a direct child selector so this does not depend on :has() support. */
-@media (max-width: 760px) {
-    .admin-page .admin-section > .admin-section-back {
-        margin-top: -16px !important;
-        margin-bottom: 13px !important;
-    }
-}
-
 /* Section navigation: match the customer category Back control. */
 .admin-page .admin-section-back {
     display: none !important;
