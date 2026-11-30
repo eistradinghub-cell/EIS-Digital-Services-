@@ -6111,8 +6111,8 @@
 }
 @media (max-width: 760px) {
     .admin-page #application-service-detail .admin-application-card-head {
-        padding-left: 14px !important;
-        padding-right: 14px !important;
+        padding-left: 10px !important;
+        padding-right: 10px !important;
     }
 }
 @media (max-width: 380px) {
