@@ -5811,3 +5811,77 @@
 @media(max-width:760px) {
  .admin-page #application-services-home .admin-application-service-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 }
+
+/* Applications filters: compact controls and balanced page gutters */
+.admin-page #section-applications {
+    width: calc(100% + 24px);
+    margin-left: -12px;
+    margin-right: -12px;
+}
+.admin-page #section-applications .admin-application-toolbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 12px;
+}
+.admin-page #section-applications .admin-application-toolbar label {
+    display: block;
+    min-width: 0;
+}
+.admin-page #section-applications .admin-application-toolbar .admin-form-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+    height: 32px;
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-size: 10px;
+}
+.admin-page #section-applications .admin-application-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.admin-page #section-applications .admin-application-filter-actions button {
+    min-height: 32px;
+    height: 32px;
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: 10px;
+    line-height: 1.2;
+}
+@media (max-width: 1100px) {
+    .admin-page #section-applications {
+        width: calc(100% + 20px);
+        margin-left: -10px;
+        margin-right: -10px;
+    }
+    .admin-page #section-applications .admin-application-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .admin-page #section-applications .admin-application-search-wrap {
+        grid-column: 1 / -1;
+    }
+}
+@media (max-width: 760px) {
+    .admin-page #section-applications {
+        width: calc(100% + 16px);
+        margin-left: -8px;
+        margin-right: -8px;
+    }
+    .admin-page #section-applications .admin-application-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 7px;
+        padding: 9px 10px;
+    }
+    .admin-page #section-applications .admin-application-search-wrap {
+        grid-column: auto;
+    }
+    .admin-page #section-applications .admin-application-filter-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .admin-page #section-applications .admin-application-filter-actions button {
+        width: 100%;
+    }
+}
