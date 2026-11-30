@@ -314,7 +314,7 @@ async function showVerifiedPaymentCard(form, payment) {
         }
     } else if (/bvn\s+modifications?\b/i.test(paidServiceName.trim())) {
         if (footnote) {
-            footnote.textContent = "Your BVN Modification will be ready within 3 to 7 days. This may take longer if there are network issues with NIBSS.";
+            footnote.textContent = "Your BVN Modification will take 3 to 7 days to be completed. Delays may occur if there are network issues with NIBSS.";
         }
     }
     card.querySelector("[data-payment-amount]").textContent = formatCurrency(payment.amount);
