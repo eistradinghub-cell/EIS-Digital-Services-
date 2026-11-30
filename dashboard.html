@@ -2867,5 +2867,245 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 }
 </style>
 
+
+<style id="eis-customer-application-responsive">
+/* Customer application forms: consistent width and spacing across screens. */
+.dashboard-page #app-form:not(.eis-application-active),
+.dashboard-page #generic-service-form:not(.eis-application-active){
+    box-sizing:border-box;
+    width:100%;
+    max-width:920px;
+    margin:24px auto;
+    padding:clamp(22px,2.6vw,34px);
+    border:1px solid #e0e8e7;
+    border-radius:14px;
+    background:#fff;
+    box-shadow:0 5px 18px rgba(20,39,78,.045);
+}
+.dashboard-page #app-form:not(.eis-application-active) .section-heading,
+.dashboard-page #generic-service-form:not(.eis-application-active) .section-heading{
+    margin:0 0 20px;
+    line-height:1.3;
+    overflow-wrap:anywhere;
+}
+.dashboard-page #app-form:not(.eis-application-active) .form-grid,
+.dashboard-page #generic-service-form:not(.eis-application-active) .form-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start;
+    gap:18px 22px;
+}
+.dashboard-page #app-form .form-grid>div,
+.dashboard-page #generic-service-form .form-grid>div{
+    min-width:0;
+}
+.dashboard-page #app-form .form-grid .full,
+.dashboard-page #generic-service-form .form-grid .full,
+.dashboard-page #generic-service-form .generic-form-group-heading{
+    grid-column:1/-1;
+}
+.dashboard-page #app-form .form-grid label,
+.dashboard-page #generic-service-form .form-grid label{
+    display:block;
+    margin:0 0 7px;
+    font-size:13px;
+    font-weight:650;
+    line-height:1.45;
+    overflow-wrap:anywhere;
+}
+.dashboard-page #app-form .form-grid input,
+.dashboard-page #app-form .form-grid select,
+.dashboard-page #app-form .form-grid textarea,
+.dashboard-page #generic-service-form .form-grid input,
+.dashboard-page #generic-service-form .form-grid select,
+.dashboard-page #generic-service-form .form-grid textarea{
+    box-sizing:border-box;
+    display:block;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    min-height:46px;
+    padding:11px 12px;
+    font:400 15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+    border-radius:8px;
+}
+.dashboard-page #app-form .form-grid textarea,
+.dashboard-page #generic-service-form .form-grid textarea{
+    min-height:104px;
+    resize:vertical;
+}
+.dashboard-page #app-form .privacy-note,
+.dashboard-page #generic-service-form .privacy-note{
+    margin-top:16px;
+    line-height:1.55;
+    overflow-wrap:anywhere;
+}
+.dashboard-page #app-form button[type="submit"],
+.dashboard-page #generic-service-form button[type="submit"]{
+    box-sizing:border-box;
+    width:100%;
+    min-height:48px;
+    margin-top:20px;
+    border-radius:8px;
+    font-size:15px;
+}
+.dashboard-page #app-form .msg,
+.dashboard-page #generic-service-form .msg{
+    overflow-wrap:anywhere;
+}
+
+/* The post-payment form remains centered and scrollable on desktop. */
+.dashboard-page.eis-application-mode #app-form.eis-application-active,
+.dashboard-page.eis-application-mode #generic-service-form.eis-application-active{
+    box-sizing:border-box!important;
+    width:min(920px,calc(100vw - 48px))!important;
+    max-width:920px!important;
+    max-height:calc(100vh - 40px)!important;
+    max-height:calc(100dvh - 40px)!important;
+    padding:clamp(22px,2.5vw,32px)!important;
+    border-radius:14px!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+}
+.dashboard-page.eis-application-mode #app-form.eis-application-active .form-grid,
+.dashboard-page.eis-application-mode #generic-service-form.eis-application-active .form-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:18px 22px;
+}
+.dashboard-page.eis-application-mode #app-form.eis-application-active .form-grid>div,
+.dashboard-page.eis-application-mode #generic-service-form.eis-application-active .form-grid>div{
+    min-width:0;
+}
+
+/* Checkout summary stays aligned with the application form. */
+.dashboard-page #pay-section{
+    box-sizing:border-box;
+    width:100%;
+    max-width:920px;
+    margin:20px auto;
+}
+.dashboard-page #pay-section .eis-payment-box{
+    box-sizing:border-box;
+    width:100%;
+}
+.dashboard-page #btn-pay{
+    box-sizing:border-box;
+    width:100%;
+    min-height:48px;
+}
+
+/* Tablet and Android: single-column fields and safe viewport spacing. */
+@media(max-width:760px){
+    .dashboard-page #app-form:not(.eis-application-active),
+    .dashboard-page #generic-service-form:not(.eis-application-active){
+        width:100%;
+        max-width:none;
+        margin:14px auto 18px;
+        padding:18px 16px;
+        border-radius:11px;
+    }
+    .dashboard-page #app-form:not(.eis-application-active) .form-grid,
+    .dashboard-page #generic-service-form:not(.eis-application-active) .form-grid,
+    .dashboard-page.eis-application-mode #app-form.eis-application-active .form-grid,
+    .dashboard-page.eis-application-mode #generic-service-form.eis-application-active .form-grid{
+        grid-template-columns:minmax(0,1fr);
+        gap:14px;
+    }
+    .dashboard-page #app-form .form-grid .full,
+    .dashboard-page #generic-service-form .form-grid .full,
+    .dashboard-page #generic-service-form .generic-form-group-heading{
+        grid-column:1;
+    }
+    .dashboard-page #app-form .form-grid input,
+    .dashboard-page #app-form .form-grid select,
+    .dashboard-page #app-form .form-grid textarea,
+    .dashboard-page #generic-service-form .form-grid input,
+    .dashboard-page #generic-service-form .form-grid select,
+    .dashboard-page #generic-service-form .form-grid textarea{
+        min-height:46px;
+        font-size:16px;
+    }
+    .dashboard-page.eis-application-mode #app-form.eis-application-active,
+    .dashboard-page.eis-application-mode #generic-service-form.eis-application-active{
+        width:calc(100vw - 20px)!important;
+        max-width:none!important;
+        max-height:calc(100vh - 24px)!important;
+        max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)))!important;
+        padding:max(16px,env(safe-area-inset-top)) 15px max(16px,env(safe-area-inset-bottom))!important;
+        border-radius:12px!important;
+    }
+    .dashboard-page.eis-application-mode #app-form.eis-application-active .section-heading,
+    .dashboard-page.eis-application-mode #generic-service-form.eis-application-active .section-heading{
+        font-size:19px;
+        margin-bottom:16px;
+    }
+    .dashboard-page #app-form button[type="submit"],
+    .dashboard-page #generic-service-form button[type="submit"]{
+        min-height:48px;
+        margin-top:16px;
+    }
+    .dashboard-page #pay-section{
+        margin:14px auto;
+        padding:16px!important;
+        border-radius:10px!important;
+    }
+    .dashboard-page #pay-section h3{
+        font-size:18px!important;
+        margin-bottom:12px!important;
+    }
+}
+
+/* Small Android screens: prevent horizontal overflow and oversized panels. */
+@media(max-width:360px){
+    .dashboard-page #app-form:not(.eis-application-active),
+    .dashboard-page #generic-service-form:not(.eis-application-active){
+        padding:15px 12px;
+    }
+    .dashboard-page.eis-application-mode #app-form.eis-application-active,
+    .dashboard-page.eis-application-mode #generic-service-form.eis-application-active{
+        width:calc(100vw - 12px)!important;
+        padding:14px 11px!important;
+    }
+    .dashboard-page #app-form .form-grid,
+    .dashboard-page #generic-service-form .form-grid{
+        gap:12px;
+    }
+    .dashboard-page #pay-section{
+        padding:13px!important;
+    }
+}
+
+/* Checkout handoff panel: respect desktop and mobile viewport bounds. */
+#eis-checkout-handoff{
+    box-sizing:border-box;
+    padding:clamp(12px,3vw,28px)!important;
+}
+#eis-checkout-handoff .eis-checkout-panel{
+    box-sizing:border-box;
+    width:min(100%,500px)!important;
+    max-width:500px!important;
+    max-height:calc(100vh - 32px)!important;
+    max-height:calc(100dvh - 32px)!important;
+    padding:clamp(20px,4vw,34px)!important;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+}
+@media(max-width:480px){
+    #eis-checkout-handoff{
+        padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))!important;
+    }
+    #eis-checkout-handoff .eis-checkout-panel{
+        width:100%!important;
+        max-width:100%!important;
+        max-height:calc(100dvh - max(20px,env(safe-area-inset-top)) - max(20px,env(safe-area-inset-bottom)))!important;
+        padding:19px 16px 15px!important;
+        border-radius:14px!important;
+    }
+}
+</style>
+
 </body>
 </html>
