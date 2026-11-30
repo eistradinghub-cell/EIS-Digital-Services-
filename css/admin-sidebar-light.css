@@ -1142,7 +1142,7 @@
 
 /* Section navigation: match the customer category Back control. */
 .admin-page .admin-section-back {
-    display: inline-flex !important;
+    display: none !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 8px !important;
@@ -1179,6 +1179,7 @@
 }
 @media (max-width: 760px) {
     .admin-page .admin-section-back {
+        display: inline-flex !important;
         min-height: 36px !important;
         margin-bottom: 13px !important;
         padding: 7px 12px !important;
