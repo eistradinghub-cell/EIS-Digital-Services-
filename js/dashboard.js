@@ -243,7 +243,7 @@ function removeVerifiedPaymentCard(form) {
     card?.remove();
 }
 
-function showVerifiedPaymentCard(form, payment) {
+async function showVerifiedPaymentCard(form, payment) {
     if (!form || !payment) throw new Error("The verified payment confirmation could not be displayed.");
     const submitButton = form.querySelector('button[type="submit"]');
     if (!submitButton) throw new Error("The application submit button is unavailable.");
@@ -264,27 +264,32 @@ function showVerifiedPaymentCard(form, payment) {
     }
 
     page.innerHTML = "";
+    let siteLogoUrl = "";
+    try {
+        const { data, error } = await supabase.from("site_settings").select("setting_value").eq("setting_key", "site_logo").maybeSingle();
+        if (error) throw error;
+        siteLogoUrl = data?.setting_value?.url || "";
+    } catch (error) {
+        console.warn("Could not load the current website logo for the payment confirmation card.", error);
+    }
     const card = document.createElement("section");
     card.className = "eis-paid-submission-card";
     card.innerHTML = `
         <header class="eis-paid-card-brand" aria-label="EIS Trading Hub">
-            <span class="eis-paid-card-logo" aria-hidden="true">
-                <svg viewBox="0 0 48 48" fill="none">
-                    <path d="M8 10.5C8 8.57 9.57 7 11.5 7h25A3.5 3.5 0 0 1 40 10.5v27a3.5 3.5 0 0 1-3.5 3.5h-25A3.5 3.5 0 0 1 8 37.5v-27Z" fill="#087F73"/>
-                    <path d="M15 15h18M15 23.8h14M15 32.5h18" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
-                    <path d="M33 15v17.5" stroke="#B8E7DC" stroke-width="2.2" stroke-linecap="round"/>
-                </svg>
-            </span>
+            <img class="eis-paid-card-logo" alt="EIS website logo" />
             <span class="eis-paid-card-brand-copy">
                 <strong>EIS Trading Hub</strong>
                 <small>Digital Services</small>
             </span>
         </header>
-        <div class="eis-paid-submission-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none"><path d="m6.5 12.5 3.6 3.6 7.5-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="eis-paid-submission-status">
+            <span class="eis-paid-submission-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="m6.5 12.5 3.6 3.6 7.5-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="eis-paid-status-label">Payment confirmed</span>
         </div>
         <h1 id="eis-paid-submission-title">Payment successful</h1>
-        <p class="eis-paid-submission-copy">Your payment has been confirmed. Submit your application to complete the process.</p>
+        <p class="eis-paid-submission-copy">Your payment has been received. Submit your application to complete the process.</p>
         <div class="eis-paid-submission-details">
             <div><span>Service</span><strong data-payment-service></strong></div>
             <div><span>Amount paid</span><strong data-payment-amount></strong></div>
@@ -292,7 +297,15 @@ function showVerifiedPaymentCard(form, payment) {
         </div>
         <p class="eis-paid-submission-error" id="eis-paid-submission-error" role="alert" aria-live="polite"></p>
         <button type="button" class="eis-paid-submission-button" id="eis-paid-submit-button">Submit application</button>
+        <p class="eis-paid-submission-footnote">Please submit your application to proceed.</p>
     `;
+    const logoElement = card.querySelector(".eis-paid-card-logo");
+    if (siteLogoUrl) {
+        logoElement.src = siteLogoUrl;
+        logoElement.addEventListener("error", () => logoElement.remove(), { once: true });
+    } else {
+        logoElement.remove();
+    }
     card.querySelector("[data-payment-service]").textContent = String(payment.service_name || selectedService?.name || "Service");
     card.querySelector("[data-payment-amount]").textContent = formatCurrency(payment.amount);
     card.querySelector("[data-payment-reference]").textContent = String(payment.reference || "");
@@ -310,17 +323,19 @@ function showVerifiedPaymentCard(form, payment) {
             body.eis-paid-submission-page .dashboard-main>:not(#eis-paid-submission-page){display:none!important}
             body.eis-paid-submission-page #app-form,body.eis-paid-submission-page #generic-service-form{display:none!important}
             #eis-paid-submission-page{width:100%;min-height:calc(100dvh - 48px);display:grid;place-items:center}
-            .eis-paid-submission-card{width:min(100%,460px);padding:25px 26px 28px;border:1px solid #e1e9e5;border-radius:16px;background:#fff;box-shadow:0 14px 38px rgba(25,45,40,.075);text-align:center}
-            .eis-paid-card-brand{display:flex;align-items:center;justify-content:center;gap:11px;margin:0 0 24px;padding:0 0 19px;border-bottom:1px solid #edf1ef;text-align:left}
-            .eis-paid-card-logo{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px}
-            .eis-paid-card-logo svg{display:block;width:43px;height:43px}
+            .eis-paid-submission-card{box-sizing:border-box;width:min(100%,470px);padding:28px 28px 24px;border:1px solid #e6ece9;border-radius:14px;background:#fff;box-shadow:0 10px 32px rgba(22,45,38,.065);text-align:center}
+            .eis-paid-card-brand{display:flex;align-items:center;justify-content:center;gap:13px;margin:0 0 25px;padding:0 0 21px;border-bottom:1px solid #edf1ef;text-align:left}
+            .eis-paid-card-logo{display:block;flex:0 1 auto;width:auto;max-width:150px;height:52px;object-fit:contain}
             .eis-paid-card-brand-copy{display:flex;flex-direction:column;gap:3px}
-            .eis-paid-card-brand-copy strong{color:#173b37;font-size:15px;font-weight:750;line-height:1.25;letter-spacing:-.2px}
-            .eis-paid-card-brand-copy small{color:#75837f;font-size:10px;font-weight:600;line-height:1.3;letter-spacing:.08em;text-transform:uppercase}
-            .eis-paid-submission-icon{width:52px;height:52px;margin:0 auto 16px;display:grid;place-items:center;border-radius:50%;background:#e8f6ee;color:#16834e}
-            .eis-paid-submission-icon svg{width:27px;height:27px}
-            .eis-paid-submission-card h1{margin:0;color:#176b43;font-size:21px;font-weight:750;line-height:1.35}
-            .eis-paid-submission-copy{margin:9px 0 20px;color:#64736d;font-size:13px;line-height:1.65}
+            .eis-paid-card-brand-copy strong{color:#263b36;font-size:15px;font-weight:700;line-height:1.3;letter-spacing:-.15px}
+            .eis-paid-card-brand-copy small{color:#7b8983;font-size:10px;font-weight:550;line-height:1.3;letter-spacing:.055em;text-transform:uppercase}
+            .eis-paid-submission-status{display:flex;align-items:center;justify-content:center;gap:9px;margin:0 0 12px}
+            .eis-paid-submission-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#eaf5ef;color:#238052}
+            .eis-paid-submission-icon svg{width:17px;height:17px}
+            .eis-paid-status-label{color:#27784f;font-size:12px;font-weight:650}
+            .eis-paid-submission-card h1{margin:0;color:#253a33;font-size:22px;font-weight:700;line-height:1.35;letter-spacing:-.45px}
+            .eis-paid-submission-copy{margin:8px 0 21px;color:#6c7973;font-size:13px;line-height:1.6}
+            .eis-paid-submission-footnote{margin:13px 0 0;color:#89938e;font-size:10px;line-height:1.4}
             .eis-paid-submission-details{margin:0 0 18px;padding:10px 14px;border:1px solid #edf1ee;border-radius:10px;background:#fbfcfb;text-align:left}
             .eis-paid-submission-details>div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;font-size:12px;line-height:1.5}
             .eis-paid-submission-details>div+div{border-top:1px solid #edf1ee}
@@ -330,7 +345,7 @@ function showVerifiedPaymentCard(form, payment) {
             .eis-paid-submission-error:not(:empty){display:block}
             .eis-paid-submission-button{width:100%;min-height:48px;padding:13px 18px;border:0;border-radius:9px;background:#176b58;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
             .eis-paid-submission-button:disabled{opacity:.65;cursor:wait}
-            @media(max-width:480px){body.eis-paid-submission-page .dashboard-main{padding:14px 12px}.eis-paid-submission-card{padding:21px 17px 23px;border-radius:13px}.eis-paid-card-brand{margin-bottom:21px;padding-bottom:16px}.eis-paid-card-logo,.eis-paid-card-logo svg{width:39px;height:39px}.eis-paid-card-logo{flex-basis:39px}.eis-paid-card-brand-copy strong{font-size:14px}.eis-paid-submission-card h1{font-size:19px}.eis-paid-submission-details>div{font-size:11px;gap:8px}}
+            @media(max-width:480px){body.eis-paid-submission-page .dashboard-main{padding:14px 12px}.eis-paid-submission-card{padding:22px 17px 20px;border-radius:12px}.eis-paid-card-brand{margin-bottom:21px;padding-bottom:17px}.eis-paid-card-logo{max-width:125px;height:43px}.eis-paid-card-brand-copy strong{font-size:13px}.eis-paid-submission-card h1{font-size:19px}.eis-paid-submission-details>div{font-size:11px;gap:8px}}
         `;
         document.head.appendChild(style);
     }
