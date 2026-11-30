@@ -5809,7 +5809,7 @@
 .admin-page #application-services-home[hidden] { display:none !important; }
 .admin-page #application-service-detail .admin-page-heading { margin-bottom:16px; }
 @media(max-width:760px) {
- .admin-page #application-services-home .admin-application-service-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+ .admin-page #application-services-home .admin-application-service-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 }
 
 /* Applications filters: larger controls with customer-page side spacing */
