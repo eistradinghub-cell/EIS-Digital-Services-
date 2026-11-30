@@ -282,13 +282,12 @@ async function showVerifiedPaymentCard(form, payment) {
                 <small>Digital Services</small>
             </span>
         </header>
-        <div class="eis-paid-submission-status">
+        <h1 id="eis-paid-submission-title">
             <span class="eis-paid-submission-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none"><path d="m6.5 12.5 3.6 3.6 7.5-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
-            <span class="eis-paid-status-label">Payment confirmed</span>
-        </div>
-        <h1 id="eis-paid-submission-title">Payment successful</h1>
+            <span>Payment successful</span>
+        </h1>
         <p class="eis-paid-submission-copy">Your payment has been received. Submit your application to complete the process.</p>
         <div class="eis-paid-submission-details">
             <div><span>Service</span><strong data-payment-service></strong></div>
@@ -329,11 +328,9 @@ async function showVerifiedPaymentCard(form, payment) {
             .eis-paid-card-brand-copy{display:flex;flex-direction:column;gap:3px}
             .eis-paid-card-brand-copy strong{color:#263b36;font-size:15px;font-weight:700;line-height:1.3;letter-spacing:-.15px}
             .eis-paid-card-brand-copy small{color:#7b8983;font-size:10px;font-weight:550;line-height:1.3;letter-spacing:.055em;text-transform:uppercase}
-            .eis-paid-submission-status{display:flex;align-items:center;justify-content:center;gap:9px;margin:0 0 12px}
-            .eis-paid-submission-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#eaf5ef;color:#238052}
-            .eis-paid-submission-icon svg{width:17px;height:17px}
-            .eis-paid-status-label{color:#27784f;font-size:12px;font-weight:650}
-            .eis-paid-submission-card h1{margin:0;color:#253a33;font-size:22px;font-weight:700;line-height:1.35;letter-spacing:-.45px}
+            .eis-paid-submission-card h1{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;color:#253a33;font-size:22px;font-weight:700;line-height:1.35;letter-spacing:-.45px}
+            .eis-paid-submission-icon{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;border-radius:50%;background:#eaf5ef;color:#238052}
+            .eis-paid-submission-icon svg{width:15px;height:15px}
             .eis-paid-submission-copy{margin:8px 0 21px;color:#6c7973;font-size:13px;line-height:1.6}
             .eis-paid-submission-footnote{margin:13px 0 0;color:#89938e;font-size:10px;line-height:1.4}
             .eis-paid-submission-details{margin:0 0 18px;padding:10px 14px;border:1px solid #edf1ee;border-radius:10px;background:#fbfcfb;text-align:left}
