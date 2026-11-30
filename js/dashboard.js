@@ -42,6 +42,22 @@ let activeServiceCategory = null;
 const DRAFT_PREFIX = "eis_application_draft_";
 const SESSION_DRAFT_PREFIX = "eis_application_session_draft_";
 const PAYMENT_PREFIX = "eis_verified_payment_";
+const PAYMENT_LOGOUT_DISMISS_PREFIX = "eis_payment_card_dismissed_after_logout_";
+
+function getPaymentLogoutDismissKey() {
+    return currentUser ? PAYMENT_LOGOUT_DISMISS_PREFIX + currentUser.id : null;
+}
+
+function dismissSavedPaymentCardAfterLogout() {
+    const key = getPaymentLogoutDismissKey();
+    if (!key) return;
+    try {
+        localStorage.setItem(key, "1");
+        clearPaymentReference();
+    } catch (error) {
+        console.warn("Payment card logout state could not be saved:", error);
+    }
+}
 
 const PAYSTACK_INITIALIZE_URL = "/api/paystack/initialize";
 const PAYSTACK_VERIFY_URL = "/api/paystack/verify";
@@ -1291,14 +1307,23 @@ async function handlePaymentReturn() {
         url.searchParams.get("trxref");
 
     const savedReference = getSavedPaymentReference();
+    const dismissedAfterLogout = (() => {
+        const key = getPaymentLogoutDismissKey();
+        try { return Boolean(key && localStorage.getItem(key) === "1"); }
+        catch { return false; }
+    })();
     let reference = urlReference || savedReference;
-    if (!reference) {
+    if (!reference && !dismissedAfterLogout) {
         try { reference = await findOutstandingPaymentReference(); }
         catch (error) { console.warn("Outstanding verified payment could not be found:", error); }
     }
     if (!reference) return;
 
     if (urlReference) {
+        const dismissedKey = getPaymentLogoutDismissKey();
+        if (dismissedKey) {
+            try { localStorage.removeItem(dismissedKey); } catch {}
+        }
         savePaymentReference(urlReference);
 
         url.searchParams.delete("reference");
@@ -2278,8 +2303,9 @@ async function logoutUser() {
         return;
     }
 
-    // The verified payment and safe application progress are stored against
-    // the signed-in account, so leaving the payment-confirmation card is safe.
+    // Hide the unfinished payment card after an explicit logout. A normal
+    // page refresh does not set this flag, so the card remains resumable.
+    dismissSavedPaymentCardAfterLogout();
     clearTransientFormDraft();
 
     try {
@@ -2316,6 +2342,8 @@ async function logoutAllSessions() {
     }
 
     try {
+        // Apply the same card dismissal when the customer signs out everywhere.
+        dismissSavedPaymentCardAfterLogout();
         const { error } = await supabase.auth.signOut({ scope: "global" });
         if (error) throw error;
         // Supabase emits SIGNED_OUT after global revocation; the existing
