@@ -132,7 +132,7 @@ async function restoreDashboardScrollPosition() {
     // A verified payment card is the active screen after checkout; always
     // keep it in view instead of restoring an older dashboard scroll offset.
     if (document.body.classList.contains("eis-paid-submission-page") || $("eis-paid-submission-page")) {
-        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
         return;
     }
 
@@ -149,7 +149,7 @@ async function restoreDashboardScrollPosition() {
     // Wait until service cards, applications and other dashboard content have
     // rendered so the browser can restore the correct position without a jump.
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    window.scrollTo({ top: Math.max(0, Number(saved.scrollY)), left: 0, behavior: "instant" });
+    window.scrollTo({ top: Math.max(0, Number(saved.scrollY)), left: 0, behavior: "auto" });
 }
 
 function getSessionDraftKey() {
@@ -537,7 +537,7 @@ async function showVerifiedPaymentCard(form, payment) {
     nextUrl.searchParams.delete("trxref");
     nextUrl.hash = "application-submit";
     window.history.replaceState({ eisPaidSubmission: true }, "", nextUrl);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo({ top: 0, behavior: "auto" });
 }
 
 
