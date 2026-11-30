@@ -5893,3 +5893,10 @@
         height: 40px;
     }
 }
+
+/* Android: tighten spacing between submitted application cards inside a service */
+@media (max-width: 760px) {
+  .admin-page #section-applications .admin-application-group-list {
+    gap: 5px !important;
+  }
+}
