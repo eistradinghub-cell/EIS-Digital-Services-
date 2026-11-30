@@ -967,9 +967,9 @@
 /* Android sidebar: narrower drawer with readable two-line navigation labels */
 @media (max-width: 768px) {
     body.admin-page .admin-sidebar {
-        width: 150px !important;
-        min-width: 150px !important;
-        max-width: 150px !important;
+        width: 165px !important;
+        min-width: 165px !important;
+        max-width: 165px !important;
     }
 
     body.admin-page .admin-sidebar-content {
