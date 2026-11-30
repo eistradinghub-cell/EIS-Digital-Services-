@@ -307,10 +307,14 @@ async function showVerifiedPaymentCard(form, payment) {
     }
     card.querySelector("[data-payment-service]").textContent = String(payment.service_name || selectedService?.name || "Service");
     const paidServiceName = String(payment.service_name || selectedService?.name || "");
+    const footnote = card.querySelector("#eis-paid-submission-footnote");
     if (/^(?:android\s+)?(?:kegow|parkway)\s+bvn\s+user\b/i.test(paidServiceName.trim())) {
-        const footnote = card.querySelector("#eis-paid-submission-footnote");
         if (footnote) {
             footnote.textContent = "Your BVN User will be ready within 24 to 48 hours. This may take longer if there are network issues with NIBSS.";
+        }
+    } else if (/bvn\s+modifications?\b/i.test(paidServiceName.trim())) {
+        if (footnote) {
+            footnote.textContent = "Your BVN Modification will be ready within 3 to 7 days. This may take longer if there are network issues with NIBSS.";
         }
     }
     card.querySelector("[data-payment-amount]").textContent = formatCurrency(payment.amount);
