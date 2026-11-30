@@ -6121,13 +6121,24 @@
 }
 
 
-/* Applications: keep the complete submitted-customer information card 5px from each screen edge on Android */
+/* Applications: let the submitted-customer information card use the full available horizontal space */
+.admin-page #section-applications #applications-full-list .admin-application-card {
+    display: block;
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+.admin-page #section-applications #applications-full-list .admin-application-group-list {
+    width: 100%;
+    box-sizing: border-box;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
 @media (max-width: 760px) {
     .admin-page #section-applications #applications-full-list .admin-application-card {
-        box-sizing: border-box;
-        width: calc(100% - 10px) !important;
-        max-width: calc(100% - 10px) !important;
-        margin-left: 5px !important;
-        margin-right: 5px !important;
+        width: 100% !important;
+        max-width: none !important;
     }
 }
