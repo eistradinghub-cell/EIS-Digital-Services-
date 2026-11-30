@@ -181,6 +181,14 @@ function saveApplicationDraft() {
         };
         localStorage.setItem(key, JSON.stringify(draft));
         pendingApplicationDraft = draft;
+        if (currentPaymentReference) {
+            if (cloudDraftSaveTimer) clearTimeout(cloudDraftSaveTimer);
+            const paymentReference = currentPaymentReference;
+            cloudDraftSaveTimer = setTimeout(() => {
+                saveCloudApplicationDraft(safeFormData, paymentReference)
+                    .catch(error => console.warn("Cloud application draft could not be updated:", error));
+            }, 450);
+        }
     } catch (error) {
         console.warn("Draft saving error:", error);
     }
