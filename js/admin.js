@@ -299,7 +299,7 @@ setupGoogleFormSettings();
 setupMaintenanceMode();
 await loadAllDashboardData();
 
-// Restore the last admin section after refresh instead of forcing Overview.
+// Restore the exact Admin workspace (section and nested view) after refresh.
 const savedSection = sessionStorage.getItem("eis_admin_current_section");
 const allowedSections = new Set([
 "overview",
@@ -314,21 +314,38 @@ const allowedSections = new Set([
 "account-security",
 ...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log"] : [])
 ]);
-const sectionToRestore = allowedSections.has(savedSection)
-? savedSection
-: "overview";
+const sectionToRestore = allowedSections.has(savedSection) ? savedSection : "overview";
 openSection(sectionToRestore);
 
-/* Re-apply the position after all async dashboard data and section restoration. */
-requestAnimationFrame(() => requestAnimationFrame(() => {
-    const content = document.querySelector(".admin-page .admin-content");
-    const wrapper = document.querySelector(".admin-page .admin-main-wrapper");
-    if (content) content.scrollTop = 0;
-    if (wrapper) wrapper.scrollTop = 0;
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-}));
+// Applications has a nested service workspace; restore it after its data is ready.
+if (sectionToRestore === "applications") {
+    let savedService = "";
+    try { savedService = sessionStorage.getItem("eis_admin_application_service") || ""; } catch (_) {}
+    const availableService = [...new Set([
+        ...servicesCache.map(item => String(item.name || "").trim()),
+        ...applicationsCache.map(item => String(item.service_name || "").trim())
+    ])].find(name => name.toLocaleLowerCase() === savedService.toLocaleLowerCase());
+    if (availableService) {
+        const filter = $("application-service-filter");
+        if (filter) filter.value = availableService;
+        if ($("application-service-title")) $("application-service-title").textContent = availableService + " Applications";
+        if ($("application-services-home")) $("application-services-home").hidden = true;
+        if ($("application-service-detail")) $("application-service-detail").hidden = false;
+        renderApplications();
+    } else {
+        try { sessionStorage.removeItem("eis_admin_application_service"); } catch (_) {}
+    }
+}
+
+// Customer Care also contains a nested conversation view. Re-open the same
+// conversation only after the inbox has finished loading.
+if (sectionToRestore === "customer-care") {
+    let savedConversationId = "";
+    try { savedConversationId = sessionStorage.getItem("eis_admin_current_conversation") || ""; } catch (_) {}
+    if (savedConversationId && conversationsCache.some(item => String(item.id) === savedConversationId)) {
+        await openConversation(savedConversationId);
+    }
+}
 
 setupRealtime();
 
@@ -2274,8 +2291,9 @@ async function markConversationRead(conversationId) {
 }
 
 async function openConversation(conversationId) {
-const conversation = conversationsCache.find(item => item.id === conversationId);
+const conversation = conversationsCache.find(item => String(item.id) === String(conversationId));
 if (!conversation) { showNotice("Conversation not found.", "error"); return; }
+try { sessionStorage.setItem("eis_admin_current_conversation", String(conversation.id)); } catch (_) {}
 currentConversation = conversation;
 document.querySelector("#section-customer-care .admin-chat-layout")?.classList.add("has-active-conversation");
 currentChatMessages = [];
@@ -3218,6 +3236,9 @@ $("chat-inbox-sort")?.addEventListener("change", renderConversations);
 $("export-chat-transcript")?.addEventListener("click", exportCurrentChatTranscript);
 document.getElementById("admin-chat-back")?.addEventListener("click", () => {
     document.querySelector("#section-customer-care .admin-chat-layout")?.classList.remove("has-active-conversation");
+    try { sessionStorage.removeItem("eis_admin_current_conversation"); } catch (_) {}
+    currentConversation = null;
+    currentChatMessages = [];
 });
 $("admin-chat-input")?.addEventListener("keydown", event => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
