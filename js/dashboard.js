@@ -294,6 +294,11 @@ function showVerifiedPaymentCard(form, payment) {
     card.querySelector("[data-payment-reference]").textContent = String(payment.reference || "");
     page.appendChild(card);
 
+    // Switch to a dedicated, full-screen submission view: the payment card
+    // is the only visible page content until the application is submitted.
+    document.body.classList.remove("eis-application-page", "eis-paid-submission-loading");
+    document.body.classList.add("eis-paid-submission-page");
+
     if (!$("eis-paid-submission-page-style")) {
         const style = document.createElement("style");
         style.id = "eis-paid-submission-page-style";
