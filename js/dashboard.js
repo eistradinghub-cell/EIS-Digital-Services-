@@ -1111,7 +1111,7 @@ function selectService(service) {
             notice = document.createElement("div");
             notice.className = "eis-prepayment-form-notice";
             notice.setAttribute("role", "note");
-            notice.innerHTML = '<strong>Application details</strong><span>Complete the form, pay securely, then submit.</span>';
+            notice.innerHTML = '<strong>Application details</strong><span>Enter your details to proceed with secure payment and submit your application. Your progress is saved temporarily during checkout.</span>';
             const heading = form.querySelector("h2");
             if (heading) heading.insertAdjacentElement("afterend", notice); else form.prepend(notice);
         }
