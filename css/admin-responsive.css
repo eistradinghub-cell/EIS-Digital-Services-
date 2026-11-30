@@ -963,3 +963,13 @@
         line-height: 1.45;
     }
 }
+
+/* Mobile admin drawer width: fixed 165px, overriding the earlier fluid 86vw rule. */
+@media (max-width: 768px) {
+    body.admin-page .admin-sidebar {
+        width: 165px !important;
+        min-width: 165px !important;
+        max-width: 165px !important;
+    }
+}
+
