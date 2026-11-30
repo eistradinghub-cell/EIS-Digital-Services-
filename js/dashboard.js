@@ -316,6 +316,10 @@ async function showVerifiedPaymentCard(form, payment) {
         if (footnote) {
             footnote.textContent = "Your BVN Modification will be completed within 3 to 7 days. Delays may occur due to network issues with NIBSS.";
         }
+    } else if (/nin\s+modifications?\b/i.test(paidServiceName.trim())) {
+        if (footnote) {
+            footnote.textContent = "Your NIN Modification will be completed within 3 to 7 days. Processing may take longer due to delays from NIMC or network issues.";
+        }
     }
     card.querySelector("[data-payment-amount]").textContent = formatCurrency(payment.amount);
     card.querySelector("[data-payment-reference]").textContent = String(payment.reference || "");
