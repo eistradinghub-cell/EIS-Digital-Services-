@@ -5895,3 +5895,38 @@
         height: 40px;
     }
 }
+
+
+/* Unread customer messages on each Applications service card */
+.admin-page .admin-application-service-tab {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+}
+.admin-page .admin-service-tab-name {
+    min-width:0;
+    text-align:left;
+    overflow-wrap:anywhere;
+}
+.admin-page .admin-service-tab-meta {
+    display:inline-flex;
+    flex:0 0 auto;
+    align-items:center;
+    gap:8px;
+}
+.admin-page .admin-service-unread-badge {
+    display:inline-flex;
+    min-width:20px;
+    height:20px;
+    padding:0 6px;
+    align-items:center;
+    justify-content:center;
+    border-radius:20px;
+    background:#D94B55;
+    color:#fff;
+    font-size:11px;
+    font-weight:800;
+    line-height:1;
+    box-shadow:0 0 0 2px #fff;
+}
