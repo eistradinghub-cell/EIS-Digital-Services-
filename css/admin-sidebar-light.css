@@ -1186,9 +1186,10 @@
     }
 }
 
-/* Customer Care: reduce only the mobile gap above its Back button. */
+/* Customer Care: tighten the gap below the admin topbar without hiding either header.
+   Offset the section by 14px against the existing 22px mobile content padding. */
 @media (max-width: 760px) {
-    .admin-page .admin-content:has(> #section-customer-care.active) {
-        padding-top: 8px !important;
+    .admin-page #section-customer-care.active {
+        margin-top: -14px !important;
     }
 }
