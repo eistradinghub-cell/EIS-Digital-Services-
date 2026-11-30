@@ -6136,3 +6136,82 @@
         flex: 0 0 auto;
     }
 }
+
+
+/* Compact application summary typography and vertical rhythm */
+.admin-page #section-applications .admin-application-summary {
+    align-items: center;
+    padding-top: 9px !important;
+    padding-bottom: 9px !important;
+}
+.admin-page #section-applications .admin-application-title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px !important;
+    line-height: 1.2;
+}
+.admin-page #section-applications .admin-application-title .admin-account-name {
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    font-weight: 650;
+}
+.admin-page #section-applications .admin-application-title .admin-account-email {
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    color: #64748b;
+}
+.admin-page #section-applications .admin-application-reference {
+    margin-top: 1px;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    font-weight: 550;
+    color: #475569;
+}
+.admin-page #section-applications .admin-application-summary-meta {
+    gap: 7px;
+}
+.admin-page #section-applications .admin-application-summary-meta time {
+    font-size: 9px !important;
+    line-height: 1.2;
+}
+.admin-page #section-applications .admin-application-summary-meta .admin-status {
+    font-size: 9px !important;
+    line-height: 1.2;
+    padding: 4px 7px;
+}
+.admin-page #section-applications .admin-application-expand-mark {
+    width: 23px;
+    height: 23px;
+    font-size: 15px;
+}
+@media (max-width: 700px) {
+    .admin-page #section-applications .admin-application-summary {
+        padding: 7px 9px !important;
+        gap: 7px;
+    }
+    .admin-page #section-applications .admin-application-title {
+        gap: 1px !important;
+    }
+    .admin-page #section-applications .admin-application-title .admin-account-name {
+        font-size: 11px !important;
+    }
+    .admin-page #section-applications .admin-application-title .admin-account-email,
+    .admin-page #section-applications .admin-application-reference {
+        font-size: 9px !important;
+    }
+    .admin-page #section-applications .admin-application-summary-meta {
+        gap: 5px;
+    }
+    .admin-page #section-applications .admin-application-summary-meta time {
+        font-size: 8px !important;
+    }
+    .admin-page #section-applications .admin-application-summary-meta .admin-status {
+        font-size: 8px !important;
+        padding: 3px 6px;
+    }
+    .admin-page #section-applications .admin-application-expand-mark {
+        width: 21px;
+        height: 21px;
+        font-size: 14px;
+    }
+}
