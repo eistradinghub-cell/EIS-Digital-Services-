@@ -18,6 +18,11 @@
                 if (allowed.has(saved)) {
                     document.documentElement.setAttribute("data-admin-restore-section", saved);
                 }
+                // Restore the nested Applications service view on the first paint too.
+                const savedService = sessionStorage.getItem("eis_admin_application_service");
+                if (saved === "applications" && savedService && savedService.trim()) {
+                    document.documentElement.setAttribute("data-admin-restore-service", "true");
+                }
             } catch (_) {}
         })();
     </script>
@@ -41,6 +46,13 @@
         html[data-admin-restore-section="staff-management"] .admin-page #section-staff-management,
         html[data-admin-restore-section="audit-log"] .admin-page #section-audit-log {
             display: block;
+        }
+        /* Keep the previously selected service open from the very first paint. */
+        html[data-admin-restore-service] .admin-page #application-services-home {
+            display: none !important;
+        }
+        html[data-admin-restore-service] .admin-page #application-service-detail {
+            display: block !important;
         }
     </style>
     <title>Administration | EIS Digital Services</title>
