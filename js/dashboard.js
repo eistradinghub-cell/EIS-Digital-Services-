@@ -1078,8 +1078,11 @@ function enterApplicationPage(form, paymentConfirmed = false) {
                 border-radius:14px !important; background:#fff !important; box-shadow:0 8px 28px rgba(20,35,50,.06) !important;
                 padding:24px !important;
             }
-            body.eis-application-page #app-form,
-            body.eis-application-page #generic-service-form {
+            body.eis-application-page #app-form:not(.eis-selected-application-form),
+            body.eis-application-page #generic-service-form:not(.eis-selected-application-form) {
+                display:none !important;
+            }
+            body.eis-application-page .eis-selected-application-form {
                 display:block !important; width:min(100%,920px); max-width:920px;
                 min-height:calc(100dvh - 50px); margin:0 auto; padding:24px;
                 border:1px solid #e2e8ee; border-radius:14px; box-shadow:0 8px 28px rgba(20,35,50,.06);
@@ -1095,6 +1098,11 @@ function enterApplicationPage(form, paymentConfirmed = false) {
         `;
         document.head.appendChild(style);
     }
+    // Only the form selected for this service may be visible on the application page.
+    [ $("app-form"), $("generic-service-form") ].filter(Boolean).forEach(candidate => {
+        candidate.classList.toggle("eis-selected-application-form", candidate === form);
+        if (candidate !== form) candidate.style.display = "none";
+    });
     document.body.classList.add("eis-application-page");
     form.dataset.paymentConfirmed = paymentConfirmed ? "true" : "false";
     let back = form.querySelector(".eis-application-page-back");
@@ -1530,7 +1538,7 @@ function deactivateApplicationMode() {
     const form = $("app-form");
     const genericForm = $("generic-service-form");
     [form, genericForm].filter(Boolean).forEach(activeForm => {
-        activeForm.classList.remove("eis-application-active");
+        activeForm.classList.remove("eis-application-active", "eis-selected-application-form");
         activeForm.removeAttribute("role");
         activeForm.removeAttribute("aria-modal");
         activeForm.removeAttribute("aria-label");
