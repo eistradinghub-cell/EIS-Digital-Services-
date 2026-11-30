@@ -234,97 +234,6 @@ function setupAdminPanelDisclosures() {
   }
 }
 
-const ADMIN_VIEW_STATE_KEY = "eis_admin_view_state_v1";
-let adminViewSaveTimer = null;
-
-function getAdminScrollElements() {
-    return [...document.querySelectorAll(".admin-page [id]")].filter(element =>
-        element.scrollHeight > element.clientHeight + 2 &&
-        (element.scrollTop > 0 || getComputedStyle(element).overflowY.match(/auto|scroll/))
-    );
-}
-
-function saveAdminViewState() {
-    if (!currentUser) return;
-    const activeSection = document.querySelector(".admin-section.active")?.id?.replace("section-", "") ||
-        sessionStorage.getItem("eis_admin_current_section") || "overview";
-    const scrollContainers = {};
-    getAdminScrollElements().forEach(element => {
-        scrollContainers[element.id] = {
-            top: element.scrollTop,
-            left: element.scrollLeft
-        };
-    });
-    const state = {
-        section: activeSection,
-        x: window.scrollX || document.documentElement.scrollLeft || 0,
-        y: window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0,
-        containers: scrollContainers,
-        savedAt: Date.now()
-    };
-    try {
-        sessionStorage.setItem(ADMIN_VIEW_STATE_KEY, JSON.stringify(state));
-        sessionStorage.setItem("eis_admin_current_section", activeSection);
-    } catch (error) {
-        console.warn("Could not save Admin view position:", error);
-    }
-}
-
-function scheduleAdminViewStateSave() {
-    clearTimeout(adminViewSaveTimer);
-    adminViewSaveTimer = setTimeout(saveAdminViewState, 100);
-}
-
-function restoreAdminViewState() {
-    let state = null;
-    try {
-        state = JSON.parse(sessionStorage.getItem(ADMIN_VIEW_STATE_KEY) || "null");
-    } catch (_) {}
-    if (!state || typeof state !== "object") return;
-
-    const apply = () => {
-        Object.entries(state.containers || {}).forEach(([id, position]) => {
-            const element = document.getElementById(id);
-            if (!element || !position) return;
-            element.scrollTop = Number(position.top) || 0;
-            element.scrollLeft = Number(position.left) || 0;
-        });
-        window.scrollTo({
-            left: Number(state.x) || 0,
-            top: Number(state.y) || 0,
-            behavior: "auto"
-        });
-    };
-
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-        apply();
-        // Async lists/charts may change layout shortly after initialization.
-        setTimeout(apply, 250);
-        setTimeout(apply, 700);
-        setTimeout(apply, 1200);
-        setTimeout(apply, 2000);
-    }));
-}
-
-function setupAdminViewStatePersistence() {
-    if (window.eisAdminViewStateReady) return;
-    window.eisAdminViewStateReady = true;
-    window.addEventListener("scroll", scheduleAdminViewStateSave, { passive: true });
-    document.addEventListener("scroll", scheduleAdminViewStateSave, { passive: true, capture: true });
-    window.addEventListener("pagehide", saveAdminViewState);
-    window.addEventListener("beforeunload", saveAdminViewState);
-    document.addEventListener("input", event => {
-        if (event.target.matches("#application-reference-search, #payment-reference-search, #customer-search, #chat-inbox-search, #audit-search")) {
-            scheduleAdminViewStateSave();
-        }
-    });
-    document.addEventListener("change", event => {
-        if (event.target.matches("#application-service-filter, #application-status-filter, #application-date-from, #application-date-to, #payment-status-filter, #payment-service-filter, #customer-sort, #audit-filter, #report-date-range")) {
-            scheduleAdminViewStateSave();
-        }
-    });
-}
-
 async function initializeAdmin() {
 try {
 const {
@@ -386,12 +295,11 @@ updateDate();
 setupNavigation();
 setupSidebar();
 setupEventListeners();
-setupAdminViewStatePersistence();
 setupGoogleFormSettings();
 setupMaintenanceMode();
 await loadAllDashboardData();
 
-// Restore the last visited admin section and the exact saved view position.
+// Restore the last admin section after refresh instead of forcing Overview.
 const savedSection = sessionStorage.getItem("eis_admin_current_section");
 const allowedSections = new Set([
 "overview",
@@ -409,28 +317,18 @@ const allowedSections = new Set([
 const sectionToRestore = allowedSections.has(savedSection)
 ? savedSection
 : "overview";
-openSection(sectionToRestore, { preserveScroll: true });
+openSection(sectionToRestore);
 
-// Restore the Applications service sub-page when that was the last open view.
-if (sectionToRestore === "applications") {
-    let savedService = "";
-    try { savedService = sessionStorage.getItem("eis_admin_application_service") || ""; } catch (_) {}
-    if (savedService) {
-        const filter = $("application-service-filter");
-        const detail = $("application-service-detail");
-        const home = $("application-services-home");
-        if (filter && detail && home) {
-            filter.value = savedService;
-            $("application-service-title").textContent = savedService + " Applications";
-            home.hidden = true;
-            detail.hidden = false;
-            renderApplications();
-        }
-    }
-}
-
-// Wait for the restored section and its data to paint before restoring scroll offsets.
-restoreAdminViewState();
+/* Re-apply the position after all async dashboard data and section restoration. */
+requestAnimationFrame(() => requestAnimationFrame(() => {
+    const content = document.querySelector(".admin-page .admin-content");
+    const wrapper = document.querySelector(".admin-page .admin-main-wrapper");
+    if (content) content.scrollTop = 0;
+    if (wrapper) wrapper.scrollTop = 0;
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+}));
 
 setupRealtime();
 
@@ -2589,7 +2487,7 @@ button.textContent = "Send Broadcast";
 
 let previousAdminSection = null;
 
-function openSection(sectionName, options = {}) {
+function openSection(sectionName) {
 const currentSection = document.querySelector(".admin-section.active")?.id?.replace("section-", "");
 if (currentSection && currentSection !== sectionName) {
     previousAdminSection = currentSection;
@@ -2655,25 +2553,18 @@ titleMap[sectionName] || sectionName;
 
 closeSidebar();
 
-/* Normal section changes start at the top; refresh restoration keeps position. */
-if (!options.preserveScroll) {
-    const resetAdminScroll = () => {
-        const content = document.querySelector(".admin-page .admin-content");
-        const wrapper = document.querySelector(".admin-page .admin-main-wrapper");
-        if (content) content.scrollTop = 0;
-        if (wrapper) wrapper.scrollTop = 0;
-        document.documentElement.scrollTop = 0;
-        document.body.scrollTop = 0;
-        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-    };
-    resetAdminScroll();
-    requestAnimationFrame(() => {
-        resetAdminScroll();
-        // Record the new section at its starting position so a later refresh
-        // cannot reuse the previous section's scroll offset.
-        setTimeout(saveAdminViewState, 80);
-    });
-}
+/* Reset every possible Admin scroll container when changing sections. */
+const resetAdminScroll = () => {
+    const content = document.querySelector(".admin-page .admin-content");
+    const wrapper = document.querySelector(".admin-page .admin-main-wrapper");
+    if (content) content.scrollTop = 0;
+    if (wrapper) wrapper.scrollTop = 0;
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+};
+resetAdminScroll();
+requestAnimationFrame(resetAdminScroll);
 }
 
 function setupNavigation() {
