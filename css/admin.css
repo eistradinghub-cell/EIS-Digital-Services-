@@ -6286,3 +6286,40 @@
 .admin-page #section-overview .overview-manage-button:hover svg {
     transform: translateX(2px);
 }
+
+
+/* Refined Overview icons: restrained, neutral admin-interface treatment */
+.admin-page #section-overview .stat-icon,
+.admin-page #section-overview .stat-icon.blue,
+.admin-page #section-overview .stat-icon.orange,
+.admin-page #section-overview .stat-icon.green,
+.admin-page #section-overview .stat-icon.purple {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #e7ebf0;
+    border-radius: 8px;
+    background: #f5f7f9;
+    color: #536273;
+    box-shadow: none;
+}
+.admin-page #section-overview .stat-icon svg {
+    width: 17px;
+    height: 17px;
+    stroke-width: 1.65;
+}
+.admin-page #section-overview .overview-action-icon {
+    width: 14px;
+    height: 14px;
+    flex-basis: 14px;
+    stroke-width: 1.7;
+}
+.admin-page #section-overview .overview-manage-button {
+    gap: 0;
+    color: #465568;
+    font-weight: 650;
+    text-decoration: none;
+}
+.admin-page #section-overview .overview-manage-button:hover {
+    color: var(--admin-navy);
+    text-decoration: underline;
+}
