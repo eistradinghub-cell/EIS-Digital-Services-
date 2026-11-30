@@ -2687,6 +2687,8 @@ async function logoutUser() {
         return;
     }
 
+    clearTransientFormDraft();
+
     try {
         const { error } =
             await supabase.auth.signOut({ scope: "local" });
@@ -2917,6 +2919,7 @@ async function initializeDashboard() {
 
 supabase.auth.onAuthStateChange(event => {
     if (event === "SIGNED_OUT") {
+        clearTransientFormDraft();
         window.location.replace("index.html");
     }
 });
