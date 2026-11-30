@@ -248,11 +248,12 @@ function showVerifiedPaymentCard(form, payment) {
     const card = document.createElement("section");
     card.className = "eis-paid-submission-card";
     card.innerHTML = `
-        <div class="eis-paid-submission-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none"><path d="m6.5 12.5 3.6 3.6 7.5-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="eis-paid-submission-status">
+            <span class="eis-paid-submission-status-dot" aria-hidden="true"></span>
+            Payment confirmed
         </div>
-        <h1 id="eis-paid-submission-title">Payment successful</h1>
-        <p class="eis-paid-submission-copy">Your payment has been confirmed. Submit your application to complete the process.</p>
+        <h1 id="eis-paid-submission-title">Payment received</h1>
+        <p class="eis-paid-submission-copy">Your payment is confirmed. Submit your application to continue.</p>
         <div class="eis-paid-submission-details">
             <div><span>Service</span><strong data-payment-service></strong></div>
             <div><span>Amount paid</span><strong data-payment-amount></strong></div>
@@ -272,27 +273,30 @@ function showVerifiedPaymentCard(form, payment) {
         style.textContent = `
             body.eis-paid-submission-loading .site-header{display:none!important}
             body.eis-paid-submission-loading .dashboard-main>:not(#eis-paid-submission-page){visibility:hidden!important}
-            body.eis-paid-submission-page{background:#f4f7f8}
+            body.eis-paid-submission-page{background:#f6f8f7}
             body.eis-paid-submission-page .site-header{display:none!important}
-            body.eis-paid-submission-page .dashboard-main{width:100%;max-width:100%;min-height:100dvh;margin:0;padding:24px 16px;display:grid;place-items:center}
+            body.eis-paid-submission-page .dashboard-main{width:100%;max-width:100%;min-height:100dvh;margin:0;padding:28px 18px;display:grid;place-items:center}
             body.eis-paid-submission-page .dashboard-main>:not(#eis-paid-submission-page){display:none!important}
             body.eis-paid-submission-page #app-form,body.eis-paid-submission-page #generic-service-form{display:none!important}
-            #eis-paid-submission-page{width:100%;min-height:calc(100dvh - 48px);display:grid;place-items:center}
-            .eis-paid-submission-card{width:min(100%,460px);padding:28px 24px;border:1px solid #e1e9e5;border-radius:16px;background:#fff;box-shadow:0 12px 36px rgba(25,45,40,.07);text-align:center}
-            .eis-paid-submission-icon{width:52px;height:52px;margin:0 auto 16px;display:grid;place-items:center;border-radius:50%;background:#e8f6ee;color:#16834e}
-            .eis-paid-submission-icon svg{width:27px;height:27px}
-            .eis-paid-submission-card h1{margin:0;color:#176b43;font-size:21px;font-weight:750;line-height:1.35}
-            .eis-paid-submission-copy{margin:9px 0 20px;color:#64736d;font-size:13px;line-height:1.65}
-            .eis-paid-submission-details{margin:0 0 18px;padding:10px 14px;border:1px solid #edf1ee;border-radius:10px;background:#fbfcfb;text-align:left}
-            .eis-paid-submission-details>div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;font-size:12px;line-height:1.5}
-            .eis-paid-submission-details>div+div{border-top:1px solid #edf1ee}
-            .eis-paid-submission-details span{color:#78857e;flex:0 0 auto}
-            .eis-paid-submission-details strong{max-width:65%;color:#263b31;text-align:right;overflow-wrap:anywhere;font-weight:650}
+            #eis-paid-submission-page{width:100%;min-height:calc(100dvh - 56px);display:grid;place-items:center}
+            .eis-paid-submission-card{width:min(100%,440px);padding:30px;border:1px solid #e4e9e6;border-radius:12px;background:#fff;box-shadow:0 5px 20px rgba(20,40,30,.045);text-align:left}
+            .eis-paid-submission-status{display:inline-flex;align-items:center;gap:8px;margin-bottom:17px;padding:6px 10px;border:1px solid #dceee3;border-radius:5px;background:#f4faf6;color:#267449;font-size:11px;font-weight:650;letter-spacing:.015em}
+            .eis-paid-submission-status-dot{width:7px;height:7px;border-radius:50%;background:#27945a}
+            .eis-paid-submission-card h1{margin:0;color:#1d2b24;font-size:22px;font-weight:700;line-height:1.3;letter-spacing:-.025em}
+            .eis-paid-submission-copy{margin:8px 0 22px;color:#69756e;font-size:13px;line-height:1.6}
+            .eis-paid-submission-details{margin:0 0 20px;padding:4px 15px;border:1px solid #e9eeeb;border-radius:8px;background:#fff;text-align:left}
+            .eis-paid-submission-details>div{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:12px 0;font-size:12px;line-height:1.5}
+            .eis-paid-submission-details>div+div{border-top:1px solid #edf0ee}
+            .eis-paid-submission-details span{color:#77827b;flex:0 0 auto}
+            .eis-paid-submission-details strong{max-width:68%;color:#26352c;text-align:right;overflow-wrap:anywhere;font-weight:600}
+            .eis-paid-submission-details>div:last-child strong{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px}
             .eis-paid-submission-error{display:none;margin:0 0 12px;color:#b42318;font-size:12px;line-height:1.5;text-align:left}
             .eis-paid-submission-error:not(:empty){display:block}
-            .eis-paid-submission-button{width:100%;min-height:48px;padding:13px 18px;border:0;border-radius:9px;background:#176b58;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+            .eis-paid-submission-button{width:100%;min-height:46px;padding:12px 18px;border:1px solid #176b58;border-radius:7px;background:#176b58;color:#fff;font-family:inherit;font-size:13px;font-weight:650;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+            .eis-paid-submission-button:hover:not(:disabled){background:#125744;border-color:#125744}
+            .eis-paid-submission-button:focus-visible{outline:3px solid rgba(23,107,88,.2);outline-offset:2px}
             .eis-paid-submission-button:disabled{opacity:.65;cursor:wait}
-            @media(max-width:480px){body.eis-paid-submission-page .dashboard-main{padding:14px 12px}.eis-paid-submission-card{padding:23px 17px;border-radius:13px}.eis-paid-submission-card h1{font-size:19px}.eis-paid-submission-details>div{font-size:11px;gap:8px}}
+            @media(max-width:480px){body.eis-paid-submission-page .dashboard-main{padding:16px 12px}#eis-paid-submission-page{min-height:calc(100dvh - 32px)}.eis-paid-submission-card{padding:23px 19px;border-radius:10px}.eis-paid-submission-card h1{font-size:20px}.eis-paid-submission-details{padding:3px 12px}.eis-paid-submission-details>div{font-size:11px;gap:9px}}
         `;
         document.head.appendChild(style);
     }
