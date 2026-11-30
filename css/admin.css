@@ -5715,15 +5715,19 @@
     }
 }
 
-/* Compact Applications sorting and filter controls on Android */
+/* Compact Applications filters: two selectors side by side, search below */
 @media (max-width: 760px) {
   .admin-page #section-applications .admin-application-toolbar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 6px !important;
     padding: 7px !important;
     margin-top: 6px;
     border-radius: 7px;
   }
   .admin-page #section-applications .admin-application-toolbar label {
+    display: block;
+    min-width: 0;
     font-size: 8px !important;
     line-height: 1.15;
   }
@@ -5737,7 +5741,22 @@
     font-size: 9px !important;
     line-height: 1.2;
   }
+  .admin-page #section-applications .admin-application-toolbar > label:nth-child(2),
+  .admin-page #section-applications .admin-application-toolbar > label:nth-child(3) {
+    grid-row: 1;
+  }
+  .admin-page #section-applications .admin-application-search-wrap {
+    grid-column: 1 / -1 !important;
+    grid-row: 2;
+  }
+  .admin-page #section-applications .admin-application-toolbar > label:nth-child(4),
+  .admin-page #section-applications .admin-application-toolbar > label:nth-child(5) {
+    grid-row: 3;
+  }
   .admin-page #section-applications .admin-application-filter-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 5px !important;
   }
   .admin-page #section-applications .admin-application-filter-actions button {
@@ -5749,4 +5768,3 @@
     line-height: 1.1;
   }
 }
-
