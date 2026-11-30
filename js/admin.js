@@ -926,7 +926,7 @@ const visibleApplications = filteredApplications.slice(start, start + APPLICATIO
 
 if (!applicationsCache.length) {
 showEmpty("applications-full-list", "No applications have been received yet.");
-if ($("applications-count")) $("applications-count").textContent = "0 Applications";
+if ($("applications-count")) $("applications-count").textContent = "0 applications";
 if ($("applications-badge")) $("applications-badge").style.display = "none";
 if ($("applications-pagination")) $("applications-pagination").hidden = true;
 return;
@@ -946,9 +946,12 @@ $("application-service-filter")?.value !== "all" ||
 $("application-date-from")?.value ||
 $("application-date-to")?.value
 );
+const visibleCount = filteredApplications.length;
+const totalCount = applicationsCache.length;
+const noun = totalCount === 1 ? "application" : "applications";
 $("applications-count").textContent = hasFilters
-? `Showing ${filteredApplications.length} of ${applicationsCache.length} Applications`
-: `${applicationsCache.length} Applications`;
+? `${visibleCount} / ${totalCount} ${noun}`
+: `${totalCount} ${noun}`;
 }
 
 const pagination = $("applications-pagination");
