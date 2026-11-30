@@ -301,6 +301,8 @@ function restoreAdminViewState() {
         // Async lists/charts may change layout shortly after initialization.
         setTimeout(apply, 250);
         setTimeout(apply, 700);
+        setTimeout(apply, 1200);
+        setTimeout(apply, 2000);
     }));
 }
 
