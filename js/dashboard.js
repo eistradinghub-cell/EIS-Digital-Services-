@@ -315,17 +315,36 @@ async function loadCloudApplicationDraft(reference) {
 
 async function findOutstandingPaymentReference(excludeReference = null) {
     if (!currentUser?.id) return null;
-    const { data, error } = await supabase.from("payments")
-        .select("reference, created_at")
-        .eq("user_id", currentUser.id)
-        .eq("status", "successful")
-        .order("created_at", { ascending: false })
-        .limit(100);
-    if (error) throw error;
-    const valid = (data || []).find(payment =>
-        payment.reference !== excludeReference &&
-        /^EIS[-_][a-f0-9]{32}$/i.test(String(payment.reference || ""))
+
+    // A successful payment is resumable only while it has not already been
+    // attached to an application. Do not rely on payment.status alone: older
+    // successful transactions can remain in that state after a legacy submit.
+    const [{ data: payments, error: paymentsError }, { data: submittedRows, error: applicationsError }] = await Promise.all([
+        supabase.from("payments")
+            .select("reference, created_at")
+            .eq("user_id", currentUser.id)
+            .eq("status", "successful")
+            .order("created_at", { ascending: false })
+            .limit(100),
+        supabase.from("applications")
+            .select("payment_reference")
+            .eq("user_id", currentUser.id)
+            .not("payment_reference", "is", null)
+            .limit(500)
+    ]);
+
+    if (paymentsError) throw paymentsError;
+    if (applicationsError) throw applicationsError;
+
+    const submittedReferences = new Set(
+        (submittedRows || []).map(row => String(row.payment_reference || ""))
     );
+    const valid = (payments || []).find(payment => {
+        const reference = String(payment.reference || "");
+        return reference !== excludeReference &&
+            /^EIS[-_][a-f0-9]{32}$/i.test(reference) &&
+            !submittedReferences.has(reference);
+    });
     return valid?.reference || null;
 }
 
