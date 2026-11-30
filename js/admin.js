@@ -22,6 +22,7 @@ const AUDIT_PAGE_SIZE = 25;
 let servicesCache = [];
 let conversationsCache = [];
 let serviceUnreadCounts = new Map();
+let serviceUnreadLatestAt = new Map();
 let currentConversation = null;
 let currentChatMessages = [];
 let conversationLoadSequence = 0;
@@ -502,39 +503,106 @@ window.scrollTo(position.scrollX, position.scrollY);
 requestAnimationFrame(() => requestAnimationFrame(restore));
 }
 
+function getServiceMessageSeenAt() {
+    try {
+        const saved = JSON.parse(localStorage.getItem("eis_admin_service_message_seen_at") || "{}");
+        return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+    } catch {
+        return {};
+    }
+}
+
+function markServiceMessagesAsSeen(serviceName) {
+    const key = String(serviceName || "").trim().toLocaleLowerCase();
+    const latestAt = serviceUnreadLatestAt.get(key);
+    if (!key || !latestAt) return;
+
+    const seenAt = getServiceMessageSeenAt();
+    seenAt[key] = latestAt;
+    try {
+        localStorage.setItem("eis_admin_service_message_seen_at", JSON.stringify(seenAt));
+    } catch (error) {
+        console.warn("Could not save service message read state:", error);
+    }
+
+    serviceUnreadCounts.set(key, 0);
+    renderApplicationServiceTabs();
+}
+
 async function refreshServiceUnreadCounts() {
     try {
-        const { data, error } = await supabase
+        const { data: conversations, error: conversationsError } = await supabase
             .from("chat_conversations")
-            .select("customer_id,unread_admin_count")
+            .select("id,customer_id")
             .gt("unread_admin_count", 0);
 
-        if (error) throw error;
+        if (conversationsError) throw conversationsError;
 
-        const unreadByCustomer = new Map();
-        (data || []).forEach(conversation => {
-            const customerId = String(conversation.customer_id || "");
-            const unread = Math.max(0, Number(conversation.unread_admin_count || 0));
-            if (customerId && unread) unreadByCustomer.set(customerId, unread);
-        });
+        const conversationCustomer = new Map(
+            (conversations || []).map(item => [String(item.id), String(item.customer_id || "")])
+        );
+        const conversationIds = [...conversationCustomer.keys()];
 
+        if (!conversationIds.length) {
+            serviceUnreadCounts = new Map();
+            serviceUnreadLatestAt = new Map();
+            renderApplicationServiceTabs();
+            return;
+        }
+
+        const { data: unreadMessages, error: messagesError } = await supabase
+            .from("chat_messages")
+            .select("conversation_id,created_at")
+            .in("conversation_id", conversationIds)
+            .eq("sender_role", "customer")
+            .eq("is_read", false);
+
+        if (messagesError) throw messagesError;
+
+        const seenAt = getServiceMessageSeenAt();
         const nextCounts = new Map();
+        const nextLatestAt = new Map();
         const countedCustomersByService = new Map();
 
         applicationsCache.forEach(app => {
             const serviceName = String(app.service_name || "").trim();
             const customerId = String(app.user_id || "");
-            if (!serviceName || !customerId || !unreadByCustomer.has(customerId)) return;
+            if (!serviceName || !customerId) return;
 
             const key = serviceName.toLocaleLowerCase();
             if (!countedCustomersByService.has(key)) countedCustomersByService.set(key, new Set());
             const counted = countedCustomersByService.get(key);
             if (counted.has(customerId)) return;
             counted.add(customerId);
-            nextCounts.set(key, (nextCounts.get(key) || 0) + unreadByCustomer.get(customerId));
+
+            const customerUnread = (unreadMessages || []).filter(message =>
+                conversationCustomer.get(String(message.conversation_id)) === customerId
+            );
+            const newestUnreadAt = customerUnread.reduce((latest, message) => {
+                const timestamp = new Date(message.created_at || 0).getTime();
+                return Number.isFinite(timestamp) && timestamp > latest ? timestamp : latest;
+            }, 0);
+
+            if (!newestUnreadAt) return;
+            const latestISO = new Date(newestUnreadAt).toISOString();
+            const lastSeenTime = new Date(seenAt[key] || 0).getTime();
+            if (newestUnreadAt <= lastSeenTime) return;
+
+            const unreadSinceSeen = customerUnread.filter(message =>
+                new Date(message.created_at || 0).getTime() > lastSeenTime
+            ).length;
+
+            if (unreadSinceSeen > 0) {
+                nextCounts.set(key, (nextCounts.get(key) || 0) + unreadSinceSeen);
+                const existingLatest = nextLatestAt.get(key) || "";
+                if (!existingLatest || newestUnreadAt > new Date(existingLatest).getTime()) {
+                    nextLatestAt.set(key, latestISO);
+                }
+            }
         });
 
         serviceUnreadCounts = nextCounts;
+        serviceUnreadLatestAt = nextLatestAt;
         renderApplicationServiceTabs();
     } catch (error) {
         console.warn("Could not refresh unread application-message counts:", error);
@@ -3071,6 +3139,7 @@ $("application-service-tabs")?.addEventListener("click", event => {
 const button = event.target.closest("[data-application-service-tab]");
 if (!button) return;
 const selectedService = button.dataset.applicationServiceTab || "";
+markServiceMessagesAsSeen(selectedService);
 const filter = $("application-service-filter");
 if (!filter) return;
 filter.value = selectedService;
