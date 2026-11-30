@@ -3265,9 +3265,11 @@ async function initializeDashboard() {
     // Verify Paystack callback only after services and session load.
     await handlePaymentReturn();
 
-    // Keep the customer on the same dashboard position after a refresh.
-    // Category/service routes continue to be restored by the existing URL hash.
+    // Restore the saved route and scroll position before revealing the dashboard.
+    // This prevents the default dashboard/category view flashing briefly on refresh.
     await restoreDashboardScrollPosition();
+    document.body.classList.add("eis-dashboard-ready");
+    document.documentElement.classList.remove("eis-dashboard-booting");
 }
 
 /* =========================================
