@@ -1860,6 +1860,7 @@ async function submitGenericServiceApplication(event) {
         if ($("pay-section")) $("pay-section").style.display = "none";
         showMessage(receiptSent ? "Your application has been submitted. A confirmation email has been sent." : "Your application has been submitted successfully. You can track it under Your applications.", "ok", messageId);
         await loadApplications();
+        showCustomerServiceCategory(completedCategory, false, false);
     } catch (error) {
         console.error("Generic application submission error:", error);
         const paidError = $("eis-paid-submission-error");
@@ -2837,6 +2838,9 @@ async function submitApplication(event) {
         selectedService = null;
 
         deactivateApplicationMode();
+        document.body.classList.remove("eis-paid-submission-page", "eis-paid-submission-loading");
+        $("eis-paid-submission-page")?.remove();
+        const completedCategory = activeServiceCategory || "bvn";
         form.reset();
         form.style.display = "none";
 
@@ -3001,6 +3005,12 @@ async function initializeDashboard() {
     if (hasPaymentReturn) {
         if (initialCustomerRoute?.category) activeServiceCategory = initialCustomerRoute.category;
         document.body.classList.add("eis-paid-submission-loading");
+        if (!$("eis-paid-submission-loading-style")) {
+            const loadingStyle = document.createElement("style");
+            loadingStyle.id = "eis-paid-submission-loading-style";
+            loadingStyle.textContent = "body.eis-paid-submission-loading .site-header{display:none!important}body.eis-paid-submission-loading .dashboard-main{min-height:100dvh;display:grid;place-items:center}body.eis-paid-submission-loading .dashboard-main>*{visibility:hidden!important}";
+            document.head.appendChild(loadingStyle);
+        }
     }
     if (initialCustomerRoute && !hasPaymentReturn) {
         // Restore the category shell before loading data; the selected service
