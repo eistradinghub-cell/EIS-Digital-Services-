@@ -6218,3 +6218,25 @@
 
 
 
+
+
+/* Full application reference shown inside expanded application card */
+.admin-page #section-applications .admin-expanded-reference {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 12px 14px;
+    margin: 0 0 12px;
+    border: 1px solid #e3e9f2;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+.admin-page #section-applications .admin-expanded-reference .admin-application-label {
+    flex: 0 0 100%;
+}
+.admin-page #section-applications .admin-expanded-reference .admin-application-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
