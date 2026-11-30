@@ -1041,6 +1041,28 @@ return matchesQuery && matchesStatus && matchesService && matchesFrom && matches
 });
 }
 
+
+function getAdminServiceCardOrder(name) {
+    const value = String(name || "").trim().toLowerCase();
+    const order = [
+        "kegow bvn user",
+        "parkway bvn user",
+        "bvn dob mod.",
+        "bvn name mod.",
+        "nin dob mod.",
+        "nin name mod."
+    ];
+    const index = order.indexOf(value);
+    return index === -1 ? order.length : index;
+}
+function sortAdminServiceCardNames(names) {
+    return names.sort((a, b) => {
+        const rankA = getAdminServiceCardOrder(a);
+        const rankB = getAdminServiceCardOrder(b);
+        return rankA !== rankB ? rankA - rankB : a.localeCompare(b);
+    });
+}
+
 function renderApplicationServiceTabs() {
 const container = $("application-service-tabs");
 if (!container) return;
@@ -1048,7 +1070,8 @@ const names = [...new Set([
 ...servicesCache.map(service => String(service.name || "").trim()),
 ...applicationsCache.map(app => String(app.service_name || "").trim())
 ].filter(name => name && !isHiddenLegacyServiceCard(name))
- .map(getServiceCardDisplayName))].sort((a, b) => a.localeCompare(b));
+ .map(getServiceCardDisplayName))];
+sortAdminServiceCardNames(names);
 const counts = new Map();
 applicationsCache.forEach(app => {
 const name = getServiceCardDisplayName(app.service_name);
@@ -1082,7 +1105,8 @@ const current = select.value || "all";
 const services = [...new Set([
 ...servicesCache.map(service => String(service.name || "").trim()),
 ...applicationsCache.map(app => String(app.service_name || "").trim())
-].filter(Boolean).map(getServiceCardDisplayName))].sort((a, b) => a.localeCompare(b));
+] .filter(Boolean).map(getServiceCardDisplayName))];
+sortAdminServiceCardNames(services);
 select.innerHTML = '<option value="all">All services</option>' + services.map(service =>
 `<option value="${escapeHTML(service)}">${escapeHTML(service)}</option>`
 ).join("");
