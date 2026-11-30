@@ -133,3 +133,43 @@ body.admin-page .admin-section > .admin-report-grid {
     width: 100%;
     max-width: 100%;
 }
+
+
+/* Desktop: reserve the sidebar's exact 170px column for every Admin section.
+   Keep the main wrapper constrained so report tables/charts cannot flow
+   beneath the fixed navigation rail. */
+@media screen and (min-width: 769px) {
+    body.admin-page > .admin-main-wrapper {
+        display: flex !important;
+        flex-direction: column !important;
+        width: calc(100% - 170px) !important;
+        min-width: 0 !important;
+        max-width: calc(100% - 170px) !important;
+        margin-left: 170px !important;
+        margin-right: 0 !important;
+        padding-left: 0 !important;
+        position: relative !important;
+        left: auto !important;
+        transform: none !important;
+        box-sizing: border-box !important;
+    }
+
+    body.admin-page > .admin-main-wrapper > .admin-content {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding-inline: clamp(20px, 2.2vw, 32px) !important;
+        box-sizing: border-box !important;
+    }
+
+    body.admin-page .admin-section,
+    body.admin-page .admin-section.active {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        margin-inline: 0 !important;
+        transform: none !important;
+    }
+}
