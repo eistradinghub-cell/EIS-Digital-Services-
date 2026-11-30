@@ -308,7 +308,6 @@ const allowedSections = new Set([
 "payments",
 "reports",
 "customers",
-"customer-care",
 "prices",
 "broadcast",
 "account-security",
@@ -2526,7 +2525,6 @@ applications: "Applications",
 payments: "Payments",
 reports: "Reports & Analytics",
 customers: "Customers",
-"customer-care": "Customer Care",
 prices: "Prices Management",
 broadcast: "Broadcast Message",
 "site-settings": "Site Settings",
@@ -3102,10 +3100,6 @@ $("sidebar-logout")?.addEventListener(
 logoutAdmin
 );
 
-$("topbar-chat")?.addEventListener("click", () => {
-openSection("customer-care");
-});
-
 $("overview-refresh")?.addEventListener(
 "click",
 refreshDashboard
@@ -3187,23 +3181,6 @@ refreshServices
 
 // Marketplace product refresh is handled by js/marketplace-admin.js.
 
-$("refresh-conversations")?.addEventListener(
-"click",
-refreshConversations
-);
-$("chat-inbox-search")?.addEventListener("input", renderConversations);
-$("chat-inbox-filter")?.addEventListener("change", renderConversations);
-$("chat-inbox-sort")?.addEventListener("change", renderConversations);
-$("export-chat-transcript")?.addEventListener("click", exportCurrentChatTranscript);
-document.getElementById("admin-chat-back")?.addEventListener("click", () => {
-    document.querySelector("#section-customer-care .admin-chat-layout")?.classList.remove("has-active-conversation");
-});
-$("admin-chat-input")?.addEventListener("keydown", event => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        $("admin-chat-form")?.requestSubmit();
-    }
-});
 $("add-service-form")?.addEventListener(
 "submit",
 addService
@@ -3212,11 +3189,6 @@ addService
 $("broadcast-form")?.addEventListener(
 "submit",
 sendBroadcast
-);
-
-$("admin-chat-form")?.addEventListener(
-"submit",
-sendChatMessage
 );
 
 // Application status is saved only when the Save Status button is pressed.
