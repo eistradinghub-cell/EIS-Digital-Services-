@@ -845,3 +845,121 @@
         transition-duration: .01ms !important;
     }
 }
+
+
+/* Page heading layout — consistent title, description and actions on Android */
+.admin-page .admin-page-heading > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.admin-page .admin-page-heading h1 {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+.admin-page .admin-page-heading p {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.admin-page .admin-page-heading > .admin-primary-button,
+.admin-page .admin-page-heading > .admin-secondary-button {
+    flex: 0 0 auto;
+}
+
+@media (max-width: 760px) {
+    body.admin-page .admin-page-heading {
+        display: flex !important;
+        width: 100%;
+        align-items: stretch !important;
+        flex-direction: column !important;
+        gap: 9px !important;
+        margin-bottom: 16px !important;
+    }
+
+    body.admin-page .admin-page-heading > div:first-child {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        flex: 0 0 auto;
+    }
+
+    body.admin-page .admin-page-heading h1 {
+        display: block;
+        width: 100%;
+        margin: 0;
+        font-size: clamp(20px, 5.2vw, 24px);
+        line-height: 1.25;
+        letter-spacing: -0.25px;
+        overflow-wrap: break-word;
+    }
+
+    body.admin-page .admin-page-heading p {
+        display: block;
+        width: 100%;
+        margin: 5px 0 0;
+        font-size: 11px;
+        line-height: 1.5;
+        overflow-wrap: break-word;
+    }
+
+    body.admin-page .admin-page-heading .admin-heading-actions {
+        display: flex !important;
+        width: 100%;
+        min-width: 0;
+        align-items: center;
+        justify-content: flex-start;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+    }
+
+    body.admin-page .admin-page-heading .admin-date {
+        display: block;
+        flex: 1 1 100%;
+        width: 100%;
+        margin: 0;
+        text-align: left;
+        white-space: normal;
+        font-size: 10px;
+        line-height: 1.4;
+    }
+
+    body.admin-page .admin-page-heading > .admin-primary-button,
+    body.admin-page .admin-page-heading > .admin-secondary-button {
+        align-self: flex-start;
+        width: auto;
+        max-width: 100%;
+        margin: 0;
+    }
+
+    body.admin-page .admin-page-heading:has(.admin-report-range) .admin-heading-actions {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+    }
+
+    body.admin-page .admin-page-heading .admin-report-range-label {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    body.admin-page .admin-page-heading .admin-report-range {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 380px) {
+    body.admin-page .admin-page-heading h1 {
+        font-size: 20px;
+    }
+
+    body.admin-page .admin-page-heading p {
+        font-size: 10px;
+        line-height: 1.45;
+    }
+}
