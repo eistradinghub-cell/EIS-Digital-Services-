@@ -332,21 +332,37 @@ async function loadCloudApplicationDraft(reference) {
 async function findOutstandingPaymentReference(excludeReference = null) {
     if (!currentUser?.id) return null;
 
-    // A successful payment is resumable only while it has not already been
-    // attached to an application. Do not rely on payment.status alone: older
-    // successful transactions can remain in that state after a legacy submit.
+    // Cross-device recovery must only use a payment that has an active,
+    // server-saved application draft. Scanning every historical successful
+    // payment can resurrect an old payment card after another application
+    // has already been completed.
+    const { data: drafts, error: draftsError } = await supabase
+        .from("application_drafts")
+        .select("payment_reference, updated_at")
+        .eq("user_id", currentUser.id)
+        .order("updated_at", { ascending: false })
+        .limit(100);
+
+    if (draftsError) throw draftsError;
+    const draftReferences = [...new Set(
+        (drafts || [])
+            .map(row => String(row.payment_reference || ""))
+            .filter(reference => /^EIS[-_][a-f0-9]{32}$/i.test(reference) && reference !== excludeReference)
+    )];
+    if (!draftReferences.length) return null;
+
     const [{ data: payments, error: paymentsError }, { data: submittedRows, error: applicationsError }] = await Promise.all([
         supabase.from("payments")
             .select("reference, created_at")
             .eq("user_id", currentUser.id)
             .eq("status", "successful")
+            .in("reference", draftReferences)
             .order("created_at", { ascending: false })
             .limit(100),
         supabase.from("applications")
             .select("payment_reference")
             .eq("user_id", currentUser.id)
-            .not("payment_reference", "is", null)
-            .limit(500)
+            .in("payment_reference", draftReferences)
     ]);
 
     if (paymentsError) throw paymentsError;
@@ -357,9 +373,7 @@ async function findOutstandingPaymentReference(excludeReference = null) {
     );
     const valid = (payments || []).find(payment => {
         const reference = String(payment.reference || "");
-        return reference !== excludeReference &&
-            /^EIS[-_][a-f0-9]{32}$/i.test(reference) &&
-            !submittedReferences.has(reference);
+        return !submittedReferences.has(reference);
     });
     return valid?.reference || null;
 }
