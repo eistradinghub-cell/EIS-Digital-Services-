@@ -1045,11 +1045,11 @@ async function restoreVerifiedPayment(reference) {
             if (heading) heading.textContent = String(selectedService.name || "Service") + " application";
             restoreApplicationFormData(savedFormData, transientMatchesService);
             form.querySelector(".eis-prepayment-form-notice")?.remove();
-            showVerifiedPaymentCard(form, result);
+            await showVerifiedPaymentCard(form, result);
         } else {
             if (!renderGenericServiceForm(selectedService, savedFormData, transientMatchesService)) throw new Error("This service's application form has not been configured yet. Please contact support.");
             $("generic-service-form")?.querySelector(".eis-prepayment-form-notice")?.remove();
-            showVerifiedPaymentCard($("generic-service-form"), result);
+            await showVerifiedPaymentCard($("generic-service-form"), result);
         }
         saveApplicationDraft();
         if (isLegacyBvnService(selectedService)) showMessage("After you submit your application, processing typically takes 24 to 48 hours. Network or service delays from NIBSS may extend this timeframe.", "ok", "form-msg");
