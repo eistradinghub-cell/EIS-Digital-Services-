@@ -2366,7 +2366,7 @@ const content = input?.value.trim();
 if (!content) return;
 isSendingMessage = true;
 const button = $("admin-chat-send");
-if (button) { button.disabled = true; button.textContent = "Sending..."; }
+if (button) { button.disabled = true; button.textContent = "…"; }
 try {
 const { error } = await supabase.from("chat_messages").insert({ conversation_id: conversationId, sender_id: currentUser.id, sender_role: "admin", content, is_read: false });
 if (error) throw error;
@@ -2380,7 +2380,7 @@ console.error("Send message error:", error);
 showNotice("Unable to send message. Please try again.", "error");
 } finally {
 isSendingMessage = false;
-if (button) { button.textContent = "Send"; button.disabled = false; }
+if (button) { button.textContent = "➤"; button.disabled = false; }
 }
 }
 
