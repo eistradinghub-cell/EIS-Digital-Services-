@@ -275,11 +275,10 @@ async function showVerifiedPaymentCard(form, payment) {
     const card = document.createElement("section");
     card.className = "eis-paid-submission-card";
     card.innerHTML = `
-        <header class="eis-paid-card-brand" aria-label="EIS Trading Hub">
+        <header class="eis-paid-card-brand" aria-label="EIS Digital Services">
             <img class="eis-paid-card-logo" alt="EIS website logo" />
             <span class="eis-paid-card-brand-copy">
-                <strong>EIS Trading Hub</strong>
-                <small>Digital Services</small>
+                <strong>EIS Digital Services</strong>
             </span>
         </header>
         <h1 id="eis-paid-submission-title">
