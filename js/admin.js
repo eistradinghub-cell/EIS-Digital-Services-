@@ -347,11 +347,16 @@ if (sectionToRestore === "customer-care") {
     }
 }
 
+// Reveal the Admin interface only after the saved section and nested view
+// have been restored, preventing the default page from flashing first.
+document.body.classList.remove("admin-initializing");
+
 setupRealtime();
 
 console.log("EIS Admin Dashboard initialized.");
-} catch (error) {
+ } catch (error) {
 console.error("Admin initialization error:", error);
+document.body.classList.remove("admin-initializing");
 showNotice(
 error.message || "Unable to initialize admin dashboard.",
 "error"
