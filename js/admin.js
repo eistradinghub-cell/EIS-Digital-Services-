@@ -2275,13 +2275,6 @@ const name = getCustomerName(conversation.customer);
 if ($("chat-customer-name")) $("chat-customer-name").textContent = name;
 if ($("chat-customer-email")) $("chat-customer-email").textContent = conversation.customer?.email || "Email not available";
 if ($("chat-customer-avatar")) $("chat-customer-avatar").textContent = getInitials(name);
-const closed = String(conversation.status || "Open").toLowerCase() === "closed";
-if ($("chat-customer-status")) $("chat-customer-status").textContent = closed ? "Closed conversation" : "Open conversation";
-const statusButton = $("admin-chat-toggle-status");
-if (statusButton) {
-    statusButton.textContent = closed ? "Reopen conversation" : "Close conversation";
-    statusButton.setAttribute("aria-label", closed ? "Reopen this conversation" : "Close this conversation");
-}
 if ($("chat-conversation-activity")) $("chat-conversation-activity").textContent = `Last activity: ${formatDate(conversation.last_message_at || conversation.created_at)}`;
 if ($("export-chat-transcript")) $("export-chat-transcript").disabled = currentChatMessages.length === 0;
 
@@ -2361,36 +2354,6 @@ function exportCurrentChatTranscript() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-}
-
-async function toggleCurrentConversationStatus() {
-    const conversation = currentConversation;
-    if (!conversation) return;
-    const conversationId = conversation.id;
-    const isClosed = String(conversation.status || "Open").toLowerCase() === "closed";
-    const nextStatus = isClosed ? "Open" : "Closed";
-    const button = $("admin-chat-toggle-status");
-    if (button) {
-        button.disabled = true;
-        button.textContent = isClosed ? "Reopening..." : "Closing...";
-    }
-    try {
-        const { error } = await supabase
-            .from("chat_conversations")
-            .update({ status: nextStatus })
-            .eq("id", conversationId);
-        if (error) throw error;
-        await loadConversations();
-        currentConversation = conversationsCache.find(item => item.id === conversationId) || currentConversation;
-        updateChatConversationHeader(currentConversation);
-        showNotice("Conversation " + nextStatus.toLowerCase() + ".");
-    } catch (error) {
-        console.error("Conversation status update failed:", error);
-        showNotice("Could not update conversation status. Please try again.", "error");
-        updateChatConversationHeader(currentConversation);
-    } finally {
-        if (button) button.disabled = false;
-    }
 }
 
 async function sendChatMessage(event) {
@@ -3226,7 +3189,6 @@ $("chat-inbox-search")?.addEventListener("input", renderConversations);
 $("chat-inbox-filter")?.addEventListener("change", renderConversations);
 $("chat-inbox-sort")?.addEventListener("change", renderConversations);
 $("export-chat-transcript")?.addEventListener("click", exportCurrentChatTranscript);
-$("admin-chat-toggle-status")?.addEventListener("click", toggleCurrentConversationStatus);
 document.getElementById("admin-chat-back")?.addEventListener("click", () => {
     document.querySelector("#section-customer-care .admin-chat-layout")?.classList.remove("has-active-conversation");
 });
