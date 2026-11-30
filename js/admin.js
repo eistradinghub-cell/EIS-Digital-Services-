@@ -2665,7 +2665,12 @@ if (!options.preserveScroll) {
         window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     };
     resetAdminScroll();
-    requestAnimationFrame(resetAdminScroll);
+    requestAnimationFrame(() => {
+        resetAdminScroll();
+        // Record the new section at its starting position so a later refresh
+        // cannot reuse the previous section's scroll offset.
+        setTimeout(saveAdminViewState, 80);
+    });
 }
 }
 
