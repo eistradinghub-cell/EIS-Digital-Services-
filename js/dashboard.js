@@ -1069,6 +1069,15 @@ function enterApplicationPage(form, paymentConfirmed = false) {
             body.eis-application-page .site-header { display:none !important; }
             body.eis-application-page .dashboard-main { width:100%; max-width:100%; margin:0; padding:18px 16px 32px; }
             body.eis-application-page .dashboard-main > :not(#app-form):not(#generic-service-form) { display:none !important; }
+            body.eis-application-page.eis-application-mode::before { display:none !important; }
+            body.eis-application-page.eis-application-mode #app-form.eis-application-active,
+            body.eis-application-page.eis-application-mode #generic-service-form.eis-application-active {
+                position:relative !important; top:auto !important; left:auto !important; z-index:auto !important;
+                width:min(100%,920px) !important; max-height:none !important; margin:0 auto !important;
+                overflow:visible !important; transform:none !important; border:1px solid #e2e8ee !important;
+                border-radius:14px !important; background:#fff !important; box-shadow:0 8px 28px rgba(20,35,50,.06) !important;
+                padding:24px !important;
+            }
             body.eis-application-page #app-form,
             body.eis-application-page #generic-service-form {
                 display:block !important; width:min(100%,920px); max-width:920px;
@@ -1076,7 +1085,7 @@ function enterApplicationPage(form, paymentConfirmed = false) {
                 border:1px solid #e2e8ee; border-radius:14px; box-shadow:0 8px 28px rgba(20,35,50,.06);
                 background:#fff; position:relative; overflow:visible;
             }
-            .eis-application-page-back { display:inline-flex; align-items:center; gap:8px; border:0; background:transparent; color:#263746; padding:7px 0; margin:0 0 16px; font:600 14px inherit; cursor:pointer; }
+            .eis-application-page-back { display:inline-flex; align-items:center; gap:8px; border:0; background:transparent; color:#263746; padding:7px 0; margin:0 0 16px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; }
             .eis-application-page-back svg { width:17px; height:17px; }
             @media(max-width:600px) {
                 body.eis-application-page .dashboard-main { padding:8px 8px 18px; }
