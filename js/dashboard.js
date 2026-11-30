@@ -819,17 +819,9 @@ async function loadServices() {
             const title = document.createElement("h3");
 
             const rawServiceName = String(service.name || "Service").trim();
-            const isParkwayService = /parkway/i.test(rawServiceName);
-            const isKegowService = /kegow/i.test(rawServiceName);
-            title.textContent = ["bvn", "nin"].includes(activeServiceCategory)
-                ? (/date of birth/i.test(rawServiceName)
-                    ? "DOB Mod."
-                    : "Name Mod.")
-                : isParkwayService
-                    ? "Parkway User"
-                    : isKegowService
-                        ? "Kegow User"
-                        : rawServiceName;
+            // Display the configured service name exactly as saved by the admin.
+            // This keeps the customer cards consistent with the Admin service list.
+            title.textContent = rawServiceName;
             title.style.setProperty("color", "#0f8f83", "important");
 
             const description = document.createElement("div");
