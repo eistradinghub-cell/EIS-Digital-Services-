@@ -2148,15 +2148,18 @@ async function submitApplication(event) {
 ========================================= */
 
 async function logoutUser() {
-    if (applicationModeActive) {
+    const paidCardScreen = document.body.classList.contains("eis-paid-submission-page");
+    if (applicationModeActive && !paidCardScreen) {
         showMessage(
-            "Complete and submit your paid application before leaving this page.",
+            "Complete the application form before leaving this page.",
             "err",
             "form-msg"
         );
         return;
     }
 
+    // The verified payment and safe application progress are stored against
+    // the signed-in account, so leaving the payment-confirmation card is safe.
     clearTransientFormDraft();
 
     try {
@@ -2175,8 +2178,9 @@ async function logoutUser() {
 }
 
 async function logoutAllSessions() {
-    if (applicationModeActive) {
-        setProfileSettingsMessage("profile-session-message", "Complete and submit your paid application before ending your sessions.", "error");
+    const paidCardScreen = document.body.classList.contains("eis-paid-submission-page");
+    if (applicationModeActive && !paidCardScreen) {
+        setProfileSettingsMessage("profile-session-message", "Complete the application form before ending your sessions.", "error");
         return;
     }
 
