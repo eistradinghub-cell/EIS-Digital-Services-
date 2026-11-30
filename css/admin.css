@@ -6215,3 +6215,31 @@
         font-size: 14px;
     }
 }
+
+
+/* Mobile application summary: keep submitted date/time on one row */
+@media (max-width: 700px) {
+    .admin-page #section-applications .admin-application-summary-meta {
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: flex-end;
+        white-space: nowrap;
+        gap: 5px !important;
+        min-width: 0;
+    }
+    .admin-page #section-applications .admin-application-summary-meta time {
+        white-space: nowrap;
+        flex: 0 0 auto;
+        text-align: right;
+    }
+    .admin-page #section-applications .admin-application-reference {
+        font-size: 10px !important;
+        line-height: 1.2 !important;
+        font-weight: 550;
+        margin-top: 1px;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        letter-spacing: 0;
+    }
+}
