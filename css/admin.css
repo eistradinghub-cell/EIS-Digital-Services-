@@ -929,17 +929,19 @@
 }
 
 .admin-page .admin-result-count {
-    padding: 7px 10px;
-
-    border-radius: 20px;
-
-    background: #edf3ff;
-
-    color: var(--admin-blue);
-
-    font-size: 10px;
-    font-weight: 750;
-
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    padding: 5px 10px;
+    border: 1px solid #e2e7ee;
+    border-radius: 7px;
+    background: #f7f8fa;
+    color: #465365;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0;
     white-space: nowrap;
 }
 
