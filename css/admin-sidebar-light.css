@@ -1234,3 +1234,43 @@ body.admin-page .admin-section-back {
         padding: 12px 24px 36px !important;
     }
 }
+
+
+/* Admin horizontal alignment: match the customer dashboard service-card gutters. */
+body.admin-page .admin-content {
+    width: 100% !important;
+    max-width: 1180px !important;
+    margin-inline: auto !important;
+    padding-inline: 24px !important;
+    box-sizing: border-box !important;
+}
+
+body.admin-page .admin-content > .admin-section,
+body.admin-page .admin-content > .admin-notice {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+body.admin-page .admin-section > .admin-page-heading,
+body.admin-page .admin-section > .admin-panel,
+body.admin-page .admin-section > .admin-stats-grid,
+body.admin-page .admin-section > .admin-overview-grid,
+body.admin-page .admin-section > .admin-report-summary-grid {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+@media (max-width: 760px) {
+    body.admin-page .admin-content {
+        max-width: 100% !important;
+        padding-inline: 17px !important;
+    }
+}
+
+@media (max-width: 380px) {
+    body.admin-page .admin-content {
+        padding-inline: 12px !important;
+    }
+}
