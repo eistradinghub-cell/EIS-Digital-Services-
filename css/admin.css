@@ -5715,56 +5715,62 @@
     }
 }
 
-/* Compact Applications filters: two selectors side by side, search below */
+/* Compact Applications filters: selectors first, search field last */
 @media (max-width: 760px) {
   .admin-page #section-applications .admin-application-toolbar {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-    padding: 7px !important;
-    margin-top: 6px;
+    gap: 3px !important;
+    padding: 5px !important;
+    margin-top: 4px;
     border-radius: 7px;
   }
   .admin-page #section-applications .admin-application-toolbar label {
     display: block;
     min-width: 0;
+    margin: 0 !important;
     font-size: 8px !important;
-    line-height: 1.15;
+    line-height: 1.1;
   }
   .admin-page #section-applications .admin-application-toolbar .admin-form-input {
     box-sizing: border-box;
     width: 100%;
     min-height: 22px !important;
     height: 22px !important;
-    padding: 3px 6px !important;
+    margin: 0 !important;
+    padding: 3px 5px !important;
     border-radius: 5px !important;
     font-size: 9px !important;
-    line-height: 1.2;
+    line-height: 1.1;
   }
   .admin-page #section-applications .admin-application-toolbar > label:nth-child(2),
   .admin-page #section-applications .admin-application-toolbar > label:nth-child(3) {
     grid-row: 1;
   }
-  .admin-page #section-applications .admin-application-search-wrap {
-    grid-column: 1 / -1 !important;
-    grid-row: 2;
-  }
   .admin-page #section-applications .admin-application-toolbar > label:nth-child(4),
   .admin-page #section-applications .admin-application-toolbar > label:nth-child(5) {
-    grid-row: 3;
+    grid-row: 2;
   }
   .admin-page #section-applications .admin-application-filter-actions {
     grid-column: 1 / -1;
+    grid-row: 3;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px !important;
+    gap: 3px !important;
+    margin: 0 !important;
   }
   .admin-page #section-applications .admin-application-filter-actions button {
     min-height: 22px !important;
     height: 22px !important;
-    padding: 3px 6px !important;
+    margin: 0 !important;
+    padding: 3px 5px !important;
     border-radius: 5px !important;
     font-size: 8px !important;
     line-height: 1.1;
+  }
+  .admin-page #section-applications .admin-application-search-wrap {
+    grid-column: 1 / -1 !important;
+    grid-row: 4 !important;
+    margin: 0 !important;
   }
 }
