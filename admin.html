@@ -486,6 +486,43 @@
 
 <body class="admin-page">
 
+<header class="global-admin-header">
+    <div class="global-admin-header-inner">
+
+        <a class="global-admin-brand" href="dashboard.html">
+            <span aria-hidden="true">EIS</span>
+            <span><small>Digital Services</small></span>
+        </a>
+
+        <div class="global-admin-notice-area">
+            <button type="button" id="global-admin-notice-button"
+                class="global-admin-notice-button"
+                aria-label="Notifications" aria-expanded="false">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/>
+                    <path d="M8 12h.01"/>
+                    <path d="M12 12h.01"/>
+                    <path d="M16 12h.01"/>
+                </svg>
+                <span id="global-admin-notice-count" class="global-admin-notice-count">0</span>
+            </button>
+
+            <div id="global-admin-notice-dropdown" class="global-admin-notice-dropdown">
+                <h3>Notifications</h3>
+                <div id="global-admin-notice-list">Loading notifications...</div>
+            </div>
+        </div>
+
+        <nav class="global-admin-nav" aria-label="Main navigation">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="marketplace.html">Marketplace</a>
+            <a href="admin.html" class="active" aria-current="page">Admin</a>
+            <button type="button" id="admin-top-logout">Log out</button>
+        </nav>
+
+    </div>
+</header>
+
 
 
 <div class="admin-overlay" id="admin-overlay"></div>
