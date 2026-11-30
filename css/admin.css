@@ -6240,3 +6240,49 @@
     overflow-wrap: anywhere;
     word-break: break-word;
 }
+
+
+/* Overview: consistent, lightweight outline icon system */
+.admin-page #section-overview .stat-icon {
+    font-size: 0;
+}
+.admin-page #section-overview .stat-icon svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.admin-page #section-overview .overview-action-icon {
+    display: block;
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.admin-page #section-overview .overview-manage-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.admin-page #section-overview .overview-manage-button svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform .18s ease;
+}
+.admin-page #section-overview .overview-manage-button:hover svg {
+    transform: translateX(2px);
+}
