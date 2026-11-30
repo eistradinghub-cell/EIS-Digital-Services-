@@ -6339,3 +6339,43 @@
 .admin-page #section-overview .stat-icon svg {
     stroke: currentColor;
 }
+
+
+/* Provider logos on BVN and NIN service cards */
+.admin-page #section-applications .admin-application-service-tab .admin-service-tab-name {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    white-space: normal;
+}
+.admin-page #section-applications .admin-service-tab-title {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.admin-page #section-applications .admin-service-provider-logo {
+    display: block;
+    width: auto;
+    max-width: 104px;
+    height: 23px;
+    max-height: 23px;
+    object-fit: contain;
+    object-position: left center;
+}
+.admin-page #section-applications .admin-service-provider-logo[hidden] {
+    display: none !important;
+}
+@media (max-width: 760px) {
+    .admin-page #section-applications .admin-application-service-tab .admin-service-tab-name {
+        gap: 5px;
+    }
+    .admin-page #section-applications .admin-service-provider-logo {
+        max-width: 82px;
+        height: 19px;
+        max-height: 19px;
+    }
+}
