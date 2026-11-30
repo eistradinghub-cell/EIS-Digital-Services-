@@ -1436,10 +1436,12 @@ function renderGenericServiceForm(service, formData = {}) {
     const isBvnModificationTitle = isBvnModificationService(serviceName);
     const isNinModificationTitle = isNinModificationService(serviceName);
     const isIdentityModificationTitle = isBvnModificationTitle || isNinModificationTitle;
+    const isDobModificationTitle = /(?:date\s*of\s*birth|\bdob\b)/i.test(serviceName);
+    const modificationTypeLabel = isDobModificationTitle ? "DOB" : "Name";
     title.textContent = isBvnModificationTitle
-        ? "BVN Date of Birth Modification application"
+        ? "BVN " + modificationTypeLabel + " Mod. application"
         : isNinModificationTitle
-            ? "NIN Date of Birth Modification application"
+            ? "NIN " + modificationTypeLabel + " Mod. application"
             : service.name + " application";
     title.classList.toggle("bvn-modification-form-title", isIdentityModificationTitle);
     form.querySelector(".bvn-modification-intro")?.remove();
@@ -1448,7 +1450,10 @@ function renderGenericServiceForm(service, formData = {}) {
         intro.className = "bvn-modification-intro";
         intro.setAttribute("role", "note");
         const identityName = isBvnModificationTitle ? "BVN" : "NIN";
-        intro.innerHTML = '<span class="bvn-modification-intro-label">PLEASE READ</span><p>Enter your current ' + identityName + ' details under Old Records, then provide the correct date of birth you want updated under New Records. Please check that all information is accurate before submitting.</p>';
+        const guidance = isDobModificationTitle
+            ? "Enter your current " + identityName + " details under Old Records, then provide the correct date of birth under New Records."
+            : "Enter your current " + identityName + " details under Old Records, then provide the correct name under New Records.";
+        intro.innerHTML = '<span class="bvn-modification-intro-label">PLEASE READ</span><p>' + guidance + ' Please check that all information is accurate before submitting.</p>';
         title.insertAdjacentElement("afterend", intro);
     }
     let activeGroup = "";
