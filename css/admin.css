@@ -5895,8 +5895,11 @@
 }
 
 /* Android: tighten spacing between submitted application cards inside a service */
-@media (max-width: 760px) {
-  .admin-page #section-applications .admin-application-group-list {
+@media screen and (max-width: 760px) {
+  .admin-page #section-applications .admin-application-group-list,
+  .admin-page #application-service-detail .admin-application-group-list,
+  .admin-page .admin-application-group-list {
+    row-gap: 5px !important;
     gap: 5px !important;
   }
 }
