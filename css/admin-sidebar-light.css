@@ -1186,49 +1186,51 @@
     }
 }
 
-/* Unified Admin layout: every sidebar destination starts directly below
-   the topbar. Keep both headers in normal flow and let content size naturally. */
-.admin-page .admin-main-wrapper {
+/* Admin section spacing: use one consistent, compact content offset for
+   every sidebar destination, including Reports and all sections below it. */
+body.admin-page .admin-main-wrapper {
     display: flex !important;
     flex-direction: column !important;
     align-items: stretch !important;
     justify-content: flex-start !important;
     height: auto !important;
-    min-height: calc(100vh - 56px) !important;
-    min-width: 0 !important;
+    min-height: 0 !important;
 }
 
-.admin-page .admin-topbar {
+body.admin-page .admin-topbar {
     position: relative !important;
     inset-block-start: auto !important;
     flex: 0 0 auto !important;
-    width: 100% !important;
     margin: 0 !important;
 }
 
-.admin-page .admin-content {
+body.admin-page .admin-content {
     display: block !important;
-    position: relative !important;
-    flex: 1 0 auto !important;
-    align-self: stretch !important;
+    flex: 0 0 auto !important;
     width: 100% !important;
+    max-width: 1420px !important;
     margin: 0 auto !important;
-    padding-block-start: 16px !important;
+    padding: 8px 14px 28px !important;
     overflow: visible !important;
     overflow-anchor: none !important;
 }
 
-.admin-page .admin-section,
-.admin-page .admin-section.active {
+body.admin-page .admin-section,
+body.admin-page .admin-section.active {
     position: relative !important;
     inset-block-start: auto !important;
     margin-block-start: 0 !important;
     padding-block-start: 0 !important;
+    transform: none !important;
     overflow-anchor: none !important;
 }
 
-@media (max-width: 760px) {
-    .admin-page .admin-content {
-        padding: 12px 14px 28px !important;
+body.admin-page .admin-section-back {
+    margin-block-start: 0 !important;
+}
+
+@media (min-width: 761px) {
+    body.admin-page .admin-content {
+        padding: 12px 24px 36px !important;
     }
 }
