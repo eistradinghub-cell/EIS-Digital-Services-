@@ -149,7 +149,7 @@ function saveApplicationDraft() {
         const genericService = selectedService && !isLegacyBvnService(selectedService);
         const genericForm = $("generic-service-form");
         // Do not overwrite a generic-form draft while its form is intentionally
-        // hidden during service selection or payment review.
+        // hidden during service selection.
         if (genericService && (!genericForm || genericForm.style.display === "none")) return;
         const formData = genericService ? getGenericServiceFormData() : getApplicationFormData();
         const safeFormData = {};
@@ -1234,7 +1234,7 @@ async function logoutUser() {
         return;
     }
 
-    // Keep the per-user session draft while a verified payment is awaiting
+    // Keep the per-user session draft while an application is awaiting
     // submission so signing out and back in does not lose the paid form.
     if (!pendingPaidApplication) clearTransientFormDraft();
 
@@ -1292,7 +1292,7 @@ async function logoutAllSessions() {
 
 /* =========================================
    RESTORE APPLICATION DRAFT
-   Drafts NEVER grant payment access.
+   Drafts are local form recovery only.
 ========================================= */
 
 function restoreApplicationDraft() {
@@ -1378,58 +1378,6 @@ function applyDashboardWelcomeStyle() {
     style.textContent = `
         /* Welcome panel appearance is controlled by the dashboard stylesheets. */
 
-        #pay-section .eis-payment-box {
-            padding: 17px;
-            margin: 14px 0;
-            border: 1px solid #e3e7eb;
-            border-radius: 9px;
-            background: #fff;
-        }
-
-        #pay-section .eis-payment-label {
-            color: #697582;
-            font-size: 12px;
-            margin-bottom: 7px;
-        }
-
-        #pay-section .eis-payment-price {
-            color: #20665d;
-            font-size: 24px;
-            font-weight: 800;
-        }
-
-        #pay-section .eis-payment-note {
-            margin: 14px 0;
-            padding: 13px;
-            border-radius: 8px;
-            background: #edf6f4;
-            color: #45665f;
-            font-size: 13px;
-            line-height: 1.7;
-        }
-
-        #pay-section #btn-pay {
-            width: 100%;
-            min-height: 48px;
-            padding: 13px;
-            border-radius: 8px;
-            font-weight: 700;
-        }
-
-        #pay-section #btn-pay:disabled {
-            opacity: .65;
-            cursor: wait;
-        }
-
-        .eis-payment-success {
-            padding: 16px;
-            margin-top: 15px;
-            border: 1px solid #b8e1c8;
-            border-radius: 9px;
-            background: #effaf3;
-            color: #17683a;
-            line-height: 1.7;
-        }
     `;
 
     document.head.appendChild(style);
