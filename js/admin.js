@@ -2943,21 +2943,6 @@ event.preventDefault();
 copyTextToClipboard(customerCopyPhone.dataset.copyCustomerPhone || "", customerCopyPhone);
 return;
 }
-const paymentToggle = event.target.closest("[data-toggle-payment]");
-if (paymentToggle) {
-const expanded = paymentToggle.getAttribute("aria-expanded") === "true";
-paymentToggle.setAttribute("aria-expanded", String(!expanded));
-const details = document.getElementById(paymentToggle.getAttribute("aria-controls"));
-if (details) details.hidden = expanded;
-paymentToggle.textContent = expanded ? "View details" : "Hide details";
-return;
-}
-const paymentCopyButton = event.target.closest("[data-copy-payment-ref]");
-if (paymentCopyButton) {
-event.preventDefault();
-copyTextToClipboard(paymentCopyButton.dataset.copyPaymentRef || "", paymentCopyButton);
-return;
-}
 const applicationToggle = event.target.closest("[data-toggle-application]");
 if (applicationToggle) {
 const expanded = applicationToggle.getAttribute("aria-expanded") === "true";
