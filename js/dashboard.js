@@ -520,22 +520,42 @@ function selectService(service) {
         if (!renderGenericServiceForm(service, formData, hasTransient)) return;
     }
     if (form) {
-        const formHeading = form.querySelector("h2");
+        // Apply the same heading and application-details treatment to the
+        // selected form, whether it is the legacy BVN form or a schema form.
+        const formHeading = form.querySelector("#generic-service-form-title, h2");
         if (formHeading) formHeading.classList.add("eis-application-form-title");
+
         const submitButton = form.querySelector('button[type="submit"]');
         if (submitButton) submitButton.textContent = isSuperAdmin ? "Submit application" : "Continue to payment";
+
         const message = form.querySelector(".msg");
-        if (message) { message.textContent = ""; message.style.display = "none"; message.className = "msg"; }
-        let notice = form.querySelector(".eis-prepayment-form-notice");
-        if (!isSuperAdmin && !notice) {
-            notice = document.createElement("div");
-            notice.className = "eis-prepayment-form-notice";
-            notice.setAttribute("role", "note");
-            notice.innerHTML = '<strong>Application details</strong><span>Enter your details to proceed with secure payment and submit your application. Your progress is saved temporarily during checkout.</span>';
-            const heading = form.querySelector("h2");
-            if (heading) heading.insertAdjacentElement("afterend", notice); else form.prepend(notice);
+        if (message) {
+            message.textContent = "";
+            message.style.display = "none";
+            message.className = "msg";
         }
-        if (isSuperAdmin) form.querySelector(".eis-prepayment-form-notice")?.remove();
+
+        // Keep exactly one notice on every customer form and place it directly
+        // below that form's own service title. Super Admin bypasses checkout.
+        form.querySelectorAll(".eis-prepayment-form-notice").forEach((item, index) => {
+            if (index > 0 || isSuperAdmin) item.remove();
+        });
+        if (!isSuperAdmin) {
+            let notice = form.querySelector(".eis-prepayment-form-notice");
+            if (!notice) {
+                notice = document.createElement("div");
+                notice.className = "eis-prepayment-form-notice";
+                notice.setAttribute("role", "note");
+
+                const noticeTitle = document.createElement("strong");
+                noticeTitle.textContent = "Application details";
+                const noticeDescription = document.createElement("span");
+                noticeDescription.textContent = "Enter your details to proceed with secure payment and submit your application. Your progress is saved temporarily during checkout.";
+                notice.append(noticeTitle, noticeDescription);
+            }
+            if (formHeading) formHeading.insertAdjacentElement("afterend", notice);
+            else form.prepend(notice);
+        }
     }
     saveApplicationDraft();
     if (form) {
