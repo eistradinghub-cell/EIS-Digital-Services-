@@ -4,12 +4,16 @@ let currentUser = null;
 let currentProfile = null;
 let currentAdminSession = null;
 let applicationsCache = [];
+let paymentsCache = [];
 let customersCache = [];
 let customersPage = 1;
 let customersTotal = 0;
 let customerLoadSequence = 0;
 const CUSTOMERS_PAGE_SIZE = 10;
-
+let paymentsPage = 1;
+let paymentsTotal = 0;
+let paymentLoadSequence = 0;
+const PAYMENTS_PAGE_SIZE = 10;
 let reportsLoadSequence = 0;
 let auditLoadSequence = 0;
 let auditPage = 1;
@@ -301,6 +305,7 @@ const allowedSections = new Set([
 "overview",
 "marketplace",
 "applications",
+"payments",
 "reports",
 "customers",
 "customer-care",
@@ -1231,7 +1236,7 @@ if (!rows.length) {
 showNotice("There are no matching applications to export.", "error");
 return;
 }
-const headers = ["Application reference", "Service", "Customer name", "Customer email", "Amount (NGN)", "Status", "Submitted"];
+const headers = ["Application reference", "Service", "Customer name", "Customer email", "Amount (NGN)", "Status", "Submitted", "Payment reference"];
 const quote = value => {
 const raw = String(value ?? "");
 const first = raw.trimStart().charAt(0);
@@ -1246,7 +1251,7 @@ app.customer?.email || "",
 Number(app.amount || 0).toFixed(2),
 app.status || "In review",
 app.created_at || "",
-""
+app.payment_reference || ""
 ])].map(row => row.map(quote).join(",")).join("\r\n");
 const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
 const url = URL.createObjectURL(blob);
@@ -1317,6 +1322,8 @@ if (statusSelect?.isConnected) statusSelect.disabled = false;
 
 
 const REPORT_PAGE_SIZE = 1000;
+const REPORT_PAID_STATUSES = new Set(["successful", "used"]);
+
 function getReportStartDate(days) {
   const start = new Date();
   start.setDate(start.getDate() - Number(days));
@@ -1381,18 +1388,175 @@ function renderReportStatus(applications) {
     }).join("");
 }
 
-function renderReportServices(applications){
- const container=$("report-service-performance");if(!container)return;const totals=new Map();(applications||[]).forEach(app=>{const name=String(app.service_name||"Unspecified service").trim()||"Unspecified service";totals.set(name,(totals.get(name)||0)+1);});const rows=[...totals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);if(!rows.length){showEmpty("report-service-performance","No applications were received during this period.");return;}const max=Math.max(...rows.map(r=>r[1]),1);container.innerHTML=rows.map(([name,count])=>'<div class="admin-report-row"><div class="admin-report-row-top"><strong>'+escapeHTML(name)+'</strong><span>'+count+' application'+(count===1?"":"s")+'</span></div><div class="admin-report-bar"><span style="width:'+Math.max(4,count/max*100)+'%"></span></div></div>').join("");
+function renderReportPaymentStatus(payments) {
+  const container = $("report-payment-status");
+  if (!container) return;
+  const groups = new Map();
+  payments.forEach(payment => {
+    const status = normalizeStatus(payment.status || "pending");
+    const entry = groups.get(status) || { count: 0, amount: 0 };
+    entry.count += 1;
+    entry.amount += Number(payment.amount) || 0;
+    groups.set(status, entry);
+  });
+  if (!groups.size) {
+    showEmpty("report-payment-status", "No payment records were received during this period.");
+    return;
+  }
+  const labels = { successful: "Successful", used: "Used", pending: "Pending", failed: "Failed" };
+  const total = payments.length;
+  container.innerHTML = [...groups.entries()]
+    .sort((a, b) => b[1].count - a[1].count)
+    .map(([status, value]) => {
+      const percent = Math.round((value.count / total) * 100);
+      return `
+        <div class="admin-report-status-row">
+          <div>
+            <strong>${escapeHTML(labels[status] || status.replace(/_/g, " "))}</strong>
+            <span>${value.count.toLocaleString()} · ${percent}% · ${escapeHTML(formatCurrency(value.amount))}</span>
+          </div>
+          <div class="admin-report-track"><span style="width:${percent}%"></span></div>
+        </div>`;
+    }).join("");
 }
 
-async function loadReports(){
- const section=$("section-reports");if(!section)return;const requestId=++reportsLoadSequence;const days=Number($("report-date-range")?.value||30),safeDays=[7,30,90].includes(days)?days:30,endDate=new Date(),startDate=getReportStartDate(safeDays),startISO=startDate.toISOString(),endISO=endDate.toISOString(),refreshButton=$("refresh-reports");
- if(refreshButton){refreshButton.disabled=true;refreshButton.textContent="Loading...";}
- ["report-service-performance","report-application-status"].forEach(id=>setLoading(id,"Preparing report..."));["report-application-count","report-customer-count"].forEach(id=>{if($(id))$(id).textContent="—";});
- try{const [applications,customers]=await Promise.all([fetchReportRows("applications","id,service_name,status,created_at",startISO,endISO,requestId),supabase.from("profiles").select("id",{count:"exact",head:true}).eq("role","customer").gte("created_at",startISO).lt("created_at",endISO)]);if(requestId!==reportsLoadSequence)return;if(customers.error)throw customers.error;const rows=applications||[];if($("report-application-count"))$("report-application-count").textContent=rows.length.toLocaleString();if($("report-customer-count"))$("report-customer-count").textContent=Number(customers.count||0).toLocaleString();renderReportServices(rows);renderReportStatus(rows);if($("report-range-description"))$("report-range-description").textContent="Last "+safeDays+" days";
- }catch(error){if(requestId!==reportsLoadSequence)return;console.error("Reports load error:",error);["report-service-performance","report-application-status"].forEach(id=>showError(id,"Report data could not be loaded. Please refresh and try again."));showNotice("Reports could not be loaded. Check administrator access and try again.","error");}
- finally{if(requestId===reportsLoadSequence&&refreshButton){refreshButton.disabled=false;refreshButton.textContent="↻ Refresh Reports";}}
+function renderReportServices(payments, applications) {
+  const container = $("report-service-performance");
+  if (!container) return;
+  const services = new Map();
+  payments.filter(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status))).forEach(payment => {
+    const name = String(payment.service_name || "Unspecified service").trim() || "Unspecified service";
+    const entry = services.get(name) || { name, revenue: 0, paidCount: 0, applications: 0 };
+    entry.revenue += Number(payment.amount) || 0;
+    entry.paidCount += 1;
+    services.set(name, entry);
+  });
+  applications.forEach(application => {
+    const name = String(application.service_name || "Unspecified service").trim() || "Unspecified service";
+    const entry = services.get(name) || { name, revenue: 0, paidCount: 0, applications: 0 };
+    entry.applications += 1;
+    services.set(name, entry);
+  });
+  const rows = [...services.values()].sort((a, b) => b.revenue - a.revenue || b.applications - a.applications).slice(0, 8);
+  if (!rows.length) {
+    showEmpty("report-service-performance", "No service activity was recorded during this period.");
+    return;
+  }
+  const maxRevenue = Math.max(...rows.map(row => row.revenue), 1);
+  container.innerHTML = rows.map(row => {
+    const width = Math.max(2, Math.round((row.revenue / maxRevenue) * 100));
+    return `
+      <div class="admin-report-service-row">
+        <div class="admin-report-service-top">
+          <strong>${escapeHTML(row.name)}</strong>
+          <b>${escapeHTML(formatCurrency(row.revenue))}</b>
+        </div>
+        <div class="admin-report-track"><span style="width:${width}%"></span></div>
+        <small>${row.paidCount.toLocaleString()} paid · ${row.applications.toLocaleString()} applications</small>
+      </div>`;
+  }).join("");
 }
+
+function renderReportRevenueChart(payments, days, startDate) {
+  const container = $("report-revenue-chart");
+  if (!container) return;
+  const buckets = new Map();
+  const today = new Date();
+  const firstDay = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+  const totalDays = Math.max(1, Math.ceil((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - firstDay) / 86400000) + 1);
+  for (let i = 0; i < totalDays; i += 1) {
+    const date = new Date(firstDay);
+    date.setDate(firstDay.getDate() + i);
+    const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+    buckets.set(key, { date, revenue: 0 });
+  }
+  payments.filter(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status))).forEach(payment => {
+    const date = new Date(payment.created_at);
+    if (Number.isNaN(date.getTime())) return;
+    const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+    if (buckets.has(key)) buckets.get(key).revenue += Number(payment.amount) || 0;
+  });
+  const rows = [...buckets.values()];
+  const maxRevenue = Math.max(...rows.map(row => row.revenue), 1);
+  if (!payments.some(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status)))) {
+    container.innerHTML = '<div class="admin-report-empty">No verified revenue was recorded during this period.</div>';
+    return;
+  }
+  container.innerHTML = rows.map(row => {
+    const height = row.revenue > 0 ? Math.max(5, Math.round((row.revenue / maxRevenue) * 100)) : 2;
+    return `
+      <div class="admin-report-bar-item" title="${escapeHTML(formatReportDay(row.date))}: ${escapeHTML(formatCurrency(row.revenue))}">
+        <div class="admin-report-bar-value">${row.revenue ? escapeHTML(formatCurrency(row.revenue)) : ""}</div>
+        <div class="admin-report-bar-track"><span style="height:${height}%"></span></div>
+        <small>${escapeHTML(formatReportDay(row.date))}</small>
+      </div>`;
+  }).join("");
+}
+
+async function loadReports() {
+  const section = $("section-reports");
+  if (!section) return;
+  const requestId = ++reportsLoadSequence;
+  const days = Number($("report-date-range")?.value || 30);
+  const safeDays = [7, 30, 90].includes(days) ? days : 30;
+  const endDate = new Date();
+  const startDate = getReportStartDate(safeDays);
+  const startISO = startDate.toISOString();
+  const endISO = endDate.toISOString();
+  const previousStartDate = new Date(startDate);
+  previousStartDate.setDate(previousStartDate.getDate() - safeDays);
+  const previousStartISO = previousStartDate.toISOString();
+  const refreshButton = $("refresh-reports");
+  if (refreshButton) { refreshButton.disabled = true; refreshButton.textContent = "Loading..."; }
+  ["report-revenue-chart", "report-payment-status", "report-service-performance", "report-application-status"].forEach(id => setLoading(id, "Preparing report..."));
+  ["report-revenue", "report-paid-count", "report-application-count", "report-customer-count", "report-revenue-change"].forEach(id => { if ($(id)) $(id).textContent = "—"; });
+  if ($("report-revenue-comparison")) $("report-revenue-comparison").textContent = "Compared with the preceding period";
+  try {
+    const [payments, applications, customerResult, previousPayments] = await Promise.all([
+      fetchReportRows("payments", "id,service_name,amount,status,created_at", startISO, endISO, requestId),
+      fetchReportRows("applications", "id,service_name,status,created_at", startISO, endISO, requestId),
+      supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", startISO).lt("created_at", endISO),
+      fetchReportRows("payments", "id,amount,status,created_at", previousStartISO, startISO, requestId)
+    ]);
+    if (requestId !== reportsLoadSequence) return;
+    if (customerResult.error) throw customerResult.error;
+    const reportPayments = payments || [];
+    const reportApplications = applications || [];
+    const paidPayments = reportPayments.filter(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status)));
+    const revenue = paidPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+    const previousRevenue = (previousPayments || [])
+      .filter(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status)))
+      .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+    const revenueChange = previousRevenue > 0
+      ? ((revenue - previousRevenue) / previousRevenue) * 100
+      : null;
+    $("report-revenue").textContent = formatCurrency(revenue);
+    if ($("report-revenue-change")) {
+      $("report-revenue-change").textContent = revenueChange === null
+        ? (revenue > 0 ? "New revenue" : "—")
+        : `${revenueChange > 0 ? "+" : ""}${revenueChange.toFixed(1)}%`;
+    }
+    if ($("report-revenue-comparison")) {
+      $("report-revenue-comparison").textContent = `This period: ${formatCurrency(revenue)} · Previous: ${formatCurrency(previousRevenue)}`;
+    }
+    $("report-paid-count").textContent = paidPayments.length.toLocaleString();
+    $("report-application-count").textContent = reportApplications.length.toLocaleString();
+    $("report-customer-count").textContent = Number(customerResult.count || 0).toLocaleString();
+    renderReportRevenueChart(reportPayments, safeDays, startDate);
+    renderReportPaymentStatus(reportPayments);
+    renderReportServices(reportPayments, reportApplications);
+    renderReportStatus(reportApplications);
+    if ($("report-range-description")) $("report-range-description").textContent = `Last ${safeDays} days`;
+  } catch (error) {
+    if (requestId !== reportsLoadSequence) return;
+    console.error("Reports load error:", error);
+    ["report-revenue-chart", "report-payment-status", "report-service-performance", "report-application-status"].forEach(id => showError(id, "Report data could not be loaded. Please refresh and try again."));
+    showNotice("Reports could not be loaded. Check administrator access and try again.", "error");
+  } finally {
+    if (requestId === reportsLoadSequence && refreshButton) { refreshButton.disabled = false; refreshButton.textContent = "↻ Refresh Reports"; }
+  }
+}
+
 
 function getCustomerDirectoryQuery() {
 const rawQuery = String($("customer-search")?.value || "").trim();
@@ -1554,15 +1718,284 @@ showNotice(error.message || "Unable to export customer records.", "error");
 if (button) { button.disabled = false; button.textContent = "Export CSV"; }
 }
 }
-async function loadCustomerActivity(customerId,panel,button){
- if(!customerId||!panel||!button)return;button.disabled=true;button.textContent="Loading activity...";panel.hidden=false;panel.innerHTML='<div class="admin-loading">Loading recent applications...</div>';
- try{const {data,error}=await supabase.from("applications").select("id,service_name,amount,status,created_at").eq("user_id",customerId).order("created_at",{ascending:false}).limit(10);if(error)throw error;const applications=data||[];const markup=applications.length?applications.map(item=>'<li class="admin-customer-activity-item"><div><strong>'+escapeHTML(item.service_name||"Service unavailable")+'</strong><span>'+escapeHTML(formatDate(item.created_at))+'</span></div><div><span class="admin-customer-activity-status">'+escapeHTML(item.status||"Status unavailable")+'</span></div></li>').join(""):'<li class="admin-customer-activity-empty">No applications recorded.</li>';panel.innerHTML='<div class="admin-customer-activity-section"><h4>Recent applications <span>'+applications.length+'</span></h4><ul>'+markup+'</ul></div><p class="admin-customer-activity-note">Showing up to 10 recent submissions. Submitted form details are not displayed here.</p>';button.dataset.loaded="true";button.textContent="Hide account activity";button.setAttribute("aria-expanded","true");
- }catch(error){console.error("Customer activity load error:",error);panel.innerHTML='<div class="admin-error">Account activity could not be loaded. Please try again.</div>';button.textContent="Retry account activity";button.setAttribute("aria-expanded","true");}finally{button.disabled=false;}
+async function loadCustomerActivity(customerId, panel, button) {
+if (!customerId || !panel || !button) return;
+button.disabled = true;
+button.textContent = "Loading activity...";
+panel.hidden = false;
+panel.innerHTML = '<div class="admin-loading">Loading recent applications and payments...</div>';
+try {
+const [applicationResult, paymentResult] = await Promise.all([
+supabase.from("applications").select("id,service_name,amount,status,created_at,payment_reference").eq("user_id", customerId).order("created_at", { ascending: false }).limit(10),
+supabase.from("payments").select("id,reference,service_name,amount,status,created_at").eq("user_id", customerId).order("created_at", { ascending: false }).limit(10)
+]);
+if (applicationResult.error) throw applicationResult.error;
+if (paymentResult.error) throw paymentResult.error;
+const applications = applicationResult.data || [];
+const payments = paymentResult.data || [];
+const applicationMarkup = applications.length ? applications.map(item => `<li class="admin-customer-activity-item"><div><strong>${escapeHTML(item.service_name || "Service unavailable")}</strong><span>${escapeHTML(formatDate(item.created_at))}</span></div><div><span class="admin-customer-activity-status">${escapeHTML(item.status || "Status unavailable")}</span><strong>${escapeHTML(formatCurrency(item.amount))}</strong></div>${item.payment_reference ? `<small>Payment reference: ${escapeHTML(item.payment_reference)}</small>` : ""}</li>`).join("") : '<li class="admin-customer-activity-empty">No applications recorded.</li>';
+const paymentMarkup = payments.length ? payments.map(item => `<li class="admin-customer-activity-item"><div><strong>${escapeHTML(item.service_name || "Service unavailable")}</strong><span>${escapeHTML(formatDate(item.created_at))}</span></div><div><span class="admin-customer-activity-status">${escapeHTML(getPaymentStatusLabel(item.status))}</span><strong>${escapeHTML(formatCurrency(item.amount))}</strong></div>${item.reference ? `<small>Reference: ${escapeHTML(item.reference)}</small>` : ""}</li>`).join("") : '<li class="admin-customer-activity-empty">No payments recorded.</li>';
+panel.innerHTML = `<div class="admin-customer-activity-section"><h4>Recent applications <span>${applications.length}</span></h4><ul>${applicationMarkup}</ul></div><div class="admin-customer-activity-section"><h4>Recent payments <span>${payments.length}</span></h4><ul>${paymentMarkup}</ul></div><p class="admin-customer-activity-note">Showing up to 10 recent records in each category. Submitted form details are not displayed here.</p>`;
+button.dataset.loaded = "true";
+button.textContent = "Hide account activity";
+button.setAttribute("aria-expanded", "true");
+} catch (error) {
+console.error("Customer activity load error:", error);
+panel.innerHTML = '<div class="admin-error">Account activity could not be loaded. Please try again.</div>';
+button.textContent = "Retry account activity";
+button.setAttribute("aria-expanded", "true");
+} finally { button.disabled = false; }
 }
 
 async function refreshCustomers() {
 await loadCustomers();
 showNotice("Customer directory refreshed.");
+}
+
+function getPaymentStatusLabel(status) {
+const normalized = normalizeStatus(status || "pending");
+const labels = {
+pending: "Pending",
+successful: "Paid",
+used: "Used",
+failed: "Failed"
+};
+return labels[normalized] || String(status || "Unknown").replace(/_/g, " ");
+}
+
+function getPaymentFilters() {
+    const reference = String($("payment-reference-search")?.value || "")
+        .trim().replace(/^eis-/i, "").replace(/[^a-z0-9]/gi, "").slice(0, 64);
+    return {
+        reference,
+        status: String($("payment-status-filter")?.value || "all").toLowerCase(),
+        service: String($("payment-service-filter")?.value || "all"),
+        dateFrom: String($("payment-date-from")?.value || ""),
+        dateTo: String($("payment-date-to")?.value || "")
+    };
+}
+
+function applyPaymentFilters(query, filters) {
+    if (filters.reference) query = query.ilike("reference", `%EIS-${filters.reference}%`);
+    if (filters.status !== "all") query = query.eq("status", filters.status);
+    if (filters.service !== "all") query = query.eq("service_name", filters.service);
+    if (filters.dateFrom) {
+        const fromDate = new Date(`${filters.dateFrom}T00:00:00`);
+        if (!Number.isNaN(fromDate.getTime())) query = query.gte("created_at", fromDate.toISOString());
+    }
+    if (filters.dateTo) {
+        const toDate = new Date(`${filters.dateTo}T00:00:00`);
+        if (!Number.isNaN(toDate.getTime())) {
+            toDate.setDate(toDate.getDate() + 1);
+            query = query.lt("created_at", toDate.toISOString());
+        }
+    }
+    return query;
+}
+
+function renderPaymentServiceOptions() {
+    const select = $("payment-service-filter");
+    if (!select) return;
+    const selected = select.value || "all";
+    const names = [...new Set([
+        ...servicesCache.map(service => service.name),
+        ...paymentsCache.map(payment => payment.service_name),
+        selected !== "all" ? selected : ""
+    ].map(name => String(name || "").trim()).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b));
+    select.innerHTML = '<option value="all">All services</option>' +
+        names.map(name => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join("");
+    select.value = names.includes(selected) ? selected : "all";
+}
+
+async function loadPayments() {
+    const container = $("payments-admin-list");
+    if (!container) return;
+    const requestId = ++paymentLoadSequence;
+    setLoading("payments-admin-list", "Loading payment records...");
+    const filters = getPaymentFilters();
+    const requestedPage = paymentsPage;
+    const from = (requestedPage - 1) * PAYMENTS_PAGE_SIZE;
+    let request = supabase
+        .from("payments")
+        .select("id,reference,user_id,service_name,amount,status,created_at", { count: "exact" })
+        .order("created_at", { ascending: false })
+        .range(from, from + PAYMENTS_PAGE_SIZE - 1);
+    request = applyPaymentFilters(request, filters);
+
+    try {
+        const { data, error, count } = await request;
+        if (error) throw error;
+        if (requestId !== paymentLoadSequence) return;
+        paymentsTotal = Number(count || 0);
+        const pageCount = Math.max(1, Math.ceil(paymentsTotal / PAYMENTS_PAGE_SIZE));
+        if (paymentsPage > pageCount) {
+            paymentsPage = pageCount;
+            return loadPayments();
+        }
+        paymentsCache = data || [];
+        renderPaymentServiceOptions();
+
+        const userIds = [...new Set(paymentsCache.map(payment => payment.user_id).filter(Boolean))];
+        let profileMap = new Map();
+        if (userIds.length) {
+            const { data: profiles, error: profileError } = await supabase.rpc("admin_get_application_customers", {
+                p_user_ids: userIds
+            });
+            if (profileError) {
+                console.warn("Could not load payment customer details:", profileError);
+            } else {
+                profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+            }
+        }
+        if (requestId !== paymentLoadSequence) return;
+
+        const records = paymentsCache.map(payment => {
+            const customer = profileMap.get(payment.user_id) || {};
+            const customerName = String(customer.full_name || "Customer");
+            const customerEmail = String(customer.email || "Email unavailable");
+            const status = normalizeStatus(payment.status || "pending");
+            const detailId = `payment-detail-${escapeHTML(payment.id)}`;
+            return `
+<article class="admin-payment-card">
+    <div class="admin-payment-main">
+        <div class="admin-payment-reference">
+            <strong>${escapeHTML(payment.reference || "Reference unavailable")}</strong>
+            <span>${escapeHTML(formatDate(payment.created_at))}</span>
+        </div>
+        <div class="admin-payment-customer">
+            <strong>${escapeHTML(customerName)}</strong>
+            <span>${escapeHTML(customerEmail)}</span>
+        </div>
+        <div class="admin-payment-service">
+            <strong>${escapeHTML(payment.service_name || "Service unavailable")}</strong>
+            <span>Payment amount</span>
+        </div>
+        <div class="admin-payment-total">
+            <strong>${escapeHTML(formatCurrency(payment.amount))}</strong>
+            <span class="admin-status ${escapeHTML(status)}">${escapeHTML(getPaymentStatusLabel(payment.status))}</span>
+        </div>
+    </div>
+    <div class="admin-payment-actions">
+        <button type="button" class="admin-small-button" data-toggle-payment aria-expanded="false" aria-controls="${detailId}">View details</button>
+    </div>
+    <div class="admin-payment-details" id="${detailId}" hidden>
+        <div><span>Payment reference</span><strong>${escapeHTML(payment.reference || "Unavailable")}</strong></div>
+        <div><span>Customer account</span><strong>${escapeHTML(customerEmail)}</strong></div>
+        <div><span>Recorded date</span><strong>${escapeHTML(formatDate(payment.created_at))}</strong></div>
+        <div><span>Service</span><strong>${escapeHTML(payment.service_name || "Unavailable")}</strong></div>
+        <div><span>Amount</span><strong>${escapeHTML(formatCurrency(payment.amount))}</strong></div>
+        <div><span>Verification status</span><strong>${escapeHTML(getPaymentStatusLabel(payment.status))}</strong></div>
+        <button type="button" class="admin-secondary-button" data-copy-payment-ref="${escapeHTML(payment.reference || "")}">Copy reference</button>
+    </div>
+</article>`;
+        });
+        if (!paymentsCache.length) {
+            showEmpty("payments-admin-list", Object.values(filters).some(value => value && value !== "all")
+                ? "No payments match these filters."
+                : "No payment records have been received yet.");
+        } else {
+            container.innerHTML = records.join("");
+        }
+
+        if ($("payments-count")) {
+            $("payments-count").textContent = `${paymentsTotal.toLocaleString()} matching payment${paymentsTotal === 1 ? "" : "s"}`;
+        }
+        const pagination = $("payments-pagination");
+        if (pagination) {
+            pagination.hidden = paymentsTotal <= PAYMENTS_PAGE_SIZE;
+            const first = paymentsTotal ? from + 1 : 0;
+            const last = Math.min(from + PAYMENTS_PAGE_SIZE, paymentsTotal);
+            if ($("payments-page-summary")) $("payments-page-summary").textContent = `Showing ${first}–${last} of ${paymentsTotal}`;
+            if ($("payments-prev-page")) $("payments-prev-page").disabled = paymentsPage <= 1;
+            if ($("payments-next-page")) $("payments-next-page").disabled = paymentsPage >= pageCount;
+        }
+    } catch (error) {
+        if (requestId !== paymentLoadSequence) return;
+        console.error("Payments load error:", error);
+        showError("payments-admin-list", "Payment records could not be loaded. Please refresh and try again.");
+        if ($("payments-pagination")) $("payments-pagination").hidden = true;
+    }
+}
+
+function csvSafePaymentCell(value) {
+    const text = String(value ?? "");
+    return /^[=+\-@]/.test(text) ? `'${text}` : text;
+}
+
+async function exportPaymentsCSV() {
+    const button = $("export-payments-csv");
+    if (!button || button.disabled) return;
+    const filters = getPaymentFilters();
+    button.disabled = true;
+    const originalText = button.textContent;
+    button.textContent = "Preparing...";
+    try {
+        const rows = [];
+        let offset = 0;
+        const batchSize = 500;
+        while (true) {
+            let query = supabase.from("payments")
+                .select("id,reference,user_id,service_name,amount,status,created_at")
+                .order("created_at", { ascending: false })
+                .range(offset, offset + batchSize - 1);
+            query = applyPaymentFilters(query, filters);
+            const { data, error } = await query;
+            if (error) throw error;
+            const batch = data || [];
+            rows.push(...batch);
+            if (batch.length < batchSize) break;
+            offset += batchSize;
+        }
+
+        const profileMap = new Map();
+        const userIds = [...new Set(rows.map(row => row.user_id).filter(Boolean))];
+        for (let i = 0; i < userIds.length; i += 100) {
+            const { data, error } = await supabase.rpc("admin_get_application_customers", {
+                p_user_ids: userIds.slice(i, i + 100)
+            });
+            if (error) throw error;
+            (data || []).forEach(profile => profileMap.set(profile.id, profile));
+        }
+
+        const headers = ["Payment reference", "Customer name", "Customer email", "Service", "Amount (NGN)", "Status", "Recorded date"];
+        const csvRows = [headers, ...rows.map(row => {
+            const profile = profileMap.get(row.user_id) || {};
+            return [
+                row.reference,
+                profile.full_name || "Customer",
+                profile.email || "",
+                row.service_name,
+                row.amount,
+                getPaymentStatusLabel(row.status),
+                row.created_at
+            ];
+        })];
+        const csv = "\uFEFF" + csvRows.map(row => row.map(value => {
+            const safe = csvSafePaymentCell(value);
+            return `"${safe.replace(/"/g, '""')}"`;
+        }).join(",")).join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `eis-payments-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showNotice(`Exported ${rows.length.toLocaleString()} payment records.`);
+    } catch (error) {
+        console.error("Payment export error:", error);
+        showNotice("Payment export failed. Please try again.");
+    } finally {
+        button.disabled = false;
+        button.textContent = originalText;
+    }
+}
+async function refreshPayments() {
+await loadPayments();
+showNotice("Payment records refreshed.");
 }
 
 async function loadServices() {
@@ -2195,7 +2628,7 @@ console.warn("Could not save current admin section:", error);
 target.classList.add("active");
 
 if (sectionName === "applications") markApplicationsAsSeen();
-
+if (sectionName === "payments") loadPayments();
 if (sectionName === "reports") loadReports();
 if (sectionName === "customers") loadCustomers();
 if (sectionName === "staff-management") loadManagedAdmins();
@@ -2213,6 +2646,7 @@ const titleMap = {
 overview: "Overview",
 marketplace: "Marketplace",
 applications: "Applications",
+payments: "Payments",
 reports: "Reports & Analytics",
 customers: "Customers",
 "customer-care": "Customer Care",
@@ -2430,6 +2864,7 @@ const labels = {
 administrator_role_changed: "Administrator access changed",
 application_status_changed: "Application status updated",
 application_deleted: "Application deleted",
+payment_status_changed: "Payment status updated",
 service_created: "Service created",
 service_updated: "Service updated",
 service_deleted: "Service deleted",
@@ -2451,6 +2886,8 @@ case "application_status_changed":
 return (summary.service || "Application") + " · " + statusChange;
 case "application_deleted":
 return summary.service || "Application record removed";
+case "payment_status_changed":
+return (summary.service || "Payment") + " · " + formatCurrency(summary.amount) + " · " + statusChange;
 case "service_created":
 return (summary.service || "Service") + " · " + formatCurrency(summary.price);
 case "service_updated":
@@ -2811,6 +3248,7 @@ $("refresh-applications")?.addEventListener(
 "click",
 refreshApplications
 );
+$("refresh-payments")?.addEventListener("click", refreshPayments);
 $("refresh-reports")?.addEventListener("click", loadReports);
 $("report-date-range")?.addEventListener("change", loadReports);
 $("refresh-customers")?.addEventListener("click", refreshCustomers);
@@ -2824,6 +3262,17 @@ if (event.key === "Enter") { event.preventDefault(); customersPage = 1; loadCust
 });
 $("customers-prev-page")?.addEventListener("click", () => { customersPage = Math.max(1, customersPage - 1); loadCustomers(); });
 $("customers-next-page")?.addEventListener("click", () => { customersPage += 1; loadCustomers(); });
+
+$("search-payment-reference")?.addEventListener("click", () => { paymentsPage = 1; loadPayments(); });
+$("payment-reference-search")?.addEventListener("keydown", event => {
+if (event.key === "Enter") { event.preventDefault(); paymentsPage = 1; loadPayments(); }
+});
+["payment-status-filter", "payment-service-filter", "payment-date-from", "payment-date-to"].forEach(id => {
+$(id)?.addEventListener("change", () => { paymentsPage = 1; loadPayments(); });
+});
+$("export-payments-csv")?.addEventListener("click", exportPaymentsCSV);
+$("payments-prev-page")?.addEventListener("click", () => { paymentsPage = Math.max(1, paymentsPage - 1); loadPayments(); });
+$("payments-next-page")?.addEventListener("click", () => { paymentsPage += 1; loadPayments(); });
 
 $("application-service-tabs")?.addEventListener("click", event => {
 const button = event.target.closest("[data-application-service-tab]");
@@ -2943,6 +3392,21 @@ event.preventDefault();
 copyTextToClipboard(customerCopyPhone.dataset.copyCustomerPhone || "", customerCopyPhone);
 return;
 }
+const paymentToggle = event.target.closest("[data-toggle-payment]");
+if (paymentToggle) {
+const expanded = paymentToggle.getAttribute("aria-expanded") === "true";
+paymentToggle.setAttribute("aria-expanded", String(!expanded));
+const details = document.getElementById(paymentToggle.getAttribute("aria-controls"));
+if (details) details.hidden = expanded;
+paymentToggle.textContent = expanded ? "View details" : "Hide details";
+return;
+}
+const paymentCopyButton = event.target.closest("[data-copy-payment-ref]");
+if (paymentCopyButton) {
+event.preventDefault();
+copyTextToClipboard(paymentCopyButton.dataset.copyPaymentRef || "", paymentCopyButton);
+return;
+}
 const applicationToggle = event.target.closest("[data-toggle-application]");
 if (applicationToggle) {
 const expanded = applicationToggle.getAttribute("aria-expanded") === "true";
@@ -3043,6 +3507,23 @@ loadApplications();
 
 realtimeChannels.push(applicationsChannel);
 
+const paymentsChannel = supabase
+.channel("admin-payments-live")
+.on(
+"postgres_changes",
+{
+event: "*",
+schema: "public",
+table: "payments"
+},
+() => {
+if ($("section-payments")?.classList.contains("active")) loadPayments();
+}
+)
+.subscribe();
+
+realtimeChannels.push(paymentsChannel);
+
 const servicesChannel = supabase
 .channel("admin-services-live")
 .on(
@@ -3131,7 +3612,7 @@ removeRealtimeSubscriptions();
 window.EISAdmin = {
 refreshDashboard,
 refreshApplications,
-
+refreshPayments,
 refreshServices,
 refreshConversations,
 openSection,
