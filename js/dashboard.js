@@ -391,6 +391,76 @@ async function showVerifiedPaymentCard(form, payment) {
 }
 
 
+function enterApplicationPage(form, paymentConfirmed = false) {
+    if (!form) return;
+    let style = $("eis-application-page-styles");
+    if (!style) {
+        style = document.createElement("style");
+        style.id = "eis-application-page-styles";
+        style.textContent = `
+            body.eis-application-page { background:#f4f7f8; }
+            body.eis-application-page .site-header { display:none !important; }
+            body.eis-application-page .dashboard-main { width:100%; max-width:100%; margin:0; padding:18px 16px 32px; }
+            body.eis-application-page .dashboard-main > :not(#app-form):not(#generic-service-form) { display:none !important; }
+            body.eis-application-page.eis-application-mode::before { display:none !important; }
+            body.eis-application-page.eis-application-mode #app-form.eis-application-active,
+            body.eis-application-page.eis-application-mode #generic-service-form.eis-application-active {
+                position:relative !important; top:auto !important; left:auto !important; z-index:auto !important;
+                width:min(100%,920px) !important; max-height:none !important; margin:0 auto !important;
+                overflow:visible !important; transform:none !important; border:1px solid #e2e8ee !important;
+                border-radius:14px !important; background:#fff !important; box-shadow:0 8px 28px rgba(20,35,50,.06) !important;
+                padding:24px !important;
+            }
+            body.eis-application-page #app-form:not(.eis-selected-application-form),
+            body.eis-application-page #generic-service-form:not(.eis-selected-application-form) {
+                display:none !important;
+            }
+            body.eis-application-page .eis-selected-application-form {
+                display:block !important; width:min(100%,920px); max-width:920px;
+                min-height:calc(100dvh - 50px); margin:0 auto; padding:24px;
+                border:1px solid #e2e8ee; border-radius:14px; box-shadow:0 8px 28px rgba(20,35,50,.06);
+                background:#fff; position:relative; overflow:visible;
+            }
+            .eis-application-page-back { display:inline-flex; align-items:center; gap:8px; border:0; background:transparent; color:#263746; padding:7px 0; margin:0 0 16px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+            .eis-application-page-back svg { width:17px; height:17px; }
+            @media(max-width:600px) {
+                body.eis-application-page .dashboard-main { padding:8px 8px 18px; }
+                body.eis-application-page #app-form,
+                body.eis-application-page #generic-service-form { min-height:calc(100dvh - 26px); padding:17px 14px; border-radius:12px; }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+    // Only the form selected for this service may be visible on the application page.
+    [ $("app-form"), $("generic-service-form") ].filter(Boolean).forEach(candidate => {
+        candidate.classList.toggle("eis-selected-application-form", candidate === form);
+        if (candidate !== form) candidate.style.display = "none";
+    });
+    document.body.classList.add("eis-application-page");
+    form.dataset.paymentConfirmed = paymentConfirmed ? "true" : "false";
+    let back = form.querySelector(".eis-application-page-back");
+    if (!back) {
+        back = document.createElement("button");
+        back.type = "button";
+        back.className = "eis-application-page-back";
+        back.innerHTML = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back to services</span>';
+        form.prepend(back);
+        back.addEventListener("click", () => {
+            if (form.dataset.paymentConfirmed === "true" || currentPaymentReference || paymentBusy) {
+                showMessage("Your payment is confirmed. Please complete and submit this application.", "err", form.id === "app-form" ? "form-msg" : "generic-service-form-msg");
+                return;
+            }
+            saveApplicationDraft();
+            form.style.display = "none";
+            document.body.classList.remove("eis-application-page");
+            if (activeServiceCategory) showCustomerServiceCategory(activeServiceCategory, false, true);
+            else returnToCustomerCategories(false);
+        });
+    }
+    form.style.display = "block";
+    window.scrollTo({ top:0, behavior:"instant" });
+}
+
 function selectService(service) {
     if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
     const different = selectedService && String(selectedService.id) !== String(service.id);
@@ -451,63 +521,8 @@ function selectService(service) {
     saveApplicationDraft();
     if (form) {
         enterApplicationPage(form, false);
-        document.body.classList.add("eis-application-page");
-        if (!document.getElementById("eis-standalone-application-page-style")) {
-            const style = document.createElement("style");
-            style.id = "eis-standalone-application-page-style";
-            style.textContent = `
-                body.eis-application-page .site-header,
-                body.eis-application-page .dashboard-main > :not(#app-form):not(#generic-service-form):not(.dashboard-card:has(#pay-section)) {
-                    display: none !important;
-                }
-                body.eis-application-page .dashboard-main > .dashboard-card:has(#pay-section) > :not(#pay-section) {
-                    display: none !important;
-                }
-                body.eis-application-page .dashboard-main {
-                    box-sizing: border-box;
-                    display: flex !important;
-                    flex-direction: column;
-                    align-items: center;
-                    justify-content: flex-start;
-                    width: 100%;
-                    min-height: 100dvh;
-                    max-width: none;
-                    margin: 0;
-                    padding: 24px 16px;
-                }
-                body.eis-application-page #app-form,
-                body.eis-application-page #generic-service-form,
-                body.eis-application-page #pay-section {
-                    box-sizing: border-box;
-                    width: min(100%, 920px) !important;
-                    max-width: 920px !important;
-                    margin: 0 auto 18px !important;
-                }
-                body.eis-application-page #app-form,
-                body.eis-application-page #generic-service-form {
-                    display: block !important;
-                    position: relative !important;
-                    inset: auto !important;
-                    transform: none !important;
-                    max-height: none !important;
-                    overflow: visible !important;
-                    border-radius: 12px;
-                }
-                body.eis-application-page #pay-section {
-                    display: block;
-                }
-                @media(max-width:760px) {
-                    body.eis-application-page .dashboard-main { padding: 14px 12px; }
-                    body.eis-application-page #app-form,
-                    body.eis-application-page #generic-service-form,
-                    body.eis-application-page #pay-section { width: 100% !important; }
-                }
-            `;
-            document.head.appendChild(style);
-        }
     }
 }
-
 /* =========================================
    PAYMENT REVIEW
 ========================================= */
