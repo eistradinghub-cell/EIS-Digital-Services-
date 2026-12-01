@@ -435,3 +435,45 @@
     display: block !important;
   }
 }
+
+
+/* Keep the Admin footer anchored to the viewport while long sections scroll. */
+.admin-page .admin-footer {
+  position: fixed !important;
+  left: 170px !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 700 !important;
+  width: auto !important;
+  min-height: 48px !important;
+  padding: 10px clamp(16px, 2.2vw, 32px) !important;
+  background: #fff !important;
+  box-shadow: 0 -3px 12px rgba(20, 45, 78, .045);
+}
+
+.admin-page .admin-content {
+  padding-bottom: 82px !important;
+}
+
+@media (max-width: 768px) {
+  .admin-page .admin-footer {
+    left: 0 !important;
+    right: 0 !important;
+    min-height: 44px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 9px 12px !important;
+  }
+
+  .admin-page .admin-footer p,
+  .admin-page .admin-footer span {
+    font-size: 9px !important;
+    line-height: 1.35 !important;
+  }
+
+  .admin-page .admin-content {
+    padding-bottom: 74px !important;
+  }
+}
