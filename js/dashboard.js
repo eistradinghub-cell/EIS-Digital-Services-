@@ -392,7 +392,7 @@ async function showVerifiedPaymentCard(form, payment) {
 
 
 function selectService(service) {
-    if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
+    if (!service || applicationModeActive) return;
     const different = selectedService && String(selectedService.id) !== String(service.id);
     if (different) {
         removeVerifiedPaymentCard($("app-form"));
@@ -434,7 +434,7 @@ function selectService(service) {
     }
     if (form) {
         const submitButton = form.querySelector('button[type="submit"]');
-        if (submitButton) submitButton.textContent = isSuperAdmin ? "Submit application" : "Continue to payment";
+        if (submitButton) submitButton.textContent = "Submit application";
         const message = form.querySelector(".msg");
         if (message) { message.textContent = ""; message.style.display = "none"; message.className = "msg"; }
         let notice = form.querySelector(".eis-prepayment-form-notice");
@@ -442,7 +442,7 @@ function selectService(service) {
             notice = document.createElement("div");
             notice.className = "eis-prepayment-form-notice";
             notice.setAttribute("role", "note");
-            notice.innerHTML = '<strong>Application details</strong><span>Enter your details to proceed with secure payment and submit your application. Your progress is saved temporarily during checkout.</span>';
+            notice.innerHTML = '<strong>Application details</strong><span>Enter your details and submit your application. Your progress is saved while you complete the form.</span>';
             const heading = form.querySelector("h2");
             if (heading) heading.insertAdjacentElement("afterend", notice); else form.prepend(notice);
         }
@@ -975,20 +975,13 @@ async function submitGenericServiceApplication(event) {
     const isSuperAdmin = String(currentProfile?.role || "").trim().toLowerCase() === "super_admin";
     if (!form.checkValidity()) { form.reportValidity(); return; }
     const formData = getGenericServiceFormData();
-    if (!isSuperAdmin && !currentPaymentReference) {
-        saveApplicationDraft();
-        saveTransientFormDraft(formData);
-        showBrandedPaymentHandoff();
-        return;
-    }
+    
     const button = form.querySelector('button[type="submit"]');
     if (button) { button.disabled = true; button.textContent = "Submitting application..."; }
     try {
         paidCardSubmitStarted = true;
-        const { data, error } = isSuperAdmin
-            ? await supabase.rpc("submit_application_without_payment", { p_service_id: selectedService.id, p_form_data: formData })
-            : await supabase.rpc("submit_application_with_payment", { p_payment_reference: currentPaymentReference, p_form_data: formData });
-        if (error) throw error;
+        const { data, error } = await supabase.rpc("submit_application_without_payment", { p_service_id: selectedService.id, p_form_data: formData });
+if (error) throw error;
         if (!data) throw new Error("We could not confirm your application submission. Please try again.");
         let receiptSent = false;
         try { receiptSent = await sendApplicationReceipt(data); } catch (e) { console.warn("Receipt email failed:", e); }
@@ -2001,12 +1994,7 @@ async function submitApplication(event) {
         }
     }
 
-    if (!isSuperAdmin && !currentPaymentReference) {
-        saveApplicationDraft();
-        saveTransientFormDraft(formData);
-        showBrandedPaymentHandoff();
-        return;
-    }
+    
 
     const button = form?.querySelector(
         'button[type="submit"]'
@@ -2019,17 +2007,8 @@ async function submitApplication(event) {
 
     try {
         paidCardSubmitStarted = true;
-        const { data, error } = isSuperAdmin
-            ? await supabase.rpc("submit_application_without_payment", {
-                p_service_id: selectedService.id,
-                p_form_data: formData
-            })
-            : await supabase.rpc("submit_application_with_payment", {
-                p_payment_reference: currentPaymentReference,
-                p_form_data: formData
-            });
-
-        if (error) {
+        const { data, error } = await supabase.rpc("submit_application_without_payment", { p_service_id: selectedService.id, p_form_data: formData });
+if (error) {
             if (error.code === "23505") {
                 const detail = String(error.message || error.details || "");
                 if (/email/i.test(detail)) {
@@ -2951,7 +2930,7 @@ async function loadServices() {
 }
 
 function openServiceWorkspace(service, shouldScroll = true, updateHistory = true) {
-    if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
+    if (!service || applicationModeActive) return;
     selectedService = service;
     if (updateHistory && activeServiceCategory) {
         const nextUrl = new URL(window.location.href);
@@ -3159,14 +3138,12 @@ async function initializeDashboard() {
     }
     await Promise.all([
         loadApplications(),
-        loadPaymentHistory(),
         loadNotifications()
     ]);
 
     restoreApplicationDraft();
 
-    // Verify Paystack callback only after services and session load.
-    await handlePaymentReturn();
+    
 }
 
 /* =========================================
