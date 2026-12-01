@@ -4,15 +4,11 @@ let currentUser = null;
 let currentProfile = null;
 let currentAdminSession = null;
 let applicationsCache = [];
-let paymentsCache = [];
 let customersCache = [];
 let customersPage = 1;
 let customersTotal = 0;
 let customerLoadSequence = 0;
 const CUSTOMERS_PAGE_SIZE = 10;
-let paymentsPage = 1;
-let paymentsTotal = 0;
-let paymentLoadSequence = 0;
 const PAYMENTS_PAGE_SIZE = 10;
 let reportsLoadSequence = 0;
 let auditLoadSequence = 0;
@@ -1321,8 +1317,6 @@ if (statusSelect?.isConnected) statusSelect.disabled = false;
 
 
 const REPORT_PAGE_SIZE = 1000;
-const REPORT_PAID_STATUSES = new Set(["successful", "used"]);
-
 function getReportStartDate(days) {
   const start = new Date();
   start.setDate(start.getDate() - Number(days));
@@ -2219,7 +2213,6 @@ const titleMap = {
 overview: "Overview",
 marketplace: "Marketplace",
 applications: "Applications",
-payments: "Payments",
 reports: "Reports & Analytics",
 customers: "Customers",
 "customer-care": "Customer Care",
@@ -2437,7 +2430,6 @@ const labels = {
 administrator_role_changed: "Administrator access changed",
 application_status_changed: "Application status updated",
 application_deleted: "Application deleted",
-payment_status_changed: "Payment status updated",
 service_created: "Service created",
 service_updated: "Service updated",
 service_deleted: "Service deleted",
@@ -2459,8 +2451,6 @@ case "application_status_changed":
 return (summary.service || "Application") + " · " + statusChange;
 case "application_deleted":
 return summary.service || "Application record removed";
-case "payment_status_changed":
-return (summary.service || "Payment") + " · " + formatCurrency(summary.amount) + " · " + statusChange;
 case "service_created":
 return (summary.service || "Service") + " · " + formatCurrency(summary.price);
 case "service_updated":
