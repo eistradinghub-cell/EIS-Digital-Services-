@@ -10,7 +10,7 @@
         (() => {
             try {
                 const allowed = new Set([
-                    "overview", "marketplace", "applications", "reports",
+                    "overview", "marketplace", "applications", "payments", "reports",
                     "customers", "customer-care", "prices", "broadcast",
                     "account-security", "site-settings", "staff-management", "audit-log"
                 ]);
@@ -35,6 +35,7 @@
         html[data-admin-restore-section="overview"] .admin-page #section-overview,
         html[data-admin-restore-section="marketplace"] .admin-page #section-marketplace,
         html[data-admin-restore-section="applications"] .admin-page #section-applications,
+        html[data-admin-restore-section="payments"] .admin-page #section-payments,
         html[data-admin-restore-section="reports"] .admin-page #section-reports,
         html[data-admin-restore-section="customers"] .admin-page #section-customers,
         html[data-admin-restore-section="customer-care"] .admin-page #section-customer-care,
@@ -614,7 +615,10 @@
                 <span>Applications</span>
                 <span class="sidebar-badge" id="applications-badge">0</span>
             </button>
-
+            <button type="button" class="sidebar-link" data-section="payments">
+                <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h3"/></svg></span>
+                <span>Payments</span>
+            </button>
 
             <button type="button" class="sidebar-link" data-section="reports">
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span>Reports &amp; Analytics</span>
@@ -708,7 +712,7 @@
         <div>
             
             <h1>Overview</h1>
-            <p>Overview of applications and customer activity.</p>
+            <p>Overview of applications, payments and customer activity.</p>
         </div>
 
         <div class="admin-heading-actions">
@@ -906,26 +910,150 @@
     </div>
 </section>
 
-<section class="admin-section" id="section-reports">
-    <button type="button" class="admin-section-back customer-category-back" data-admin-back aria-label="Go back"><span>Back</span></button>
+<section class="admin-section" id="section-payments">
+
+    <button type="button" class="admin-section-back customer-category-back" data-admin-back aria-label="Go back"><svg class="admin-section-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
     <div class="admin-page-heading">
-        <div><h1>Reports &amp; Analytics</h1><p>Review application activity and customer growth.</p></div>
+        <div>
+            <h1>Payments</h1>
+            <p>Review customer payments and verify transaction records.</p>
+        </div>
+        <button type="button" class="admin-primary-button" id="refresh-payments">↻ Refresh Payments</button>
+    </div>
+
+    <div class="admin-panel">
+        <div class="admin-panel-header">
+            <div>
+                <h3>Payment records</h3>
+                <p>Payment status is updated only after server-side Paystack verification.</p>
+            </div>
+            <span class="admin-result-count" id="payments-count">0 Payments</span>
+        </div>
+        <div class="admin-payment-toolbar admin-payment-advanced-toolbar">
+            <label class="admin-payment-search-wrap">
+                <span>Payment reference</span>
+                <input type="search" id="payment-reference-search" class="admin-form-input" placeholder="Search reference..." aria-label="Search payments by reference">
+            </label>
+            <label><span>Payment status</span>
+                <select id="payment-status-filter" class="admin-form-input" aria-label="Filter payments by status">
+                    <option value="all">All statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="successful">Successful</option>
+                    <option value="used">Used</option>
+                    <option value="failed">Failed</option>
+                </select>
+            </label>
+            <label><span>Service</span>
+                <select id="payment-service-filter" class="admin-form-input" aria-label="Filter payments by service">
+                    <option value="all">All services</option>
+                </select>
+            </label>
+            <label><span>From date</span><input type="date" id="payment-date-from" class="admin-form-input" aria-label="Payments from date"></label>
+            <label><span>To date</span><input type="date" id="payment-date-to" class="admin-form-input" aria-label="Payments to date"></label>
+            <div class="admin-payment-filter-actions">
+                <button type="button" class="admin-primary-button" id="search-payment-reference">Apply filters</button>
+                <button type="button" class="admin-secondary-button" id="export-payments-csv">Export CSV</button>
+            </div>
+        </div>
+        <div class="admin-payments-list" id="payments-admin-list">
+            <div class="admin-loading">Open Payments to load records.</div>
+        </div>
+        <div class="admin-payment-pagination" id="payments-pagination" hidden>
+            <span id="payments-page-summary" aria-live="polite"></span>
+            <div class="admin-application-page-actions">
+                <button type="button" class="admin-secondary-button" id="payments-prev-page" disabled>Previous</button>
+                <button type="button" class="admin-secondary-button" id="payments-next-page" disabled>Next</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<section class="admin-section" id="section-reports">
+
+    <button type="button" class="admin-section-back customer-category-back" data-admin-back aria-label="Go back"><svg class="admin-section-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
+    <div class="admin-page-heading">
+        <div>
+            <h1>Reports &amp; Analytics</h1>
+            <p>Track payments, customer activity and service performance.</p>
+        </div>
         <div class="admin-heading-actions">
             <label class="admin-report-range-label" for="report-date-range">Reporting period</label>
             <select id="report-date-range" class="admin-form-input admin-report-range">
-                <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option>
+                <option value="7">Last 7 days</option>
+                <option value="30" selected>Last 30 days</option>
+                <option value="90">Last 90 days</option>
             </select>
             <button type="button" class="admin-primary-button" id="refresh-reports">↻ Refresh Reports</button>
         </div>
     </div>
+
     <div class="admin-report-summary-grid" aria-live="polite">
-        <article class="admin-report-stat"><span>Applications received</span><strong id="report-application-count">—</strong><small>Submissions in this period</small></article>
-        <article class="admin-report-stat"><span>New customers</span><strong id="report-customer-count">—</strong><small>Accounts created in this period</small></article>
+        <article class="admin-report-stat">
+            <span>Collected revenue</span>
+            <strong id="report-revenue">—</strong>
+            <small>Verified successful and used payments</small>
+        </article>
+        <article class="admin-report-stat">
+            <span>Paid transactions</span>
+            <strong id="report-paid-count">—</strong>
+            <small>Successful and used payments</small>
+        </article>
+        <article class="admin-report-stat">
+            <span>Applications received</span>
+            <strong id="report-application-count">—</strong>
+            <small>Submissions in this period</small>
+        </article>
+        <article class="admin-report-stat">
+            <span>New customers</span>
+            <strong id="report-customer-count">—</strong>
+            <small>Accounts created in this period</small>
+        </article>
+        <article class="admin-report-stat">
+            <span>Revenue vs previous period</span>
+            <strong id="report-revenue-change">—</strong>
+            <small id="report-revenue-comparison">Compared with the preceding period</small>
+        </article>
     </div>
+
+    <div class="admin-panel admin-report-panel">
+        <div class="admin-panel-header">
+            <div><h3>Revenue trend</h3><p>Daily verified payment revenue for the selected period.</p></div>
+        </div>
+        <div class="admin-report-chart-wrap">
+            <div id="report-revenue-chart" class="admin-report-chart" role="img" aria-label="Revenue trend chart">
+                <div class="admin-loading">Open Reports &amp; Analytics to load data.</div>
+            </div>
+        </div>
+    </div>
+
     <div class="admin-report-detail-grid">
-        <div class="admin-panel admin-report-panel"><div class="admin-panel-header"><div><h3>Application status</h3><p>How submitted applications are progressing.</p></div></div><div id="report-application-status" class="admin-report-list"><div class="admin-loading">Report data will appear here.</div></div></div>
-        <div class="admin-panel admin-report-panel"><div class="admin-panel-header"><div><h3>Service activity</h3><p>Applications received by service.</p></div></div><div id="report-service-performance" class="admin-report-list"><div class="admin-loading">Report data will appear here.</div></div></div>
+        <div class="admin-panel admin-report-panel">
+            <div class="admin-panel-header">
+                <div><h3>Payment status</h3><p>Transaction count and value by current status.</p></div>
+            </div>
+            <div id="report-payment-status" class="admin-report-list">
+                <div class="admin-loading">Report data will appear here.</div>
+            </div>
+        </div>
+        <div class="admin-panel admin-report-panel">
+            <div class="admin-panel-header">
+                <div><h3>Service performance</h3><p>Services ranked by verified revenue.</p></div>
+            </div>
+            <div id="report-service-performance" class="admin-report-list">
+                <div class="admin-loading">Report data will appear here.</div>
+            </div>
+        </div>
+        <div class="admin-panel admin-report-panel">
+            <div class="admin-panel-header">
+                <div><h3>Application status</h3><p>How submitted applications are progressing.</p></div>
+            </div>
+            <div id="report-application-status" class="admin-report-list">
+                <div class="admin-loading">Report data will appear here.</div>
+            </div>
+        </div>
     </div>
+    <p class="admin-report-footnote">Revenue includes only payments marked Successful or Used after verification. Pending and failed payments are excluded. Reports show aggregated figures only and do not display customer personal details.</p>
 </section>
 
 <section class="admin-section" id="section-customers">
@@ -1219,7 +1347,7 @@
                     <option value="all">All activity</option>
                     <option value="security">Administrator access</option>
                     <option value="applications">Applications</option>
-                    
+                    <option value="payments">Payments</option>
                     <option value="services">Services</option>
                     <option value="settings">Website settings</option>
                 </select>
@@ -1330,7 +1458,7 @@
         </div>
 
         <div class="maintenance-mode-description">
-            When maintenance is enabled, customers will see a maintenance notice instead of the website. Customer pages and new service requests will be paused. The admin dashboard and administrator sign-in remain available.
+            When maintenance is enabled, customers will see a maintenance notice instead of the website. Customer pages and new service/payment requests will be paused. The admin dashboard and administrator sign-in remain available.
         </div>
 
         <form id="maintenance-mode-form" class="admin-form">
@@ -1510,7 +1638,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=47"></script>
+<script type="module" src="js/admin.js?v=45"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
