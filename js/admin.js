@@ -9,7 +9,7 @@ let customersPage = 1;
 let customersTotal = 0;
 let customerLoadSequence = 0;
 const CUSTOMERS_PAGE_SIZE = 10;
-const PAYMENTS_PAGE_SIZE = 10;
+
 let reportsLoadSequence = 0;
 let auditLoadSequence = 0;
 let auditPage = 1;
