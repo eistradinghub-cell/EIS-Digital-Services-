@@ -100,25 +100,6 @@
     box-sizing: border-box !important;
   }
 
-  .dashboard-page .payment-history-section {
-    padding: 0 !important;
-  }
-
-  .dashboard-page .payment-history-toggle {
-    min-height: 76px !important;
-    padding: 16px 19px !important;
-    box-sizing: border-box !important;
-  }
-
-  .dashboard-page .payment-history-toggle strong {
-    font-size: 15px !important;
-  }
-
-  .dashboard-page .payment-history-toggle small,
-  .dashboard-page .payment-history-action {
-    font-size: 12px !important;
-  }
-
   .dashboard-page #services-container.svcs {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
