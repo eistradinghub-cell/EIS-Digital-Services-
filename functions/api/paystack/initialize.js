@@ -71,6 +71,7 @@ export async function onRequestPost({ request, env }) {
       body: JSON.stringify({
         reference,
         user_id: user.id,
+        service_id: service.id,
         service_name: service.name,
         amount,
         status: "pending"
