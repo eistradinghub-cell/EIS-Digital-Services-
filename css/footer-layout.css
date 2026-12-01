@@ -1,0 +1,97 @@
+/* Shared page-end layout.
+   Footers remain in normal document flow and follow all page content. */
+html {
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+body > main:not(.page-shell) {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+body > footer {
+  position: static !important;
+  inset: auto !important;
+  flex: 0 0 auto;
+  width: 100%;
+  margin-top: auto;
+  box-sizing: border-box;
+}
+
+/* Customer dashboard and admin workspace */
+body.dashboard-page,
+body.admin-page {
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+body.dashboard-page > main.dashboard-main,
+body.admin-page > .admin-main-wrapper {
+  flex: 1 0 auto !important;
+  min-height: 0;
+}
+
+body.dashboard-page > .site-footer,
+body.admin-page > .admin-main-wrapper > .admin-footer {
+  position: static !important;
+  inset: auto !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  margin-top: auto !important;
+  box-sizing: border-box !important;
+}
+
+/* The admin footer follows the full section content on desktop and mobile. */
+body.admin-page > .admin-main-wrapper {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+body.admin-page > .admin-main-wrapper > .admin-content {
+  flex: 1 0 auto !important;
+}
+
+/* Support page keeps its small support label at the end of the content area. */
+body:not(.admin-page) > main.support-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.support-main > .support-footer {
+  margin-top: auto;
+}
+
+/* Email verification uses a main shell containing both the card and footer. */
+body > main.page-shell {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-shell > .card {
+  flex: 1 0 auto;
+}
+
+.page-shell > .footer {
+  margin-top: auto;
+}
+
+@media (max-width: 768px) {
+  body.admin-page > .admin-main-wrapper > .admin-content {
+    flex: 1 0 auto !important;
+  }
+
+  body.admin-page > .admin-main-wrapper > .admin-footer {
+    min-height: 52px !important;
+    padding: 12px 14px !important;
+  }
+}
