@@ -16,6 +16,7 @@ let notificationsCache = [];
 let currentPaymentReference = null;
 let paymentBusy = false;
 let applicationModeActive = false;
+let paidCardSubmitStarted = false;
 
 const $ = id => document.getElementById(id);
 
@@ -278,7 +279,8 @@ async function showVerifiedPaymentCard(form, payment) {
         <header class="eis-paid-card-brand" aria-label="EIS Digital Services">
             <img class="eis-paid-card-logo" alt="EIS website logo" />
             <span class="eis-paid-card-brand-copy">
-                <strong>EIS Digital Services</strong>
+                <strong>EIS</strong>
+                <small>Digital Services</small>
             </span>
         </header>
         <h1 id="eis-paid-submission-title">
@@ -324,9 +326,9 @@ async function showVerifiedPaymentCard(form, payment) {
             .eis-paid-submission-card{box-sizing:border-box;width:min(100%,470px);padding:28px 28px 24px;border:1px solid #e6ece9;border-radius:14px;background:#fff;box-shadow:0 10px 32px rgba(22,45,38,.065);text-align:center}
             .eis-paid-card-brand{display:flex;align-items:center;justify-content:center;gap:13px;margin:0 0 25px;padding:0 0 21px;border-bottom:1px solid #edf1ef;text-align:left}
             .eis-paid-card-logo{display:block;flex:0 1 auto;width:auto;max-width:150px;height:52px;object-fit:contain}
-            .eis-paid-card-brand-copy{display:flex;flex-direction:column;gap:3px}
-            .eis-paid-card-brand-copy strong{color:#263b36;font-size:15px;font-weight:700;line-height:1.3;letter-spacing:-.15px}
-            .eis-paid-card-brand-copy small{color:#7b8983;font-size:10px;font-weight:550;line-height:1.3;letter-spacing:.055em;text-transform:uppercase}
+            .eis-paid-card-brand-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+            .eis-paid-card-brand-copy strong{color:#263b36;font-size:23px;font-weight:800;line-height:1.05;letter-spacing:-.65px}
+            .eis-paid-card-brand-copy small{color:#687b73;font-size:11px;font-weight:650;line-height:1.25;letter-spacing:.015em;text-transform:none}
             .eis-paid-submission-card h1{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;color:#253a33;font-size:22px;font-weight:700;line-height:1.35;letter-spacing:-.45px}
             .eis-paid-submission-icon{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;border-radius:50%;background:#eaf5ef;color:#238052}
             .eis-paid-submission-icon svg{width:15px;height:15px}
@@ -337,16 +339,19 @@ async function showVerifiedPaymentCard(form, payment) {
             .eis-paid-submission-details>div+div{border-top:1px solid #edf1ee}
             .eis-paid-submission-details span{color:#78857e;flex:0 0 auto}
             .eis-paid-submission-details strong{max-width:65%;color:#263b31;text-align:right;overflow-wrap:anywhere;font-weight:650}
+            .eis-paid-submission-details>div:last-child{align-items:center}
+            .eis-paid-submission-details [data-payment-reference]{display:block;min-width:0;max-width:68%;white-space:nowrap;word-break:normal;overflow-wrap:normal;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;font-size:11px;line-height:1.4;letter-spacing:-.18px;font-variant-numeric:tabular-nums}
+            .eis-paid-submission-details [data-payment-reference]::-webkit-scrollbar{display:none}
             .eis-paid-submission-error{display:none;margin:0 0 12px;color:#b42318;font-size:12px;line-height:1.5;text-align:left}
             .eis-paid-submission-error:not(:empty){display:block}
             .eis-paid-submission-button{width:100%;min-height:48px;padding:13px 18px;border:0;border-radius:9px;background:#176b58;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
             .eis-paid-submission-button:disabled{opacity:.65;cursor:wait}
-            @media(max-width:480px){body.eis-paid-submission-page .dashboard-main{padding:14px 12px}.eis-paid-submission-card{padding:22px 17px 20px;border-radius:12px}.eis-paid-card-brand{margin-bottom:21px;padding-bottom:17px}.eis-paid-card-logo{max-width:125px;height:43px}.eis-paid-card-brand-copy strong{font-size:13px}.eis-paid-submission-card h1{font-size:19px}.eis-paid-submission-details>div{font-size:11px;gap:8px}}
+            @media(max-width:480px){body.eis-paid-submission-page .dashboard-main{padding:14px 12px}.eis-paid-submission-card{padding:22px 17px 20px;border-radius:12px}.eis-paid-card-brand{margin-bottom:21px;padding-bottom:17px}.eis-paid-card-logo{max-width:125px;height:43px}.eis-paid-card-brand-copy strong{font-size:21px}.eis-paid-card-brand-copy small{font-size:10px}.eis-paid-submission-card h1{font-size:19px}.eis-paid-submission-details>div{font-size:11px;gap:8px}.eis-paid-submission-details [data-payment-reference]{max-width:70%;font-size:10px;letter-spacing:-.25px}}
         `;
         document.head.appendChild(style);
     }
 
-    document.body.classList.remove("eis-application-page", "eis-application-mode");
+    document.body.classList.remove("eis-application-page", "eis-application-mode", "eis-payment-verification-pending");
     document.body.classList.add("eis-paid-submission-page");
     [ $("app-form"), $("generic-service-form") ].filter(Boolean).forEach(candidate => {
         candidate.style.display = "none";
@@ -358,10 +363,18 @@ async function showVerifiedPaymentCard(form, payment) {
     visibleSubmit.addEventListener("click", () => {
         const errorBox = $("eis-paid-submission-error");
         if (errorBox) errorBox.textContent = "";
+        paidCardSubmitStarted = false;
         visibleSubmit.disabled = true;
         visibleSubmit.textContent = "Submitting application...";
         try {
             form.requestSubmit(submitButton);
+            // requestSubmit() may be blocked by browser validation or by a
+            // hidden invalid field. Restore the card button unless the secure
+            // application submission actually reached its RPC.
+            if (!paidCardSubmitStarted) {
+                visibleSubmit.disabled = false;
+                visibleSubmit.textContent = "Submit application";
+            }
         } catch (error) {
             visibleSubmit.disabled = false;
             visibleSubmit.textContent = "Submit application";
@@ -971,6 +984,7 @@ async function submitGenericServiceApplication(event) {
     const button = form.querySelector('button[type="submit"]');
     if (button) { button.disabled = true; button.textContent = "Submitting application..."; }
     try {
+        paidCardSubmitStarted = true;
         const { data, error } = isSuperAdmin
             ? await supabase.rpc("submit_application_without_payment", { p_service_id: selectedService.id, p_form_data: formData })
             : await supabase.rpc("submit_application_with_payment", { p_payment_reference: currentPaymentReference, p_form_data: formData });
@@ -999,10 +1013,80 @@ async function submitGenericServiceApplication(event) {
         if (paidError) paidError.textContent = error.message || "Unable to submit your application. Please try again.";
         else showMessage(error.message || "Unable to submit your application. Please try again.", "err", messageId);
     } finally {
+        paidCardSubmitStarted = false;
         if (button) { button.disabled = false; button.textContent = "Submit application"; }
         const visibleButton = $("eis-paid-submit-button");
         if (visibleButton) { visibleButton.disabled = false; visibleButton.textContent = "Submit application"; }
     }
+}
+
+async function showPaymentVerificationPendingCard(reference, message) {
+    let page = $("eis-paid-submission-page");
+    if (!page) {
+        page = document.createElement("main");
+        page.id = "eis-paid-submission-page";
+        page.setAttribute("aria-labelledby", "eis-payment-pending-title");
+        const dashboard = document.querySelector(".dashboard-main");
+        if (!dashboard) throw new Error("The payment status page could not be opened.");
+        dashboard.prepend(page);
+    }
+    page.innerHTML = "";
+    let logoUrl = "";
+    try {
+        const { data, error } = await supabase.from("site_settings").select("setting_value").eq("setting_key", "site_logo").maybeSingle();
+        if (error) throw error;
+        logoUrl = data?.setting_value?.url || "";
+    } catch (error) { console.warn("Could not load the website logo for payment verification.", error); }
+    const card = document.createElement("section");
+    card.className = "eis-paid-submission-card eis-payment-pending-card";
+    card.innerHTML = `
+        <header class="eis-paid-card-brand" aria-label="EIS Digital Services">
+            <img class="eis-paid-card-logo" alt="EIS website logo" />
+            <span class="eis-paid-card-brand-copy"><strong>EIS</strong><small>Digital Services</small></span>
+        </header>
+        <h1 id="eis-payment-pending-title">Confirming payment</h1>
+        <p class="eis-paid-submission-copy">Your payment status is being checked. Keep this page open and retry if the confirmation is delayed.</p>
+        <div class="eis-paid-submission-details"><div><span>Payment reference</span><strong data-pending-reference></strong></div></div>
+        <p class="eis-paid-submission-error" id="eis-payment-pending-error" role="alert" aria-live="polite"></p>
+        <button type="button" class="eis-paid-submission-button" id="eis-payment-pending-retry">Retry verification</button>
+    `;
+    const logo = card.querySelector(".eis-paid-card-logo");
+    if (logoUrl) { logo.src = logoUrl; logo.addEventListener("error", () => logo.remove(), { once: true }); }
+    else logo.remove();
+    card.querySelector("[data-pending-reference]").textContent = String(reference || "");
+    const errorBox = card.querySelector("#eis-payment-pending-error");
+    if (message) errorBox.textContent = String(message);
+    page.appendChild(card);
+    if (!$("eis-payment-pending-style")) {
+        const style = document.createElement("style");
+        style.id = "eis-payment-pending-style";
+        style.textContent = `
+            body.eis-payment-verification-pending{background:#f4f7f8}
+            body.eis-payment-verification-pending .site-header{display:none!important}
+            body.eis-payment-verification-pending .dashboard-main{width:100%;max-width:100%;min-height:100dvh;margin:0;padding:24px 16px;display:grid;place-items:center}
+            body.eis-payment-verification-pending .dashboard-main>:not(#eis-paid-submission-page){display:none!important}
+            body.eis-payment-verification-pending #eis-paid-submission-page{width:100%;min-height:calc(100dvh - 48px);display:grid;place-items:center}
+            .eis-payment-pending-card{box-sizing:border-box;width:min(100%,470px);padding:28px 28px 24px;border:1px solid #e6ece9;border-radius:14px;background:#fff;box-shadow:0 10px 32px rgba(22,45,38,.065);text-align:center}
+            .eis-payment-pending-card .eis-paid-card-brand{display:flex;align-items:center;justify-content:center;gap:13px;margin:0 0 25px;padding:0 0 21px;border-bottom:1px solid #edf1ef}
+            .eis-payment-pending-card .eis-paid-card-logo{width:auto;max-width:145px;height:48px;object-fit:contain}
+            .eis-payment-pending-card .eis-paid-card-brand-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+            .eis-payment-pending-card .eis-paid-card-brand-copy strong{color:#263b36;font-size:23px;font-weight:800;line-height:1.05}
+            .eis-payment-pending-card .eis-paid-card-brand-copy small{color:#687b73;font-size:11px;font-weight:650}
+            .eis-payment-pending-card .eis-paid-submission-details [data-pending-reference]{display:block;max-width:70%;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-size:10px;letter-spacing:-.2px}
+            @media(max-width:480px){body.eis-payment-verification-pending .dashboard-main{padding:14px 12px}.eis-payment-pending-card{padding:22px 17px 20px}.eis-payment-pending-card .eis-paid-card-logo{max-width:120px;height:42px}}
+        `;
+        document.head.appendChild(style);
+    }
+    document.body.classList.remove("eis-paid-submission-page", "eis-application-page", "eis-application-mode", "eis-paid-submission-loading");
+    document.body.classList.add("eis-payment-verification-pending");
+    const retry = card.querySelector("#eis-payment-pending-retry");
+    retry.addEventListener("click", async () => {
+        retry.disabled = true;
+        retry.textContent = "Checking payment...";
+        if (errorBox) errorBox.textContent = "";
+        const restored = await restoreVerifiedPayment(reference);
+        if (!restored) { retry.disabled = false; retry.textContent = "Retry verification"; }
+    });
 }
 
 async function restoreVerifiedPayment(reference) {
@@ -1015,6 +1099,7 @@ async function restoreVerifiedPayment(reference) {
         const result = await verifyPayment(reference);
         currentPaymentReference = result.reference;
         savePaymentReference(result.reference);
+        document.body.classList.remove("eis-payment-verification-pending");
         const matchingService = servicesCache.find(service => String(service.name).trim() === String(result.service_name).trim());
         selectedService = matchingService || { id: null, name: result.service_name, price: result.amount, form_schema: [] };
         updateServiceAccountFieldLabel();
@@ -1052,11 +1137,12 @@ async function restoreVerifiedPayment(reference) {
         return true;
     } catch (error) {
         console.error("Payment verification or form loading error:", error);
-        currentPaymentReference = null;
+        // Keep the transaction reference and draft intact. A temporary network
+        // or verification failure must not send a paid customer back to Services.
         if ($("app-form")) $("app-form").style.display = "none";
         if ($("generic-service-form")) $("generic-service-form").style.display = "none";
-        showMessage(error.message || "We have not been able to confirm this payment yet. Try again in a moment or contact support if you have already been charged.", "err", "pay-msg");
-        return false;
+        await showPaymentVerificationPendingCard(reference, error.message || "Payment confirmation is delayed. Please retry shortly.");
+        return true;
     }
 }
 
@@ -1923,6 +2009,7 @@ async function submitApplication(event) {
     }
 
     try {
+        paidCardSubmitStarted = true;
         const { data, error } = isSuperAdmin
             ? await supabase.rpc("submit_application_without_payment", {
                 p_service_id: selectedService.id,
@@ -1999,6 +2086,7 @@ async function submitApplication(event) {
         else showMessage(error.message || "We could not submit your application. Check your connection and try again.", "err", "form-msg");
 
     } finally {
+        paidCardSubmitStarted = false;
         if (button) {
             button.disabled = false;
             button.textContent = "Submit application";
@@ -2016,16 +2104,15 @@ async function submitApplication(event) {
 ========================================= */
 
 async function logoutUser() {
-    if (applicationModeActive) {
-        showMessage(
-            "Complete and submit your paid application before leaving this page.",
-            "err",
-            "form-msg"
-        );
+    const pendingPaidApplication = Boolean(currentPaymentReference || getSavedPaymentReference());
+    if (applicationModeActive && !pendingPaidApplication) {
+        showMessage("Complete the application before leaving this page.", "err", "form-msg");
         return;
     }
 
-    clearTransientFormDraft();
+    // Keep the per-user session draft while a verified payment is awaiting
+    // submission so signing out and back in does not lose the paid form.
+    if (!pendingPaidApplication) clearTransientFormDraft();
 
     try {
         const { error } =
@@ -2043,8 +2130,9 @@ async function logoutUser() {
 }
 
 async function logoutAllSessions() {
-    if (applicationModeActive) {
-        setProfileSettingsMessage("profile-session-message", "Complete and submit your paid application before ending your sessions.", "error");
+    const pendingPaidApplication = Boolean(currentPaymentReference || getSavedPaymentReference());
+    if (applicationModeActive && !pendingPaidApplication) {
+        setProfileSettingsMessage("profile-session-message", "Complete the application before ending your sessions.", "error");
         return;
     }
 
@@ -3078,7 +3166,8 @@ async function initializeDashboard() {
 
 supabase.auth.onAuthStateChange(event => {
     if (event === "SIGNED_OUT") {
-        clearTransientFormDraft();
+        // Do not erase a paid application draft on auth expiry or sign-out;
+        // it is isolated by the customer's user ID in sessionStorage.
         window.location.replace("index.html");
     }
 });
