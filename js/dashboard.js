@@ -3,7 +3,7 @@ import { supabase } from "./supabase.js";
 /* =========================================
    EIS DIGITAL SERVICES
    CUSTOMER DASHBOARD
-   DIRECT APPLICATION SUBMISSION
+   PAYSTACK + SUPABASE RPC INTEGRATION
 ========================================= */
 
 let currentUser = null;
@@ -13,7 +13,11 @@ let selectedService = null;
 let pendingApplicationDraft = null;
 let servicesCache = [];
 let notificationsCache = [];
+let currentPaymentReference = null;
+let paymentBusy = false;
 let applicationModeActive = false;
+let paidCardSubmitStarted = false;
+
 const $ = id => document.getElementById(id);
 
 const CUSTOMER_SERVICE_CATEGORIES = {
@@ -37,6 +41,11 @@ let activeServiceCategory = null;
 
 const DRAFT_PREFIX = "eis_application_draft_";
 const SESSION_DRAFT_PREFIX = "eis_application_session_draft_";
+const PAYMENT_PREFIX = "eis_verified_payment_";
+
+const PAYSTACK_INITIALIZE_URL = "/api/paystack/initialize";
+const PAYSTACK_VERIFY_URL = "/api/paystack/verify";
+
 function showMessage(message, type = "info", targetId = "pay-msg") {
     const box = $(targetId);
 
@@ -88,6 +97,12 @@ function getDraftKey() {
         : null;
 }
 
+function getPaymentKey() {
+    return currentUser
+        ? `${PAYMENT_PREFIX}${currentUser.id}`
+        : null;
+}
+
 function getSessionDraftKey() {
     return currentUser ? `${SESSION_DRAFT_PREFIX}${currentUser.id}` : null;
 }
@@ -108,7 +123,7 @@ function getTransientFormDraft() {
 
 function saveTransientFormDraft(formData = null) {
     const key = getSessionDraftKey();
-    if (!key || !selectedService) return;
+    if (!key || !selectedService || currentPaymentReference) return;
     try {
         const data = formData || (isLegacyBvnService(selectedService) ? getApplicationFormData() : getGenericServiceFormData());
         sessionStorage.setItem(key, JSON.stringify({
@@ -149,7 +164,7 @@ function saveApplicationDraft() {
         const genericService = selectedService && !isLegacyBvnService(selectedService);
         const genericForm = $("generic-service-form");
         // Do not overwrite a generic-form draft while its form is intentionally
-        // hidden during service selection.
+        // hidden during service selection or payment review.
         if (genericService && (!genericForm || genericForm.style.display === "none")) return;
         const formData = genericService ? getGenericServiceFormData() : getApplicationFormData();
         const safeFormData = {};
@@ -180,23 +195,508 @@ function clearApplicationDraft() {
     catch (error) { console.warn("Draft clearing error:", error); }
 }
 
+function savePaymentReference(reference) {
+    const key = getPaymentKey();
+
+    if (!key || !reference) return;
+
+    try {
+        // A transaction reference is not an authentication credential.
+        // Persist it so an unfinished paid application can resume after reload.
+        localStorage.setItem(key, reference);
+    } catch (error) {
+        console.warn("Payment reference storage error:", error);
+    }
+}
+
+function getSavedPaymentReference() {
+    const key = getPaymentKey();
+
+    if (!key) return null;
+
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+function clearPaymentReference() {
+    const key = getPaymentKey();
+
+    if (!key) return;
+
+    try {
+        localStorage.removeItem(key);
+    } catch (error) {
+        console.warn("Payment reference clearing error:", error);
+    }
+
+    currentPaymentReference = null;
+}
+function removeVerifiedPaymentCard(form) {
+    if (!form) return;
+    const card = form.querySelector(".eis-payment-success-card");
+    const button = card?.querySelector('button[type="submit"]');
+    const marker = form.querySelector("[data-eis-submit-placeholder]");
+    if (button && marker?.parentNode) marker.parentNode.insertBefore(button, marker);
+    marker?.remove();
+    card?.remove();
+}
+
+async function showVerifiedPaymentCard(form, payment) {
+    if (!form || !payment) throw new Error("The verified payment confirmation could not be displayed.");
+    const submitButton = form.querySelector('button[type="submit"]');
+    if (!submitButton) throw new Error("The application submit button is unavailable.");
+
+    // Keep the completed form in the DOM for the existing secure submission
+    // handler, but never expose it after payment has been confirmed.
+    form.style.display = "none";
+    submitButton.textContent = "Submit application";
+
+    let page = $("eis-paid-submission-page");
+    if (!page) {
+        page = document.createElement("main");
+        page.id = "eis-paid-submission-page";
+        page.setAttribute("aria-labelledby", "eis-paid-submission-title");
+        const dashboard = document.querySelector(".dashboard-main");
+        if (!dashboard) throw new Error("The submission page could not be opened.");
+        dashboard.prepend(page);
+    }
+
+    page.innerHTML = "";
+    let siteLogoUrl = "";
+    try {
+        const { data, error } = await supabase.from("site_settings").select("setting_value").eq("setting_key", "site_logo").maybeSingle();
+        if (error) throw error;
+        siteLogoUrl = data?.setting_value?.url || "";
+    } catch (error) {
+        console.warn("Could not load the current website logo for the payment confirmation card.", error);
+    }
+    const card = document.createElement("section");
+    card.className = "eis-paid-submission-card";
+    card.innerHTML = `
+        <header class="eis-paid-card-brand" aria-label="EIS Digital Services">
+            <img class="eis-paid-card-logo" alt="EIS website logo" />
+            <span class="eis-paid-card-brand-copy">
+                <strong>EIS</strong>
+                <small>Digital Services</small>
+            </span>
+        </header>
+        <h1 id="eis-paid-submission-title">
+            <span class="eis-paid-submission-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="m6.5 12.5 3.6 3.6 7.5-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span>Payment successful</span>
+        </h1>
+        <p class="eis-paid-submission-copy">Your payment has been received. Submit your application to complete the process.</p>
+        <div class="eis-paid-submission-details">
+            <div><span>Service</span><strong data-payment-service></strong></div>
+            <div><span>Amount paid</span><strong data-payment-amount></strong></div>
+            <div><span>Payment reference</span><strong data-payment-reference></strong></div>
+        </div>
+        <p class="eis-paid-submission-error" id="eis-paid-submission-error" role="alert" aria-live="polite"></p>
+        <button type="button" class="eis-paid-submission-button" id="eis-paid-submit-button">Submit application</button>
+        <p class="eis-paid-submission-footnote">Please submit your application to proceed.</p>
+    `;
+    const logoElement = card.querySelector(".eis-paid-card-logo");
+    if (siteLogoUrl) {
+        logoElement.src = siteLogoUrl;
+        logoElement.addEventListener("error", () => logoElement.remove(), { once: true });
+    } else {
+        logoElement.remove();
+    }
+    card.querySelector("[data-payment-service]").textContent = String(payment.service_name || selectedService?.name || "Service");
+    card.querySelector("[data-payment-amount]").textContent = formatCurrency(payment.amount);
+    card.querySelector("[data-payment-reference]").textContent = String(payment.reference || "");
+    page.appendChild(card);
+
+    if (!$("eis-paid-submission-page-style")) {
+        const style = document.createElement("style");
+        style.id = "eis-paid-submission-page-style";
+        style.textContent = `
+            body.eis-paid-submission-loading .site-header{display:none!important}
+            body.eis-paid-submission-loading .dashboard-main>:not(#eis-paid-submission-page){visibility:hidden!important}
+            body.eis-paid-submission-page{background:#f4f7f8}
+            body.eis-paid-submission-page .site-header{display:none!important}
+            body.eis-paid-submission-page .dashboard-main{width:100%;max-width:100%;min-height:100dvh;margin:0;padding:24px 16px;display:grid;place-items:center}
+            body.eis-paid-submission-page .dashboard-main>:not(#eis-paid-submission-page){display:none!important}
+            body.eis-paid-submission-page #app-form,body.eis-paid-submission-page #generic-service-form{display:none!important}
+            #eis-paid-submission-page{width:100%;min-height:calc(100dvh - 48px);display:grid;place-items:center}
+            .eis-paid-submission-card{box-sizing:border-box;width:min(100%,470px);padding:28px 28px 24px;border:1px solid #e6ece9;border-radius:14px;background:#fff;box-shadow:0 10px 32px rgba(22,45,38,.065);text-align:center}
+            .eis-paid-card-brand{display:flex;align-items:center;justify-content:center;gap:13px;margin:0 0 25px;padding:0 0 21px;border-bottom:1px solid #edf1ef;text-align:left}
+            .eis-paid-card-logo{display:block;flex:0 1 auto;width:auto;max-width:150px;height:52px;object-fit:contain}
+            .eis-paid-card-brand-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+            .eis-paid-card-brand-copy strong{color:#263b36;font-size:23px;font-weight:800;line-height:1.05;letter-spacing:-.65px}
+            .eis-paid-card-brand-copy small{color:#687b73;font-size:11px;font-weight:650;line-height:1.25;letter-spacing:.015em;text-transform:none}
+            .eis-paid-submission-card h1{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;color:#253a33;font-size:22px;font-weight:700;line-height:1.35;letter-spacing:-.45px}
+            .eis-paid-submission-icon{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;border-radius:50%;background:#eaf5ef;color:#238052}
+            .eis-paid-submission-icon svg{width:15px;height:15px}
+            .eis-paid-submission-copy{margin:8px 0 21px;color:#6c7973;font-size:13px;line-height:1.6}
+            .eis-paid-submission-footnote{margin:13px 0 0;color:#89938e;font-size:10px;line-height:1.4}
+            .eis-paid-submission-details{margin:0 0 18px;padding:10px 14px;border:1px solid #edf1ee;border-radius:10px;background:#fbfcfb;text-align:left}
+            .eis-paid-submission-details>div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;font-size:12px;line-height:1.5}
+            .eis-paid-submission-details>div+div{border-top:1px solid #edf1ee}
+            .eis-paid-submission-details span{color:#78857e;flex:0 0 auto}
+            .eis-paid-submission-details strong{max-width:65%;color:#263b31;text-align:right;overflow-wrap:anywhere;font-weight:650}
+            .eis-paid-submission-details>div:last-child{align-items:center}
+            .eis-paid-submission-details [data-payment-reference]{display:block;min-width:0;max-width:68%;white-space:nowrap;word-break:normal;overflow-wrap:normal;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;font-size:11px;line-height:1.4;letter-spacing:-.18px;font-variant-numeric:tabular-nums}
+            .eis-paid-submission-details [data-payment-reference]::-webkit-scrollbar{display:none}
+            .eis-paid-submission-error{display:none;margin:0 0 12px;color:#b42318;font-size:12px;line-height:1.5;text-align:left}
+            .eis-paid-submission-error:not(:empty){display:block}
+            .eis-paid-submission-button{width:100%;min-height:48px;padding:13px 18px;border:0;border-radius:9px;background:#176b58;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+            .eis-paid-submission-button:disabled{opacity:.65;cursor:wait}
+            @media(max-width:480px){body.eis-paid-submission-page .dashboard-main{padding:14px 12px}.eis-paid-submission-card{padding:22px 17px 20px;border-radius:12px}.eis-paid-card-brand{margin-bottom:21px;padding-bottom:17px}.eis-paid-card-logo{max-width:125px;height:43px}.eis-paid-card-brand-copy strong{font-size:21px}.eis-paid-card-brand-copy small{font-size:10px}.eis-paid-submission-card h1{font-size:19px}.eis-paid-submission-details>div{font-size:11px;gap:8px}.eis-paid-submission-details [data-payment-reference]{max-width:70%;font-size:10px;letter-spacing:-.25px}}
+        `;
+        document.head.appendChild(style);
+    }
+
+    document.body.classList.remove("eis-application-page", "eis-application-mode", "eis-payment-verification-pending");
+    document.body.classList.add("eis-paid-submission-page");
+    [ $("app-form"), $("generic-service-form") ].filter(Boolean).forEach(candidate => {
+        candidate.style.display = "none";
+        candidate.classList.remove("eis-application-active", "eis-selected-application-form");
+    });
+    applicationModeActive = true;
+
+    const visibleSubmit = $("eis-paid-submit-button");
+    visibleSubmit.addEventListener("click", () => {
+        const errorBox = $("eis-paid-submission-error");
+        if (errorBox) errorBox.textContent = "";
+        paidCardSubmitStarted = false;
+        visibleSubmit.disabled = true;
+        visibleSubmit.textContent = "Submitting application...";
+        try {
+            form.requestSubmit(submitButton);
+            // requestSubmit() may be blocked by browser validation or by a
+            // hidden invalid field. Restore the card button unless the secure
+            // application submission actually reached its RPC.
+            if (!paidCardSubmitStarted) {
+                visibleSubmit.disabled = false;
+                visibleSubmit.textContent = "Submit application";
+            }
+        } catch (error) {
+            visibleSubmit.disabled = false;
+            visibleSubmit.textContent = "Submit application";
+            if (errorBox) errorBox.textContent = error.message || "Unable to submit right now. Please try again.";
+        }
+    });
+
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.delete("reference");
+    nextUrl.searchParams.delete("trxref");
+    nextUrl.hash = "application-submit";
+    window.history.replaceState({ eisPaidSubmission: true }, "", nextUrl);
+    window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+
 function selectService(service) {
-    if (!service || applicationModeActive) return;
+    if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
     const different = selectedService && String(selectedService.id) !== String(service.id);
-    if (different) { clearApplicationDraft(); $("app-form")?.reset(); $("generic-service-form")?.reset(); }
+    if (different) {
+        removeVerifiedPaymentCard($("app-form"));
+        removeVerifiedPaymentCard($("generic-service-form"));
+        clearApplicationDraft();
+        $("app-form")?.reset();
+        $("generic-service-form")?.reset();
+    }
     selectedService = service;
     if (pendingApplicationDraft && String(pendingApplicationDraft.service_id) !== String(service.id)) pendingApplicationDraft = null;
-    document.querySelectorAll("#services-container .service-card").forEach(card => { const active=card.dataset.serviceId===String(service.id);card.classList.toggle("is-selected",active);card.setAttribute("aria-current",active?"true":"false"); });
+    document.querySelectorAll("#services-container .service-card").forEach(card => {
+        const active = card.dataset.serviceId === String(service.id);
+        card.classList.toggle("is-selected", active);
+        card.setAttribute("aria-current", active ? "true" : "false");
+    });
     updateServiceAccountFieldLabel();
-    const workspace=$("service-workspace");
-    if(workspace){workspace.hidden=true;workspace.replaceChildren();workspace.removeAttribute("role");workspace.removeAttribute("aria-modal");workspace.removeAttribute("aria-labelledby");}
-    const {formData,hasTransient}=getSavedFormDraftForService(service);
-    const legacy=isLegacyBvnService(service),form=legacy?$("app-form"):$("generic-service-form");
-    if(legacy){if(!form)return;form.reset();const heading=form.querySelector("h2");if(heading)heading.textContent=String(service.name||"Service")+" application";restoreApplicationFormData(formData,hasTransient);form.style.display="block";activateApplicationMode();}
-    else{if(!renderGenericServiceForm(service,formData,hasTransient))return;activateGenericApplicationMode();}
-    if(form){const button=form.querySelector('button[type="submit"]');if(button)button.textContent="Submit application";const msg=form.querySelector(".msg");if(msg){msg.textContent="";msg.style.display="none";msg.className="msg";}}
+    clearPaymentReference();
+    const paymentSection = $("pay-section");
+    if (paymentSection) { paymentSection.hidden = true; paymentSection.style.display = "none"; paymentSection.replaceChildren(); }
+    const workspace = $("service-workspace");
+    if (workspace) {
+        workspace.hidden = true; workspace.replaceChildren();
+        workspace.removeAttribute("role"); workspace.removeAttribute("aria-modal"); workspace.removeAttribute("aria-labelledby");
+    }
+    const { formData, hasTransient } = getSavedFormDraftForService(service);
+    const isSuperAdmin = String(currentProfile?.role || "").trim().toLowerCase() === "super_admin";
+    const form = isLegacyBvnService(service) ? $("app-form") : $("generic-service-form");
+    if (isLegacyBvnService(service)) {
+        const legacyForm = $("app-form");
+        if (!legacyForm) return;
+        legacyForm.reset();
+        const heading = legacyForm.querySelector("h2");
+        if (heading) heading.textContent = String(service.name || "Service") + " application";
+        restoreApplicationFormData(formData, hasTransient);
+        legacyForm.style.display = "block";
+    } else {
+        $("generic-service-form")?.reset();
+        if (!renderGenericServiceForm(service, formData, hasTransient)) return;
+    }
+    if (form) {
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton) submitButton.textContent = isSuperAdmin ? "Submit application" : "Continue to payment";
+        const message = form.querySelector(".msg");
+        if (message) { message.textContent = ""; message.style.display = "none"; message.className = "msg"; }
+        let notice = form.querySelector(".eis-prepayment-form-notice");
+        if (!isSuperAdmin && !notice) {
+            notice = document.createElement("div");
+            notice.className = "eis-prepayment-form-notice";
+            notice.setAttribute("role", "note");
+            notice.innerHTML = '<strong>Application details</strong><span>Enter your details to proceed with secure payment and submit your application. Your progress is saved temporarily during checkout.</span>';
+            const heading = form.querySelector("h2");
+            if (heading) heading.insertAdjacentElement("afterend", notice); else form.prepend(notice);
+        }
+        if (isSuperAdmin) form.querySelector(".eis-prepayment-form-notice")?.remove();
+    }
     saveApplicationDraft();
+    if (form) enterApplicationPage(form, false);
 }
+
+/* =========================================
+   PAYMENT REVIEW
+========================================= */
+
+function renderPaymentReview() {
+    const section = $("pay-section");
+
+    if (!section || !selectedService) return;
+
+    section.hidden = false;
+    section.style.display = "block";
+
+    if (String(currentProfile?.role || "").trim().toLowerCase() === "super_admin") {
+        section.innerHTML = `
+            <h3>Application</h3>
+            <div class="eis-payment-box">
+                <div class="eis-payment-label">SERVICE</div>
+                <h4 style="margin:0 0 15px;">${escapeHTML(selectedService.name || "Service")}</h4>
+                <div class="eis-payment-note">Super Admin applications can be submitted without payment.</div>
+            </div>
+            <button id="btn-start-superadmin-application" type="button" class="btn btn-primary">Continue to application</button>
+        `;
+
+        $("btn-start-superadmin-application")?.addEventListener("click", () => {
+            section.style.display = "none";
+            if (isLegacyBvnService(selectedService)) {
+                const form = $("app-form");
+                if (!form) return;
+                applicationModeActive = true;
+                updateServiceAccountFieldLabel();
+                form.style.display = "block";
+                form.scrollIntoView({ behavior: "smooth", block: "start" });
+            } else if (renderGenericServiceForm(selectedService)) {
+                activateGenericApplicationMode();
+                $("generic-service-form").scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+        });
+        return;
+    }
+
+    section.innerHTML = `
+        <h3>Payment summary</h3>
+        <div class="eis-payment-box">
+            <div class="eis-payment-label">SERVICE</div>
+            <h4 style="margin:0 0 15px;">${escapeHTML(selectedService.name || "Service")}</h4>
+            <div class="eis-payment-label">AMOUNT DUE</div>
+            <div class="eis-payment-price">${formatCurrency(selectedService.price)}</div>
+        </div>
+        <div class="eis-payment-note">
+            You'll be taken to Paystack to complete your payment securely. Once your payment is confirmed, your application form will open here.
+        </div>
+        <button id="btn-pay" type="button" class="btn btn-primary">Pay securely with Paystack</button>
+        <p id="pay-msg" class="msg" aria-live="polite"></p>
+    `;
+
+    $("btn-pay")?.addEventListener("click", initializePayment);
+}
+
+/* =========================================
+   INITIALIZE PAYSTACK PAYMENT
+========================================= */
+
+async function showBrandedPaymentHandoff() {
+    let logoUrl = '';
+    try {
+        const { data, error } = await supabase.from('site_settings').select('setting_value').eq('setting_key', 'site_logo').maybeSingle();
+        if (error) throw error;
+        logoUrl = data?.setting_value?.url || '';
+    } catch (error) { console.warn('Could not load the current site logo for checkout.', error); }
+    document.getElementById('eis-checkout-handoff')?.remove();
+    if (!document.getElementById('eis-checkout-handoff-style')) {
+        const style = document.createElement('style');
+        style.id = 'eis-checkout-handoff-style';
+        style.textContent = '#eis-checkout-handoff{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:22px;background:rgba(13,27,43,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);font-family:Inter,Arial,sans-serif}#eis-checkout-handoff .eis-checkout-panel{width:min(100%,460px);padding:34px 32px 28px;background:#fff;border:1px solid #e5eaf0;border-radius:20px;box-shadow:0 24px 80px rgba(10,25,45,.24);text-align:center}#eis-checkout-handoff .eis-checkout-brand{height:66px;max-width:190px;max-height:66px;object-fit:contain;margin:0 auto 22px;display:block}#eis-checkout-handoff .eis-checkout-brand-fallback{width:58px;height:58px;margin:0 auto 18px;border-radius:16px;display:grid;place-items:center;background:#e8f5f2;color:#087e70;font-size:21px;font-weight:800;letter-spacing:-1px}#eis-checkout-handoff .eis-checkout-kicker{margin:0 0 17px;color:#087e70;font-size:18px;line-height:1.3;font-weight:750;letter-spacing:-.25px;text-transform:none}#eis-checkout-handoff h2{margin:0;color:#172b3a;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-.6px}#eis-checkout-handoff .eis-checkout-desc{box-sizing:border-box;display:block;width:100%;max-width:360px;margin:16px auto 22px;padding:12px 15px;border:1px solid #f0dfb8;border-left:3px solid #d6a23a;border-radius:8px;background:#fffaf0;color:#805b18;font-size:13px;font-weight:500;line-height:1.6;text-align:left}#eis-checkout-handoff .eis-checkout-detail{display:flex;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid #edf0f2;text-align:left;font-size:13px}#eis-checkout-handoff .eis-checkout-detail span{color:#71808c}#eis-checkout-handoff .eis-checkout-detail strong{max-width:60%;color:#233746;text-align:right;overflow-wrap:anywhere}#eis-checkout-handoff .eis-checkout-total{margin:0 0 20px;padding:15px 16px;border-radius:12px;background:#f4f8f7;text-align:left}#eis-checkout-handoff .eis-checkout-total span{display:block;color:#71808c;font-size:12px}#eis-checkout-handoff .eis-checkout-total strong{display:block;margin-top:4px;color:#087e70;font-size:25px;font-weight:750}#eis-checkout-handoff .eis-checkout-continue{width:100%;min-height:50px;border:0;border-radius:10px;background:#087e70;color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:background .18s,transform .18s}#eis-checkout-handoff .eis-checkout-continue:hover{background:#06695e;transform:translateY(-1px)}#eis-checkout-handoff .eis-checkout-back{margin:15px 0 0;padding:7px 12px;border:0;background:transparent;color:#687784;font-size:13px;font-weight:600;cursor:pointer}#eis-checkout-handoff .eis-checkout-secure{display:flex;justify-content:center;align-items:center;gap:7px;margin:22px 0 0;color:#89959e;font-size:11px}#eis-checkout-handoff .eis-checkout-error{margin:12px 0 0;color:#b42318;font-size:12px;line-height:1.5}@media(max-width:480px){#eis-checkout-handoff{padding:12px}#eis-checkout-handoff .eis-checkout-panel{padding:20px 19px 16px;border-radius:16px}#eis-checkout-handoff .eis-checkout-brand{height:52px;max-height:52px;margin-bottom:14px}#eis-checkout-handoff .eis-checkout-brand-fallback{width:50px;height:50px;margin-bottom:12px}#eis-checkout-handoff .eis-checkout-kicker{margin-bottom:11px;font-size:16px}#eis-checkout-handoff h2{font-size:21px}#eis-checkout-handoff .eis-checkout-desc{margin:11px auto 15px;padding:9px 11px;font-size:12px;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#eis-checkout-handoff .eis-checkout-detail{padding:10px 0}#eis-checkout-handoff .eis-checkout-total{margin-bottom:14px;padding:12px 14px}#eis-checkout-handoff .eis-checkout-total strong{font-size:23px}#eis-checkout-handoff .eis-checkout-continue{min-height:46px}#eis-checkout-handoff .eis-checkout-back{margin-top:10px;padding:5px 10px}#eis-checkout-handoff .eis-checkout-secure{margin-top:14px}}';
+        document.head.append(style);
+    }
+    const overlay = document.createElement('div');
+    overlay.id = 'eis-checkout-handoff';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'eis-checkout-title');
+    const panel = document.createElement('div'); panel.className = 'eis-checkout-panel';
+    if (logoUrl) {
+        const logo = document.createElement('img'); logo.className = 'eis-checkout-brand'; logo.src = logoUrl; logo.alt = 'EIS Digital Services';
+        logo.onerror = () => { logo.remove(); const fallback = document.createElement('div'); fallback.className = 'eis-checkout-brand-fallback'; fallback.textContent = 'EIS'; panel.insertBefore(fallback, panel.firstChild); };
+        panel.append(logo);
+    } else { const fallback = document.createElement('div'); fallback.className = 'eis-checkout-brand-fallback'; fallback.textContent = 'EIS'; panel.append(fallback); }
+    const kicker = document.createElement('p'); kicker.className = 'eis-checkout-kicker'; kicker.textContent = 'EIS Digital Services';
+    const title = document.createElement('h2'); title.id = 'eis-checkout-title'; title.textContent = 'Online payment';
+    const description = document.createElement('p'); description.className = 'eis-checkout-desc'; description.textContent = 'Your payment will be confirmed immediately after a successful transaction.';
+    const serviceRow = document.createElement('div'); serviceRow.className = 'eis-checkout-detail';
+    const serviceLabel = document.createElement('span'); serviceLabel.textContent = 'Service';
+    const serviceName = document.createElement('strong'); serviceName.textContent = selectedService?.name || 'Selected service'; serviceRow.append(serviceLabel, serviceName);
+    const amountBox = document.createElement('div'); amountBox.className = 'eis-checkout-total';
+    const amountLabel = document.createElement('span'); amountLabel.textContent = 'Total amount';
+    const amountValue = document.createElement('strong'); amountValue.textContent = formatCurrency(selectedService?.price); amountBox.append(amountLabel, amountValue);
+    const continueButton = document.createElement('button'); continueButton.type = 'button'; continueButton.id = 'eis-checkout-continue'; continueButton.className = 'eis-checkout-continue'; continueButton.textContent = 'Pay Now'; continueButton.addEventListener('click', initializePayment);
+    const error = document.createElement('p'); error.id = 'eis-checkout-error'; error.className = 'eis-checkout-error'; error.hidden = true;
+    const backButton = document.createElement('button'); backButton.type = 'button'; backButton.className = 'eis-checkout-back'; backButton.textContent = 'Back to services'; backButton.addEventListener('click', () => { overlay.remove(); $('start-service-application')?.focus(); });
+    const secure = document.createElement('div'); secure.className = 'eis-checkout-secure'; secure.textContent = '🔒 Secure checkout powered by Paystack';
+    panel.append(kicker, title, description, serviceRow, amountBox, continueButton, error, backButton, secure); overlay.append(panel); document.body.append(overlay); continueButton.focus();
+}
+async function initializePayment() {
+    if (paymentBusy || !currentUser || !selectedService) {
+        return;
+    }
+
+    const button = $("eis-checkout-continue") || $("btn-pay") || $("start-service-application");
+
+    paymentBusy = true;
+
+    if (button) {
+        button.disabled = true;
+        if (button.id === "btn-pay") {
+            button.textContent = "Opening secure checkout...";
+        } else {
+            button.setAttribute("aria-busy", "true");
+        }
+    }
+
+    try {
+        const {
+            data: { session },
+            error: sessionError
+        } = await supabase.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        const accessToken = session?.access_token;
+
+        if (!accessToken) {
+            throw new Error("Your session has expired. Please sign in again.");
+        }
+
+        const response = await fetch(PAYSTACK_INITIALIZE_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${accessToken}`
+            },
+            body: JSON.stringify({
+                service_id: selectedService.id
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.error || "Unable to initialize payment."
+            );
+        }
+
+        if (
+            typeof result.authorization_url !== "string" ||
+            !result.authorization_url.startsWith("https://")
+        ) {
+            throw new Error("Invalid payment checkout address.");
+        }
+
+        window.location.assign(result.authorization_url);
+
+    } catch (error) {
+        console.error("Payment initialization error:", error);
+
+        const checkoutError = $("eis-checkout-error");
+        if (checkoutError) {
+            checkoutError.textContent = error.message || "We could not start the payment. Check your connection and try again.";
+            checkoutError.hidden = false;
+        } else {
+            showMessage(error.message || "We could not start the payment. Check your connection and try again.", "err");
+        }
+
+        if (button) {
+            button.disabled = false;
+            button.removeAttribute("aria-busy");
+            if (button.id === "btn-pay" || button.id === "eis-checkout-continue") button.textContent = "Try again";
+        }
+
+    } finally {
+        paymentBusy = false;
+    }
+}
+
+/* =========================================
+   VERIFY PAYSTACK PAYMENT
+========================================= */
+
+async function verifyPayment(reference) {
+    if (
+        typeof reference !== "string" ||
+        !/^EIS[-_][a-f0-9]{32}$/i.test(reference)
+    ) {
+        throw new Error("Invalid payment reference.");
+    }
+
+    const {
+        data: { session },
+        error: sessionError
+    } = await supabase.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    const accessToken = session?.access_token;
+
+    if (!accessToken) {
+        throw new Error("Please sign in again to verify your payment.");
+    }
+
+    const response = await fetch(PAYSTACK_VERIFY_URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({
+            reference
+        })
+    });
+
+    const result = await response.json();
+
+    if (
+        !response.ok ||
+        !result.success ||
+        result.verified !== true
+    ) {
+        throw new Error(
+            result.error || "Payment verification was unsuccessful."
+        );
+    }
+
+    if (
+        result.reference !== reference ||
+        typeof result.service_name !== "string"
+    ) {
+        throw new Error("Payment verification response is invalid.");
+    }
+
+    return result;
+}
+
+/* =========================================
+   RESTORE VERIFIED PAYMENT
+========================================= */
 
 async function restoreApplicationFormData(formData = {}, includeSensitive = false) {
     const form = $("app-form");
@@ -245,11 +745,11 @@ function activateGenericApplicationMode() {
     if (!form || applicationModeActive) return;
     const submitButton = form.querySelector('button[type="submit"]');
     if (submitButton) submitButton.textContent = "Submit application";
-    
+    form.querySelector(".eis-prepayment-form-notice")?.remove();
     applyApplicationProtectionStyles();
     applicationModeActive = true;
     form.style.display = "block";
-    
+    enterApplicationPage(form, true);
     form.classList.add("eis-application-active");
     form.setAttribute("role", "dialog");
     form.setAttribute("aria-modal", "true");
@@ -263,17 +763,17 @@ function activateApplicationMode() {
     if (!form || applicationModeActive) return;
     const submitButton = form.querySelector('button[type="submit"]');
     if (submitButton) submitButton.textContent = "Submit application";
-    
+    form.querySelector(".eis-prepayment-form-notice")?.remove();
 
     applyApplicationProtectionStyles();
     applicationModeActive = true;
     form.style.display = "block";
-    
+    enterApplicationPage(form, true);
     if (!$("eis-form-protection-notice")) {
         const notice = document.createElement("div");
         notice.id = "eis-form-protection-notice";
         notice.className = "eis-form-protection-notice";
-        notice.innerHTML = '<span><strong>Application details</strong>Review your information and submit the completed form.</span>';
+        notice.innerHTML = '<span><strong>Payment confirmed</strong>Your payment has been received. Complete the form below to submit your application.</span>';
         const heading = form.querySelector("h2");
         if (heading) heading.insertAdjacentElement("afterend", notice);
         else form.prepend(notice);
@@ -282,7 +782,7 @@ function activateApplicationMode() {
     form.classList.add("eis-application-active");
     form.setAttribute("role", "dialog");
     form.setAttribute("aria-modal", "true");
-    form.setAttribute("aria-label", "Complete your service application");
+    form.setAttribute("aria-label", "Complete your paid service application");
     document.body.classList.add("eis-application-mode");
 
     window.history.pushState(
@@ -475,18 +975,27 @@ async function submitGenericServiceApplication(event) {
     const isSuperAdmin = String(currentProfile?.role || "").trim().toLowerCase() === "super_admin";
     if (!form.checkValidity()) { form.reportValidity(); return; }
     const formData = getGenericServiceFormData();
-    
+    if (!isSuperAdmin && !currentPaymentReference) {
+        saveApplicationDraft();
+        saveTransientFormDraft(formData);
+        showBrandedPaymentHandoff();
+        return;
+    }
     const button = form.querySelector('button[type="submit"]');
     if (button) { button.disabled = true; button.textContent = "Submitting application..."; }
     try {
-        const { data, error } = await supabase.rpc("submit_application_without_payment", { p_service_id: selectedService.id, p_form_data: formData });
-if (error) throw error;
+        paidCardSubmitStarted = true;
+        const { data, error } = isSuperAdmin
+            ? await supabase.rpc("submit_application_without_payment", { p_service_id: selectedService.id, p_form_data: formData })
+            : await supabase.rpc("submit_application_with_payment", { p_payment_reference: currentPaymentReference, p_form_data: formData });
+        if (error) throw error;
         if (!data) throw new Error("We could not confirm your application submission. Please try again.");
         let receiptSent = false;
         try { receiptSent = await sendApplicationReceipt(data); } catch (e) { console.warn("Receipt email failed:", e); }
-        
+        removeVerifiedPaymentCard(form);
         clearApplicationDraft();
-        
+        clearPaymentReference();
+        currentPaymentReference = null;
         selectedService = null;
         deactivateApplicationMode();
         document.body.classList.remove("eis-paid-submission-page", "eis-paid-submission-loading");
@@ -494,7 +1003,7 @@ if (error) throw error;
         const completedCategory = activeServiceCategory || "bvn";
         form.reset();
         form.style.display = "none";
-        
+        if ($("pay-section")) $("pay-section").style.display = "none";
         showMessage(receiptSent ? "Your application has been submitted. A confirmation email has been sent." : "Your application has been submitted successfully. You can track it under Your applications.", "ok", messageId);
         await loadApplications();
         showCustomerServiceCategory(completedCategory, false, false);
@@ -504,11 +1013,189 @@ if (error) throw error;
         if (paidError) paidError.textContent = error.message || "Unable to submit your application. Please try again.";
         else showMessage(error.message || "Unable to submit your application. Please try again.", "err", messageId);
     } finally {
+        paidCardSubmitStarted = false;
         if (button) { button.disabled = false; button.textContent = "Submit application"; }
         const visibleButton = $("eis-paid-submit-button");
         if (visibleButton) { visibleButton.disabled = false; visibleButton.textContent = "Submit application"; }
     }
 }
+
+async function showPaymentVerificationPendingCard(reference, message) {
+    let page = $("eis-paid-submission-page");
+    if (!page) {
+        page = document.createElement("main");
+        page.id = "eis-paid-submission-page";
+        page.setAttribute("aria-labelledby", "eis-payment-pending-title");
+        const dashboard = document.querySelector(".dashboard-main");
+        if (!dashboard) throw new Error("The payment status page could not be opened.");
+        dashboard.prepend(page);
+    }
+    page.innerHTML = "";
+    let logoUrl = "";
+    try {
+        const { data, error } = await supabase.from("site_settings").select("setting_value").eq("setting_key", "site_logo").maybeSingle();
+        if (error) throw error;
+        logoUrl = data?.setting_value?.url || "";
+    } catch (error) { console.warn("Could not load the website logo for payment verification.", error); }
+    const card = document.createElement("section");
+    card.className = "eis-paid-submission-card eis-payment-pending-card";
+    card.innerHTML = `
+        <header class="eis-paid-card-brand" aria-label="EIS Digital Services">
+            <img class="eis-paid-card-logo" alt="EIS website logo" />
+            <span class="eis-paid-card-brand-copy"><strong>EIS</strong><small>Digital Services</small></span>
+        </header>
+        <h1 id="eis-payment-pending-title">Confirming payment</h1>
+        <p class="eis-paid-submission-copy">Your payment status is being checked. Keep this page open and retry if the confirmation is delayed.</p>
+        <div class="eis-paid-submission-details"><div><span>Payment reference</span><strong data-pending-reference></strong></div></div>
+        <p class="eis-paid-submission-error" id="eis-payment-pending-error" role="alert" aria-live="polite"></p>
+        <button type="button" class="eis-paid-submission-button" id="eis-payment-pending-retry">Retry verification</button>
+    `;
+    const logo = card.querySelector(".eis-paid-card-logo");
+    if (logoUrl) { logo.src = logoUrl; logo.addEventListener("error", () => logo.remove(), { once: true }); }
+    else logo.remove();
+    card.querySelector("[data-pending-reference]").textContent = String(reference || "");
+    const errorBox = card.querySelector("#eis-payment-pending-error");
+    if (message) errorBox.textContent = String(message);
+    page.appendChild(card);
+    if (!$("eis-payment-pending-style")) {
+        const style = document.createElement("style");
+        style.id = "eis-payment-pending-style";
+        style.textContent = `
+            body.eis-payment-verification-pending{background:#f4f7f8}
+            body.eis-payment-verification-pending .site-header{display:none!important}
+            body.eis-payment-verification-pending .dashboard-main{width:100%;max-width:100%;min-height:100dvh;margin:0;padding:24px 16px;display:grid;place-items:center}
+            body.eis-payment-verification-pending .dashboard-main>:not(#eis-paid-submission-page){display:none!important}
+            body.eis-payment-verification-pending #eis-paid-submission-page{width:100%;min-height:calc(100dvh - 48px);display:grid;place-items:center}
+            .eis-payment-pending-card{box-sizing:border-box;width:min(100%,470px);padding:28px 28px 24px;border:1px solid #e6ece9;border-radius:14px;background:#fff;box-shadow:0 10px 32px rgba(22,45,38,.065);text-align:center}
+            .eis-payment-pending-card .eis-paid-card-brand{display:flex;align-items:center;justify-content:center;gap:13px;margin:0 0 25px;padding:0 0 21px;border-bottom:1px solid #edf1ef}
+            .eis-payment-pending-card .eis-paid-card-logo{width:auto;max-width:145px;height:48px;object-fit:contain}
+            .eis-payment-pending-card .eis-paid-card-brand-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+            .eis-payment-pending-card .eis-paid-card-brand-copy strong{color:#263b36;font-size:23px;font-weight:800;line-height:1.05}
+            .eis-payment-pending-card .eis-paid-card-brand-copy small{color:#687b73;font-size:11px;font-weight:650}
+            .eis-payment-pending-card h1{margin:0;color:#253a33;font-size:22px;font-weight:700;line-height:1.35;letter-spacing:-.45px}
+            .eis-payment-pending-card .eis-paid-submission-copy{margin:9px 0 21px;color:#6c7973;font-size:13px;line-height:1.6}
+            .eis-payment-pending-card .eis-paid-submission-details{margin:0 0 18px;padding:10px 14px;border:1px solid #edf1ee;border-radius:10px;background:#fbfcfb;text-align:left}
+            .eis-payment-pending-card .eis-paid-submission-details>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;font-size:11px;line-height:1.5}
+            .eis-payment-pending-card .eis-paid-submission-details span{color:#78857e;flex:0 0 auto}
+            .eis-payment-pending-card .eis-paid-submission-details strong{color:#263b31;text-align:right;font-weight:650}
+            .eis-payment-pending-card .eis-paid-submission-error{margin:0 0 12px;color:#b42318;font-size:12px;line-height:1.5;text-align:left}
+            .eis-payment-pending-card .eis-paid-submission-button{width:100%;min-height:48px;padding:13px 18px;border:0;border-radius:9px;background:#176b58;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+            .eis-payment-pending-card .eis-paid-submission-button:disabled{opacity:.65;cursor:wait}
+            .eis-payment-pending-card .eis-paid-submission-details [data-pending-reference]{display:block;max-width:70%;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-size:10px;letter-spacing:-.2px}
+            @media(max-width:480px){body.eis-payment-verification-pending .dashboard-main{padding:14px 12px}.eis-payment-pending-card{padding:22px 17px 20px}.eis-payment-pending-card .eis-paid-card-logo{max-width:120px;height:42px}}
+        `;
+        document.head.appendChild(style);
+    }
+    document.body.classList.remove("eis-paid-submission-page", "eis-application-page", "eis-application-mode", "eis-paid-submission-loading");
+    document.body.classList.add("eis-payment-verification-pending");
+    const retry = card.querySelector("#eis-payment-pending-retry");
+    retry.addEventListener("click", async () => {
+        retry.disabled = true;
+        retry.textContent = "Checking payment...";
+        if (errorBox) errorBox.textContent = "";
+        const restored = await restoreVerifiedPayment(reference);
+        if (!restored) { retry.disabled = false; retry.textContent = "Retry verification"; }
+    });
+}
+
+async function restoreVerifiedPayment(reference) {
+    const section = $("pay-section");
+    if (section) {
+        section.style.display = "block";
+        section.innerHTML = '<h3>Confirming your payment</h3><p id="pay-msg" class="msg info" style="display:block;">This usually takes a few moments. Please keep this page open while we check your payment.</p>';
+    }
+    try {
+        const result = await verifyPayment(reference);
+        currentPaymentReference = result.reference;
+        savePaymentReference(result.reference);
+        document.body.classList.remove("eis-payment-verification-pending");
+        const matchingService = servicesCache.find(service => String(service.name).trim() === String(result.service_name).trim());
+        selectedService = matchingService || { id: null, name: result.service_name, price: result.amount, form_schema: [] };
+        updateServiceAccountFieldLabel();
+        if (section) {
+            section.hidden = true;
+            section.style.display = "none";
+            section.replaceChildren();
+        }
+        let safeFormData = {};
+        try {
+            const safeDraft = JSON.parse(localStorage.getItem(getDraftKey()) || "{}");
+            if (matchingService && String(safeDraft.service_id) === String(matchingService.id)) {
+                safeFormData = safeDraft.form_data || {};
+            }
+        } catch (error) { console.warn("Saved application draft could not be read:", error); }
+        const transientDraft = getTransientFormDraft();
+        const transientMatchesService = Boolean(transientDraft && matchingService && String(transientDraft.service_id) === String(matchingService.id));
+        if (transientDraft && !transientMatchesService) clearTransientFormDraft();
+        const savedFormData = { ...safeFormData, ...(transientMatchesService ? transientDraft.form_data : {}) };
+        if (isLegacyBvnService(selectedService)) {
+            const form = $("app-form");
+            if (!form) throw new Error("The application form is unavailable. Please contact support.");
+            const heading = form.querySelector("h2");
+            if (heading) heading.textContent = String(selectedService.name || "Service") + " application";
+            restoreApplicationFormData(savedFormData, transientMatchesService);
+            form.querySelector(".eis-prepayment-form-notice")?.remove();
+            await showVerifiedPaymentCard(form, result);
+        } else {
+            if (!renderGenericServiceForm(selectedService, savedFormData, transientMatchesService)) throw new Error("This service's application form has not been configured yet. Please contact support.");
+            $("generic-service-form")?.querySelector(".eis-prepayment-form-notice")?.remove();
+            await showVerifiedPaymentCard($("generic-service-form"), result);
+        }
+        saveApplicationDraft();
+        if (isLegacyBvnService(selectedService)) showMessage("After you submit your application, processing typically takes 24 to 48 hours. Network or service delays from NIBSS may extend this timeframe.", "ok", "form-msg");
+        return true;
+    } catch (error) {
+        console.error("Payment verification or form loading error:", error);
+        // Keep the transaction reference and draft intact. A temporary network
+        // or verification failure must not send a paid customer back to Services.
+        if ($("app-form")) $("app-form").style.display = "none";
+        if ($("generic-service-form")) $("generic-service-form").style.display = "none";
+        await showPaymentVerificationPendingCard(reference, error.message || "Payment confirmation is delayed. Please retry shortly.");
+        return true;
+    }
+}
+
+/* =========================================
+   HANDLE PAYSTACK CALLBACK
+========================================= */
+
+async function handlePaymentReturn() {
+    const url = new URL(window.location.href);
+
+    const urlReference =
+        url.searchParams.get("reference") ||
+        url.searchParams.get("trxref");
+
+    const savedReference = getSavedPaymentReference();
+
+    const reference = urlReference || savedReference;
+
+    if (!reference) return;
+
+    if (urlReference) {
+        savePaymentReference(urlReference);
+
+        url.searchParams.delete("reference");
+        url.searchParams.delete("trxref");
+
+        window.history.replaceState(
+            {},
+            document.title,
+            url.pathname + url.search + url.hash
+        );
+    }
+
+    const restored = await restoreVerifiedPayment(reference);
+    document.body.classList.remove("eis-paid-submission-loading");
+    if (!restored) {
+        document.body.classList.remove("eis-paid-submission-page");
+        if (activeServiceCategory) showCustomerServiceCategory(activeServiceCategory, false, false);
+    }
+}
+
+/* =========================================
+   APPLICATION FORM DATA
+========================================= */
 
 function getApplicationFormData() {
     const data = {};
@@ -620,6 +1307,189 @@ function updateApplicationOverview(applications) {
         if (element) element.textContent = String(value);
     });
 }
+
+/* =========================================
+   LOAD PAYMENT HISTORY
+========================================= */
+
+async function loadPaymentHistory() {
+    const container = $("payments-list");
+    if (!currentUser || !container) return;
+
+    // Fetch first, then replace the rows in one pass. This preserves the
+    // current layout while preventing duplicate rows after a refresh or retry.
+    try {
+        const { data, error } = await supabase
+            .from("payments")
+            .select("id,reference,service_name,amount,status,created_at")
+            .eq("user_id", currentUser.id)
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        const visiblePayments = activeServiceCategory
+            ? (data || []).filter(payment => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(payment.service_name || "")))
+            : (data || []);
+
+        container.replaceChildren();
+
+        if (!visiblePayments.length) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 6;
+            cell.className = "table-message";
+            cell.textContent = "No payments found.";
+            row.appendChild(cell);
+            container.appendChild(row);
+            return;
+        }
+
+        visiblePayments.forEach(payment => {
+            const row = document.createElement("tr");
+
+            const reference = document.createElement("td");
+            reference.textContent = payment.reference || "—";
+
+            const service = document.createElement("td");
+            service.textContent = payment.service_name || "—";
+
+            const date = document.createElement("td");
+            date.textContent = formatDate(payment.created_at);
+
+            const amount = document.createElement("td");
+            amount.textContent = formatCurrency(payment.amount);
+
+            const status = document.createElement("td");
+            const badge = document.createElement("span");
+            const rawStatus = String(payment.status || "pending").trim().toLowerCase();
+            const paid = ["successful", "success", "used", "paid"].includes(rawStatus);
+            const displayStatus = paid
+                ? "Paid"
+                : rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1);
+            badge.className = "status-badge " + (paid ? "completed" : rawStatus.replace(/\s+/g, "_"));
+            badge.textContent = displayStatus;
+            status.appendChild(badge);
+
+            const receipt = document.createElement("td");
+            if (paid) {
+                const receiptButton = document.createElement("button");
+                receiptButton.type = "button";
+                receiptButton.className = "payment-receipt-button";
+                receiptButton.textContent = "Download receipt";
+                receiptButton.setAttribute("aria-label", "Download receipt for payment " + (payment.reference || ""));
+                receiptButton.addEventListener("click", () => downloadPaymentReceipt(payment));
+                receipt.appendChild(receiptButton);
+            } else {
+                const unavailable = document.createElement("span");
+                unavailable.className = "receipt-unavailable";
+                unavailable.textContent = "Available when paid";
+                receipt.appendChild(unavailable);
+            }
+
+            row.append(reference, service, date, amount, status, receipt);
+            container.appendChild(row);
+        });
+    } catch (error) {
+        console.error("Payment history loading error:", error);
+        container.replaceChildren();
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 6;
+        cell.className = "table-message";
+        cell.textContent = "We could not load your payment history. Refresh the page to try again.";
+        row.appendChild(cell);
+        container.appendChild(row);
+    }
+}
+
+/* =========================================
+   PRINTABLE PAYMENT RECEIPT
+   Only successful/paid payment records qualify.
+========================================= */
+
+function downloadPaymentReceipt(payment) {
+    const paidStatuses = ["successful", "success", "used", "paid"];
+    const status = String(payment?.status || "").trim().toLowerCase();
+
+    if (!payment || !paidStatuses.includes(status)) {
+        alert("A receipt is available only after payment has been confirmed.");
+        return;
+    }
+
+    const receiptWindow = window.open("", "_blank");
+    if (!receiptWindow) {
+        alert("Please allow pop-ups for this website, then try again.");
+        return;
+    }
+
+    const escapeHtml = value => String(value ?? "—").replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
+
+    const reference = escapeHtml(payment.reference);
+    const service = escapeHtml(payment.service_name);
+    const date = escapeHtml(formatDate(payment.created_at));
+    const amount = escapeHtml(formatCurrency(payment.amount));
+    const issuedAt = escapeHtml(new Date().toLocaleString());
+
+    receiptWindow.document.open();
+    receiptWindow.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment receipt | EIS Digital Services</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#f4f6f6;color:#26343d;font-family:Arial,Helvetica,sans-serif}
+.receipt{max-width:680px;margin:24px auto;padding:42px;background:#fff;border:1px solid #e1e6e8}
+.brand{font-size:20px;font-weight:700;letter-spacing:.2px}
+.brand span{display:block;margin-top:5px;color:#6a777e;font-size:11px;font-weight:400;letter-spacing:1px;text-transform:uppercase}
+.rule{height:3px;margin:28px 0;background:#287b70}
+h1{margin:0 0 8px;font-size:25px}
+.intro{margin:0;color:#697780;font-size:13px;line-height:1.6}
+.paid{display:inline-block;margin:25px 0 8px;padding:7px 12px;border:1px solid #cce5d8;border-radius:4px;background:#eff8f2;color:#246b43;font-size:12px;font-weight:700;letter-spacing:.5px}
+dl{margin:18px 0 0}
+dl div{display:flex;justify-content:space-between;gap:20px;padding:15px 0;border-bottom:1px solid #edf0f1}
+dt{color:#6b7880;font-size:13px}
+dd{margin:0;color:#26343d;font-size:13px;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.total{margin-top:22px;padding:18px;background:#f6f8f8}
+.total span{display:block;color:#68757c;font-size:12px}
+.total strong{display:block;margin-top:7px;font-size:25px}
+.footer{margin-top:30px;padding-top:17px;border-top:1px solid #e6eaeb;color:#748087;font-size:11px;line-height:1.7}
+.actions{max-width:680px;margin:0 auto;text-align:right}
+button{padding:11px 18px;border:0;border-radius:5px;background:#287b70;color:#fff;font-weight:600;cursor:pointer}
+@media(max-width:560px){body{padding:12px}.receipt{margin:8px auto;padding:24px 19px}.actions{padding:0 4px}}
+@media print{body{padding:0;background:#fff}.receipt{max-width:none;margin:0;padding:32px;border:0}.actions{display:none}}
+</style>
+</head>
+<body>
+<main class="receipt">
+<div class="brand">EIS Digital Services<span>Payment confirmation</span></div>
+<div class="rule"></div>
+<h1>Payment receipt</h1>
+<p class="intro">This receipt confirms a payment recorded by EIS Digital Services.</p>
+<div class="paid">PAYMENT CONFIRMED</div>
+<dl>
+<div><dt>Payment reference</dt><dd>${reference}</dd></div>
+<div><dt>Service</dt><dd>${service}</dd></div>
+<div><dt>Payment date</dt><dd>${date}</dd></div>
+<div><dt>Status</dt><dd>Paid</dd></div>
+</dl>
+<div class="total"><span>Amount paid</span><strong>${amount}</strong></div>
+<div class="footer">Keep this receipt for your records. If you need help with this payment, contact EIS Digital Services and quote the payment reference above.<br>Receipt prepared: ${issuedAt}</div>
+</main>
+<div class="actions"><button type="button" onclick="window.print()">Print / Save as PDF</button></div>
+<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),300));<\/script>
+</body>
+</html>`);
+    receiptWindow.document.close();
+}
+
+/* =========================================
+   LOAD APPLICATIONS
+========================================= */
 
 function updateCustomerApplicationServiceFilter() {
     const select = $("customer-application-service-filter");
@@ -1131,7 +2001,12 @@ async function submitApplication(event) {
         }
     }
 
-    
+    if (!isSuperAdmin && !currentPaymentReference) {
+        saveApplicationDraft();
+        saveTransientFormDraft(formData);
+        showBrandedPaymentHandoff();
+        return;
+    }
 
     const button = form?.querySelector(
         'button[type="submit"]'
@@ -1143,8 +2018,18 @@ async function submitApplication(event) {
     }
 
     try {
-        const { data, error } = await supabase.rpc("submit_application_without_payment", { p_service_id: selectedService.id, p_form_data: formData });
-if (error) {
+        paidCardSubmitStarted = true;
+        const { data, error } = isSuperAdmin
+            ? await supabase.rpc("submit_application_without_payment", {
+                p_service_id: selectedService.id,
+                p_form_data: formData
+            })
+            : await supabase.rpc("submit_application_with_payment", {
+                p_payment_reference: currentPaymentReference,
+                p_form_data: formData
+            });
+
+        if (error) {
             if (error.code === "23505") {
                 const detail = String(error.message || error.details || "");
                 if (/email/i.test(detail)) {
@@ -1173,10 +2058,11 @@ if (error) {
             console.warn("Application receipt email could not be sent:", emailError);
         }
 
-        
+        removeVerifiedPaymentCard(form);
         clearApplicationDraft();
-        
+        clearPaymentReference();
 
+        currentPaymentReference = null;
         selectedService = null;
 
         deactivateApplicationMode();
@@ -1186,7 +2072,9 @@ if (error) {
         form.reset();
         form.style.display = "none";
 
-        
+        if ($("pay-section")) {
+            $("pay-section").style.display = "none";
+        }
 
         showMessage(
             receiptEmailSent
@@ -1207,6 +2095,7 @@ if (error) {
         else showMessage(error.message || "We could not submit your application. Check your connection and try again.", "err", "form-msg");
 
     } finally {
+        paidCardSubmitStarted = false;
         if (button) {
             button.disabled = false;
             button.textContent = "Submit application";
@@ -1224,13 +2113,13 @@ if (error) {
 ========================================= */
 
 async function logoutUser() {
-    const pendingPaidApplication = false;
+    const pendingPaidApplication = Boolean(currentPaymentReference || getSavedPaymentReference());
     if (applicationModeActive && !pendingPaidApplication) {
         showMessage("Complete the application before leaving this page.", "err", "form-msg");
         return;
     }
 
-    // Keep the per-user session draft while an application is awaiting
+    // Keep the per-user session draft while a verified payment is awaiting
     // submission so signing out and back in does not lose the paid form.
     if (!pendingPaidApplication) clearTransientFormDraft();
 
@@ -1250,7 +2139,7 @@ async function logoutUser() {
 }
 
 async function logoutAllSessions() {
-    const pendingPaidApplication = false;
+    const pendingPaidApplication = Boolean(currentPaymentReference || getSavedPaymentReference());
     if (applicationModeActive && !pendingPaidApplication) {
         setProfileSettingsMessage("profile-session-message", "Complete the application before ending your sessions.", "error");
         return;
@@ -1288,7 +2177,7 @@ async function logoutAllSessions() {
 
 /* =========================================
    RESTORE APPLICATION DRAFT
-   Drafts are local form recovery only.
+   Drafts NEVER grant payment access.
 ========================================= */
 
 function restoreApplicationDraft() {
@@ -1374,6 +2263,58 @@ function applyDashboardWelcomeStyle() {
     style.textContent = `
         /* Welcome panel appearance is controlled by the dashboard stylesheets. */
 
+        #pay-section .eis-payment-box {
+            padding: 17px;
+            margin: 14px 0;
+            border: 1px solid #e3e7eb;
+            border-radius: 9px;
+            background: #fff;
+        }
+
+        #pay-section .eis-payment-label {
+            color: #697582;
+            font-size: 12px;
+            margin-bottom: 7px;
+        }
+
+        #pay-section .eis-payment-price {
+            color: #20665d;
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        #pay-section .eis-payment-note {
+            margin: 14px 0;
+            padding: 13px;
+            border-radius: 8px;
+            background: #edf6f4;
+            color: #45665f;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        #pay-section #btn-pay {
+            width: 100%;
+            min-height: 48px;
+            padding: 13px;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+
+        #pay-section #btn-pay:disabled {
+            opacity: .65;
+            cursor: wait;
+        }
+
+        .eis-payment-success {
+            padding: 16px;
+            margin-top: 15px;
+            border: 1px solid #b8e1c8;
+            border-radius: 9px;
+            background: #effaf3;
+            color: #17683a;
+            line-height: 1.7;
+        }
     `;
 
     document.head.appendChild(style);
@@ -1578,7 +2519,7 @@ function escapeHTML(value) {
 }
 
 function getServiceDescription() {
-    return "Complete the service form and submit your application.";
+    return "Review the service fee and submit your application.";
 }
 
 function updateServiceAccountFieldLabel() {
@@ -1804,12 +2745,12 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
     $("customer-category-page").hidden = false;
     const workspace = $("service-workspace");
     if (workspace) { workspace.hidden = true; workspace.replaceChildren(); }
-    
+    if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
     if ($("app-form")) $("app-form").style.display = "none";
     if ($("generic-service-form")) $("generic-service-form").style.display = "none";
     if (selectedService && !category.matches(selectedService.name || "")) {
         selectedService = null;
-        
+        clearPaymentReference();
     }
     if (loadData) {
         loadServices()
@@ -1820,7 +2761,7 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
 }
 
 function returnToCustomerCategories(updateHistory = true) {
-    if (applicationModeActive) return;
+    if (paymentBusy || applicationModeActive || currentPaymentReference) return;
     if (updateHistory) {
         const nextUrl = new URL(window.location.href);
         nextUrl.hash = "";
@@ -1828,10 +2769,10 @@ function returnToCustomerCategories(updateHistory = true) {
     }
     activeServiceCategory = null;
     selectedService = null;
-    
+    clearPaymentReference();
     if ($("app-form")) $("app-form").style.display = "none";
     if ($("generic-service-form")) $("generic-service-form").style.display = "none";
-    
+    if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
     if ($("service-workspace")) { $("service-workspace").hidden = true; $("service-workspace").replaceChildren(); }
     document.body.classList.remove("customer-category-active", "customer-category-android-full-page", "customer-category-full-page");
     document.body.classList.add("customer-category-home-state");
@@ -1918,7 +2859,7 @@ async function loadServices() {
             : [];
 
 
-        // Cache the loaded service catalogue for application forms.
+        // Keep the loaded services available for payment restoration.
         servicesCache = services;
         updateCustomerApplicationServiceFilter();
 
@@ -1951,7 +2892,11 @@ async function loadServices() {
 
             description.textContent = getServiceDescription();
 
-let nibssLogo = null;
+            const price = document.createElement("p");
+
+            price.textContent = formatCurrency(service.price);
+
+            let nibssLogo = null;
             if (["android", "bvn", "nin"].includes(activeServiceCategory)) {
                 card.classList.add("has-nibss-logo");
                 if (activeServiceCategory === "nin") card.classList.add("has-nimc-logo");
@@ -1989,7 +2934,8 @@ let nibssLogo = null;
             card.append(
                 title,
                 description,
-...(nibssLogo ? [nibssLogo] : []),
+                price,
+                ...(nibssLogo ? [nibssLogo] : []),
                 button
             );
 
@@ -2005,7 +2951,7 @@ let nibssLogo = null;
 }
 
 function openServiceWorkspace(service, shouldScroll = true, updateHistory = true) {
-    if (!service || applicationModeActive) return;
+    if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
     selectedService = service;
     if (updateHistory && activeServiceCategory) {
         const nextUrl = new URL(window.location.href);
@@ -2013,29 +2959,70 @@ function openServiceWorkspace(service, shouldScroll = true, updateHistory = true
         history.pushState({ customerCategory: activeServiceCategory, customerService: String(service.id) }, "", nextUrl);
     }
     const workspace = $("service-workspace");
-    if (!workspace) { selectService(service); return; }
+    if (!workspace) {
+        selectService(service);
+        return;
+    }
+
     const serviceName = String(service.name || "Service");
+    const workspaceTitle = serviceName;
+    const feeAmount = formatCurrency(service.price);
     const supportedForm = isBvnUserService(serviceName) || (Array.isArray(service.form_schema) && service.form_schema.length > 0);
+
     workspace.hidden = false;
     workspace.setAttribute("role", "dialog");
     workspace.setAttribute("aria-modal", "false");
     workspace.setAttribute("aria-labelledby", "service-workspace-title");
     workspace.innerHTML = `
         <div class="service-workspace-head">
-            <div class="service-workspace-heading"><span class="service-workspace-eyebrow">Service</span><h3 id="service-workspace-title">${escapeHTML(serviceName)}</h3></div>
-            <button type="button" class="customer-category-back service-workspace-back" id="close-service-workspace" aria-label="Back to services"><span>Back</span></button>
+            <div class="service-workspace-heading">
+                <span class="service-workspace-eyebrow">Payment</span>
+                <h3 id="service-workspace-title">${escapeHTML(workspaceTitle)}</h3>
+            </div>
+            <button type="button" class="customer-category-back service-workspace-back" id="close-service-workspace" aria-label="Back to services"><svg class="customer-category-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
         </div>
-        <div class="service-workspace-summary"><p class="service-workspace-summary-note">Complete the application form to request this service.</p></div>
+        <div class="service-workspace-summary" aria-label="Amount to pay ${escapeHTML(feeAmount)}">
+            <div class="service-workspace-summary-row service-workspace-summary-total">
+                <span>Amount to pay</span>
+                <strong>${escapeHTML(feeAmount)}</strong>
+            </div>
+            <p class="service-workspace-summary-note">One-time payment for this application</p>
+        </div>
+        <div class="service-workspace-payment-note">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="5" width="14.4" height="10.5" rx="2"/><path d="M3 8.5h14M6 12h3"/></svg>
+            <span>Payment is required before you can complete and submit the application.</span>
+        </div>
         <div class="service-workspace-actions">
-            <button type="button" class="service-workspace-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>Start application <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+            <button type="button" class="service-workspace-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>
+                Proceed to payment
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            </button>
+        </div>
+        <div class="service-workspace-trust">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9"/></svg>
+            <span>Secure and encrypted payment</span>
         </div>
     `;
+
     workspace.querySelector("#close-service-workspace")?.addEventListener("click", () => {
-        workspace.hidden = true; workspace.replaceChildren(); workspace.removeAttribute("role"); workspace.removeAttribute("aria-modal"); workspace.removeAttribute("aria-labelledby");
-        if (activeServiceCategory) { const categoryUrl = new URL(window.location.href); categoryUrl.hash = `category/${activeServiceCategory}`; history.replaceState({ customerCategory: activeServiceCategory }, "", categoryUrl); }
+        workspace.hidden = true;
+        workspace.replaceChildren();
+        workspace.removeAttribute("role");
+        workspace.removeAttribute("aria-modal");
+        workspace.removeAttribute("aria-labelledby");
+        if (activeServiceCategory) {
+            const categoryUrl = new URL(window.location.href);
+            categoryUrl.hash = `category/${activeServiceCategory}`;
+            history.replaceState({ customerCategory: activeServiceCategory }, "", categoryUrl);
+        }
     });
     workspace.querySelector("#start-service-application")?.addEventListener("click", () => selectService(service));
-    document.querySelectorAll("#services-container .service-card").forEach(card => { const active=card.dataset.serviceId===String(service.id);card.classList.toggle("is-selected",active);card.setAttribute("aria-current",active?"true":"false"); });
+
+    document.querySelectorAll("#services-container .service-card").forEach(card => {
+        const active = card.dataset.serviceId === String(service.id);
+        card.classList.toggle("is-selected", active);
+        card.setAttribute("aria-current", active ? "true" : "false");
+    });
     if (shouldScroll) workspace.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
 }
 /* =========================================
@@ -2051,7 +3038,19 @@ async function initializeDashboard() {
     const initialCustomerRoute = window.__eisInitialCustomerRoute || null;
     delete window.__eisInitialCustomerRoute;
     delete window.__eisInitialCustomerCategory;
-    if (initialCustomerRoute) {
+    const callbackUrl = new URL(window.location.href);
+    const hasPaymentReturn = Boolean(callbackUrl.searchParams.get("reference") || callbackUrl.searchParams.get("trxref") || getSavedPaymentReference());
+    if (hasPaymentReturn) {
+        if (initialCustomerRoute?.category) activeServiceCategory = initialCustomerRoute.category;
+        document.body.classList.add("eis-paid-submission-loading");
+        if (!$("eis-paid-submission-loading-style")) {
+            const loadingStyle = document.createElement("style");
+            loadingStyle.id = "eis-paid-submission-loading-style";
+            loadingStyle.textContent = "body.eis-paid-submission-loading .site-header{display:none!important}body.eis-paid-submission-loading .dashboard-main{min-height:100dvh;display:grid;place-items:center}body.eis-paid-submission-loading .dashboard-main>*{visibility:hidden!important}";
+            document.head.appendChild(loadingStyle);
+        }
+    }
+    if (initialCustomerRoute && !hasPaymentReturn) {
         // Restore the category shell before loading data; the selected service
         // workspace is restored after the service list has been fetched.
         showCustomerServiceCategory(initialCustomerRoute.category, false, false);
@@ -2136,7 +3135,9 @@ async function initializeDashboard() {
     $("profile-new-password")?.addEventListener("input", updatePasswordStrength);
     $("profile-confirm-password")?.addEventListener("input", updatePasswordMatch);
 
-    
+    if ($("pay-section")) {
+        $("pay-section").style.display = "none";
+    }
 
     await loadUserProfile();
     populateProfileSettings();
@@ -2158,12 +3159,14 @@ async function initializeDashboard() {
     }
     await Promise.all([
         loadApplications(),
+        loadPaymentHistory(),
         loadNotifications()
     ]);
 
     restoreApplicationDraft();
 
-    
+    // Verify Paystack callback only after services and session load.
+    await handlePaymentReturn();
 }
 
 /* =========================================
@@ -2187,6 +3190,7 @@ initializeDashboard();
 window.EISDashboard = {
     loadServices,
     loadApplications,
+    loadPaymentHistory,
     loadNotifications,
     loadUserProfile,
     selectService,
@@ -2196,4 +3200,5 @@ window.EISDashboard = {
     clearApplicationDraft,
     formatCurrency,
     formatDate,
-    };
+    verifyPayment
+};
