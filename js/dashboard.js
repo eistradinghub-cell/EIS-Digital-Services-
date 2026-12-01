@@ -2987,6 +2987,7 @@ async function loadServices() {
 
             card.className = "service-card";
             card.dataset.serviceId = String(service.id);
+            card.classList.toggle("is-parkway-service", /parkway/i.test(String(service.name || "")));
 
             const title = document.createElement("h3");
 
