@@ -1866,37 +1866,6 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     </section>
 
     
-    <section class="card dashboard-card payment-history-section" aria-label="Payment history">
-        <details class="payment-history-details">
-            <summary class="payment-history-toggle">
-                <span>
-                    <strong>Payment History</strong>
-                    <small>View payments made for your applications</small>
-                </span>
-                <span class="payment-history-action" aria-hidden="true">View</span>
-            </summary>
-            <div class="payment-history-content">
-                <div class="table-wrapper payment-history-scroll" role="region" aria-label="Payment history records" tabindex="0">
-                    <table class="applications-table payments-table">
-                        <thead>
-                            <tr>
-                                <th>Payment reference</th>
-                                <th>Service</th>
-                                <th>Date</th>
-                                <th>Amount</th>
-                                <th>Status</th>
-                                <th>Receipt</th>
-                            </tr>
-                        </thead>
-                        <tbody id="payments-list">
-                            <tr><td colspan="6" class="table-message">Loading payments...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </details>
-    </section>
-
     <section class="card dashboard-card">
         <h2 class="section-heading" id="available-services-heading">Available Services</h2>
 
@@ -1905,15 +1874,6 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         </div>
 
         <section id="service-workspace" class="service-workspace" hidden aria-live="polite"></section>
-
-        <div id="pay-section" hidden style="display:none;">
-            <h3>Payment details</h3>
-            <div class="demo">
-                <strong>Payment information</strong>
-                Select a service to review its fee. You will be asked to confirm the amount before proceeding to payment.
-            </div>
-            <button id="btn-pay" type="button" class="btn btn-primary">Continue to payment</button>
-        </div>
 
         <p id="pay-msg" class="msg"></p>
     </section>
@@ -2158,7 +2118,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=88"></script>
+<script type="module" src="js/dashboard.js?v=89"></script>
 
 
 
