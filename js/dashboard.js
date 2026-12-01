@@ -399,6 +399,23 @@ function enterApplicationPage(form, paymentConfirmed = false) {
         style.id = "eis-application-page-styles";
         style.textContent = `
             body.eis-application-page { background:#f4f7f8; }
+            body.eis-application-page .eis-application-form-title {
+                margin:0 0 17px !important; color:#172b3a !important;
+                font-size:25px !important; line-height:1.3 !important;
+                font-weight:700 !important; letter-spacing:-.45px !important;
+            }
+            body.eis-application-page .eis-prepayment-form-notice {
+                display:flex; flex-direction:column; gap:6px;
+                margin:0 0 22px; padding:15px 17px;
+                border:1px solid #dce9e6; border-left:3px solid #168477;
+                border-radius:9px; background:#f7faf9; color:#53636b;
+                font-size:13px; line-height:1.6;
+            }
+            body.eis-application-page .eis-prepayment-form-notice strong {
+                display:block; margin:0; color:#203b3a;
+                font-size:14px; line-height:1.4; font-weight:700;
+            }
+            body.eis-application-page .eis-prepayment-form-notice span { display:block; }
             body.eis-application-page .site-header { display:none !important; }
             body.eis-application-page .dashboard-main { width:100%; max-width:100%; margin:0; padding:18px 16px 32px; }
             body.eis-application-page .dashboard-main > :not(#app-form):not(#generic-service-form) { display:none !important; }
@@ -503,6 +520,8 @@ function selectService(service) {
         if (!renderGenericServiceForm(service, formData, hasTransient)) return;
     }
     if (form) {
+        const formHeading = form.querySelector("h2");
+        if (formHeading) formHeading.classList.add("eis-application-form-title");
         const submitButton = form.querySelector('button[type="submit"]');
         if (submitButton) submitButton.textContent = isSuperAdmin ? "Submit application" : "Continue to payment";
         const message = form.querySelector(".msg");
