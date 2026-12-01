@@ -449,7 +449,60 @@ function selectService(service) {
         if (isSuperAdmin) form.querySelector(".eis-prepayment-form-notice")?.remove();
     }
     saveApplicationDraft();
-    if (form) enterApplicationPage(form, false);
+    if (form) {
+        enterApplicationPage(form, false);
+        document.body.classList.add("eis-application-page");
+        if (!document.getElementById("eis-standalone-application-page-style")) {
+            const style = document.createElement("style");
+            style.id = "eis-standalone-application-page-style";
+            style.textContent = `
+                body.eis-application-page .site-header,
+                body.eis-application-page .dashboard-main > :not(#app-form):not(#generic-service-form):not(#pay-section) {
+                    display: none !important;
+                }
+                body.eis-application-page .dashboard-main {
+                    box-sizing: border-box;
+                    display: flex !important;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: flex-start;
+                    width: 100%;
+                    min-height: 100dvh;
+                    max-width: none;
+                    margin: 0;
+                    padding: 24px 16px;
+                }
+                body.eis-application-page #app-form,
+                body.eis-application-page #generic-service-form,
+                body.eis-application-page #pay-section {
+                    box-sizing: border-box;
+                    width: min(100%, 920px) !important;
+                    max-width: 920px !important;
+                    margin: 0 auto 18px !important;
+                }
+                body.eis-application-page #app-form,
+                body.eis-application-page #generic-service-form {
+                    display: block !important;
+                    position: relative !important;
+                    inset: auto !important;
+                    transform: none !important;
+                    max-height: none !important;
+                    overflow: visible !important;
+                    border-radius: 12px;
+                }
+                body.eis-application-page #pay-section {
+                    display: block;
+                }
+                @media(max-width:760px) {
+                    body.eis-application-page .dashboard-main { padding: 14px 12px; }
+                    body.eis-application-page #app-form,
+                    body.eis-application-page #generic-service-form,
+                    body.eis-application-page #pay-section { width: 100% !important; }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+    }
 }
 
 /* =========================================
