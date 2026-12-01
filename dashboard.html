@@ -343,20 +343,6 @@ body.dashboard-page{
     background:#0647d9;
 }
 
-.dashboard-page #pay-section{
-    margin-top:22px;
-    padding:20px;
-    border:1px solid #b9d2ff;
-    border-radius:10px;
-    background:#edf4ff;
-}
-
-.dashboard-page #pay-section h3{
-    margin:0 0 10px;
-    color:#075bff;
-    font-size:18px;
-}
-
 .dashboard-page .demo{
     padding:13px;
     margin:14px 0;
@@ -366,13 +352,6 @@ body.dashboard-page{
     color:#765d24;
     font-size:13px;
     line-height:1.7;
-}
-
-.dashboard-page #btn-pay{
-    width:100%;
-    min-height:45px;
-    padding:12px;
-    font-weight:700;
 }
 
 .dashboard-page #app-form{
@@ -853,40 +832,12 @@ body.dashboard-page{
     outline:3px solid rgba(40,123,112,.25)!important;
     outline-offset:2px!important;
 }
-.dashboard-page #pay-section{
-    margin-top:20px!important;
-    padding:22px!important;
-    background:var(--eis-surface-soft)!important;
-    border:1px solid var(--eis-border)!important;
-    border-radius:9px!important;
-}
-.dashboard-page #pay-section h3{
-    color:var(--eis-text)!important;
-    font-size:19px!important;
-    margin-bottom:15px!important;
-}
-.dashboard-page #pay-section>div:not(.demo){
-    border-color:var(--eis-border)!important;
-    border-radius:8px!important;
-    box-shadow:none!important;
-}
-.dashboard-page #pay-section>div:not(.demo) h4{
-    color:var(--eis-text)!important;
-}
-.dashboard-page #pay-section>div:not(.demo) strong{
-    color:var(--eis-accent-dark)!important;
-}
 .dashboard-page .demo{
     background:#fbf8f0!important;
     border:1px solid #eee4ca!important;
     border-radius:8px!important;
     color:#76643d!important;
     line-height:1.65!important;
-}
-.dashboard-page #btn-pay{
-    min-height:46px!important;
-    border-radius:7px!important;
-    letter-spacing:.1px!important;
 }
 .dashboard-page .form-grid input,
 .dashboard-page .form-grid select,
@@ -956,7 +907,6 @@ body.dashboard-page{
     .dashboard-page .dashboard-main{padding:20px 13px!important}
     .dashboard-page .dashboard-intro{padding:21px 18px!important}
     .dashboard-page .dashboard-card{padding:18px 15px!important}
-    .dashboard-page #pay-section{padding:17px!important}
     .dashboard-page .svcs{grid-template-columns:1fr!important}
     .dashboard-page .service-card{padding:16px!important}
 }
@@ -975,7 +925,6 @@ body.dashboard-page{
 :root{--eis-navy:#142D4E;--eis-teal:#168477;--eis-teal-dark:#116B61;--eis-teal-soft:#EAF5F2;--eis-page:#F4F7F8;--eis-border:#E1E8EB;--eis-muted:#687783}
 body.dashboard-page{background:var(--eis-page)!important;color:#253342!important;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif!important}
 .dashboard-page .site-header{background:rgba(255,255,255,.97)!important;border-bottom:1px solid var(--eis-border)!important;box-shadow:0 2px 10px rgba(20,45,78,.045)!important}
-.dashboard-page .brand-text b,.dashboard-page .section-heading,.dashboard-page .dashboard-intro h1,.dashboard-page #pay-section h3,.dashboard-page .customer-care-banner h2{color:var(--eis-navy)!important}
 .dashboard-page .brand-text span,.dashboard-page .section-description,.dashboard-page .dashboard-intro p,.dashboard-page .customer-care-banner p{color:var(--eis-muted)!important}
 .dashboard-page .nav-links .btn,.dashboard-page .nav-links #nav-logout{color:#526171!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important;border-radius:8px!important}
 .dashboard-page .nav-links .btn:hover,.dashboard-page .nav-links #nav-logout:hover{background:#F1F5F5!important;color:var(--eis-navy)!important}
@@ -993,12 +942,6 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 .dashboard-page .service-card h3{color:var(--eis-navy)!important;font-size:16px!important}
 .dashboard-page .service-card p{color:var(--eis-navy)!important;font-size:18px!important}
 .dashboard-page .service-card .service-description{color:var(--eis-muted)!important;font-size:13px!important}
-.dashboard-page .service-card button,.dashboard-page .btn-primary,.dashboard-page #btn-pay{background:var(--eis-teal)!important;border-color:var(--eis-teal)!important;color:#fff!important;border-radius:7px!important;box-shadow:none!important;font-weight:650!important}
-.dashboard-page .service-card button:hover,.dashboard-page .btn-primary:hover,.dashboard-page #btn-pay:hover{background:var(--eis-teal-dark)!important;border-color:var(--eis-teal-dark)!important}
-.dashboard-page #pay-section{background:#F7F9FA!important;border:1px solid var(--eis-border)!important;border-radius:10px!important}
-.dashboard-page #pay-section>div:not(.demo){border-color:var(--eis-border)!important;box-shadow:none!important}
-.dashboard-page #pay-section>div:not(.demo) h4{color:var(--eis-navy)!important}
-.dashboard-page #pay-section>div:not(.demo) strong{color:var(--eis-teal-dark)!important}
 .dashboard-page .demo{background:#FBF8F0!important;border-color:#EEE3C8!important;color:#75633E!important}
 .dashboard-page .form-grid label{color:var(--eis-navy)!important}
 .dashboard-page .form-grid input,.dashboard-page .form-grid select,.dashboard-page .form-grid textarea{border-color:#D8E0E4!important;border-radius:7px!important}
@@ -1149,12 +1092,6 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
     margin-bottom:17px!important;
     border-radius:12px!important;
   }
-  .dashboard-page .payment-history-section{padding:0!important;min-height:0!important;margin-bottom:12px!important}
-  .dashboard-page .payment-history-toggle{min-height:0!important;padding:6px 12px!important;line-height:1.15!important}
-  .dashboard-page .payment-history-toggle>span:first-child{gap:0!important}
-  .dashboard-page .payment-history-toggle strong{font-size:12px!important;line-height:1.2!important}
-  .dashboard-page .payment-history-toggle small{display:none!important}
-  .dashboard-page .payment-history-action{font-size:10px!important;line-height:1.2!important}
   .dashboard-page .svcs{
     display:grid!important;
     grid-template-columns:repeat(2,minmax(0,1fr))!important;
@@ -1525,28 +1462,8 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
         font-size:10px;
     }
 }
-</style>
-
-
-
-<style id="eis-category-full-dashboard">
-/* Keep the complete dashboard visible inside a selected category. */
-body.customer-category-active.customer-category-full-page .dashboard-main>.dashboard-intro,
-body.customer-category-active.customer-category-full-page .dashboard-main>.dashboard-overview,
-body.customer-category-active.customer-category-full-page .dashboard-main>.payment-history-section,
-body.customer-category-active.customer-category-full-page .dashboard-main>.customer-care-banner{display:block!important}
 body.customer-category-active.customer-category-full-page .dashboard-main>.customer-category-home{display:none!important}
 body.customer-category-active.customer-category-full-page .dashboard-main>.customer-category-page{display:block!important}
-
-/*
- * Refresh fix: the hash is known while the browser is still parsing <head>.
- * Apply the selected view before first paint instead of waiting for the
- * dashboard module, Supabase session check, or DOMContentLoaded.
- */
-html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.dashboard-intro,
-html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.dashboard-overview,
-html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.payment-history-section,
-html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-care-banner{display:block!important}
 html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-category-home{display:none!important}
 html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-category-page{display:block!important}
 </style>
@@ -2118,7 +2035,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=91"></script>
+<script type="module" src="js/dashboard.js?v=92"></script>
 
 
 
@@ -2202,23 +2119,12 @@ body.dashboard-page > .site-footer{
 .customer-category-card-copy{color:#687b83;font-size:12px;line-height:1.55}
 .customer-category-card-action{margin-top:auto;color:#168477;font-size:13px;font-weight:700}
 .customer-category-back{margin:0 0 18px;padding:9px 13px;background:#fff;border:1px solid #d7e3e1;border-radius:7px;color:#28615b;font-size:13px;font-weight:600;cursor:pointer}
-body.customer-category-home-state .dashboard-main>.dashboard-overview,
-body.customer-category-home-state .dashboard-main>.payment-history-section,
-body.customer-category-home-state .dashboard-main>section.card.dashboard-card,
-body.customer-category-home-state .dashboard-main>form.dashboard-card,
-body.customer-category-home-state .dashboard-main>.customer-care-banner,
-body.customer-category-home-state .dashboard-main>.customer-category-page{display:none!important}
 body.customer-category-home-state .dashboard-main>.customer-category-home{display:block}
 body.customer-category-active .dashboard-main>.dashboard-intro{display:none!important}
 body.customer-category-active .dashboard-main>.customer-category-home{display:none!important}
 body.customer-category-active .dashboard-main>.customer-category-page{display:block}
-body.customer-category-active .dashboard-main>.dashboard-overview,
-body.customer-category-active .dashboard-main>.payment-history-section,
-body.customer-category-active .dashboard-main>.customer-care-banner{display:none!important}
 body.customer-category-active .dashboard-main>.card.dashboard-card,
 body.customer-category-active .dashboard-main>form.dashboard-card{display:block}
-body.customer-category-active #service-workspace[hidden],
-body.customer-category-active #pay-section[hidden]{display:none!important}
 @media(max-width:760px){.customer-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.customer-category-card{min-height:132px;padding:16px 13px 15px 17px;gap:8px}.customer-category-card-title{font-size:14px}.customer-category-card-copy{font-size:11px}.customer-category-card-action{font-size:12px}.customer-category-home,.customer-category-page{padding:0 14px}.customer-category-heading h2,.customer-category-page-heading h2{font-size:19px}}@media(max-width:340px){.customer-category-grid{gap:8px}.customer-category-card{padding:13px 10px 13px 14px}.customer-category-card-title{font-size:13px}.customer-category-card-copy{font-size:10px}}
 </style>
 
@@ -2492,47 +2398,7 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 
 
 
-<style id="eis-service-workspace-pricing-refinement">
-.dashboard-page .service-workspace-summary{
-    display:block!important;
-    margin:22px 0 24px!important;
-}
-.dashboard-page .service-workspace-summary .service-workspace-fee{
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:flex-start!important;
-    justify-content:center!important;
-    gap:9px!important;
-    width:100%!important;
-    max-width:360px!important;
-    min-height:104px!important;
-    padding:18px 20px!important;
-    border:1px solid #e0e9e8!important;
-    border-radius:12px!important;
-    background:#f8fbfa!important;
-    box-shadow:none!important;
-}
-.dashboard-page .service-workspace-summary .service-workspace-fee span{
-    color:#697a79!important;
-    font-size:14px!important;
-    font-weight:500!important;
-}
-.dashboard-page .service-workspace-summary .service-workspace-fee strong{
-    color:#168477!important;
-    font-size:27px!important;
-    font-weight:750!important;
-    line-height:1.25!important;
-}
-@media(max-width:760px){
-    .dashboard-page .service-workspace-summary{margin:18px 0 21px!important}
-    .dashboard-page .service-workspace-summary .service-workspace-fee{
-        max-width:none!important;
-        min-height:94px!important;
-        padding:15px 17px!important;
-    }
-    .dashboard-page .service-workspace-summary .service-workspace-fee strong{font-size:25px!important}
-}
-</style>
+
 
 <style id="eis-service-workspace-professional">
 .dashboard-page #service-workspace.service-workspace{
@@ -2576,16 +2442,6 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 .dashboard-page #service-workspace .service-workspace-fee strong{color:var(--sw-teal-dark);font-size:30px;font-weight:780;line-height:1.2;letter-spacing:-.035em}
 .dashboard-page #service-workspace .service-workspace-fee-note{color:var(--sw-muted);font-size:12px;line-height:1.45}
 
-.dashboard-page #service-workspace .service-workspace-payment-note{
-    display:flex;align-items:flex-start;gap:10px;margin:0 0 22px;padding:13px 14px;
-    color:#52666b;background:#f7faf9;border:1px solid #e5eeeb;border-radius:11px;
-    font-size:13px;line-height:1.55;
-}
-.dashboard-page #service-workspace .service-workspace-payment-note svg{
-    flex:0 0 18px;width:18px;height:18px;margin-top:1px;fill:none;stroke:#16857a;
-    stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;
-}
-
 .dashboard-page #service-workspace .service-workspace-included{margin:0 0 22px}
 .dashboard-page #service-workspace .service-workspace-included h4{margin:0 0 13px;color:var(--sw-navy);font-size:15px;font-weight:720}
 .dashboard-page #service-workspace .service-workspace-included ul{display:grid;gap:11px;margin:0;padding:0;list-style:none}
@@ -2627,18 +2483,6 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
  .dashboard-page #service-workspace.service-workspace{animation:none}
  .dashboard-page #service-workspace button{transition:none}
 }
-</style>
-
-<style id="eis-service-workspace-half-width">
-/* Compact payment card on desktop and mobile. */
-.dashboard-page #service-workspace.service-workspace{
-    display:block;
-    box-sizing:border-box;
-    width:calc(100% - 28px)!important;
-    max-width:300px!important;
-    margin:16px auto 20px!important;
-    padding:16px!important;
-}
 @media(max-width:760px){
     .dashboard-page #service-workspace.service-workspace{
         width:calc(100% - 28px)!important;
@@ -2647,7 +2491,7 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     }
 }
 
-/* Expand the payment card across the available desktop content width. */
+
 @media(min-width:761px){
     .dashboard-page #service-workspace.service-workspace{
         width:100%!important;
@@ -2655,13 +2499,6 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
         margin-left:0!important;
         margin-right:0!important;
     }
-}
-
-/* Reduce the payment card's vertical height without removing payment information. */
-.dashboard-page #service-workspace.service-workspace{
-    padding:12px!important;
-    margin-top:10px!important;
-    margin-bottom:12px!important;
 }
 .dashboard-page #service-workspace .service-workspace-head{
     gap:8px!important;
@@ -2703,19 +2540,6 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 .dashboard-page #service-workspace .service-workspace-fee-note{
     font-size:10px!important;
     line-height:1.3!important;
-}
-.dashboard-page #service-workspace .service-workspace-payment-note{
-    gap:7px!important;
-    margin-bottom:11px!important;
-    padding:8px 9px!important;
-    border-radius:9px!important;
-    font-size:11px!important;
-    line-height:1.35!important;
-}
-.dashboard-page #service-workspace .service-workspace-payment-note svg{
-    flex-basis:15px!important;
-    width:15px!important;
-    height:15px!important;
 }
 .dashboard-page #service-workspace .service-workspace-primary{
     min-height:39px!important;
@@ -2836,22 +2660,6 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 .dashboard-page #generic-service-form .msg{
     overflow-wrap:anywhere;
 }
-
-/* The post-payment form remains centered and scrollable on desktop. */
-.dashboard-page.eis-application-mode #app-form.eis-application-active,
-.dashboard-page.eis-application-mode #generic-service-form.eis-application-active{
-    box-sizing:border-box!important;
-    width:min(920px,calc(100vw - 48px))!important;
-    max-width:920px!important;
-    max-height:calc(100vh - 40px)!important;
-    max-height:calc(100dvh - 40px)!important;
-    padding:clamp(22px,2.5vw,32px)!important;
-    border-radius:14px!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-    overscroll-behavior:contain;
-    -webkit-overflow-scrolling:touch;
-}
 .dashboard-page.eis-application-mode #app-form.eis-application-active .form-grid,
 .dashboard-page.eis-application-mode #generic-service-form.eis-application-active .form-grid{
     grid-template-columns:repeat(2,minmax(0,1fr));
@@ -2860,23 +2668,6 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 .dashboard-page.eis-application-mode #app-form.eis-application-active .form-grid>div,
 .dashboard-page.eis-application-mode #generic-service-form.eis-application-active .form-grid>div{
     min-width:0;
-}
-
-/* Checkout summary stays aligned with the application form. */
-.dashboard-page #pay-section{
-    box-sizing:border-box;
-    width:100%;
-    max-width:920px;
-    margin:20px auto;
-}
-.dashboard-page #pay-section .eis-payment-box{
-    box-sizing:border-box;
-    width:100%;
-}
-.dashboard-page #btn-pay{
-    box-sizing:border-box;
-    width:100%;
-    min-height:48px;
 }
 
 /* Tablet and Android: single-column fields and safe viewport spacing. */
@@ -2929,15 +2720,6 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
         min-height:48px;
         margin-top:16px;
     }
-    .dashboard-page #pay-section{
-        margin:14px auto;
-        padding:16px!important;
-        border-radius:10px!important;
-    }
-    .dashboard-page #pay-section h3{
-        font-size:18px!important;
-        margin-bottom:12px!important;
-    }
 }
 
 /* Small Android screens: prevent horizontal overflow and oversized panels. */
@@ -2955,38 +2737,8 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     .dashboard-page #generic-service-form .form-grid{
         gap:12px;
     }
-    .dashboard-page #pay-section{
-        padding:13px!important;
-    }
-}
-
-/* Checkout handoff panel: respect desktop and mobile viewport bounds. */
-#eis-checkout-handoff{
-    box-sizing:border-box;
-    padding:clamp(12px,3vw,28px)!important;
-}
-#eis-checkout-handoff .eis-checkout-panel{
-    box-sizing:border-box;
-    width:min(100%,500px)!important;
-    max-width:500px!important;
-    max-height:calc(100vh - 32px)!important;
-    max-height:calc(100dvh - 32px)!important;
-    padding:clamp(20px,4vw,34px)!important;
-    overflow-y:auto;
-    overscroll-behavior:contain;
-    -webkit-overflow-scrolling:touch;
 }
 @media(max-width:480px){
-    #eis-checkout-handoff{
-        padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))!important;
-    }
-    #eis-checkout-handoff .eis-checkout-panel{
-        width:100%!important;
-        max-width:100%!important;
-        max-height:calc(100dvh - max(20px,env(safe-area-inset-top)) - max(20px,env(safe-area-inset-bottom)))!important;
-        padding:19px 16px 15px!important;
-        border-radius:14px!important;
-    }
 }
 </style>
 
