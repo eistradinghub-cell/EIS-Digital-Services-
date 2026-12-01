@@ -668,6 +668,7 @@ const dateA = new Date(a.created_at || 0).getTime();
 const dateB = new Date(b.created_at || 0).getTime();
 return dateB - dateA;
 });
+initializeServiceApplicationSeenBaseline();
 await loadApplicationCustomers();
 await refreshServiceUnreadCounts();
 updateApplicationServiceOptions();
@@ -892,6 +893,48 @@ return new Set(Array.isArray(saved) ? saved.map(String) : []);
 } catch { return new Set(); }
 }
 
+// Track which individual applications have been opened from their service card.
+// Existing applications are treated as the initial baseline, so the new badge
+// only appears for submissions received after this feature is enabled.
+function getSeenServiceApplicationIds() {
+try {
+const saved = JSON.parse(localStorage.getItem("eis_admin_seen_service_application_ids") || "[]");
+return new Set(Array.isArray(saved) ? saved.map(String) : []);
+} catch { return new Set(); }
+}
+
+function initializeServiceApplicationSeenBaseline() {
+try {
+const key = "eis_admin_seen_service_application_ids";
+if (localStorage.getItem(key) !== null) return;
+const existingIds = applicationsCache
+.map(app => app?.id)
+.filter(id => id !== null && id !== undefined)
+.map(String);
+localStorage.setItem(key, JSON.stringify(existingIds));
+} catch (error) {
+console.warn("Could not initialize service application read state:", error);
+}
+}
+
+function markServiceApplicationsAsSeen(serviceName) {
+const key = String(serviceName || "").trim().toLocaleLowerCase();
+if (!key) return;
+const seen = getSeenServiceApplicationIds();
+applicationsCache.forEach(app => {
+const appService = getApplicationServiceDisplayName(app).trim().toLocaleLowerCase();
+if (appService === key && app?.id !== null && app?.id !== undefined) {
+seen.add(String(app.id));
+}
+});
+try {
+localStorage.setItem("eis_admin_seen_service_application_ids", JSON.stringify([...seen]));
+} catch (error) {
+console.warn("Could not save service application read state:", error);
+}
+renderApplicationServiceTabs();
+}
+
 function markApplicationsAsSeen() {
 const seen = getSeenApplicationIds();
 applicationsCache.forEach(app => {
@@ -1103,12 +1146,19 @@ const names = [...new Set(
 )].map(name => String(name || "").trim()).filter(Boolean);
 sortAdminServiceCardNames(names);
 const counts = new Map();
+const seenApplications = getSeenServiceApplicationIds();
+const newApplicationCounts = new Map();
 applicationsCache.forEach(app => {
 const name = getApplicationServiceDisplayName(app);
 if (!name) return;
 counts.set(name, (counts.get(name) || 0) + 1);
+if (app?.id !== null && app?.id !== undefined && !seenApplications.has(String(app.id))) {
+newApplicationCounts.set(name, (newApplicationCounts.get(name) || 0) + 1);
+}
 });
 container.innerHTML = names.length ? names.map(name => {
+    const newApplications = [...newApplicationCounts.entries()].reduce((total, [rawName, count]) =>
+        getServiceCardDisplayName(rawName).toLowerCase() === name.toLowerCase() ? total + Number(count || 0) : total, 0);
     const unread = [...serviceUnreadCounts.entries()].reduce((total, [rawName, count]) =>
         getServiceCardDisplayName(rawName).toLowerCase() === name.toLowerCase() ? total + Number(count || 0) : total, 0);
     const serviceName = name.toLocaleLowerCase();
@@ -1123,6 +1173,7 @@ container.innerHTML = names.length ? names.map(name => {
     return '<button type="button" class="admin-application-service-tab" data-application-service-tab="' + escapeHTML(name) + '">' +
         '<span class="admin-service-tab-name"><span class="admin-service-tab-title">' + escapeHTML(name) + '</span>' + logoMarkup + '</span>' +
         '<span class="admin-service-tab-meta"><strong>' + (counts.get(name) || 0).toLocaleString() + '</strong>' +
+        (newApplications > 0 ? '<span class="admin-service-new-application-badge" aria-label="' + newApplications + ' new applications">NEW' + (newApplications > 1 ? ' ' + (newApplications > 99 ? '99+' : newApplications) : '') + '</span>' : '') +
         (unread > 0 ? '<span class="admin-service-unread-badge" aria-label="' + unread + ' unread customer messages">' + (unread > 99 ? '99+' : unread) + '</span>' : '') +
         '</span></button>';
 }).join("") : '<div class="admin-loading">No services are available yet.</div>';
@@ -3278,6 +3329,7 @@ $("application-service-tabs")?.addEventListener("click", event => {
 const button = event.target.closest("[data-application-service-tab]");
 if (!button) return;
 const selectedService = button.dataset.applicationServiceTab || "";
+markServiceApplicationsAsSeen(selectedService);
 markServiceMessagesAsSeen(selectedService);
 const filter = $("application-service-filter");
 if (!filter) return;
