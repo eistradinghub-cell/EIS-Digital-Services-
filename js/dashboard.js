@@ -108,7 +108,7 @@ function getTransientFormDraft() {
 
 function saveTransientFormDraft(formData = null) {
     const key = getSessionDraftKey();
-    if (!key || !selectedService || currentPaymentReference) return;
+    if (!key || !selectedService) return;
     try {
         const data = formData || (isLegacyBvnService(selectedService) ? getApplicationFormData() : getGenericServiceFormData());
         sessionStorage.setItem(key, JSON.stringify({
@@ -1190,9 +1190,7 @@ if (error) {
         form.reset();
         form.style.display = "none";
 
-        if ($("pay-section")) {
-            $("pay-section").style.display = "none";
-        }
+        
 
         showMessage(
             receiptEmailSent
@@ -1862,7 +1860,7 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
     $("customer-category-page").hidden = false;
     const workspace = $("service-workspace");
     if (workspace) { workspace.hidden = true; workspace.replaceChildren(); }
-    if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
+    
     if ($("app-form")) $("app-form").style.display = "none";
     if ($("generic-service-form")) $("generic-service-form").style.display = "none";
     if (selectedService && !category.matches(selectedService.name || "")) {
@@ -2155,19 +2153,7 @@ async function initializeDashboard() {
     const initialCustomerRoute = window.__eisInitialCustomerRoute || null;
     delete window.__eisInitialCustomerRoute;
     delete window.__eisInitialCustomerCategory;
-    const callbackUrl = new URL(window.location.href);
-    const hasPaymentReturn = Boolean(callbackUrl.searchParams.get("reference") || callbackUrl.searchParams.get("trxref") || getSavedPaymentReference());
-    if (hasPaymentReturn) {
-        if (initialCustomerRoute?.category) activeServiceCategory = initialCustomerRoute.category;
-        document.body.classList.add("eis-paid-submission-loading");
-        if (!$("eis-paid-submission-loading-style")) {
-            const loadingStyle = document.createElement("style");
-            loadingStyle.id = "eis-paid-submission-loading-style";
-            loadingStyle.textContent = "body.eis-paid-submission-loading .site-header{display:none!important}body.eis-paid-submission-loading .dashboard-main{min-height:100dvh;display:grid;place-items:center}body.eis-paid-submission-loading .dashboard-main>*{visibility:hidden!important}";
-            document.head.appendChild(loadingStyle);
-        }
-    }
-    if (initialCustomerRoute && !hasPaymentReturn) {
+    if (initialCustomerRoute) {
         // Restore the category shell before loading data; the selected service
         // workspace is restored after the service list has been fetched.
         showCustomerServiceCategory(initialCustomerRoute.category, false, false);
@@ -2252,9 +2238,7 @@ async function initializeDashboard() {
     $("profile-new-password")?.addEventListener("input", updatePasswordStrength);
     $("profile-confirm-password")?.addEventListener("input", updatePasswordMatch);
 
-    if ($("pay-section")) {
-        $("pay-section").style.display = "none";
-    }
+    
 
     await loadUserProfile();
     populateProfileSettings();
