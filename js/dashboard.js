@@ -194,7 +194,7 @@ function selectService(service) {
     const legacy=isLegacyBvnService(service),form=legacy?$("app-form"):$("generic-service-form");
     if(legacy){if(!form)return;form.reset();const heading=form.querySelector("h2");if(heading)heading.textContent=String(service.name||"Service")+" application";restoreApplicationFormData(formData,hasTransient);form.style.display="block";activateApplicationMode();}
     else{if(!renderGenericServiceForm(service,formData,hasTransient))return;activateGenericApplicationMode();}
-    if(form){const button=form.querySelector('button[type="submit"]');if(button)button.textContent="Submit application";form.querySelector(".eis-prepayment-form-notice")?.remove();const msg=form.querySelector(".msg");if(msg){msg.textContent="";msg.style.display="none";msg.className="msg";}}
+    if(form){const button=form.querySelector('button[type="submit"]');if(button)button.textContent="Submit application";const msg=form.querySelector(".msg");if(msg){msg.textContent="";msg.style.display="none";msg.className="msg";}}
     saveApplicationDraft();
 }
 
@@ -245,7 +245,7 @@ function activateGenericApplicationMode() {
     if (!form || applicationModeActive) return;
     const submitButton = form.querySelector('button[type="submit"]');
     if (submitButton) submitButton.textContent = "Submit application";
-    form.querySelector(".eis-prepayment-form-notice")?.remove();
+    
     applyApplicationProtectionStyles();
     applicationModeActive = true;
     form.style.display = "block";
@@ -263,7 +263,7 @@ function activateApplicationMode() {
     if (!form || applicationModeActive) return;
     const submitButton = form.querySelector('button[type="submit"]');
     if (submitButton) submitButton.textContent = "Submit application";
-    form.querySelector(".eis-prepayment-form-notice")?.remove();
+    
 
     applyApplicationProtectionStyles();
     applicationModeActive = true;
@@ -620,10 +620,6 @@ function updateApplicationOverview(applications) {
         if (element) element.textContent = String(value);
     });
 }
-
-/* =========================================
-   LOAD PAYMENT HISTORY
-========================================= */
 
 function updateCustomerApplicationServiceFilter() {
     const select = $("customer-application-service-filter");
@@ -1582,7 +1578,7 @@ function escapeHTML(value) {
 }
 
 function getServiceDescription() {
-    return "Review the service fee and submit your application.";
+    return "Complete the service form and submit your application.";
 }
 
 function updateServiceAccountFieldLabel() {
