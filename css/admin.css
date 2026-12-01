@@ -6432,3 +6432,23 @@
         padding-right: 8px;
     }
 }
+
+
+/* New application indicator on the matching service card */
+.admin-page .admin-service-new-application-badge {
+    display:inline-flex;
+    min-height:20px;
+    padding:0 7px;
+    align-items:center;
+    justify-content:center;
+    border-radius:20px;
+    background:#e9f7ef;
+    border:1px solid #b8e4c8;
+    color:#18794e;
+    font-size:10px;
+    font-weight:800;
+    line-height:1;
+    letter-spacing:.2px;
+    white-space:nowrap;
+    box-shadow:0 0 0 2px #fff;
+}
