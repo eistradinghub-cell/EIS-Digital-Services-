@@ -2987,6 +2987,11 @@ function returnToCustomerCategories(updateHistory = true) {
         form.style.display = "none";
         form.classList.remove("eis-application-active", "eis-selected-application-form");
     });
+    // The head-level refresh restoration class uses !important display rules.
+    // Remove it when leaving the restored category, otherwise it keeps the
+    // category shell visible and the Back button appears not to respond.
+    document.documentElement.classList.remove("eis-restoring-customer-page");
+
     const categoryPage = $("customer-category-page");
     if (categoryPage) categoryPage.hidden = true;
     const categoryHome = document.querySelector(".customer-category-home");
