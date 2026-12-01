@@ -467,10 +467,21 @@ function enterApplicationPage(form, paymentConfirmed = false) {
                 showMessage("Your payment is confirmed. Please complete and submit this application.", "err", form.id === "app-form" ? "form-msg" : "generic-service-form-msg");
                 return;
             }
+
+            // Save first, then release the application-mode navigation lock.
+            // Previously this button only hid the form; applicationModeActive
+            // stayed true and all subsequent customer Back actions were blocked
+            // until a full page refresh.
             saveApplicationDraft();
+            const category = activeServiceCategory;
+            deactivateApplicationMode();
             form.style.display = "none";
-            document.body.classList.remove("eis-application-page");
-            if (activeServiceCategory) showCustomerServiceCategory(activeServiceCategory, false, true);
+
+            const nextUrl = new URL(window.location.href);
+            nextUrl.hash = category ? `category/${category}` : "";
+            history.replaceState({ customerCategory: category || null }, "", nextUrl);
+
+            if (category) showCustomerServiceCategory(category, false, true);
             else returnToCustomerCategories(false);
         });
     }
@@ -924,11 +935,34 @@ window.addEventListener("beforeunload", event => {
 
 window.addEventListener("popstate", () => {
     if (!applicationModeActive) return;
-    window.history.pushState(
-        { ...(window.history.state || {}), eisApplicationForm: true },
-        "",
-        window.location.href
-    );
+
+    const activeForm = $("app-form")?.classList.contains("eis-application-active")
+        ? $("app-form")
+        : $("generic-service-form")?.classList.contains("eis-application-active")
+            ? $("generic-service-form")
+            : null;
+    const paymentProtected = activeForm?.dataset.paymentConfirmed === "true"
+        || Boolean(currentPaymentReference)
+        || paymentBusy;
+
+    // Paid applications must remain protected from accidental navigation.
+    if (paymentProtected) {
+        window.history.pushState(
+            { ...(window.history.state || {}), eisApplicationForm: true },
+            "",
+            window.location.href
+        );
+        return;
+    }
+
+    // For unpaid/Super Admin forms, allow browser and Android Back to leave
+    // the form. The customer-route popstate handler restores the previous
+    // category/service view after this handler releases the mode lock.
+    saveApplicationDraft();
+    deactivateApplicationMode();
+    [ $("app-form"), $("generic-service-form") ].filter(Boolean).forEach(form => {
+        form.style.display = "none";
+    });
 });
 
 function isLegacyBvnService(service) {
@@ -2922,7 +2956,7 @@ function returnToCustomerCategories(updateHistory = true) {
     if (updateHistory) {
         const nextUrl = new URL(window.location.href);
         nextUrl.hash = "";
-        window.history.pushState({ customerCategory: null }, "", nextUrl);
+        window.history.replaceState({ customerCategory: null }, "", nextUrl);
     }
     activeServiceCategory = null;
     selectedService = null;
@@ -3163,16 +3197,20 @@ function openServiceWorkspace(service, shouldScroll = true, updateHistory = true
     `;
 
     workspace.querySelector("#close-service-workspace")?.addEventListener("click", () => {
-        workspace.hidden = true;
-        workspace.replaceChildren();
-        workspace.removeAttribute("role");
-        workspace.removeAttribute("aria-modal");
-        workspace.removeAttribute("aria-labelledby");
-        if (activeServiceCategory) {
-            const categoryUrl = new URL(window.location.href);
-            categoryUrl.hash = `category/${activeServiceCategory}`;
-            history.replaceState({ customerCategory: activeServiceCategory }, "", categoryUrl);
+        const category = activeServiceCategory;
+        if (!category) {
+            returnToCustomerCategories(false);
+            return;
         }
+
+        // Restore the category through the same renderer used by browser Back,
+        // instead of only hiding the workspace and leaving stale route state.
+        const categoryUrl = new URL(window.location.href);
+        categoryUrl.hash = `category/${category}`;
+        history.replaceState({ customerCategory: category }, "", categoryUrl);
+        selectedService = null;
+        clearPaymentReference();
+        showCustomerServiceCategory(category, false, true);
     });
     workspace.querySelector("#start-service-application")?.addEventListener("click", () => selectService(service));
 
