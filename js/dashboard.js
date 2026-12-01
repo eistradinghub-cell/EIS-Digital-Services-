@@ -249,7 +249,7 @@ function activateGenericApplicationMode() {
     applyApplicationProtectionStyles();
     applicationModeActive = true;
     form.style.display = "block";
-    enterApplicationPage(form, true);
+    
     form.classList.add("eis-application-active");
     form.setAttribute("role", "dialog");
     form.setAttribute("aria-modal", "true");
@@ -268,7 +268,7 @@ function activateApplicationMode() {
     applyApplicationProtectionStyles();
     applicationModeActive = true;
     form.style.display = "block";
-    enterApplicationPage(form, true);
+    
     if (!$("eis-form-protection-notice")) {
         const notice = document.createElement("div");
         notice.id = "eis-form-protection-notice";
@@ -1887,7 +1887,7 @@ function returnToCustomerCategories(updateHistory = true) {
     
     if ($("app-form")) $("app-form").style.display = "none";
     if ($("generic-service-form")) $("generic-service-form").style.display = "none";
-    if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
+    
     if ($("service-workspace")) { $("service-workspace").hidden = true; $("service-workspace").replaceChildren(); }
     document.body.classList.remove("customer-category-active", "customer-category-android-full-page", "customer-category-full-page");
     document.body.classList.add("customer-category-home-state");
