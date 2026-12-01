@@ -1077,6 +1077,49 @@ function getGenericServiceFormData() {
     return data;
 }
 
+
+async function showApplicationSubmittedCard(serviceName, receiptEmailSent, returnCategory) {
+    const dashboard = document.querySelector(".dashboard-main");
+    if (!dashboard) return;
+    let page = $("eis-application-submitted-page");
+    if (!page) {
+        page = document.createElement("main");
+        page.id = "eis-application-submitted-page";
+        dashboard.prepend(page);
+    }
+    let logoUrl = "";
+    try {
+        const result = await supabase.from("site_settings").select("setting_value").eq("setting_key", "site_logo").maybeSingle();
+        if (result.error) throw result.error;
+        logoUrl = result.data?.setting_value?.url || "";
+    } catch (error) {
+        console.warn("Could not load the website logo for the submission confirmation.", error);
+    }
+    page.innerHTML = '<section class="eis-application-submitted-card" role="status" aria-live="polite"><header class="eis-submitted-brand"><img class="eis-submitted-logo" alt="EIS website logo"><span><strong>EIS</strong><small>Digital Services</small></span></header><div class="eis-submitted-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m6.5 12.5 3.6 3.6 7.5-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="eis-submitted-eyebrow">APPLICATION RECEIVED</p><h1>Submitted Successfully</h1><p class="eis-submitted-copy">Your application has been submitted successfully and is now in our system. You can track its progress from your applications dashboard.</p><div class="eis-submitted-service"><span>Service submitted</span><strong></strong></div><p class="eis-submitted-email"></p><button type="button" class="eis-submitted-continue">Continue to Dashboard</button></section>';
+    const logo = page.querySelector(".eis-submitted-logo");
+    if (logoUrl) { logo.src = logoUrl; logo.addEventListener("error", () => logo.remove(), { once:true }); }
+    else logo.remove();
+    page.querySelector(".eis-submitted-service strong").textContent = String(serviceName || "Selected service");
+    page.querySelector(".eis-submitted-email").textContent = receiptEmailSent ? "A confirmation email has also been sent to your email address." : "Your application is saved. Email confirmation is temporarily unavailable.";
+    if (!$("eis-application-submitted-style")) {
+        const style = document.createElement("style");
+        style.id = "eis-application-submitted-style";
+        style.textContent = 'body.eis-application-submitted-page{background:#f4f7f8}body.eis-application-submitted-page .site-header{display:none!important}body.eis-application-submitted-page .dashboard-main{width:100%;max-width:100%;min-height:100dvh;margin:0;padding:22px 14px;display:grid;place-items:center}body.eis-application-submitted-page .dashboard-main>:not(#eis-application-submitted-page){display:none!important}#eis-application-submitted-page{width:100%;min-height:calc(100dvh - 44px);display:grid;place-items:center}.eis-application-submitted-card{box-sizing:border-box;width:min(100%,480px);padding:30px 28px 26px;border:1px solid #e5ebe8;border-radius:14px;background:#fff;box-shadow:0 12px 34px rgba(25,55,45,.07);text-align:center}.eis-submitted-brand{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 26px;padding:0 0 20px;border-bottom:1px solid #edf1ef;text-align:left}.eis-submitted-logo{width:auto;max-width:145px;height:48px;object-fit:contain}.eis-submitted-brand span{display:flex;flex-direction:column;gap:2px}.eis-submitted-brand strong{color:#263b36;font-size:22px;font-weight:800}.eis-submitted-brand small{color:#687b73;font-size:11px}.eis-submitted-check{width:66px;height:66px;margin:0 auto 17px;display:grid;place-items:center;border-radius:50%;background:#eaf5ef;color:#218052}.eis-submitted-check svg{width:34px;height:34px}.eis-submitted-eyebrow{margin:0 0 8px;color:#238052;font-size:10px;font-weight:750;letter-spacing:1.15px}.eis-application-submitted-card h1{margin:0;color:#24372f;font-size:25px;font-weight:750;letter-spacing:-.55px;line-height:1.3}.eis-submitted-copy{max-width:365px;margin:11px auto 21px;color:#697770;font-size:13px;line-height:1.7}.eis-submitted-service{display:flex;justify-content:space-between;gap:12px;margin:0 0 13px;padding:14px;border:1px solid #e9efeb;border-radius:9px;background:#fafcfb;text-align:left;font-size:12px}.eis-submitted-service span{color:#748078}.eis-submitted-service strong{max-width:65%;color:#2e4037;text-align:right;overflow-wrap:anywhere}.eis-submitted-email{margin:0 0 20px;color:#718078;font-size:11px;line-height:1.55}.eis-submitted-continue{width:100%;min-height:47px;padding:12px 18px;border:0;border-radius:8px;background:#176b58;color:#fff;font:600 13px Arial,sans-serif;cursor:pointer}.eis-submitted-continue:hover{background:#145a4a}@media(max-width:480px){.eis-application-submitted-card{padding:23px 17px 20px;border-radius:12px}.eis-application-submitted-card h1{font-size:22px}.eis-submitted-check{width:60px;height:60px}}';
+        document.head.appendChild(style);
+    }
+    document.body.classList.remove("eis-paid-submission-page","eis-paid-submission-loading","eis-payment-verification-pending");
+    document.body.classList.add("eis-application-submitted-page");
+    window.history.replaceState({eisApplicationSubmitted:true},"",window.location.pathname+window.location.search+"#submitted-successfully");
+    page.querySelector(".eis-submitted-continue").addEventListener("click", () => {
+        document.body.classList.remove("eis-application-submitted-page");
+        page.remove();
+        showCustomerServiceCategory(returnCategory || "bvn",false,false);
+        window.history.replaceState({},"",window.location.pathname+window.location.search+"#category/"+(returnCategory || "bvn"));
+        window.scrollTo({top:0,behavior:"instant"});
+    });
+    window.scrollTo({top:0,behavior:"instant"});
+}
+
 async function submitGenericServiceApplication(event) {
     event.preventDefault();
     const form = $("generic-service-form");
@@ -1102,6 +1145,7 @@ async function submitGenericServiceApplication(event) {
         if (!data) throw new Error("We could not confirm your application submission. Please try again.");
         let receiptSent = false;
         try { receiptSent = await sendApplicationReceipt(data); } catch (e) { console.warn("Receipt email failed:", e); }
+        const completedServiceName = selectedService.name || "Selected service";
         removeVerifiedPaymentCard(form);
         clearApplicationDraft();
         clearPaymentReference();
@@ -1116,7 +1160,7 @@ async function submitGenericServiceApplication(event) {
         if ($("pay-section")) $("pay-section").style.display = "none";
         showMessage(receiptSent ? "Your application has been submitted. A confirmation email has been sent." : "Your application has been submitted successfully. You can track it under Your applications.", "ok", messageId);
         await loadApplications();
-        showCustomerServiceCategory(completedCategory, false, false);
+        await showApplicationSubmittedCard(completedServiceName, receiptSent, completedCategory);
     } catch (error) {
         console.error("Generic application submission error:", error);
         const paidError = $("eis-paid-submission-error");
@@ -2167,6 +2211,7 @@ async function submitApplication(event) {
         } catch (emailError) {
             console.warn("Application receipt email could not be sent:", emailError);
         }
+        const completedServiceName = selectedService.name || "Selected service";
 
         removeVerifiedPaymentCard(form);
         clearApplicationDraft();
@@ -2195,7 +2240,7 @@ async function submitApplication(event) {
         );
 
         await loadApplications();
-        showCustomerServiceCategory(completedCategory, false, false);
+        await showApplicationSubmittedCard(completedServiceName, receiptEmailSent, completedCategory);
 
     } catch (error) {
         console.error("Application submission error:", error);
