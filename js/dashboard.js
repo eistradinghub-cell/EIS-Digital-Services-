@@ -1072,6 +1072,15 @@ async function showPaymentVerificationPendingCard(reference, message) {
             .eis-payment-pending-card .eis-paid-card-brand-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
             .eis-payment-pending-card .eis-paid-card-brand-copy strong{color:#263b36;font-size:23px;font-weight:800;line-height:1.05}
             .eis-payment-pending-card .eis-paid-card-brand-copy small{color:#687b73;font-size:11px;font-weight:650}
+            .eis-payment-pending-card h1{margin:0;color:#253a33;font-size:22px;font-weight:700;line-height:1.35;letter-spacing:-.45px}
+            .eis-payment-pending-card .eis-paid-submission-copy{margin:9px 0 21px;color:#6c7973;font-size:13px;line-height:1.6}
+            .eis-payment-pending-card .eis-paid-submission-details{margin:0 0 18px;padding:10px 14px;border:1px solid #edf1ee;border-radius:10px;background:#fbfcfb;text-align:left}
+            .eis-payment-pending-card .eis-paid-submission-details>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;font-size:11px;line-height:1.5}
+            .eis-payment-pending-card .eis-paid-submission-details span{color:#78857e;flex:0 0 auto}
+            .eis-payment-pending-card .eis-paid-submission-details strong{color:#263b31;text-align:right;font-weight:650}
+            .eis-payment-pending-card .eis-paid-submission-error{margin:0 0 12px;color:#b42318;font-size:12px;line-height:1.5;text-align:left}
+            .eis-payment-pending-card .eis-paid-submission-button{width:100%;min-height:48px;padding:13px 18px;border:0;border-radius:9px;background:#176b58;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+            .eis-payment-pending-card .eis-paid-submission-button:disabled{opacity:.65;cursor:wait}
             .eis-payment-pending-card .eis-paid-submission-details [data-pending-reference]{display:block;max-width:70%;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-size:10px;letter-spacing:-.2px}
             @media(max-width:480px){body.eis-payment-verification-pending .dashboard-main{padding:14px 12px}.eis-payment-pending-card{padding:22px 17px 20px}.eis-payment-pending-card .eis-paid-card-logo{max-width:120px;height:42px}}
         `;
