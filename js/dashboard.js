@@ -1974,7 +1974,7 @@ async function loadServices() {
             : [];
 
 
-        // Keep the loaded services available for payment restoration.
+        // Cache the loaded service catalogue for application forms.
         servicesCache = services;
         updateCustomerApplicationServiceFilter();
 
@@ -2007,11 +2007,7 @@ async function loadServices() {
 
             description.textContent = getServiceDescription();
 
-            const price = document.createElement("p");
-
-            price.textContent = formatCurrency(service.price);
-
-            let nibssLogo = null;
+let nibssLogo = null;
             if (["android", "bvn", "nin"].includes(activeServiceCategory)) {
                 card.classList.add("has-nibss-logo");
                 if (activeServiceCategory === "nin") card.classList.add("has-nimc-logo");
@@ -2049,8 +2045,7 @@ async function loadServices() {
             card.append(
                 title,
                 description,
-                price,
-                ...(nibssLogo ? [nibssLogo] : []),
+...(nibssLogo ? [nibssLogo] : []),
                 button
             );
 
@@ -2074,70 +2069,29 @@ function openServiceWorkspace(service, shouldScroll = true, updateHistory = true
         history.pushState({ customerCategory: activeServiceCategory, customerService: String(service.id) }, "", nextUrl);
     }
     const workspace = $("service-workspace");
-    if (!workspace) {
-        selectService(service);
-        return;
-    }
-
+    if (!workspace) { selectService(service); return; }
     const serviceName = String(service.name || "Service");
-    const workspaceTitle = serviceName;
-    const feeAmount = formatCurrency(service.price);
     const supportedForm = isBvnUserService(serviceName) || (Array.isArray(service.form_schema) && service.form_schema.length > 0);
-
     workspace.hidden = false;
     workspace.setAttribute("role", "dialog");
     workspace.setAttribute("aria-modal", "false");
     workspace.setAttribute("aria-labelledby", "service-workspace-title");
     workspace.innerHTML = `
         <div class="service-workspace-head">
-            <div class="service-workspace-heading">
-                <span class="service-workspace-eyebrow">Payment</span>
-                <h3 id="service-workspace-title">${escapeHTML(workspaceTitle)}</h3>
-            </div>
-            <button type="button" class="customer-category-back service-workspace-back" id="close-service-workspace" aria-label="Back to services"><svg class="customer-category-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
+            <div class="service-workspace-heading"><span class="service-workspace-eyebrow">Service</span><h3 id="service-workspace-title">${escapeHTML(serviceName)}</h3></div>
+            <button type="button" class="customer-category-back service-workspace-back" id="close-service-workspace" aria-label="Back to services"><span>Back</span></button>
         </div>
-        <div class="service-workspace-summary" aria-label="Amount to pay ${escapeHTML(feeAmount)}">
-            <div class="service-workspace-summary-row service-workspace-summary-total">
-                <span>Amount to pay</span>
-                <strong>${escapeHTML(feeAmount)}</strong>
-            </div>
-            <p class="service-workspace-summary-note">One-time payment for this application</p>
-        </div>
-        <div class="service-workspace-payment-note">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="5" width="14.4" height="10.5" rx="2"/><path d="M3 8.5h14M6 12h3"/></svg>
-            <span>Payment is required before you can complete and submit the application.</span>
-        </div>
+        <div class="service-workspace-summary"><p class="service-workspace-summary-note">Complete the application form to request this service.</p></div>
         <div class="service-workspace-actions">
-            <button type="button" class="service-workspace-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>
-                Proceed to payment
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-            </button>
-        </div>
-        <div class="service-workspace-trust">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9"/></svg>
-            <span>Secure and encrypted payment</span>
+            <button type="button" class="service-workspace-primary" id="start-service-application" ${supportedForm ? "" : "disabled"}>Start application <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
         </div>
     `;
-
     workspace.querySelector("#close-service-workspace")?.addEventListener("click", () => {
-        workspace.hidden = true;
-        workspace.replaceChildren();
-        workspace.removeAttribute("role");
-        workspace.removeAttribute("aria-modal");
-        workspace.removeAttribute("aria-labelledby");
-        if (activeServiceCategory) {
-            const categoryUrl = new URL(window.location.href);
-            categoryUrl.hash = `category/${activeServiceCategory}`;
-            history.replaceState({ customerCategory: activeServiceCategory }, "", categoryUrl);
-        }
+        workspace.hidden = true; workspace.replaceChildren(); workspace.removeAttribute("role"); workspace.removeAttribute("aria-modal"); workspace.removeAttribute("aria-labelledby");
+        if (activeServiceCategory) { const categoryUrl = new URL(window.location.href); categoryUrl.hash = `category/${activeServiceCategory}`; history.replaceState({ customerCategory: activeServiceCategory }, "", categoryUrl); }
     });
     workspace.querySelector("#start-service-application")?.addEventListener("click", () => selectService(service));
-
-    document.querySelectorAll("#services-container .service-card").forEach(card => {
-        const active = card.dataset.serviceId === String(service.id);
-        card.classList.toggle("is-selected", active);
-        card.setAttribute("aria-current", active ? "true" : "false");
-    });
+    document.querySelectorAll("#services-container .service-card").forEach(card => { const active=card.dataset.serviceId===String(service.id);card.classList.toggle("is-selected",active);card.setAttribute("aria-current",active?"true":"false"); });
     if (shouldScroll) workspace.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
 }
 /* =========================================
