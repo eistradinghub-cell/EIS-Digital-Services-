@@ -325,3 +325,21 @@
     padding-right: 0 !important;
   }
 }
+
+
+/* Android only: slightly reduce Parkway title size to keep it within the card. */
+@media (max-width: 380px) {
+  html.android-device .dashboard-page #services-container .service-card.is-parkway-service h3 {
+    font-size: clamp(13px, 4.4vw, 16px) !important;
+    line-height: 1.2 !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+
+@media (min-width: 381px) and (max-width: 700px) {
+  html.android-device .dashboard-page #services-container .service-card.is-parkway-service h3 {
+    font-size: clamp(11px, 3.6vw, 14px) !important;
+    line-height: 1.2 !important;
+    overflow-wrap: anywhere !important;
+  }
+}
