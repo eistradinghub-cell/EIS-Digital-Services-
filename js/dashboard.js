@@ -22,8 +22,8 @@ const $ = id => document.getElementById(id);
 
 const CUSTOMER_SERVICE_CATEGORIES = {
     android: {
-        title: "BVN User Services",
-        description: "Choose your BVN service provider.",
+        title: "Android BVN Users / Licence",
+        description: "Choose a Kegow or Parkway BVN user service.",
         matches: name => isBvnUserService(name)
     },
     bvn: {
@@ -2945,7 +2945,7 @@ async function loadServices() {
     const servicesHeading = $("available-services-heading");
     if (servicesHeading) {
         servicesHeading.textContent = activeServiceCategory === "android"
-            ? "BVN User Services"
+            ? "Android BVN Users / Licence"
             : activeServiceCategory === "bvn"
                 ? "BVN Modifications"
                 : activeServiceCategory === "nin"
