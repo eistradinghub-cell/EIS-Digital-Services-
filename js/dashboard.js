@@ -1100,7 +1100,9 @@ async function showApplicationSubmittedCard(serviceName, receiptEmailSent, retur
     if (logoUrl) { logo.src = logoUrl; logo.addEventListener("error", () => logo.remove(), { once:true }); }
     else logo.remove();
     page.querySelector(".eis-submitted-service strong").textContent = String(serviceName || "Selected service");
-    page.querySelector(".eis-submitted-email").textContent = receiptEmailSent ? "A confirmation email has also been sent to your email address." : "Your application is saved. Email confirmation is temporarily unavailable.";
+    const emailNotice = page.querySelector(".eis-submitted-email");
+    emailNotice.textContent = receiptEmailSent ? "A confirmation email has also been sent to your email address." : "";
+    emailNotice.hidden = !receiptEmailSent;
     if (!$("eis-application-submitted-style")) {
         const style = document.createElement("style");
         style.id = "eis-application-submitted-style";
