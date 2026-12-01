@@ -307,3 +307,12 @@
     font-size: 9px !important;
   }
 }
+
+
+/* Android only: set service title side padding to 0.5px. */
+@media (max-width: 700px) {
+  html.android-device .dashboard-page #services-container .service-card h3 {
+    padding-left: 0.5px !important;
+    padding-right: 0.5px !important;
+  }
+}
