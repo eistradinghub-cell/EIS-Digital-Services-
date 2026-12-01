@@ -2933,7 +2933,10 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
     document.body.classList.add("customer-category-active", "customer-category-full-page");
     $("customer-category-page-title").textContent = category.title;
     $("customer-category-page-description").textContent = category.description;
-    $("customer-category-page").hidden = false;
+    const categoryPage = $("customer-category-page");
+    if (categoryPage) categoryPage.hidden = false;
+    const categoryHome = document.querySelector(".customer-category-home");
+    if (categoryHome) categoryHome.hidden = true;
     const workspace = $("service-workspace");
     if (workspace) { workspace.hidden = true; workspace.replaceChildren(); }
     if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
@@ -2952,17 +2955,42 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
 }
 
 function returnToCustomerCategories(updateHistory = true) {
-    if (paymentBusy || applicationModeActive || currentPaymentReference) return;
+    const legacyForm = $("app-form");
+    const genericForm = $("generic-service-form");
+    const activeForm = legacyForm?.classList.contains("eis-application-active")
+        ? legacyForm
+        : genericForm?.classList.contains("eis-application-active")
+            ? genericForm
+            : null;
+
+    // Only keep the Back navigation locked while a paid application is
+    // actively being protected. A stale mode flag must never trap the user
+    // in a category page until they refresh.
+    if (paymentBusy || (activeForm && (
+        activeForm.dataset.paymentConfirmed === "true" || Boolean(currentPaymentReference)
+    ))) return;
+
+    if (applicationModeActive) {
+        if (activeForm) saveApplicationDraft();
+        deactivateApplicationMode();
+    }
     if (updateHistory) {
         const nextUrl = new URL(window.location.href);
         nextUrl.hash = "";
-        window.history.replaceState({ customerCategory: null }, "", nextUrl);
+        window.history.replaceState({ customerCategory: null, customerRoute: "home" }, "", nextUrl);
     }
+
     activeServiceCategory = null;
     selectedService = null;
     clearPaymentReference();
-    if ($("app-form")) $("app-form").style.display = "none";
-    if ($("generic-service-form")) $("generic-service-form").style.display = "none";
+    [legacyForm, genericForm].filter(Boolean).forEach(form => {
+        form.style.display = "none";
+        form.classList.remove("eis-application-active", "eis-selected-application-form");
+    });
+    const categoryPage = $("customer-category-page");
+    if (categoryPage) categoryPage.hidden = true;
+    const categoryHome = document.querySelector(".customer-category-home");
+    if (categoryHome) categoryHome.hidden = false;
     if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
     if ($("service-workspace")) { $("service-workspace").hidden = true; $("service-workspace").replaceChildren(); }
     document.body.classList.remove("customer-category-active", "customer-category-android-full-page", "customer-category-full-page");
@@ -3003,7 +3031,9 @@ function initCustomerServiceCategories() {
     document.querySelectorAll("[data-service-category]").forEach(button => {
         button.addEventListener("click", () => showCustomerServiceCategory(button.dataset.serviceCategory));
     });
-    $("customer-category-back")?.addEventListener("click", () => {
+    $("customer-category-back")?.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
         returnToCustomerCategories(true);
     });
     window.addEventListener("popstate", () => {
