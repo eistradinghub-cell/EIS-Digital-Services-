@@ -457,7 +457,10 @@ function selectService(service) {
             style.id = "eis-standalone-application-page-style";
             style.textContent = `
                 body.eis-application-page .site-header,
-                body.eis-application-page .dashboard-main > :not(#app-form):not(#generic-service-form):not(#pay-section) {
+                body.eis-application-page .dashboard-main > :not(#app-form):not(#generic-service-form):not(.dashboard-card:has(#pay-section)) {
+                    display: none !important;
+                }
+                body.eis-application-page .dashboard-main > .dashboard-card:has(#pay-section) > :not(#pay-section) {
                     display: none !important;
                 }
                 body.eis-application-page .dashboard-main {
