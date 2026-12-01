@@ -22,7 +22,7 @@ const $ = id => document.getElementById(id);
 
 const CUSTOMER_SERVICE_CATEGORIES = {
     android: {
-        title: "Android BVN Users / Licence",
+        title: "Android BVN User",
         description: "Choose a Kegow or Parkway BVN user service.",
         matches: name => isBvnUserService(name)
     },
