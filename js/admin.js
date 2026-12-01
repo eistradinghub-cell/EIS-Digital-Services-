@@ -315,6 +315,10 @@ const allowedSections = new Set([
 ...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log"] : [])
 ]);
 const sectionToRestore = allowedSections.has(savedSection) ? savedSection : "overview";
+const savedPreviousSection = sessionStorage.getItem("eis_admin_previous_section");
+previousAdminSection = allowedSections.has(savedPreviousSection) && savedPreviousSection !== sectionToRestore
+    ? savedPreviousSection
+    : (sectionToRestore !== "overview" ? "overview" : null);
 openSection(sectionToRestore);
 
 // Applications has a nested service workspace; restore it after its data is ready.
@@ -352,6 +356,7 @@ if (sectionToRestore === "customer-care") {
 // to display even after the sidebar changes the .active section.
 document.documentElement.removeAttribute("data-admin-restore-section");
 document.documentElement.removeAttribute("data-admin-restore-service");
+isRestoringAdminNavigation = false;
 
 // Reveal the Admin interface only after the saved section and nested view
 // have been restored, preventing the default page from flashing first.
@@ -2649,11 +2654,19 @@ button.textContent = "Send Broadcast";
 }
 
 let previousAdminSection = null;
+// During startup the saved section is restored; do not overwrite the saved
+// Back destination with the default Overview section during that restoration.
+let isRestoringAdminNavigation = true;
 
 function openSection(sectionName) {
 const currentSection = document.querySelector(".admin-section.active")?.id?.replace("section-", "");
-if (currentSection && currentSection !== sectionName) {
+if (currentSection && currentSection !== sectionName && !isRestoringAdminNavigation) {
     previousAdminSection = currentSection;
+    try {
+        sessionStorage.setItem("eis_admin_previous_section", currentSection);
+    } catch (error) {
+        console.warn("Could not save previous Admin section:", error);
+    }
 }
 if (["site-settings", "staff-management", "audit-log"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
   showNotice("Only the Super Admin can access this section.", "error");
@@ -3343,10 +3356,13 @@ renderApplications();
 window.scrollTo({ top: 0, behavior: "smooth" });
 });
 $("application-service-back")?.addEventListener("click", () => {
-$("application-service-detail").hidden = true;
-$("application-services-home").hidden = false;
-try { sessionStorage.removeItem("eis_admin_application_service"); } catch (_) {}
-window.scrollTo({ top: 0, behavior: "smooth" });
+    // Clear the first-paint refresh override as well as the saved nested route.
+    // Its !important CSS can otherwise keep the detail view open after Back.
+    document.documentElement.removeAttribute("data-admin-restore-service");
+    $("application-service-detail").hidden = true;
+    $("application-services-home").hidden = false;
+    try { sessionStorage.removeItem("eis_admin_application_service"); } catch (_) {}
+    window.scrollTo({ top: 0, behavior: "smooth" });
 });
 ["application-reference-search", "application-status-filter", "application-service-filter", "application-date-from", "application-date-to"].forEach(id => {
 $(id)?.addEventListener(id === "application-reference-search" ? "input" : "change", () => {
