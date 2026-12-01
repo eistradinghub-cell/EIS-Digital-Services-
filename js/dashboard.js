@@ -494,7 +494,7 @@ if (error) throw error;
         const completedCategory = activeServiceCategory || "bvn";
         form.reset();
         form.style.display = "none";
-        if ($("pay-section")) $("pay-section").style.display = "none";
+        
         showMessage(receiptSent ? "Your application has been submitted. A confirmation email has been sent." : "Your application has been submitted successfully. You can track it under Your applications.", "ok", messageId);
         await loadApplications();
         showCustomerServiceCategory(completedCategory, false, false);
