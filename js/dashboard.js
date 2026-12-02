@@ -3208,9 +3208,9 @@ async function loadServices() {
         servicesHeading.textContent = activeServiceCategory === "android"
             ? "Android BVN Users / Licence"
             : activeServiceCategory === "bvn"
-                ? "BVN Modifications"
+                ? "BVN Verifications"
                 : activeServiceCategory === "nin"
-                    ? "NIN Modifications"
+                    ? "NIN Verifications"
                     : "Available Services";
     }
 
