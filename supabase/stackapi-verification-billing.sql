@@ -156,11 +156,26 @@ set search_path = ''
 as $$
 declare
   v_request public.wallet_verification_requests%rowtype;
+  v_user_id uuid;
   v_wallet_id uuid;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Service role required' using errcode = '42501';
   end if;
+
+  -- Keep the lock order consistent with wallet_reserve_verification:
+  -- wallet first, then verification request. This avoids a wallet/request
+  -- lock-order deadlock when a retry and refund overlap.
+  select user_id into v_user_id
+  from public.wallet_verification_requests
+  where id = p_request_id;
+  if v_user_id is null then raise exception 'Verification request not found'; end if;
+
+  select id into v_wallet_id
+  from public.wallet_accounts
+  where user_id = v_user_id
+  for update;
+  if v_wallet_id is null then raise exception 'Wallet account not found'; end if;
 
   select * into v_request
   from public.wallet_verification_requests
@@ -174,12 +189,6 @@ begin
   if v_request.status not in ('processing','unknown') then
     raise exception 'Verification request is not refundable';
   end if;
-
-  select id into v_wallet_id
-  from public.wallet_accounts
-  where user_id = v_request.user_id
-  for update;
-  if v_wallet_id is null then raise exception 'Wallet account not found'; end if;
 
   insert into public.wallet_ledger(
     wallet_id, user_id, entry_type, direction, amount, reference, description, metadata
