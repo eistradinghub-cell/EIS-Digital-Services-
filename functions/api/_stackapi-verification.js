@@ -70,7 +70,7 @@ export async function handleStackApiVerification({ request, env }, serviceType) 
       && /^[A-Za-z0-9]{16}$/.test(identityNumber);
     if (!(/^\d{11}$/.test(identityNumber) || isVirtualNin)) {
       return walletJson({
-        error: \`Enter a valid 11-digit \${serviceType.toUpperCase()} or an eligible 16-character vNIN.\`
+        error: "Enter a valid 11-digit " + serviceType.toUpperCase() + " or an eligible 16-character vNIN."
       }, 400);
     }
 
