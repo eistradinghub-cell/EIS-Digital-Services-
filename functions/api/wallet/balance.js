@@ -3,8 +3,11 @@ import { walletAuth, walletJson } from "../_wallet.js";
 const SUPABASE_URL = "https://mbihyrbfeatcynspzune.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_alh5WL2JbOK6yW_5z5Fq4A_kJQHWt1-";
 
-export async function onRequestGet({ request }) {
+export async function onRequestGet({ request, env }) {
   try {
+    if (env.EIS_WALLET_ENABLED !== "true") {
+      return walletJson({ error: "Wallet is not enabled yet." }, 503);
+    }
     const auth = await walletAuth(request);
     if (auth.error) return auth.error;
     const token = auth.token;
