@@ -54,6 +54,7 @@ begin
       'request_id', v_request.id,
       'status', v_request.status,
       'charged_amount', v_request.charged_amount,
+      'updated_at', v_request.updated_at,
       'existing', true,
       'safe_result', v_request.safe_result
     );
