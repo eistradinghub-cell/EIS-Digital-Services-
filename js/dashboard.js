@@ -163,7 +163,6 @@ async function handleWalletTopupReturn() {
         url.searchParams.get("trxref") ||
         sessionStorage.getItem("eis_wallet_topup_reference");
 
-    let verifiedSuccessfully = false;
     try {
         if (!reference) throw new Error("The payment reference was not found.");
         const token = await getWalletAccessToken();
@@ -179,7 +178,6 @@ async function handleWalletTopupReturn() {
         if (!response.ok || !result.success || !result.verified) {
             throw new Error(result.error || "Payment could not be confirmed.");
         }
-        verifiedSuccessfully = true;
         sessionStorage.removeItem("eis_wallet_topup_reference");
         await loadWalletBalance();
         setWalletStatus("Wallet top-up successful.", "success");
