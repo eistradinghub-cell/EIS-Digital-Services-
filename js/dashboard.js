@@ -1369,7 +1369,7 @@ function getGenericServiceFormData() {
     const data = {};
     $("generic-service-form")?.querySelectorAll("[name]").forEach(field => {
         if (field.disabled || ["submit","button","password","file"].includes(field.type)) return;
-        data[field.name] = String(field.value || "").trim();
+        data[field.name] = field.type === "checkbox" ? Boolean(field.checked) : String(field.value || "").trim();
     });
     data.first_name = data.first_name || data.agent_first_name || "";
     data.last_name = data.last_name || "";
