@@ -25,13 +25,23 @@ create index if not exists payments_service_id_idx
 create index if not exists site_runtime_status_updated_by_idx
   on public.site_runtime_status (updated_by);
 
+-- Remove only two verified duplicate/redundant SELECT policies.
+-- chat_conversations: the retained "Users can view own conversation" policy
+-- has the exact same authenticated role, command and predicate.
+drop policy if exists "Users can view own conversations"
+  on public.chat_conversations;
+
+-- notifications: the retained "Users can view their notifications" predicate
+-- includes user_id = auth.uid() AND additionally permits admins to view all.
+-- Keeping it preserves customer access and admin access.
+drop policy if exists "Users can view own notifications"
+  on public.notifications;
+
 commit;
 
 -- Intentionally not changed in this script:
--- * RLS policies with auth.uid() calls need policy-by-policy rewrites using
---   (select auth.uid()). Preserve each policy's role, command, USING and
---   WITH CHECK semantics and test admin/customer access before replacing.
--- * Multiple-permissive-policy advisor warnings are not all duplicates.
---   Some are intentional (admin + owner access); do not drop them blindly.
--- * The two identical customer SELECT policies on chat_conversations and the
---   duplicate/overlapping notifications policies need separate semantic review.
+-- * Other multiple-permissive-policy warnings combine separate access paths
+--   (for example customer-owned rows plus admin access) and are not duplicates.
+-- * RLS policies using auth.uid() should be rewritten to (select auth.uid())
+--   only after exact policy-by-policy review and local authorization tests.
+-- * No policies were dropped where their USING/WITH CHECK semantics differed.
