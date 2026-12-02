@@ -114,6 +114,9 @@ create trigger wallet_create_account_after_signup
   after insert on auth.users
   for each row execute function public.wallet_create_account_after_signup();
 
+-- Trigger-only helper: prevent direct RPC execution by API roles.
+revoke all on function public.wallet_create_account_after_signup() from public, anon, authenticated;
+
 -- Backfill existing customers safely.
 insert into public.wallet_accounts(user_id)
 select id from auth.users
@@ -221,3 +224,5 @@ drop trigger if exists wallet_ledger_immutable on public.wallet_ledger;
 create trigger wallet_ledger_immutable
   before update or delete on public.wallet_ledger
   for each row execute function public.wallet_ledger_reject_mutation();
+
+revoke all on function public.wallet_ledger_reject_mutation() from public, anon, authenticated;
