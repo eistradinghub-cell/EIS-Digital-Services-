@@ -17,12 +17,12 @@ The current EIS service catalogue contains:
 StackAPI's official Identity API documents BVN and NIN verification at both basic and advanced levels. These are separate from NIN/BVN modification and Kegow/Parkway BVN-user services. The customer BVN/NIN category pages now include service names matching **Basic Verification** and **Advanced Verification**, while preserving the existing modification services and Paystack application flow.
 
 Supported number-only products:
-- BVN Basic Verification — StackAPI provider price currently ₦60
-- BVN Advanced Verification — StackAPI provider price currently ₦100
-- NIN Basic Verification — StackAPI provider price currently ₦60
-- NIN Advanced Verification (NIN/vNIN) — StackAPI provider price currently ₦130
+- BVN Basic Verification — EIS retail ₦100; StackAPI provider cost ₦60
+- BVN Advanced Verification — EIS retail ₦150; StackAPI provider cost ₦100
+- NIN Basic Verification — EIS retail ₦100; StackAPI provider cost ₦60
+- NIN Advanced Verification (NIN/vNIN) — EIS retail ₦150; StackAPI provider cost ₦130
 
-The server adapter selects the provider's documented `level: basic|advanced` from the service name. Advanced NIN accepts a standard 11-digit NIN or a 16-character vNIN. Optional first name, last name and date of birth can be sent for provider matching. The customer-facing EIS price remains the value configured in Admin Prices Management; StackAPI's cost is not automatically treated as EIS retail price.
+The server adapter selects the provider's documented `level: basic|advanced` from the service name. Advanced NIN accepts a standard 11-digit NIN or a 16-character vNIN. Optional first name, last name and date of birth can be sent for provider matching. The approved EIS retail prices are BVN Basic ₦100, BVN Advanced ₦150, NIN Basic ₦100 and NIN Advanced ₦150. StackAPI provider costs are separate and must never be used as customer prices. The server reads the retail amount from the selected `services.price` record.
 
 StackAPI also lists BVN Face Match (provider price ₦110) and NIN Face Match (provider price ₦200). These require a biometric/selfie workflow and must not be routed through the number-only endpoint. They are not activated in the current branch until the exact StackAPI face-match/session contract and image handling are confirmed and tested.
 
