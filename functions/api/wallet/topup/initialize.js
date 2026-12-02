@@ -43,7 +43,7 @@ export async function onRequestPost({ request, env }) {
         amount: amount * 100,
         currency: "NGN",
         reference,
-        callback_url: "https://eis-digital-services1.pages.dev/dashboard.html?wallet_topup=1",
+        callback_url: new URL("/dashboard.html?wallet_topup=1", request.url).toString(),
         metadata: { eis_wallet_topup: true, user_id: auth.user.id }
       })
     });
