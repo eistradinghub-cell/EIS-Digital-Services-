@@ -112,7 +112,11 @@ export async function handleStackApiVerification({ request, env }, serviceType) 
       return walletJson({ error: "This verification request failed. Start a new request to try again." }, 409);
     }
     if (reservation.existing && reservation.status === "processing") {
-      return walletJson({ success: true, pending: true, request_id: requestId, message: "Your verification is processing. Please do not submit it again." }, 202);
+      const lastUpdated = Date.parse(reservation.updated_at || "");
+      if (!Number.isFinite(lastUpdated) || Date.now() - lastUpdated < 45000) {
+        return walletJson({ success: true, pending: true, request_id: requestId, message: "Your verification is processing. Please wait before checking again." }, 202);
+      }
+      // Reuse the same provider idempotency key when replaying a stale reservation.
     }
 
     const providerEndpoint = serviceType === "nin"
