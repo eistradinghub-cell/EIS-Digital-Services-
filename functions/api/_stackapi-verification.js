@@ -43,24 +43,7 @@ export async function handleStackApiVerification({ request, env }, serviceType) 
     }
 
     const field = serviceType === "nin" ? "nin" : "bvn";
-    const serviceName = String(service.name || "");
-    const level = /\badvanced\b/i.test(serviceName) ? "advanced" : "basic";
     const identityNumber = String(body?.[field] || "").replace(/\s/g, "");
-    const isVirtualNin = serviceType === "nin" && level === "advanced"
-      && /^[A-Za-z0-9]{16}$/.test(identityNumber);
-    if (!(/^\d{11}$/.test(identityNumber) || isVirtualNin)) {
-      return walletJson({
-        error: \`Enter a valid 11-digit \${serviceType.toUpperCase()} or an eligible 16-character vNIN.\`
-      }, 400);
-    }
-
-    const firstName = String(body?.first_name || "").trim();
-    const lastName = String(body?.last_name || "").trim();
-    const dateOfBirth = String(body?.date_of_birth || "").trim();
-    if (firstName.length > 100 || lastName.length > 100
-      || (dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth))) {
-      return walletJson({ error: "Check the optional name and date-of-birth fields." }, 400);
-    }
 
     const serviceId = String(body?.service_id || "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(serviceId)) {
@@ -79,6 +62,24 @@ export async function handleStackApiVerification({ request, env }, serviceType) 
     const service = services[0];
     if (!service || !Number.isFinite(Number(service.price)) || Number(service.price) <= 0) {
       return walletJson({ error: "Service or price is unavailable." }, 400);
+    }
+
+    const serviceName = String(service.name || "");
+    const level = /\badvanced\b/i.test(serviceName) ? "advanced" : "basic";
+    const isVirtualNin = serviceType === "nin" && level === "advanced"
+      && /^[A-Za-z0-9]{16}$/.test(identityNumber);
+    if (!(/^\d{11}$/.test(identityNumber) || isVirtualNin)) {
+      return walletJson({
+        error: \`Enter a valid 11-digit \${serviceType.toUpperCase()} or an eligible 16-character vNIN.\`
+      }, 400);
+    }
+
+    const firstName = String(body?.first_name || "").trim();
+    const lastName = String(body?.last_name || "").trim();
+    const dateOfBirth = String(body?.date_of_birth || "").trim();
+    if (firstName.length > 100 || lastName.length > 100
+      || (dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth))) {
+      return walletJson({ error: "Check the optional name and date-of-birth fields." }, 400);
     }
 
     const correctType = new RegExp(\`\\\\b\${serviceType.toUpperCase()}\\\\b\`, "i").test(serviceName);
