@@ -163,6 +163,7 @@ async function handleWalletTopupReturn() {
         url.searchParams.get("trxref") ||
         sessionStorage.getItem("eis_wallet_topup_reference");
 
+    let verifiedSuccessfully = false;
     try {
         if (!reference) throw new Error("The payment reference was not found.");
         const token = await getWalletAccessToken();
@@ -178,14 +179,20 @@ async function handleWalletTopupReturn() {
         if (!response.ok || !result.success || !result.verified) {
             throw new Error(result.error || "Payment could not be confirmed.");
         }
+        verifiedSuccessfully = true;
+        sessionStorage.removeItem("eis_wallet_topup_reference");
         await loadWalletBalance();
         setWalletStatus("Wallet top-up successful.", "success");
-    } catch (error) {
-        setWalletStatus(error.message || "Payment is not confirmed yet. Your wallet has not been credited.", "error");
-    } finally {
-        sessionStorage.removeItem("eis_wallet_topup_reference");
         ["wallet_topup", "reference", "trxref"].forEach(key => url.searchParams.delete(key));
         history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+    } catch (error) {
+        // Keep the reference and callback URL so the customer can refresh and
+        // retry verification if Paystack/Supabase is temporarily unavailable.
+        setWalletStatus(
+            (error.message || "Payment is not confirmed yet.") +
+            " Your payment reference has been kept. Refresh this page to check again.",
+            "error"
+        );
     }
     return true;
 }
