@@ -25,8 +25,8 @@ export async function handleStackApiVerification({ request, env }, serviceType) 
     const auth = await walletAuth(request);
     if (auth.error) return auth.error;
 
-    if (env.STACKAPI_ENABLED !== "true") {
-      return walletJson({ error: "Verification is not enabled yet." }, 503);
+    if (env.EIS_WALLET_ENABLED !== "true" || env.STACKAPI_ENABLED !== "true") {
+      return walletJson({ error: "Wallet verification is not enabled yet." }, 503);
     }
     const secretKey = env.STACKAPI_SECRET_KEY;
     const publicKey = env.STACKAPI_PUBLIC_KEY;
