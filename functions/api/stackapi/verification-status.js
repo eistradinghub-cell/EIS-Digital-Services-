@@ -4,6 +4,9 @@ export async function onRequestGet({ request, env }) {
   try {
     const auth = await walletAuth(request);
     if (auth.error) return auth.error;
+    if (env.EIS_WALLET_ENABLED !== "true" || env.STACKAPI_ENABLED !== "true") {
+      return walletJson({ error: "Wallet verification is not enabled yet." }, 503);
+    }
     const requestId = new URL(request.url).searchParams.get("id");
     if (!requestId || !/^[0-9a-f-]{36}$/i.test(requestId)) {
       return walletJson({ error: "A valid request ID is required." }, 400);
