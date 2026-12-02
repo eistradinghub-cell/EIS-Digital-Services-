@@ -49,3 +49,31 @@
  .eis-wallet-add-button{width:100%}
  .eis-wallet-status{text-align:left;max-width:none}
 }
+
+/* StackAPI consent control: keep the checkbox compact and readable. */
+.dashboard-page #generic-service-form .stackapi-consent{
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+  padding:13px 14px;
+  border:1px solid #dce7e2;
+  border-radius:9px;
+  background:#f7fbf9;
+}
+.dashboard-page #generic-service-form .stackapi-consent input[type="checkbox"]{
+  flex:0 0 18px;
+  width:18px;
+  min-width:18px;
+  max-width:18px;
+  min-height:18px;
+  height:18px;
+  margin:2px 0 0;
+  accent-color:#176b58;
+}
+.dashboard-page #generic-service-form .stackapi-consent label{
+  margin:0;
+  color:#43584f;
+  font-size:12px;
+  font-weight:500;
+  line-height:1.6;
+}
