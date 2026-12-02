@@ -178,8 +178,8 @@ async function handleWalletTopupReturn() {
         if (!response.ok || !result.success || !result.verified) {
             throw new Error(result.error || "Payment could not be confirmed.");
         }
-        setWalletStatus("Wallet top-up successful.", "success");
         await loadWalletBalance();
+        setWalletStatus("Wallet top-up successful.", "success");
     } catch (error) {
         setWalletStatus(error.message || "Payment is not confirmed yet. Your wallet has not been credited.", "error");
     } finally {
