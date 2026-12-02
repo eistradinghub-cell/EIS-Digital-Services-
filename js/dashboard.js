@@ -1356,7 +1356,7 @@ async function submitStackApiVerification(service, form, formData, button) {
         return;
     }
     if (!response.ok || result.success !== true || result.verified !== true) {
-        if (response.status >= 400 && response.status < 500 && response.status !== 409) sessionStorage.removeItem(storageKey);
+        if (response.status >= 400 && response.status < 500) sessionStorage.removeItem(storageKey);
         throw new Error(result.error || "Verification could not be completed.");
     }
     sessionStorage.removeItem(storageKey);
