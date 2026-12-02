@@ -40,7 +40,7 @@ export async function onRequestPost({ request, env }) {
     if (tx.reference === reference && ["failed", "abandoned"].includes(String(tx.status).toLowerCase())) {
       await walletRest(env, `wallet_topups?reference=eq.${encodeURIComponent(reference)}&user_id=eq.${encodeURIComponent(auth.user.id)}&status=eq.pending`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "failed", updated_at: new Date().toISOString() })
       });
       return walletJson({ error: "The wallet payment was not successful." }, 400);
