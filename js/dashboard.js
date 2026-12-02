@@ -27,14 +27,14 @@ const CUSTOMER_SERVICE_CATEGORIES = {
         matches: name => isBvnUserService(name)
     },
     bvn: {
-        title: "BVN Modifications",
-        description: "Select the BVN detail you want to update.",
-        matches: name => isBvnModificationService(name)
+        title: "BVN Verifications",
+        description: "Choose a BVN verification service or an existing BVN modification service.",
+        matches: name => isBvnModificationService(name) || isStackApiBvnVerificationService(name)
     },
     nin: {
-        title: "NIN Modifications",
-        description: "Select the NIN detail you want to update.",
-        matches: name => isNinModificationService(name)
+        title: "NIN Verifications",
+        description: "Choose a NIN verification service or an existing NIN modification service.",
+        matches: name => isNinModificationService(name) || isStackApiNinVerificationService(name)
     }
 };
 let activeServiceCategory = null;
@@ -3044,6 +3044,25 @@ function isBvnModificationService(name = "") {
 
 function isNinModificationService(name = "") {
     return /^nin\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
+}
+
+// StackAPI basic and advanced verification products are listed with the
+// existing BVN/NIN category. Face-match products use a separate biometric
+// workflow and are not treated as ordinary number-only checks.
+function isStackApiBvnVerificationService(name = "") {
+    const value = String(name || "").trim();
+    return /^bvn\b/i.test(value)
+        && /\b(?:basic|advanced)\b/i.test(value)
+        && /\b(?:verification|verify|check)\b/i.test(value)
+        && !/modification|modify|face[ -]?match/i.test(value);
+}
+
+function isStackApiNinVerificationService(name = "") {
+    const value = String(name || "").trim();
+    return /^nin\b/i.test(value)
+        && /\b(?:basic|advanced)\b/i.test(value)
+        && /\b(?:verification|verify|check)\b/i.test(value)
+        && !/modification|modify|face[ -]?match/i.test(value);
 }
 
 function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData = true) {
