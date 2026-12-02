@@ -12,7 +12,7 @@
 .eis-wallet-balance{margin:10px 0 5px;color:#14243b;font-size:clamp(26px,4vw,34px);font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 .eis-wallet-caption{margin:0;color:#738094;font-size:13px;line-height:1.55}
 .eis-wallet-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
-.eis-wallet-add-button,.eis-wallet-submit{border:0;border-radius:10px;background:#176b58;color:#fff;font:600 14px/1.2 inherit;padding:13px 20px;cursor:pointer;transition:background .18s ease,transform .18s ease}
+.eis-wallet-add-button,.eis-wallet-submit{border:0;border-radius:10px;background:#176b58;color:#fff;font-family:inherit;font-size:14px;font-weight:600;line-height:1.2;padding:13px 20px;cursor:pointer;transition:background .18s ease,transform .18s ease}
 .eis-wallet-add-button:hover,.eis-wallet-submit:hover{background:#105643}
 .eis-wallet-add-button:active,.eis-wallet-submit:active{transform:translateY(1px)}
 .eis-wallet-add-button:disabled,.eis-wallet-submit:disabled{opacity:.6;cursor:wait}
@@ -31,7 +31,7 @@
 .eis-wallet-amount-input{display:flex;align-items:center;gap:9px;border:1px solid #d9e2eb;border-radius:10px;padding:0 13px;background:#fff}
 .eis-wallet-amount-input:focus-within{border-color:#2c8a70;box-shadow:0 0 0 3px rgba(44,138,112,.1)}
 .eis-wallet-amount-input span{color:#7b8998;font-weight:600}
-.eis-wallet-amount-input input{width:100%;min-width:0;border:0;outline:0;padding:14px 0;color:#17263c;font:600 17px inherit;background:transparent}
+.eis-wallet-amount-input input{width:100%;min-width:0;border:0;outline:0;padding:14px 0;color:#17263c;font-family:inherit;font-size:17px;font-weight:600;background:transparent}
 .eis-wallet-dialog-form small{display:block;margin-top:8px;color:#8793a2;font-size:11px}
 .eis-wallet-dialog-message{min-height:18px;margin:10px 0;color:#647487;font-size:12px}
 .eis-wallet-submit{width:100%;padding:15px}
