@@ -1245,7 +1245,7 @@ function renderStackApiVerificationForm(service) {
     if (!form || !grid || !title) return false;
     const name = String(service?.name || "");
     const type = isStackApiNinVerificationService(name) ? "NIN" : "BVN";
-    const advanced = /\\badvanced\\b/i.test(name);
+    const advanced = /\badvanced\b/i.test(name);
     const identityLabel = type === "NIN" && advanced ? "NIN or vNIN" : type;
     title.textContent = service.name + " verification";
     title.classList.add("eis-application-form-title");
