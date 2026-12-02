@@ -1,4 +1,4 @@
-import { walletAuth, walletJson, walletRest, walletRpc } from "../_wallet.js";
+import { walletAuth, walletJson, walletRest, walletRpc } from "../../_wallet.js";
 
 export async function onRequestPost({ request, env }) {
   try {
