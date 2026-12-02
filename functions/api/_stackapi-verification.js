@@ -82,7 +82,7 @@ export async function handleStackApiVerification({ request, env }, serviceType) 
       return walletJson({ error: "Check the optional name and date-of-birth fields." }, 400);
     }
 
-    const correctType = new RegExp(\`\\\\b\${serviceType.toUpperCase()}\\\\b\`, "i").test(serviceName);
+    const correctType = new RegExp("\\b" + serviceType.toUpperCase() + "\\b", "i").test(serviceName);
     const unsupported = /(modification|modify|premium|face[ -]?match|ipe|clearance|phone|v2)/i.test(serviceName);
     const configuredLevel = /\b(?:basic|advanced)\b/i.test(serviceName);
     if (!correctType || unsupported || !configuredLevel || !/verif|check|lookup/i.test(serviceName)) {
