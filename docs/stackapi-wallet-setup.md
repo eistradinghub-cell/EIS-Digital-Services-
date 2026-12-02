@@ -80,6 +80,9 @@ These limits are provisional and should be confirmed by EIS before production. P
 - Provider success settles the request; a definite provider refusal/no-record response reverses the customer debit.
 - Timeouts and uncertain provider responses remain in reconciliation status; the code does not automatically refund or create a new request that could duplicate a provider charge.
 - Provider data is returned only to the authenticated requester and is not stored by EIS in the current adapter.
+- The customer dashboard has dedicated BVN/NIN verification forms with an explicit consent checkbox; advanced products include optional name and date-of-birth fields.
+- StackAPI identity values are not written to the dashboard's localStorage/sessionStorage application drafts.
+- The customer flow uses an idempotency key and checks pending requests through the authenticated status endpoint; uncertain results remain pending for reconciliation.
 - StackAPI credentials stay server-side.
 
 ## Release checklist
