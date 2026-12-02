@@ -43,9 +43,23 @@ export async function handleStackApiVerification({ request, env }, serviceType) 
     }
 
     const field = serviceType === "nin" ? "nin" : "bvn";
+    const serviceName = String(service.name || "");
+    const level = /\badvanced\b/i.test(serviceName) ? "advanced" : "basic";
     const identityNumber = String(body?.[field] || "").replace(/\s/g, "");
-    if (!/^\d{11}$/.test(identityNumber)) {
-      return walletJson({ error: `Enter a valid 11-digit ${serviceType.toUpperCase()}.` }, 400);
+    const isVirtualNin = serviceType === "nin" && level === "advanced"
+      && /^[A-Za-z0-9]{16}$/.test(identityNumber);
+    if (!(/^\d{11}$/.test(identityNumber) || isVirtualNin)) {
+      return walletJson({
+        error: \`Enter a valid 11-digit \${serviceType.toUpperCase()} or an eligible 16-character vNIN.\`
+      }, 400);
+    }
+
+    const firstName = String(body?.first_name || "").trim();
+    const lastName = String(body?.last_name || "").trim();
+    const dateOfBirth = String(body?.date_of_birth || "").trim();
+    if (firstName.length > 100 || lastName.length > 100
+      || (dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth))) {
+      return walletJson({ error: "Check the optional name and date-of-birth fields." }, 400);
     }
 
     const serviceId = String(body?.service_id || "");
@@ -67,15 +81,20 @@ export async function handleStackApiVerification({ request, env }, serviceType) 
       return walletJson({ error: "Service or price is unavailable." }, 400);
     }
 
-    const serviceName = String(service.name || "");
-    const correctType = new RegExp(`\\b${serviceType.toUpperCase()}\\b`, "i").test(serviceName);
-    const unsupported = /(modification|modify|premium|face|match|ipe|clearance|phone|advanced|v2)/i.test(serviceName);
-    if (!correctType || unsupported || !/verif|check|lookup|basic/i.test(serviceName)) {
-      return walletJson({ error: "This service is not configured for StackAPI basic verification." }, 400);
+    const correctType = new RegExp(\`\\\\b\${serviceType.toUpperCase()}\\\\b\`, "i").test(serviceName);
+    const unsupported = /(modification|modify|premium|face[ -]?match|ipe|clearance|phone|v2)/i.test(serviceName);
+    const configuredLevel = /\b(?:basic|advanced)\b/i.test(serviceName);
+    if (!correctType || unsupported || !configuredLevel || !/verif|check|lookup/i.test(serviceName)) {
+      return walletJson({ error: "This service is not configured for StackAPI basic or advanced verification." }, 400);
     }
 
     const amount = Number(service.price);
-    const requestHash = await sha256Hex(`${serviceType}:${identityNumber}:${serviceId}`);
+    const requestHash = await sha256Hex(JSON.stringify({
+      serviceType, level, identityNumber, serviceId,
+      firstName: firstName.toLowerCase(),
+      lastName: lastName.toLowerCase(),
+      dateOfBirth
+    }));
     let reservation;
     try {
       reservation = await callRpc(env, "wallet_reserve_verification", {
@@ -133,7 +152,13 @@ export async function handleStackApiVerification({ request, env }, serviceType) 
           "Content-Type": "application/json",
           "Idempotency-Key": `eis-${requestId}`
         },
-        body: JSON.stringify({ [field]: identityNumber, level: "basic" }),
+        body: JSON.stringify({
+          [field]: identityNumber,
+          level,
+          ...(firstName ? { first_name: firstName } : {}),
+          ...(lastName ? { last_name: lastName } : {}),
+          ...(dateOfBirth ? { date_of_birth: dateOfBirth } : {})
+        }),
         signal: AbortSignal.timeout(18000)
       });
       providerPayload = await readJson(providerResponse);
@@ -180,6 +205,7 @@ export async function handleStackApiVerification({ request, env }, serviceType) 
     const safeResult = {
       success: true,
       service_type: serviceType,
+      level,
       provider_reference: providerReference || null
     };
     const completed = await callRpc(env, "wallet_complete_verification", {
