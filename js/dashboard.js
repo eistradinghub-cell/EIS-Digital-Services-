@@ -654,7 +654,10 @@ function selectService(service) {
         legacyForm.style.display = "block";
     } else {
         $("generic-service-form")?.reset();
-        if (!renderGenericServiceForm(service, formData, hasTransient)) return;
+        const rendered = isStackApiVerificationService(service)
+            ? renderStackApiVerificationForm(service)
+            : renderGenericServiceForm(service, formData, hasTransient);
+        if (!rendered) return;
     }
     if (form) {
         // Apply the same heading and application-details treatment to the
@@ -663,7 +666,9 @@ function selectService(service) {
         if (formHeading) formHeading.classList.add("eis-application-form-title");
 
         const submitButton = form.querySelector('button[type="submit"]');
-        if (submitButton) submitButton.textContent = isSuperAdmin ? "Submit application" : "Continue to payment";
+        if (submitButton) submitButton.textContent = isStackApiVerificationService(service)
+            ? "Verify identity"
+            : (isSuperAdmin ? "Submit application" : "Continue to payment");
 
         const message = form.querySelector(".msg");
         if (message) {
@@ -1224,6 +1229,142 @@ function renderGenericServiceForm(service, formData = {}, includeSensitive = fal
     return true;
 }
 
+function isStackApiVerificationService(service) {
+    const name = String(service?.name || "");
+    return isStackApiBvnVerificationService(name) || isStackApiNinVerificationService(name);
+}
+
+function renderStackApiVerificationForm(service) {
+    const form = $("generic-service-form");
+    const grid = $("generic-service-form-grid");
+    const title = $("generic-service-form-title");
+    if (!form || !grid || !title) return false;
+    const name = String(service?.name || "");
+    const type = isStackApiNinVerificationService(name) ? "NIN" : "BVN";
+    const advanced = /\\badvanced\\b/i.test(name);
+    const identityLabel = type === "NIN" && advanced ? "NIN or vNIN" : type;
+    title.textContent = service.name + " verification";
+    title.classList.add("eis-application-form-title");
+    form.querySelector(".bvn-modification-intro")?.remove();
+    grid.replaceChildren();
+    const fields = [
+        { key: type.toLowerCase(), label: identityLabel + " number", type: "text", placeholder: type === "NIN" && advanced ? "Enter 11-digit NIN or 16-character vNIN" : "Enter your " + type + " number", required: true, autocomplete: "off", maxLength: type === "NIN" && advanced ? 16 : 11 }
+    ];
+    if (advanced) {
+        fields.push(
+            { key: "first_name", label: "First name (optional)", type: "text" },
+            { key: "last_name", label: "Last name (optional)", type: "text" },
+            { key: "date_of_birth", label: "Date of birth (optional)", type: "date" }
+        );
+    }
+    fields.forEach((field, index) => {
+        const wrap = document.createElement("div");
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.id = "stackapi-field-" + field.key;
+        input.name = field.key;
+        input.type = field.type;
+        input.required = Boolean(field.required);
+        input.autocomplete = field.autocomplete || "off";
+        if (field.placeholder) input.placeholder = field.placeholder;
+        if (field.maxLength) input.maxLength = field.maxLength;
+        label.htmlFor = input.id;
+        label.textContent = field.label + (field.required ? " *" : "");
+        wrap.append(label, input);
+        grid.appendChild(wrap);
+    });
+    const consentWrap = document.createElement("div");
+    consentWrap.className = "full stackapi-consent";
+    const consent = document.createElement("input");
+    consent.type = "checkbox";
+    consent.id = "stackapi-consent";
+    consent.name = "consent";
+    consent.required = true;
+    const consentLabel = document.createElement("label");
+    consentLabel.htmlFor = consent.id;
+    consentLabel.textContent = "I consent to EIS Digital Services securely submitting these details to its identity verification provider for this verification request.";
+    consentWrap.append(consent, consentLabel);
+    grid.appendChild(consentWrap);
+    form.style.display = "block";
+    return true;
+}
+
+function getStackApiIdempotencyKey(serviceId) {
+    const key = "eis_stackapi_request_" + currentUser.id + "_" + serviceId;
+    let value = sessionStorage.getItem(key);
+    if (!value) {
+        value = "eis-" + crypto.randomUUID();
+        sessionStorage.setItem(key, value);
+    }
+    return { storageKey: key, value };
+}
+
+async function submitStackApiVerification(service, form, formData, button) {
+    const name = String(service.name || "");
+    const type = isStackApiNinVerificationService(name) ? "nin" : "bvn";
+    const { storageKey, value: idempotencyKey } = getStackApiIdempotencyKey(service.id);
+    const messageId = "generic-service-form-msg";
+    const setMessage = (message, status = "info") => showMessage(message, status, messageId);
+    const token = await getWalletAccessToken();
+    const response = await fetch("/api/stackapi/verify-" + type, {
+        method: "POST",
+        headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "application/json",
+            "Idempotency-Key": idempotencyKey
+        },
+        body: JSON.stringify({
+            service_id: service.id,
+            [type]: formData[type],
+            consent: formData.consent === true,
+            first_name: formData.first_name || "",
+            last_name: formData.last_name || "",
+            date_of_birth: formData.date_of_birth || ""
+        })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 202 && result.pending) {
+        setMessage(result.message || "Your verification is processing. Please wait; do not submit another request.", "info");
+        if (button) button.textContent = "Check verification status";
+        const statusUrl = "/api/stackapi/verification-status?id=" + encodeURIComponent(result.request_id);
+        let finished = false;
+        for (let attempt = 0; attempt < 12; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 5000));
+            const statusResponse = await fetch(statusUrl, { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+            const statusResult = await statusResponse.json().catch(() => ({}));
+            const status = statusResult?.request?.status;
+            if (status === "succeeded") {
+                finished = true;
+                sessionStorage.removeItem(storageKey);
+                setMessage("Verification completed successfully. Your wallet has been charged " + formatCurrency(statusResult.request.charged_amount) + ".", "ok");
+                await loadWalletBalance();
+                break;
+            }
+            if (status === "failed") {
+                finished = true;
+                sessionStorage.removeItem(storageKey);
+                setMessage("Verification could not be completed. Any reserved wallet charge has been reversed.", "err");
+                await loadWalletBalance();
+                break;
+            }
+        }
+        if (!finished) setMessage("Your request is still being reconciled. Keep this service page open and check again later. Do not start a new request.", "info");
+        return;
+    }
+    if (!response.ok || result.success !== true || result.verified !== true) {
+        if (response.status >= 400 && response.status < 500 && response.status !== 409) sessionStorage.removeItem(storageKey);
+        throw new Error(result.error || "Verification could not be completed.");
+    }
+    sessionStorage.removeItem(storageKey);
+    const data = result.data || {};
+    const summary = Object.entries(data).filter(([key, value]) =>
+        !/(bvn|nin|phone|email|date.?of.?birth|address|account|photo|image|face|token|secret|password)/i.test(key)
+        && ["string","number","boolean"].includes(typeof value)
+    ).slice(0, 8).map(([key, value]) => key.replace(/_/g, " ") + ": " + String(value)).join(" • ");
+    setMessage("Verification completed successfully. Wallet charged " + formatCurrency(result.amount) + "." + (summary ? " " + summary : ""), "ok");
+    await loadWalletBalance();
+}
+
 function getGenericServiceFormData() {
     const data = {};
     $("generic-service-form")?.querySelectorAll("[name]").forEach(field => {
@@ -1290,6 +1431,19 @@ async function submitGenericServiceApplication(event) {
     const isSuperAdmin = String(currentProfile?.role || "").trim().toLowerCase() === "super_admin";
     if (!form.checkValidity()) { form.reportValidity(); return; }
     const formData = getGenericServiceFormData();
+    if (isStackApiVerificationService(selectedService)) {
+        const button = form.querySelector('button[type="submit"]');
+        if (button) { button.disabled = true; button.textContent = "Verifying..."; }
+        try {
+            await submitStackApiVerification(selectedService, form, formData, button);
+        } catch (error) {
+            console.error("StackAPI verification error:", error);
+            showMessage(error.message || "Verification could not be completed. Please try again.", "err", messageId);
+        } finally {
+            if (button) { button.disabled = false; button.textContent = "Verify identity"; }
+        }
+        return;
+    }
     if (!isSuperAdmin && !currentPaymentReference) {
         saveApplicationDraft();
         saveTransientFormDraft(formData);
