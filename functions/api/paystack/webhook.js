@@ -50,7 +50,7 @@ export async function onRequestPost({ request, env }) {
     const reference = tx?.reference;
     if (
       typeof reference !== "string" ||
-      !/^EIS[-_][a-f0-9]{32}$/i.test(reference) ||
+      !/^(?:EIS[-_][a-f0-9]{32}|EISW-[a-f0-9]{32})$/i.test(reference) ||
       tx?.status !== "success" ||
       tx?.currency !== "NGN" ||
       !Number.isSafeInteger(Number(tx?.amount)) ||
@@ -64,6 +64,56 @@ export async function onRequestPost({ request, env }) {
       Authorization: `Bearer ${serviceRoleKey}`,
       "Content-Type": "application/json"
     };
+
+    // Wallet top-ups are handled separately from existing service payments.
+    // This preserves the existing application-payment workflow.
+    if (/^EISW-[a-f0-9]{32}$/i.test(reference)) {
+      const topupLookup = await fetch(
+        `${SUPABASE_URL}/rest/v1/wallet_topups?reference=eq.${encodeURIComponent(reference)}&select=reference,user_id,amount,status,customer_email,provider_transaction_id`,
+        { headers }
+      );
+      if (!topupLookup.ok) return json({ error: "Could not look up wallet top-up." }, 502);
+      const topupRows = await topupLookup.json();
+      const topup = topupRows[0];
+      if (!topup) return json({ error: "Wallet top-up reference not found." }, 404);
+
+      const expectedKobo = Math.round(Number(topup.amount) * 100);
+      if (!Number.isSafeInteger(expectedKobo) || expectedKobo <= 0 || Number(tx.amount) !== expectedKobo) {
+        return json({ error: "Wallet top-up amount does not match." }, 409);
+      }
+
+      const topupVerification = await fetch(
+        `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+        { headers: { Authorization: `Bearer ${paystackKey}`, "Content-Type": "application/json" } }
+      );
+      if (!topupVerification.ok) return json({ error: "Could not verify wallet payment with Paystack." }, 502);
+      const topupVerified = await topupVerification.json();
+      const verifiedTopupTx = topupVerified?.data;
+      if (
+        !topupVerified.status || !verifiedTopupTx ||
+        verifiedTopupTx.reference !== reference ||
+        verifiedTopupTx.status !== "success" ||
+        verifiedTopupTx.currency !== "NGN" ||
+        Number(verifiedTopupTx.amount) !== expectedKobo ||
+        String(verifiedTopupTx.customer?.email || "").trim().toLowerCase() !==
+          String(topup.customer_email || "").trim().toLowerCase() ||
+        (tx.id != null && String(verifiedTopupTx.id) !== String(tx.id))
+      ) {
+        return json({ error: "Paystack wallet transaction verification did not match." }, 409);
+      }
+
+      const credit = await fetch(`${SUPABASE_URL}/rest/v1/rpc/wallet_mark_topup_paid`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          p_reference: reference,
+          p_amount: Number(topup.amount),
+          p_provider_transaction_id: String(verifiedTopupTx.id || "")
+        })
+      });
+      if (!credit.ok) return json({ error: "Wallet credit requires reconciliation." }, 502);
+      return json({ received: true, wallet_topup_processed: true });
+    }
 
     const lookup = await fetch(
       `${SUPABASE_URL}/rest/v1/payments?reference=eq.${encodeURIComponent(reference)}&select=reference,user_id,amount,status`,
