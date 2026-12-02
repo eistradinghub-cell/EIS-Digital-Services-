@@ -250,6 +250,8 @@ function getTransientFormDraft() {
 function saveTransientFormDraft(formData = null) {
     const key = getSessionDraftKey();
     if (!key || !selectedService || currentPaymentReference) return;
+    // Do not persist StackAPI identity inputs in localStorage or sessionStorage.
+    if (isStackApiVerificationService(selectedService)) return;
     try {
         const data = formData || (isLegacyBvnService(selectedService) ? getApplicationFormData() : getGenericServiceFormData());
         sessionStorage.setItem(key, JSON.stringify({
@@ -285,6 +287,8 @@ function saveApplicationDraft() {
     const key = getDraftKey();
 
     if (!key || !selectedService) return;
+    // StackAPI identity numbers must never be written to browser draft storage.
+    if (isStackApiVerificationService(selectedService)) return;
 
     try {
         const genericService = selectedService && !isLegacyBvnService(selectedService);
