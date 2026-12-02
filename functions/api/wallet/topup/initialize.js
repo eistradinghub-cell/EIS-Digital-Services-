@@ -5,6 +5,10 @@ export async function onRequestPost({ request, env }) {
     const auth = await walletAuth(request);
     if (auth.error) return auth.error;
 
+    if (env.EIS_WALLET_ENABLED !== "true") {
+      return walletJson({ error: "Wallet top-ups are not enabled yet." }, 503);
+    }
+
     const paystackKey = env.PAYSTACK_SECRET_KEY;
     if (!paystackKey || !env.SUPABASE_SERVICE_ROLE_KEY) {
       return walletJson({ error: "Wallet payment configuration is incomplete." }, 500);
