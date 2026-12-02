@@ -27,14 +27,14 @@ const CUSTOMER_SERVICE_CATEGORIES = {
         matches: name => isBvnUserService(name)
     },
     bvn: {
-        title: "BVN Modifications",
-        description: "Select the BVN detail you want to update.",
-        matches: name => isBvnModificationService(name)
+        title: "BVN Verifications",
+        description: "Choose a BVN verification service or an existing BVN modification service.",
+        matches: name => isBvnModificationService(name) || isStackApiBvnVerificationService(name)
     },
     nin: {
-        title: "NIN Modifications",
-        description: "Select the NIN detail you want to update.",
-        matches: name => isNinModificationService(name)
+        title: "NIN Verifications",
+        description: "Choose a NIN verification service or an existing NIN modification service.",
+        matches: name => isNinModificationService(name) || isStackApiNinVerificationService(name)
     }
 };
 let activeServiceCategory = null;
@@ -62,6 +62,137 @@ function formatCurrency(amount) {
         currency: "NGN",
         maximumFractionDigits: 2
     }).format(Number(amount) || 0);
+}
+
+function setWalletStatus(message, type = "") {
+    const status = $("eis-wallet-status");
+    if (!status) return;
+    status.textContent = message || "";
+    status.className = "eis-wallet-status" + (type ? " " + type : "");
+}
+
+function setWalletTopupMessage(message, type = "") {
+    const box = $("eis-wallet-topup-message");
+    if (!box) return;
+    box.textContent = message || "";
+    box.className = "eis-wallet-dialog-message" + (type ? " " + type : "");
+}
+
+async function getWalletAccessToken() {
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !data?.session?.access_token) throw new Error("Please sign in again.");
+    return data.session.access_token;
+}
+
+async function loadWalletBalance() {
+    const balanceNode = $("eis-wallet-balance");
+    if (!balanceNode || !currentUser) return;
+    try {
+        const token = await getWalletAccessToken();
+        const response = await fetch("/api/wallet/balance", {
+            headers: { Authorization: "Bearer " + token },
+            cache: "no-store"
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || "Wallet is not available yet.");
+        balanceNode.textContent = formatCurrency(result.balance);
+        setWalletStatus("Available for eligible services.");
+    } catch (error) {
+        balanceNode.textContent = "—";
+        setWalletStatus("Wallet setup is not active yet.", "error");
+    }
+}
+
+function setupWallet() {
+    const addButton = $("eis-wallet-add-button");
+    const dialog = $("eis-wallet-topup-dialog");
+    const form = $("eis-wallet-topup-form");
+    const closeButton = $("eis-wallet-topup-close");
+    const amountInput = $("eis-wallet-topup-amount");
+    const submitButton = $("eis-wallet-topup-submit");
+
+    addButton?.addEventListener("click", () => {
+        setWalletTopupMessage("");
+        if (dialog && !dialog.open) dialog.showModal();
+    });
+    closeButton?.addEventListener("click", () => dialog?.close());
+    dialog?.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+    });
+
+    form?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const amount = Number(amountInput?.value);
+        if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 500000) {
+            setWalletTopupMessage("Enter an amount between ₦1,000 and ₦500,000.", "error");
+            return;
+        }
+
+        if (submitButton) submitButton.disabled = true;
+        setWalletTopupMessage("Preparing secure payment…");
+        try {
+            const token = await getWalletAccessToken();
+            const response = await fetch("/api/wallet/topup/initialize", {
+                method: "POST",
+                headers: {
+                    Authorization: "Bearer " + token,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ amount })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success || !result.authorization_url || !result.reference) {
+                throw new Error(result.error || "Could not start wallet payment.");
+            }
+            sessionStorage.setItem("eis_wallet_topup_reference", result.reference);
+            window.location.href = result.authorization_url;
+        } catch (error) {
+            setWalletTopupMessage(error.message || "Could not start wallet payment. Please try again.", "error");
+            if (submitButton) submitButton.disabled = false;
+        }
+    });
+
+    loadWalletBalance();
+}
+
+async function handleWalletTopupReturn() {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("wallet_topup") !== "1") return false;
+
+    const reference = url.searchParams.get("reference") ||
+        url.searchParams.get("trxref") ||
+        sessionStorage.getItem("eis_wallet_topup_reference");
+
+    try {
+        if (!reference) throw new Error("The payment reference was not found.");
+        const token = await getWalletAccessToken();
+        const response = await fetch("/api/wallet/topup/verify", {
+            method: "POST",
+            headers: {
+                Authorization: "Bearer " + token,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ reference })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.verified) {
+            throw new Error(result.error || "Payment could not be confirmed.");
+        }
+        sessionStorage.removeItem("eis_wallet_topup_reference");
+        await loadWalletBalance();
+        setWalletStatus("Wallet top-up successful.", "success");
+        ["wallet_topup", "reference", "trxref"].forEach(key => url.searchParams.delete(key));
+        history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+    } catch (error) {
+        // Keep the reference and callback URL so the customer can refresh and
+        // retry verification if Paystack/Supabase is temporarily unavailable.
+        setWalletStatus(
+            (error.message || "Payment is not confirmed yet.") +
+            " Your payment reference has been kept. Refresh this page to check again.",
+            "error"
+        );
+    }
+    return true;
 }
 
 function formatDate(date) {
@@ -124,6 +255,8 @@ function getTransientFormDraft() {
 function saveTransientFormDraft(formData = null) {
     const key = getSessionDraftKey();
     if (!key || !selectedService || currentPaymentReference) return;
+    // Do not persist StackAPI identity inputs in localStorage or sessionStorage.
+    if (isStackApiVerificationService(selectedService)) return;
     try {
         const data = formData || (isLegacyBvnService(selectedService) ? getApplicationFormData() : getGenericServiceFormData());
         sessionStorage.setItem(key, JSON.stringify({
@@ -159,6 +292,8 @@ function saveApplicationDraft() {
     const key = getDraftKey();
 
     if (!key || !selectedService) return;
+    // StackAPI identity numbers must never be written to browser draft storage.
+    if (isStackApiVerificationService(selectedService)) return;
 
     try {
         const genericService = selectedService && !isLegacyBvnService(selectedService);
@@ -528,7 +663,10 @@ function selectService(service) {
         legacyForm.style.display = "block";
     } else {
         $("generic-service-form")?.reset();
-        if (!renderGenericServiceForm(service, formData, hasTransient)) return;
+        const rendered = isStackApiVerificationService(service)
+            ? renderStackApiVerificationForm(service)
+            : renderGenericServiceForm(service, formData, hasTransient);
+        if (!rendered) return;
     }
     if (form) {
         // Apply the same heading and application-details treatment to the
@@ -537,7 +675,9 @@ function selectService(service) {
         if (formHeading) formHeading.classList.add("eis-application-form-title");
 
         const submitButton = form.querySelector('button[type="submit"]');
-        if (submitButton) submitButton.textContent = isSuperAdmin ? "Submit application" : "Continue to payment";
+        if (submitButton) submitButton.textContent = isStackApiVerificationService(service)
+            ? "Verify identity"
+            : (isSuperAdmin ? "Submit application" : "Continue to payment");
 
         const message = form.querySelector(".msg");
         if (message) {
@@ -1098,11 +1238,147 @@ function renderGenericServiceForm(service, formData = {}, includeSensitive = fal
     return true;
 }
 
+function isStackApiVerificationService(service) {
+    const name = String(service?.name || "");
+    return isStackApiBvnVerificationService(name) || isStackApiNinVerificationService(name);
+}
+
+function renderStackApiVerificationForm(service) {
+    const form = $("generic-service-form");
+    const grid = $("generic-service-form-grid");
+    const title = $("generic-service-form-title");
+    if (!form || !grid || !title) return false;
+    const name = String(service?.name || "");
+    const type = isStackApiNinVerificationService(name) ? "NIN" : "BVN";
+    const advanced = /\badvanced\b/i.test(name);
+    const identityLabel = type === "NIN" && advanced ? "NIN or vNIN" : type;
+    title.textContent = service.name + " verification";
+    title.classList.add("eis-application-form-title");
+    form.querySelector(".bvn-modification-intro")?.remove();
+    grid.replaceChildren();
+    const fields = [
+        { key: type.toLowerCase(), label: identityLabel + " number", type: "text", placeholder: type === "NIN" && advanced ? "Enter 11-digit NIN or 16-character vNIN" : "Enter your " + type + " number", required: true, autocomplete: "off", maxLength: type === "NIN" && advanced ? 16 : 11 }
+    ];
+    if (advanced) {
+        fields.push(
+            { key: "first_name", label: "First name (optional)", type: "text" },
+            { key: "last_name", label: "Last name (optional)", type: "text" },
+            { key: "date_of_birth", label: "Date of birth (optional)", type: "date" }
+        );
+    }
+    fields.forEach((field, index) => {
+        const wrap = document.createElement("div");
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.id = "stackapi-field-" + field.key;
+        input.name = field.key;
+        input.type = field.type;
+        input.required = Boolean(field.required);
+        input.autocomplete = field.autocomplete || "off";
+        if (field.placeholder) input.placeholder = field.placeholder;
+        if (field.maxLength) input.maxLength = field.maxLength;
+        label.htmlFor = input.id;
+        label.textContent = field.label + (field.required ? " *" : "");
+        wrap.append(label, input);
+        grid.appendChild(wrap);
+    });
+    const consentWrap = document.createElement("div");
+    consentWrap.className = "full stackapi-consent";
+    const consent = document.createElement("input");
+    consent.type = "checkbox";
+    consent.id = "stackapi-consent";
+    consent.name = "consent";
+    consent.required = true;
+    const consentLabel = document.createElement("label");
+    consentLabel.htmlFor = consent.id;
+    consentLabel.textContent = "I consent to EIS Digital Services securely submitting these details to its identity verification provider for this verification request.";
+    consentWrap.append(consent, consentLabel);
+    grid.appendChild(consentWrap);
+    form.style.display = "block";
+    return true;
+}
+
+function getStackApiIdempotencyKey(serviceId) {
+    const key = "eis_stackapi_request_" + currentUser.id + "_" + serviceId;
+    let value = sessionStorage.getItem(key);
+    if (!value) {
+        value = "eis-" + crypto.randomUUID();
+        sessionStorage.setItem(key, value);
+    }
+    return { storageKey: key, value };
+}
+
+async function submitStackApiVerification(service, form, formData, button) {
+    const name = String(service.name || "");
+    const type = isStackApiNinVerificationService(name) ? "nin" : "bvn";
+    const { storageKey, value: idempotencyKey } = getStackApiIdempotencyKey(service.id);
+    const messageId = "generic-service-form-msg";
+    const setMessage = (message, status = "info") => showMessage(message, status, messageId);
+    const token = await getWalletAccessToken();
+    const response = await fetch("/api/stackapi/verify-" + type, {
+        method: "POST",
+        headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "application/json",
+            "Idempotency-Key": idempotencyKey
+        },
+        body: JSON.stringify({
+            service_id: service.id,
+            [type]: formData[type],
+            consent: formData.consent === true,
+            first_name: formData.first_name || "",
+            last_name: formData.last_name || "",
+            date_of_birth: formData.date_of_birth || ""
+        })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 202 && result.pending) {
+        setMessage(result.message || "Your verification is processing. Please wait; do not submit another request.", "info");
+        if (button) button.textContent = "Check verification status";
+        const statusUrl = "/api/stackapi/verification-status?id=" + encodeURIComponent(result.request_id);
+        let finished = false;
+        for (let attempt = 0; attempt < 12; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 5000));
+            const statusResponse = await fetch(statusUrl, { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+            const statusResult = await statusResponse.json().catch(() => ({}));
+            const status = statusResult?.request?.status;
+            if (status === "succeeded") {
+                finished = true;
+                sessionStorage.removeItem(storageKey);
+                setMessage("Verification completed successfully. Your wallet has been charged " + formatCurrency(statusResult.request.charged_amount) + ".", "ok");
+                await loadWalletBalance();
+                break;
+            }
+            if (status === "failed") {
+                finished = true;
+                sessionStorage.removeItem(storageKey);
+                setMessage("Verification could not be completed. Any reserved wallet charge has been reversed.", "err");
+                await loadWalletBalance();
+                break;
+            }
+        }
+        if (!finished) setMessage("Your request is still being reconciled. Keep this service page open and check again later. Do not start a new request.", "info");
+        return;
+    }
+    if (!response.ok || result.success !== true || result.verified !== true) {
+        if (response.status >= 400 && response.status < 500) sessionStorage.removeItem(storageKey);
+        throw new Error(result.error || "Verification could not be completed.");
+    }
+    sessionStorage.removeItem(storageKey);
+    const data = result.data || {};
+    const summary = Object.entries(data).filter(([key, value]) =>
+        !/(bvn|nin|phone|email|date.?of.?birth|address|account|photo|image|face|token|secret|password)/i.test(key)
+        && ["string","number","boolean"].includes(typeof value)
+    ).slice(0, 8).map(([key, value]) => key.replace(/_/g, " ") + ": " + String(value)).join(" • ");
+    setMessage("Verification completed successfully. Wallet charged " + formatCurrency(result.amount) + "." + (summary ? " " + summary : ""), "ok");
+    await loadWalletBalance();
+}
+
 function getGenericServiceFormData() {
     const data = {};
     $("generic-service-form")?.querySelectorAll("[name]").forEach(field => {
         if (field.disabled || ["submit","button","password","file"].includes(field.type)) return;
-        data[field.name] = String(field.value || "").trim();
+        data[field.name] = field.type === "checkbox" ? Boolean(field.checked) : String(field.value || "").trim();
     });
     data.first_name = data.first_name || data.agent_first_name || "";
     data.last_name = data.last_name || "";
@@ -1164,6 +1440,19 @@ async function submitGenericServiceApplication(event) {
     const isSuperAdmin = String(currentProfile?.role || "").trim().toLowerCase() === "super_admin";
     if (!form.checkValidity()) { form.reportValidity(); return; }
     const formData = getGenericServiceFormData();
+    if (isStackApiVerificationService(selectedService)) {
+        const button = form.querySelector('button[type="submit"]');
+        if (button) { button.disabled = true; button.textContent = "Verifying..."; }
+        try {
+            await submitStackApiVerification(selectedService, form, formData, button);
+        } catch (error) {
+            console.error("StackAPI verification error:", error);
+            showMessage(error.message || "Verification could not be completed. Please try again.", "err", messageId);
+        } finally {
+            if (button) { button.disabled = false; button.textContent = "Verify identity"; }
+        }
+        return;
+    }
     if (!isSuperAdmin && !currentPaymentReference) {
         saveApplicationDraft();
         saveTransientFormDraft(formData);
@@ -2920,6 +3209,25 @@ function isNinModificationService(name = "") {
     return /^nin\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
 }
 
+// StackAPI basic and advanced verification products are listed with the
+// existing BVN/NIN category. Face-match products use a separate biometric
+// workflow and are not treated as ordinary number-only checks.
+function isStackApiBvnVerificationService(name = "") {
+    const value = String(name || "").trim();
+    return /^bvn\b/i.test(value)
+        && /\b(?:basic|advanced)\b/i.test(value)
+        && /\b(?:verification|verify|check)\b/i.test(value)
+        && !/modification|modify|face[ -]?match/i.test(value);
+}
+
+function isStackApiNinVerificationService(name = "") {
+    const value = String(name || "").trim();
+    return /^nin\b/i.test(value)
+        && /\b(?:basic|advanced)\b/i.test(value)
+        && /\b(?:verification|verify|check)\b/i.test(value)
+        && !/modification|modify|face[ -]?match/i.test(value);
+}
+
 function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData = true) {
     const category = CUSTOMER_SERVICE_CATEGORIES[categoryKey];
     if (!category) return;
@@ -3063,9 +3371,9 @@ async function loadServices() {
         servicesHeading.textContent = activeServiceCategory === "android"
             ? "Android BVN Users / Licence"
             : activeServiceCategory === "bvn"
-                ? "BVN Modifications"
+                ? "BVN Verifications"
                 : activeServiceCategory === "nin"
-                    ? "NIN Modifications"
+                    ? "NIN Verifications"
                     : "Available Services";
     }
 
@@ -3270,7 +3578,8 @@ async function initializeDashboard() {
     delete window.__eisInitialCustomerRoute;
     delete window.__eisInitialCustomerCategory;
     const callbackUrl = new URL(window.location.href);
-    const hasPaymentReturn = Boolean(callbackUrl.searchParams.get("reference") || callbackUrl.searchParams.get("trxref") || getSavedPaymentReference());
+    const isWalletTopupReturn = callbackUrl.searchParams.get("wallet_topup") === "1";
+    const hasPaymentReturn = !isWalletTopupReturn && Boolean(callbackUrl.searchParams.get("reference") || callbackUrl.searchParams.get("trxref") || getSavedPaymentReference());
     if (hasPaymentReturn) {
         if (initialCustomerRoute?.category) activeServiceCategory = initialCustomerRoute.category;
         document.body.classList.add("eis-paid-submission-loading");
@@ -3372,6 +3681,7 @@ async function initializeDashboard() {
 
     await loadUserProfile();
     populateProfileSettings();
+    setupWallet();
     $("customer-application-service-filter")?.addEventListener("change", loadApplications);
 
     // Applications Overview depends on the category's service list when a
@@ -3396,8 +3706,12 @@ async function initializeDashboard() {
 
     restoreApplicationDraft();
 
-    // Verify Paystack callback only after services and session load.
-    await handlePaymentReturn();
+    // Wallet top-ups use a separate callback and must not enter the paid-application flow.
+    const walletTopupHandled = await handleWalletTopupReturn();
+    if (!walletTopupHandled) {
+        // Verify existing service payments exactly as before.
+        await handlePaymentReturn();
+    }
 }
 
 /* =========================================

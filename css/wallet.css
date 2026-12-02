@@ -1,0 +1,79 @@
+/* EIS customer wallet — restrained, responsive dashboard component */
+.eis-wallet-card{
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+  margin:22px auto 28px;width:min(1120px,calc(100% - 40px));
+  padding:24px 26px;border:1px solid #e1e8ef;border-radius:18px;
+  background:linear-gradient(115deg,#fff 0%,#f7fbfa 100%);
+  box-shadow:0 8px 24px rgba(17,38,67,.045);
+}
+.eis-wallet-main{min-width:0}
+.eis-wallet-label{display:flex;align-items:center;gap:9px;color:#617083;font-size:13px;font-weight:600}
+.eis-wallet-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#e8f5f1;color:#16775f;font-weight:800;font-size:16px}
+.eis-wallet-balance{margin:10px 0 5px;color:#14243b;font-size:clamp(26px,4vw,34px);font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.eis-wallet-caption{margin:0;color:#738094;font-size:13px;line-height:1.55}
+.eis-wallet-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
+.eis-wallet-add-button,.eis-wallet-submit{border:0;border-radius:10px;background:#176b58;color:#fff;font-family:inherit;font-size:14px;font-weight:600;line-height:1.2;padding:13px 20px;cursor:pointer;transition:background .18s ease,transform .18s ease}
+.eis-wallet-add-button:hover,.eis-wallet-submit:hover{background:#105643}
+.eis-wallet-add-button:active,.eis-wallet-submit:active{transform:translateY(1px)}
+.eis-wallet-add-button:disabled,.eis-wallet-submit:disabled{opacity:.6;cursor:wait}
+.eis-wallet-status{max-width:280px;color:#6c7b8d;font-size:12px;text-align:right}
+.eis-wallet-status.error,.eis-wallet-dialog-message.error{color:#b42318}
+.eis-wallet-status.success,.eis-wallet-dialog-message.success{color:#16775f}
+.eis-wallet-dialog{width:min(440px,calc(100% - 28px));padding:0;border:1px solid #e0e7ef;border-radius:18px;background:#fff;box-shadow:0 24px 90px rgba(10,25,45,.25);color:#17263c}
+.eis-wallet-dialog::backdrop{background:rgba(13,25,43,.48);backdrop-filter:blur(3px)}
+.eis-wallet-dialog-form{padding:25px}
+.eis-wallet-dialog-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px}
+.eis-wallet-eyebrow{margin:0 0 5px;color:#16775f;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.eis-wallet-dialog-heading h2{margin:0;font-size:22px;letter-spacing:-.025em}
+.eis-wallet-close{border:0;background:#f2f5f8;color:#657387;border-radius:9px;width:34px;height:34px;font-size:23px;cursor:pointer}
+.eis-wallet-dialog-copy{margin:14px 0 20px;color:#6e7b8c;font-size:13px;line-height:1.6}
+.eis-wallet-dialog-form label{display:block;margin-bottom:8px;color:#35465b;font-size:13px;font-weight:600}
+.eis-wallet-amount-input{display:flex;align-items:center;gap:9px;border:1px solid #d9e2eb;border-radius:10px;padding:0 13px;background:#fff}
+.eis-wallet-amount-input:focus-within{border-color:#2c8a70;box-shadow:0 0 0 3px rgba(44,138,112,.1)}
+.eis-wallet-amount-input span{color:#7b8998;font-weight:600}
+.eis-wallet-amount-input input{width:100%;min-width:0;border:0;outline:0;padding:14px 0;color:#17263c;font-family:inherit;font-size:17px;font-weight:600;background:transparent}
+.eis-wallet-dialog-form small{display:block;margin-top:8px;color:#8793a2;font-size:11px}
+.eis-wallet-dialog-message{min-height:18px;margin:10px 0;color:#647487;font-size:12px}
+.eis-wallet-submit{width:100%;padding:15px}
+@media(max-width:640px){
+ .eis-wallet-card{width:calc(100% - 28px);margin:18px auto 24px;padding:18px;gap:16px;align-items:flex-start}
+ .eis-wallet-actions{align-items:flex-end}
+ .eis-wallet-add-button{padding:12px 15px;white-space:nowrap}
+ .eis-wallet-status{max-width:150px;font-size:11px}
+ .eis-wallet-caption{max-width:230px}
+ .eis-wallet-dialog-form{padding:21px}
+}
+@media(max-width:420px){
+ .eis-wallet-card{flex-direction:column}
+ .eis-wallet-actions{width:100%;align-items:stretch}
+ .eis-wallet-add-button{width:100%}
+ .eis-wallet-status{text-align:left;max-width:none}
+}
+
+/* StackAPI consent control: keep the checkbox compact and readable. */
+.dashboard-page #generic-service-form .stackapi-consent{
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+  padding:13px 14px;
+  border:1px solid #dce7e2;
+  border-radius:9px;
+  background:#f7fbf9;
+}
+.dashboard-page #generic-service-form .stackapi-consent input[type="checkbox"]{
+  flex:0 0 18px;
+  width:18px;
+  min-width:18px;
+  max-width:18px;
+  min-height:18px;
+  height:18px;
+  margin:2px 0 0;
+  accent-color:#176b58;
+}
+.dashboard-page #generic-service-form .stackapi-consent label{
+  margin:0;
+  color:#43584f;
+  font-size:12px;
+  font-weight:500;
+  line-height:1.6;
+}
