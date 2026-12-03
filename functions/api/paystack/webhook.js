@@ -1,6 +1,3 @@
-const SUPABASE_URL = "https://mbihyrbfeatcynspzune.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_alh5WL2JbOK6yW_5z5Fq4A_kJQHWt1-";
-
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -22,14 +19,28 @@ async function verifyPaystackSignature(rawBody, secret, signature) {
     ["sign"]
   );
   const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody));
-  return toHex(digest).toLowerCase() === signature.toLowerCase();
+  const expected = toHex(digest).toLowerCase();
+  const supplied = signature.toLowerCase();
+  if (expected.length !== supplied.length) return false;
+  // Compare every character so the first differing byte does not short-circuit.
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) {
+    difference |= expected.charCodeAt(i) ^ supplied.charCodeAt(i);
+  }
+  return difference === 0;
 }
 
 export async function onRequestPost({ request, env }) {
   try {
     const paystackKey = env.PAYSTACK_SECRET_KEY;
     const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!paystackKey || !serviceRoleKey) {
+    // Preserve the existing Production application-payment webhook until
+    // its environment is explicitly configured. Preview uses the isolated test URL.
+    const configuredSupabaseUrl = env.CF_PAGES_BRANCH === "main"
+      ? "https://mbihyrbfeatcynspzune.supabase.co"
+      : (env.SUPABASE_URL || "");
+    const supabaseUrl = String(configuredSupabaseUrl || "").replace(/\/+$/, "");
+    if (!paystackKey || !serviceRoleKey || !supabaseUrl) {
       return json({ error: "Webhook configuration is incomplete." }, 500);
     }
 
@@ -50,7 +61,7 @@ export async function onRequestPost({ request, env }) {
     const reference = tx?.reference;
     if (
       typeof reference !== "string" ||
-      !/^EIS[-_][a-f0-9]{32}$/i.test(reference) ||
+      !/^(?:EIS[-_][a-f0-9]{32}|EISW-[a-f0-9]{32})$/i.test(reference) ||
       tx?.status !== "success" ||
       tx?.currency !== "NGN" ||
       !Number.isSafeInteger(Number(tx?.amount)) ||
@@ -65,8 +76,58 @@ export async function onRequestPost({ request, env }) {
       "Content-Type": "application/json"
     };
 
+    // Wallet top-ups are handled separately from existing service payments.
+    // This preserves the existing application-payment workflow.
+    if (/^EISW-[a-f0-9]{32}$/i.test(reference)) {
+      const topupLookup = await fetch(
+        `${supabaseUrl}/rest/v1/wallet_topups?reference=eq.${encodeURIComponent(reference)}&select=reference,user_id,amount,status,customer_email,provider_transaction_id`,
+        { headers }
+      );
+      if (!topupLookup.ok) return json({ error: "Could not look up wallet top-up." }, 502);
+      const topupRows = await topupLookup.json();
+      const topup = topupRows[0];
+      if (!topup) return json({ error: "Wallet top-up reference not found." }, 404);
+
+      const expectedKobo = Math.round(Number(topup.amount) * 100);
+      if (!Number.isSafeInteger(expectedKobo) || expectedKobo <= 0 || Number(tx.amount) !== expectedKobo) {
+        return json({ error: "Wallet top-up amount does not match." }, 409);
+      }
+
+      const topupVerification = await fetch(
+        `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+        { headers: { Authorization: `Bearer ${paystackKey}`, "Content-Type": "application/json" } }
+      );
+      if (!topupVerification.ok) return json({ error: "Could not verify wallet payment with Paystack." }, 502);
+      const topupVerified = await topupVerification.json();
+      const verifiedTopupTx = topupVerified?.data;
+      if (
+        !topupVerified.status || !verifiedTopupTx ||
+        verifiedTopupTx.reference !== reference ||
+        verifiedTopupTx.status !== "success" ||
+        verifiedTopupTx.currency !== "NGN" ||
+        Number(verifiedTopupTx.amount) !== expectedKobo ||
+        String(verifiedTopupTx.customer?.email || "").trim().toLowerCase() !==
+          String(topup.customer_email || "").trim().toLowerCase() ||
+        (tx.id != null && String(verifiedTopupTx.id) !== String(tx.id))
+      ) {
+        return json({ error: "Paystack wallet transaction verification did not match." }, 409);
+      }
+
+      const credit = await fetch(`${supabaseUrl}/rest/v1/rpc/wallet_mark_topup_paid`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          p_reference: reference,
+          p_amount: Number(topup.amount),
+          p_provider_transaction_id: String(verifiedTopupTx.id || "")
+        })
+      });
+      if (!credit.ok) return json({ error: "Wallet credit requires reconciliation." }, 502);
+      return json({ received: true, wallet_topup_processed: true });
+    }
+
     const lookup = await fetch(
-      `${SUPABASE_URL}/rest/v1/payments?reference=eq.${encodeURIComponent(reference)}&select=reference,user_id,amount,status`,
+      `${supabaseUrl}/rest/v1/payments?reference=eq.${encodeURIComponent(reference)}&select=reference,user_id,amount,status`,
       { headers }
     );
     if (!lookup.ok) return json({ error: "Could not look up payment." }, 502);
@@ -104,7 +165,7 @@ export async function onRequestPost({ request, env }) {
     // Confirm the verified transaction was paid by the account that owns this reference.
     if (payment.user_id) {
       const ownerResponse = await fetch(
-        `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(payment.user_id)}&select=email`,
+        `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(payment.user_id)}&select=email`,
         { headers }
       );
       if (!ownerResponse.ok) return json({ error: "Could not confirm payment owner." }, 502);
@@ -126,7 +187,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const update = await fetch(
-      `${SUPABASE_URL}/rest/v1/payments?reference=eq.${encodeURIComponent(reference)}&status=eq.pending`,
+      `${supabaseUrl}/rest/v1/payments?reference=eq.${encodeURIComponent(reference)}&status=eq.pending`,
       {
         method: "PATCH",
         headers: { ...headers, Prefer: "return=representation" },
