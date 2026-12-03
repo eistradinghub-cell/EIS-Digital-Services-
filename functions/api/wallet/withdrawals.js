@@ -203,8 +203,9 @@ export async function onRequestPost({ request, env }) {
       await updateWithdrawal(env, reference, "otp_required", transferCode, "Paystack business transfer confirmation is still required.");
       return walletJson({ success: true, reference, amount, status: "otp_required", message: "Your withdrawal is queued, but the payout provider still requires business-level confirmation. Please contact support." }, 202);
     }
-    if (providerStatus === "failed" || providerStatus === "reversed") {
-      const finalised = await updateWithdrawal(env, reference, providerStatus, transferCode, "Paystack did not complete the bank transfer.");
+    if (["failed", "reversed", "rejected", "blocked", "abandoned"].includes(providerStatus)) {
+      const finalStatus = providerStatus === "reversed" ? "reversed" : "failed";
+      const finalised = await updateWithdrawal(env, reference, finalStatus, transferCode, "Paystack did not complete the bank transfer.");
       if (!finalised.ok) return walletJson({ success: true, reference, amount, status: "unknown", message: "The transfer is being reconciled. Your wallet balance remains protected." }, 202);
       return walletJson({ error: "The bank transfer was not completed. The amount has been returned to your wallet." }, 502);
     }
