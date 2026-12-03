@@ -137,6 +137,18 @@ export async function onRequestPost({ request, env }) {
       }
       return walletJson({ error: "Could not safely reserve the withdrawal from your wallet." }, 500);
     }
+    const reservedWithdrawal = await reserve.json();
+    // Concurrent retries with the same idempotency key must never start a second payout.
+    if (reservedWithdrawal?.reference !== reference) {
+      return walletJson({
+        success: true,
+        reference: reservedWithdrawal.reference,
+        amount: Number(reservedWithdrawal.amount),
+        status: reservedWithdrawal.status,
+        already_received: true,
+        message: "This withdrawal request is already being processed."
+      }, 202);
+    }
 
     let transferResponse;
     let transferResult;
