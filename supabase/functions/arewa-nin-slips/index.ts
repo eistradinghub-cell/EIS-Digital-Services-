@@ -19,8 +19,10 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ success: false, error: "Method not allowed." }, 405);
 
   try {
-    const accessToken = (req.headers.get("Authorization") || "")
-      .replace(/^Bearer\\s+/i, "").trim();
+    const authHeader = req.headers.get("Authorization") || "";
+    const accessToken = authHeader.toLowerCase().startsWith("bearer ")
+      ? authHeader.slice(7).trim()
+      : "";
     if (!accessToken) return json({ success: false, error: "Authentication required." }, 401);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
