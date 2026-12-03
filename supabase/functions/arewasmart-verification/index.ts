@@ -173,6 +173,7 @@ Deno.serve(async (request: Request) => {
         verified: reservation.status === "succeeded",
         request_id: requestId,
         status: reservation.status,
+        charged_amount: reservation.charged_amount,
         message: "This request has already been received. Check its existing status; it will not be sent to the provider twice."
       }, reservation.status === "succeeded" || reservation.status === "failed" ? 200 : 202, origin);
     }
