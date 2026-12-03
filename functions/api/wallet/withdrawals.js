@@ -36,7 +36,7 @@ export async function onRequestPost({ request, env }) {
   const accountNumber = String(body?.account_number || "").replace(/\D/g, "");
   const submittedAccountName = String(body?.account_name || "").trim();
   const idempotencyKey = String(body?.idempotency_key || "").toLowerCase();
-  if (!Number.isSafeInteger(amount) || amount <= 0 || !bankCode || !/^\d{10}$/.test(accountNumber) ||
+  if (!Number.isSafeInteger(amount) || amount < 50 || amount > 10000000 || !bankCode || !/^\d{10}$/.test(accountNumber) ||
       !submittedAccountName || !/^[a-f0-9-]{36}$/.test(idempotencyKey)) {
     return walletJson({ error: "Check the withdrawal amount and verified bank details." }, 400);
   }
