@@ -75,3 +75,12 @@ export async function walletEnsureAccount(env, userId) {
   });
   return response.ok;
 }
+
+
+export function walletWithdrawalsEnabled(env) {
+  const liveKey = String(env.PAYSTACK_SECRET_KEY || "");
+  return String(env.CF_PAGES_BRANCH || "").trim() === "main" &&
+    /^sk_live_/i.test(liveKey) &&
+    Boolean(env.SUPABASE_SERVICE_ROLE_KEY) &&
+    String(env.EIS_WALLET_WITHDRAWALS_ENABLED || "").toLowerCase() === "true";
+}
