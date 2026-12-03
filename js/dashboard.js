@@ -3411,13 +3411,50 @@ async function loadServices() {
         if (error) throw error;
 
         const services = data || [];
+
+        // Arewa Smart verification cards are visible only when the Admin
+        // catalogue explicitly marks the matching provider product as ready
+        // and active. If the catalogue is unavailable, fail closed for these
+        // two provider-backed services without hiding unrelated EIS services.
+        let activeArewaCatalog = [];
+        const { data: catalogRows, error: catalogError } = await supabase
+            .from("arewasmart_service_catalog")
+            .select("service_name,provider_endpoint,provider_field_code,is_active,provider_status")
+            .eq("is_active", true)
+            .eq("provider_status", "ready");
+        if (catalogError) {
+            console.warn("Arewa Smart customer catalogue is unavailable; provider services remain hidden.", catalogError);
+        } else {
+            activeArewaCatalog = catalogRows || [];
+        }
+
+        const availableServices = services.filter(service => {
+            const name = String(service.name || "").trim();
+            if (name === "NIN Basic Verification") {
+                return activeArewaCatalog.some(item =>
+                    item.provider_endpoint === "/nin/verify" &&
+                    String(item.provider_field_code) === "610" &&
+                    item.is_active === true &&
+                    item.provider_status === "ready"
+                );
+            }
+            if (name === "NIN Advanced Verification") {
+                return activeArewaCatalog.some(item =>
+                    item.provider_endpoint === "/nin/v2" &&
+                    String(item.provider_field_code) === "V606" &&
+                    item.is_active === true &&
+                    item.provider_status === "ready"
+                );
+            }
+            return true;
+        });
+
         const visibleServices = activeServiceCategory
-            ? services.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
+            ? availableServices.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
             : [];
 
-
-        // Keep the loaded services available for payment restoration.
-        servicesCache = services;
+        // Keep only currently available services for payment restoration.
+        servicesCache = availableServices;
         updateCustomerApplicationServiceFilter();
 
         container.replaceChildren();
