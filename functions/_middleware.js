@@ -119,7 +119,7 @@ export async function onRequest(context) {
     // CF_PAGES_BRANCH is supplied by Cloudflare Pages; fail closed if missing.
     if (path === "/wallet-sandbox.html" || path.startsWith("/api/wallet/")) {
         const branch = String(context.env?.CF_PAGES_BRANCH || "").trim();
-        if (!branch || branch === "main") {
+        if (branch !== "feat/arewasmart-wallet-integration") {
             return new Response("Not found", {
                 status: 404,
                 headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" }
