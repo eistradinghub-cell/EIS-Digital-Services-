@@ -96,7 +96,15 @@ async function loadWalletBalance() {
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || "Wallet is not available yet.");
         balanceNode.textContent = formatCurrency(result.balance);
-        setWalletStatus("Available for eligible services.");
+        const addButton = $("eis-wallet-add-button");
+        if (addButton) {
+            addButton.disabled = !result.topups_enabled;
+            addButton.setAttribute("aria-disabled", String(!result.topups_enabled));
+            addButton.title = result.topups_enabled ? "Add funds to your wallet" : "Wallet top-ups are disabled during Preview testing";
+        }
+        setWalletStatus(result.topups_enabled
+            ? "Available for eligible services."
+            : "Your wallet is connected. Funding is temporarily disabled during Preview testing.");
     } catch (error) {
         balanceNode.textContent = "—";
         setWalletStatus("Wallet setup is not active yet.", "error");
