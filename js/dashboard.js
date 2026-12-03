@@ -31,6 +31,11 @@ const CUSTOMER_SERVICE_CATEGORIES = {
         description: "Select the BVN detail you want to update.",
         matches: name => isBvnModificationService(name)
     },
+    "bvn-services": {
+        title: "BVN Services",
+        description: "Choose a BVN verification, slip or lookup service.",
+        matches: (name, serviceId) => isArewaBvnService({ name, id: serviceId })
+    },
     nin: {
         title: "NIN Modifications",
         description: "Select the NIN detail you want to update.",
@@ -3156,6 +3161,25 @@ function isNinModificationService(name = "") {
     return /^nin\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
 }
 
+const AREWA_BVN_SERVICE_IDS = new Set([
+    "31402b31-c780-41d0-8d6e-f7c7c596dcc7",
+    "42e4d905-ceef-4558-89ee-b52219f014a5",
+    "6af8f90d-b8aa-4129-ba31-b55bcf7b1fa0",
+    "fc48016f-acdd-416f-929b-17159355b1f7",
+    "103d8f3f-c7f3-46a4-b6c9-605f230d497f",
+    "f63a3ca3-0bed-4cf9-8fd3-e3486ec91655",
+    "731eba3b-5d0f-4a4a-98b6-a205378c32fa",
+    "d673ad70-bb53-43ba-ae86-1647d977a30a",
+    "a7289cb2-0a57-4488-934b-30a0328b13b0"
+]);
+
+function isArewaBvnService(serviceOrName = "") {
+    const serviceId = serviceOrName && typeof serviceOrName === "object" ? serviceOrName.id : "";
+    const serviceName = serviceOrName && typeof serviceOrName === "object" ? serviceOrName.name : serviceOrName;
+    return AREWA_BVN_SERVICE_IDS.has(String(serviceId || ""))
+        || /^BVN\\s+(?:Basic Verification|Advanced Verification|Standard Slip|Premium Slip|Plastic ID Slip|VIP Slip|Phone Number Search|Central Risk Management|CRM)$/i.test(String(serviceName || "").trim());
+}
+
 const AREWA_NIN_SLIP_SERVICE_IDS = new Set([
     "195fa9f1-3e67-4f8c-875d-26087723e9b3",
     "66b96fa6-b12f-4f83-a996-2ab24c0322e6",
@@ -3255,11 +3279,11 @@ function returnToCustomerCategories(updateHistory = true) {
 
 function getCustomerRouteFromHash() {
     const hash = window.location.hash;
-    const serviceMatch = hash.match(/^#service\/(android|bvn|nin|nin-slips)\/([a-zA-Z0-9_-]+)$/);
+    const serviceMatch = hash.match(/^#service\/(android|bvn|bvn-services|nin|nin-slips)\/([a-zA-Z0-9_-]+)$/);
     if (serviceMatch) {
         return { category: serviceMatch[1], serviceId: serviceMatch[2] };
     }
-    const categoryMatch = hash.match(/^#category\/(android|bvn|nin|nin-slips)$/);
+    const categoryMatch = hash.match(/^#category\/(android|bvn|bvn-services|nin|nin-slips)$/);
     return categoryMatch ? { category: categoryMatch[1], serviceId: null } : null;
 }
 
@@ -3318,7 +3342,9 @@ async function loadServices() {
                     ? "NIN Modifications"
                     : activeServiceCategory === "nin-slips"
                         ? "NIN Slip Generation"
-                        : "Available Services";
+                        : activeServiceCategory === "bvn-services"
+                            ? "BVN Services"
+                            : "Available Services";
     }
 
     container.textContent = "Loading services...";
@@ -3371,14 +3397,17 @@ async function loadServices() {
 
             description.textContent = activeServiceCategory === "nin-slips"
                 ? "Official NIN slip generation. Online ordering will be enabled after provider connection is verified."
-                : getServiceDescription();
+                : activeServiceCategory === "bvn-services"
+                    ? "BVN services will be available after the provider connection is verified."
+                    : getServiceDescription();
 
             const price = document.createElement("p");
 
-            price.textContent = formatCurrency(service.price);
+            const providerSetupPending = isNinSlipGenerationService(service) || isArewaBvnService(service);
+            price.textContent = providerSetupPending ? "Coming soon" : formatCurrency(service.price);
 
             let nibssLogo = null;
-            if (["android", "bvn", "nin", "nin-slips"].includes(activeServiceCategory)) {
+            if (["android", "bvn", "bvn-services", "nin", "nin-slips"].includes(activeServiceCategory)) {
                 card.classList.add("has-nibss-logo");
                 if (["nin", "nin-slips"].includes(activeServiceCategory)) card.classList.add("has-nimc-logo");
                 nibssLogo = document.createElement("img");
@@ -3394,7 +3423,6 @@ async function loadServices() {
             const button = document.createElement("button");
 
             button.type = "button";
-            const providerSetupPending = isNinSlipGenerationService(service);
             button.textContent = providerSetupPending ? "Coming soon" : "View service";
             button.disabled = providerSetupPending;
             if (providerSetupPending) {
