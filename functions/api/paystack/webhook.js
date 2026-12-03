@@ -22,7 +22,15 @@ async function verifyPaystackSignature(rawBody, secret, signature) {
     ["sign"]
   );
   const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody));
-  return toHex(digest).toLowerCase() === signature.toLowerCase();
+  const expected = toHex(digest).toLowerCase();
+  const supplied = signature.toLowerCase();
+  if (expected.length !== supplied.length) return false;
+  // Compare every character so the first differing byte does not short-circuit.
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) {
+    difference |= expected.charCodeAt(i) ^ supplied.charCodeAt(i);
+  }
+  return difference === 0;
 }
 
 export async function onRequestPost({ request, env }) {
