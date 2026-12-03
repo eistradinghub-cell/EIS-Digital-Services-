@@ -1251,13 +1251,13 @@ function renderStackApiVerificationForm(service) {
     const name = String(service?.name || "");
     const type = isStackApiNinVerificationService(name) ? "NIN" : "BVN";
     const advanced = /\badvanced\b/i.test(name);
-    const identityLabel = type === "NIN" && advanced ? "NIN or vNIN" : type;
+    const identityLabel = type;
     title.textContent = service.name + " verification";
     title.classList.add("eis-application-form-title");
     form.querySelector(".bvn-modification-intro")?.remove();
     grid.replaceChildren();
     const fields = [
-        { key: type.toLowerCase(), label: identityLabel + " number", type: "text", placeholder: type === "NIN" && advanced ? "Enter 11-digit NIN or 16-character vNIN" : "Enter your " + type + " number", required: true, autocomplete: "off", maxLength: type === "NIN" && advanced ? 16 : 11 }
+        { key: type.toLowerCase(), label: identityLabel + " number", type: "text", placeholder: "Enter your " + type + " number", required: true, autocomplete: "off", maxLength: 11 }
     ];
     if (advanced) {
         fields.push(
@@ -1308,70 +1308,32 @@ function getStackApiIdempotencyKey(serviceId) {
     return { storageKey: key, value };
 }
 
-async function submitStackApiVerification(service, form, formData, button) {
+async function submitArewaSmartVerification(service, form, formData, button) {
     const name = String(service.name || "");
-    const type = isStackApiNinVerificationService(name) ? "nin" : "bvn";
+    if (!isStackApiNinVerificationService(name)) throw new Error("This verification service is not enabled yet.");
+    const nin = String(formData.nin || "").replace(/\s/g, "");
+    if (!/^\d{11}$/.test(nin)) throw new Error("Enter a valid 11-digit NIN.");
     const { storageKey, value: idempotencyKey } = getStackApiIdempotencyKey(service.id);
     const messageId = "generic-service-form-msg";
     const setMessage = (message, status = "info") => showMessage(message, status, messageId);
-    const token = await getWalletAccessToken();
-    const response = await fetch("/api/stackapi/verify-" + type, {
-        method: "POST",
-        headers: {
-            Authorization: "Bearer " + token,
-            "Content-Type": "application/json",
-            "Idempotency-Key": idempotencyKey
-        },
-        body: JSON.stringify({
-            service_id: service.id,
-            [type]: formData[type],
-            consent: formData.consent === true,
-            first_name: formData.first_name || "",
-            last_name: formData.last_name || "",
-            date_of_birth: formData.date_of_birth || ""
-        })
+    const { data, error } = await supabase.functions.invoke("arewasmart-verification", {
+        body: { service_id: service.id, nin, consent: formData.consent === true },
+        headers: { "Idempotency-Key": idempotencyKey }
     });
-    const result = await response.json().catch(() => ({}));
-    if (response.status === 202 && result.pending) {
-        setMessage(result.message || "Your verification is processing. Please wait; do not submit another request.", "info");
-        if (button) button.textContent = "Check verification status";
-        const statusUrl = "/api/stackapi/verification-status?id=" + encodeURIComponent(result.request_id);
-        let finished = false;
-        for (let attempt = 0; attempt < 12; attempt++) {
-            await new Promise(resolve => setTimeout(resolve, 5000));
-            const statusResponse = await fetch(statusUrl, { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
-            const statusResult = await statusResponse.json().catch(() => ({}));
-            const status = statusResult?.request?.status;
-            if (status === "succeeded") {
-                finished = true;
-                sessionStorage.removeItem(storageKey);
-                setMessage("Verification completed successfully. Your wallet has been charged " + formatCurrency(statusResult.request.charged_amount) + ".", "ok");
-                await loadWalletBalance();
-                break;
-            }
-            if (status === "failed") {
-                finished = true;
-                sessionStorage.removeItem(storageKey);
-                setMessage("Verification could not be completed. Any reserved wallet charge has been reversed.", "err");
-                await loadWalletBalance();
-                break;
-            }
-        }
-        if (!finished) setMessage("Your request is still being reconciled. Keep this service page open and check again later. Do not start a new request.", "info");
+    if (error) throw new Error("We could not confirm the result yet. Your request reference has been kept; please check transaction history before trying again.");
+    const result = data || {};
+    if (result.pending || result.status === "unknown" || result.status === "processing") {
+        setMessage(result.message || "Your request is being reconciled. Check wallet transaction history before trying again.", "info");
+        if (button) button.textContent = "Request received";
+        await loadWalletBalance();
+        await loadWalletTransactions();
         return;
     }
-    if (!response.ok || result.success !== true || result.verified !== true) {
-        if (response.status >= 400 && response.status < 500) sessionStorage.removeItem(storageKey);
-        throw new Error(result.error || "Verification could not be completed.");
-    }
+    if (!result.success || result.verified !== true) throw new Error(result.error || "Verification could not be completed.");
     sessionStorage.removeItem(storageKey);
-    const data = result.data || {};
-    const summary = Object.entries(data).filter(([key, value]) =>
-        !/(bvn|nin|phone|email|date.?of.?birth|address|account|photo|image|face|token|secret|password)/i.test(key)
-        && ["string","number","boolean"].includes(typeof value)
-    ).slice(0, 8).map(([key, value]) => key.replace(/_/g, " ") + ": " + String(value)).join(" • ");
-    setMessage("Verification completed successfully. Wallet charged " + formatCurrency(result.amount) + "." + (summary ? " " + summary : ""), "ok");
+    setMessage("Verification completed successfully. Your wallet was charged " + formatCurrency(result.charged_amount) + ".", "ok");
     await loadWalletBalance();
+    await loadWalletTransactions();
 }
 
 function getGenericServiceFormData() {
@@ -1440,16 +1402,16 @@ async function submitGenericServiceApplication(event) {
     const isSuperAdmin = String(currentProfile?.role || "").trim().toLowerCase() === "super_admin";
     if (!form.checkValidity()) { form.reportValidity(); return; }
     const formData = getGenericServiceFormData();
-    if (isStackApiVerificationService(selectedService)) {
+    if (isStackApiNinVerificationService(String(selectedService.name || ""))) {
         const button = form.querySelector('button[type="submit"]');
         if (button) { button.disabled = true; button.textContent = "Verifying..."; }
         try {
-            await submitStackApiVerification(selectedService, form, formData, button);
+            await submitArewaSmartVerification(selectedService, form, formData, button);
         } catch (error) {
-            console.error("StackAPI verification error:", error);
+            console.error("Arewa Smart verification error:", error);
             showMessage(error.message || "Verification could not be completed. Please try again.", "err", messageId);
         } finally {
-            if (button) { button.disabled = false; button.textContent = "Verify identity"; }
+            if (button) { button.disabled = false; button.textContent = "Verify"; }
         }
         return;
     }
