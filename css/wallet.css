@@ -314,3 +314,40 @@
     padding:0 12px 8px!important;
   }
 }
+
+/* Keep the wallet amount as one field: the outer wrapper owns the border
+   and focus ring; reset the global dashboard input styling inside it. */
+.dashboard-page .eis-wallet-amount-input{
+  min-height:50px;
+  border:1px solid #d9e2eb;
+  border-radius:10px;
+  background:#fff;
+  box-shadow:none;
+}
+.dashboard-page .eis-wallet-amount-input:focus-within{
+  border-color:#16857a;
+  box-shadow:0 0 0 3px rgba(22,133,122,.12);
+}
+.dashboard-page .eis-wallet-amount-input input,
+.dashboard-page .eis-wallet-amount-input input:focus{
+  display:block;
+  width:100%;
+  min-width:0;
+  min-height:48px;
+  margin:0;
+  padding:12px 0;
+  border:0!important;
+  border-radius:0!important;
+  outline:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#17263c;
+  appearance:textfield;
+  -webkit-appearance:none;
+}
+.dashboard-page .eis-wallet-amount-input input::-webkit-inner-spin-button,
+.dashboard-page .eis-wallet-amount-input input::-webkit-outer-spin-button{
+  margin:0;
+  -webkit-appearance:none;
+}
+
