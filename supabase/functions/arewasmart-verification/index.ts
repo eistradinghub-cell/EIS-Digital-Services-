@@ -125,11 +125,27 @@ Deno.serve(async (request: Request) => {
     const advanced = serviceName === "NIN Advanced Verification";
     if (!service || (!basic && !advanced)) return responseJson({ error: "This service is not enabled for Arewa Smart verification." }, 403, origin);
 
-    const retailPrice = Number(service.price);
-    if (!Number.isFinite(retailPrice) || retailPrice <= 0) return responseJson({ error: "The EIS service price is invalid." }, 409, origin);
+    // The Admin catalogue is the authoritative switch and EIS retail price.
+    // This server-side check ensures disabling a service in Admin blocks new
+    // requests even if an old customer page is still open in another tab.
+    const providerCode = basic ? "610" : "V606";
+    const catalogResponse = await supabaseRequest(
+      `arewasmart_service_catalog?provider_endpoint=eq.${encodeURIComponent(basic ? "/nin/verify" : "/nin/v2")}&provider_field_code=eq.${encodeURIComponent(providerCode)}&select=id,service_name,provider_cost,retail_price,is_active,provider_status`,
+      serviceRoleKey
+    );
+    const catalogRows = await readJson(catalogResponse);
+    if (!catalogResponse.ok || !Array.isArray(catalogRows)) {
+      return responseJson({ error: "Could not verify service availability. No wallet debit was made." }, 503, origin);
+    }
+    const catalogItem = catalogRows[0];
+    if (!catalogItem || catalogItem.is_active !== true || catalogItem.provider_status !== "ready") {
+      return responseJson({ error: "This service is currently unavailable. No wallet debit was made." }, 403, origin);
+    }
+
+    const retailPrice = Number(catalogItem.retail_price);
+    if (!Number.isFinite(retailPrice) || retailPrice <= 0) return responseJson({ error: "The EIS retail price is invalid." }, 409, origin);
 
     const prices = await getProviderPrices(providerToken);
-    const providerCode = basic ? "610" : "V606";
     const providerPriceRow = prices.find((row: any) => String(row.code) === providerCode && row.is_active === true);
     if (!providerPriceRow) {
       return responseJson({ error: "Arewa Smart has not confirmed an active price for this service. No wallet debit was made." }, 409, origin);
