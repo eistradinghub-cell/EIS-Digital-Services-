@@ -60,8 +60,10 @@ create table if not exists public.wallet_verification_requests (
 );
 
 create index if not exists wallet_ledger_user_created_idx on public.wallet_ledger(user_id, created_at desc);
+create index if not exists wallet_ledger_wallet_id_idx on public.wallet_ledger(wallet_id);
 create index if not exists wallet_topups_user_created_idx on public.wallet_topups(user_id, created_at desc);
 create index if not exists wallet_verification_user_created_idx on public.wallet_verification_requests(user_id, created_at desc);
+create index if not exists wallet_verification_service_id_idx on public.wallet_verification_requests(service_id);
 create unique index if not exists wallet_topups_provider_transaction_uidx on public.wallet_topups(provider_transaction_id) where provider_transaction_id is not null;
 
 alter table public.wallet_accounts enable row level security;
