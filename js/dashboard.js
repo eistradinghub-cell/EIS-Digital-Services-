@@ -1318,13 +1318,6 @@ function renderStackApiVerificationForm(service) {
     const fields = [
         { key: type.toLowerCase(), label: identityLabel + " number", type: "text", placeholder: "Enter your " + type + " number", required: true, autocomplete: "off", maxLength: 11 }
     ];
-    if (advanced) {
-        fields.push(
-            { key: "first_name", label: "First name (optional)", type: "text" },
-            { key: "last_name", label: "Last name (optional)", type: "text" },
-            { key: "date_of_birth", label: "Date of birth (optional)", type: "date" }
-        );
-    }
     fields.forEach((field, index) => {
         const wrap = document.createElement("div");
         const label = document.createElement("label");
@@ -1379,7 +1372,12 @@ async function submitArewaSmartVerification(service, form, formData, button) {
         body: { service_id: service.id, nin, consent: formData.consent === true },
         headers: { "Idempotency-Key": idempotencyKey }
     });
-    if (error) throw new Error("We could not confirm the result yet. Your request reference has been kept; please check transaction history before trying again.");
+    if (error) {
+        const response = error.context;
+        const payload = response?.clone ? await response.clone().json().catch(() => null) : null;
+        if (response?.status >= 400 && response.status < 500) sessionStorage.removeItem(storageKey);
+        throw new Error(payload?.error || "We could not confirm the result yet. Your request reference has been kept; please check transaction history before trying again.");
+    }
     const result = data || {};
     if (result.pending || result.status === "unknown" || result.status === "processing") {
         setMessage(result.message || "Your request is being reconciled. Check wallet transaction history before trying again.", "info");
