@@ -36,6 +36,13 @@ begin
     raise exception 'Invalid provider settlement';
   end if;
 
+  -- Defence in depth: never record a negative gross margin. If the provider
+  -- has already charged more than the customer was charged, the caller must
+  -- leave the request unknown for manual reconciliation.
+  if p_provider_cost > v_request.charged_amount then
+    raise exception 'Provider cost exceeds customer charge; manual reconciliation required';
+  end if;
+
   select * into v_request
   from public.wallet_verification_requests
   where id = p_request_id
