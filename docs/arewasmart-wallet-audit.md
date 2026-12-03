@@ -32,11 +32,13 @@ Status: Draft only. No production migration, Edge Function, secret, or live wall
 8. Arewa Smart token is read only from the Edge Function environment. No provider token was found hardcoded in the inspected source.
 9. Provider price is checked before wallet reservation; NIN requests are rejected without debit if the service is inactive, price is invalid, or provider cost exceeds the customer retail price.
 10. Ambiguous provider timeouts and transient server failures are marked unknown/under review rather than automatically retried or refunded.
+11. The Edge Function's malformed CORS preflight header formatting was corrected. The catalogue price-sync trigger now uses an empty search_path, and its execute privilege remains revoked from API roles.
+12. A provider actual charge above the EIS retail price is held for reconciliation; the settlement RPC independently rejects a negative-margin completion.
 
 ### Blockers before any activation
 1. The wallet schema does not exist in production. All wallet UI/API routes will remain unavailable until a reviewed migration is applied to an isolated development database and later explicitly released.
 2. The NIN verification service rows do not exist in production. The draft service seed must be tested in a development database and the exact service names/prices verified before the Edge Function can accept a request.
-3. NIN Basic retail price is currently configured as ₦100 against the published provider price of ₦100, leaving no gross margin. NIN Advanced is configured as ₦150 against a published provider price of ₦120, leaving ₦30 before other costs. These values must be rechecked against the authenticated live account price response at activation time.
+3. Under the latest equal-to-provider pricing policy, NIN Basic retail is seeded at ₦100 against a published reference cost of ₦100, and NIN Advanced retail is seeded at ₦120 against a published reference cost of ₦120. Both currently have zero gross margin before other costs. Recheck the authenticated live account prices and set a sustainable Admin retail price before activation.
 4. BVN Basic and BVN Advanced are intentionally disabled. BVN Basic's published documentation contains a price/charge discrepancy, and the Advanced endpoint/price has not been confirmed. Do not enable either until Arewa Smart confirms the endpoint and actual charge.
 5. The wallet top-up Pages Functions depend on Cloudflare environment variables PAYSTACK_SECRET_KEY, SUPABASE_SERVICE_ROLE_KEY, and EIS_WALLET_ENABLED=true. Their existence and values were not inspected or changed. The wallet toggle must remain off until isolated tests pass.
 6. No isolated Supabase development database or provider sandbox run was available in this audit. Static review cannot prove SQL execution, provider response compatibility, or Paystack end-to-end behavior.
@@ -48,7 +50,7 @@ Status: Draft only. No production migration, Edge Function, secret, or live wall
 4. Add explicit user-facing handling for an already-failed idempotent verification request so the dashboard clearly reports that the wallet charge was reversed.
 5. Add database-level integration tests for concurrent reservations, duplicate idempotency keys, refund idempotency, top-up replay, and transaction rollback.
 6. Confirm the exact Arewa Smart /prices JSON shape and provider response status/charge/reference fields using the authenticated account before enabling NIN.
-7. Decide and document the operational policy for a provider charge that unexpectedly exceeds the customer price after the provider has already completed the request. The current accounting records the actual cost and can show a negative margin; it must not automatically refund a completed provider request.
+7. Provider actual-charge protection is now implemented in the Edge Function and accounting RPC: if the completed provider charge exceeds the customer's retail charge, the request is held as unknown/Under review for manual reconciliation. It is not automatically refunded, and the accounting RPC rejects a negative-margin settlement.
 
 ## Release checklist
 - [ ] Create/use an isolated Supabase development database; do not test migrations against production.
