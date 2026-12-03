@@ -9,25 +9,26 @@ export function walletReference() {
   return "EISW-" + crypto.randomUUID().replace(/-/g, "");
 }
 
+const CUSTOMER_AUTH_URL = "https://mbihyrbfeatcynspzune.supabase.co";
+const CUSTOMER_AUTH_KEY = "sb_publishable_alh5WL2JbOK6yW_5z5Fq4A_kJQHWt1-";
+
 export async function walletAuth(request, env) {
-  // This integration is still an isolated Preview sandbox. Never allow the
-  // wallet endpoints to run on the Production Pages branch.
+  // Preview uses the customer's existing Production login only to verify identity.
+  // All wallet records remain in the isolated test database configured in env.
   const pagesBranch = String(env.CF_PAGES_BRANCH || "").trim();
   if (pagesBranch !== "feat/arewasmart-wallet-integration") {
     return { error: walletJson({ error: "Wallet sandbox is available only in a Preview deployment." }, 404) };
   }
-  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
-  const anonKey = env.SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !anonKey) return { error: walletJson({ error: "Wallet authentication configuration is incomplete." }, 500) };
   const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return { error: walletJson({ error: "Authentication required." }, 401) };
 
-  const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
-    headers: { apikey: anonKey, Authorization: `Bearer ${token}` }
+  const response = await fetch(`${CUSTOMER_AUTH_URL}/auth/v1/user`, {
+    headers: { apikey: CUSTOMER_AUTH_KEY, Authorization: `Bearer ${token}` }
   });
-  if (!response.ok) return { error: walletJson({ error: "Please sign in again." }, 401) };
-
-  return { token, user: await response.json() };
+  if (!response.ok) return { error: walletJson({ error: "Your customer session could not be verified. Please sign in again." }, 401) };
+  const user = await response.json();
+  if (!user?.id || !user?.email) return { error: walletJson({ error: "Customer account details are incomplete." }, 401) };
+  return { token, user };
 }
 
 export async function walletRest(env, path, options = {}) {
@@ -57,4 +58,16 @@ export async function walletRpc(env, name, body) {
     },
     body: JSON.stringify(body)
   });
+}
+
+export async function walletEnsureAccount(env, userId) {
+  const response = await walletRest(env, "wallet_accounts?on_conflict=user_id", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Prefer: "resolution=ignore-duplicates,return=minimal"
+    },
+    body: JSON.stringify({ user_id: userId, currency: "NGN" })
+  });
+  return response.ok;
 }
