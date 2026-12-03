@@ -392,7 +392,7 @@ function setupWalletWithdrawal() {
             });
             const result = await response.json();
             if (!response.ok || !result.success) {
-                if (response.status >= 400 && response.status < 500) {
+                if ((response.status >= 400 && response.status < 500) || response.status === 502) {
                     sessionStorage.removeItem("eis_wallet_withdrawal_pending");
                 }
                 throw new Error(result.error || "Could not process this withdrawal.");
