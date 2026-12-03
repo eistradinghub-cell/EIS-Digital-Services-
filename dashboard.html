@@ -1701,12 +1701,10 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     min-width: 0 !important;
     margin: 0 !important;
   }
-  body.dashboard-page .site-header .header-actions .notification-area {
-    position: relative !important;
-    flex: 0 0 auto !important;
-    margin: 0 !important;
-  }
-  body.dashboard-page .site-header .account-settings-button {
+  /* On desktop, Profile Settings is the first control on the right;
+     Notifications follows it. Mobile ordering remains untouched. */
+  body.dashboard-page .site-header .header-actions .account-settings-button {
+    order: 0 !important;
     display: inline-flex !important;
     flex: 0 0 auto !important;
     align-items: center !important;
@@ -1714,6 +1712,12 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     gap: 5px !important;
     min-width: 0 !important;
     white-space: nowrap !important;
+  }
+  body.dashboard-page .site-header .header-actions .notification-area {
+    order: 1 !important;
+    position: relative !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
   }
 }
 </style>
