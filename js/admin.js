@@ -2054,6 +2054,79 @@ await loadPayments();
 showNotice("Payment records refreshed.");
 }
 
+let arewaCatalogCache = [];
+
+function renderArewaCatalog() {
+    const list = $("arewa-catalog-list");
+    if (!list) return;
+    if (!arewaCatalogCache.length) {
+        list.textContent = "No Arewa Smart catalogue entries found.";
+        return;
+    }
+    list.innerHTML = `
+      <div class="admin-table-wrap"><table class="admin-table">
+        <thead><tr><th>Service</th><th>Provider cost</th><th>EIS retail price</th><th>Availability</th><th>Action</th></tr></thead>
+        <tbody>${arewaCatalogCache.map(item => `
+          <tr>
+            <td><strong>${escapeHTML(item.service_name)}</strong><small style="display:block;color:#64748b">${escapeHTML(item.provider_endpoint)} · ${escapeHTML(item.provider_field_code)}</small></td>
+            <td>${escapeHTML(formatCurrency(item.provider_cost))}</td>
+            <td><input type="number" min="0" step="1" value="${Number(item.retail_price)}" data-arewa-price="${escapeHTML(item.id)}" aria-label="EIS retail price for ${escapeHTML(item.service_name)}" style="max-width:130px"></td>
+            <td><span class="admin-status-badge">${item.is_active ? "Enabled" : "Disabled"}</span><small style="display:block;color:#64748b">${escapeHTML(item.provider_status || "Review required")}</small></td>
+            <td><button type="button" class="admin-small-button" data-arewa-save="${escapeHTML(item.id)}">Save price</button></td>
+          </tr>`).join("")}</tbody>
+      </table></div>`;
+}
+
+async function loadArewaCatalog() {
+    const notice = $("arewa-catalog-notice");
+    const list = $("arewa-catalog-list");
+    if (!list) return;
+    if (notice) notice.textContent = "Loading Arewa Smart catalogue…";
+    const { data, error } = await supabase.from("arewasmart_service_catalog")
+        .select("id,service_name,provider_endpoint,provider_field_code,provider_cost,retail_price,is_active,provider_status")
+        .order("service_name", { ascending: true });
+    if (error) {
+        arewaCatalogCache = [];
+        if (notice) notice.textContent = error.code === "42P01" || /does not exist|schema cache/i.test(error.message || "")
+            ? "Catalogue database script has not been applied to the development database yet. No live database changes were made."
+            : "Unable to load catalogue: " + error.message;
+        list.replaceChildren();
+        return;
+    }
+    arewaCatalogCache = data || [];
+    if (notice) notice.textContent = `${arewaCatalogCache.length} catalogue entries. All start disabled; changing the retail price does not activate a service.`;
+    renderArewaCatalog();
+}
+
+async function saveArewaRetailPrice(id, button) {
+    const item = arewaCatalogCache.find(row => String(row.id) === String(id));
+    const input = document.querySelector(`[data-arewa-price="${CSS.escape(String(id))}"]`);
+    if (!item || !input) return;
+    const price = Number(input.value);
+    if (!Number.isFinite(price) || price < 0) {
+        showNotice("Enter a valid EIS retail price.", "error");
+        return;
+    }
+    const original = button.textContent;
+    button.disabled = true;
+    button.textContent = "Saving…";
+    try {
+        const { error } = await supabase.from("arewasmart_service_catalog")
+            .update({ retail_price: price, updated_at: new Date().toISOString() })
+            .eq("id", id);
+        if (error) throw error;
+        item.retail_price = price;
+        showNotice("EIS retail price updated. Customer availability has not changed.");
+        await loadArewaCatalog();
+    } catch (error) {
+        console.error("Arewa catalogue price update failed:", error);
+        showNotice("Unable to update Arewa retail price: " + error.message, "error");
+    } finally {
+        button.disabled = false;
+        button.textContent = original;
+    }
+}
+
 async function loadServices() {
 setLoading("admin-services-list", "Loading services...");
 setLoading("prices-services-list", "Loading services...");
@@ -2077,6 +2150,7 @@ return;
 }
 
 servicesCache = data || [];
+loadArewaCatalog();
 renderApplicationServiceTabs();
 renderServices();
 renderStatistics();
@@ -3380,6 +3454,12 @@ applyApplicationFilters();
 });
 $("search-application-reference")?.addEventListener("click", applyApplicationFilters);
 $("export-applications-csv")?.addEventListener("click", exportApplicationsCSV);
+
+$("arewa-catalog-refresh")?.addEventListener("click", loadArewaCatalog);
+document.addEventListener("click", event => {
+    const button = event.target.closest("[data-arewa-save]");
+    if (button) saveArewaRetailPrice(button.dataset.arewaSave, button);
+});
 
 $("refresh-services")?.addEventListener(
 "click",
