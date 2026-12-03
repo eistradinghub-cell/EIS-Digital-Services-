@@ -19,8 +19,8 @@ export async function onRequestPost({ request, env }) {
     catch { return walletJson({ error: "Invalid request body." }, 400); }
 
     const amount = Number(body?.amount);
-    if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 500000) {
-      return walletJson({ error: "Enter a wallet top-up between ₦1,000 and ₦500,000." }, 400);
+    if (!Number.isSafeInteger(amount) || amount < 100 || amount > 500000) {
+      return walletJson({ error: "Enter a wallet top-up between ₦100 and ₦500,000." }, 400);
     }
 
     const reference = walletReference();

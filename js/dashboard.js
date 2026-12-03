@@ -187,8 +187,8 @@ function setupWallet() {
     form?.addEventListener("submit", async event => {
         event.preventDefault();
         const amount = Number(amountInput?.value);
-        if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 500000) {
-            setWalletTopupMessage("Enter an amount between ₦1,000 and ₦500,000.", "error");
+        if (!Number.isSafeInteger(amount) || amount < 100 || amount > 500000) {
+            setWalletTopupMessage("Enter an amount between ₦100 and ₦500,000.", "error");
             return;
         }
 
