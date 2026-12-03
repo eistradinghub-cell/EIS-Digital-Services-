@@ -233,3 +233,84 @@
  .eis-wallet-actions{align-items:flex-end}
 }
 @media(max-width:420px){.eis-wallet-actions{align-items:stretch}}
+
+
+/* Compact Recent transactions panel — keep it visually secondary to Payment History. */
+.dashboard-page .payment-history-section.wallet-transaction-history{
+  min-height:0!important;
+  margin:10px 0 14px!important;
+  padding:0!important;
+  border-radius:9px!important;
+  box-shadow:0 1px 5px rgba(20,39,78,.025)!important;
+}
+.dashboard-page .wallet-transaction-history .payment-history-details{
+  margin:0!important;
+  padding:0!important;
+}
+.dashboard-page .wallet-transaction-history .payment-history-toggle{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:12px!important;
+  min-height:0!important;
+  padding:11px 15px!important;
+  line-height:1.25!important;
+}
+.dashboard-page .wallet-transaction-history .payment-history-toggle>span:first-child{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:2px!important;
+  min-width:0!important;
+}
+.dashboard-page .wallet-transaction-history .payment-history-toggle strong{
+  display:block!important;
+  margin:0!important;
+  color:#273541!important;
+  font-size:13px!important;
+  font-weight:650!important;
+  line-height:1.3!important;
+}
+.dashboard-page .wallet-transaction-history .payment-history-toggle small{
+  display:block!important;
+  margin:0!important;
+  color:#87919c!important;
+  font-size:10px!important;
+  line-height:1.3!important;
+}
+.dashboard-page .wallet-transaction-history .payment-history-action{
+  flex:0 0 auto!important;
+  font-size:11px!important;
+  line-height:1.2!important;
+}
+.dashboard-page .wallet-transaction-history .payment-history-content{
+  padding:0 15px 10px!important;
+}
+.dashboard-page .wallet-transaction-history .wallet-transactions-toolbar{
+  padding:4px 0 7px!important;
+}
+.dashboard-page .wallet-transaction-history .eis-wallet-refresh{
+  padding:5px 9px!important;
+  font-size:11px!important;
+}
+.dashboard-page .wallet-transaction-history .eis-wallet-transaction{
+  padding:9px 0!important;
+}
+.dashboard-page .wallet-transaction-history .eis-wallet-empty{
+  padding:8px 0!important;
+  font-size:11px!important;
+}
+@media(max-width:700px){
+  .dashboard-page .payment-history-section.wallet-transaction-history{
+    margin:8px 0 12px!important;
+    border-radius:8px!important;
+  }
+  .dashboard-page .wallet-transaction-history .payment-history-toggle{
+    padding:9px 12px!important;
+  }
+  .dashboard-page .wallet-transaction-history .payment-history-toggle strong{
+    font-size:12px!important;
+  }
+  .dashboard-page .wallet-transaction-history .payment-history-content{
+    padding:0 12px 8px!important;
+  }
+}
