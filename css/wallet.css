@@ -19,7 +19,8 @@
 .eis-wallet-status{max-width:280px;color:#6c7b8d;font-size:12px;text-align:right}
 .eis-wallet-status.error,.eis-wallet-dialog-message.error{color:#b42318}
 .eis-wallet-status.success,.eis-wallet-dialog-message.success{color:#16775f}
-.eis-wallet-dialog{width:min(440px,calc(100% - 28px));padding:0;border:1px solid #e0e7ef;border-radius:18px;background:#fff;box-shadow:0 24px 90px rgba(10,25,45,.25);color:#17263c}
+.eis-wallet-dialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 28px));max-width:calc(100vw - 28px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box;padding:0;border:1px solid #e0e7ef;border-radius:18px;background:#fff;box-shadow:0 24px 90px rgba(10,25,45,.25);color:#17263c}
+.eis-wallet-dialog[open]{display:block;margin:auto}
 .eis-wallet-dialog::backdrop{background:rgba(13,25,43,.48);backdrop-filter:blur(3px)}
 .eis-wallet-dialog-form{padding:25px}
 .eis-wallet-dialog-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px}
