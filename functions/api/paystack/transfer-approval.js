@@ -14,7 +14,7 @@ export async function onRequestPost({ request, env }) {
       ? body.recipient
       : String(body?.recipient?.recipient_code || "");
 
-    if (!/^EISWD-[a-f0-9]{32}$/i.test(reference) ||
+    if (!/^eiswd-[a-f0-9]{32}$/i.test(reference) ||
         !Number.isSafeInteger(amount) || amount <= 0 ||
         currency !== "NGN" || source !== "balance") {
       return walletJson({ error: "Transfer request is not an EIS wallet withdrawal." }, 400);
