@@ -1593,10 +1593,10 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
 <script>
 /* Restore the selected customer category before the page is first painted. */
 (function () {
-    var match = window.location.hash.match(/^#(?:category\/(android|bvn|nin|nin-slips)|service\/(android|bvn|nin|nin-slips)\/[a-zA-Z0-9_-]+)$/);
+    var match = window.location.hash.match(/^#(?:category\/(android|bvn|bvn-services|nin|nin-slips)|service\/(android|bvn|bvn-services|nin|nin-slips)\/[a-zA-Z0-9_-]+)$/);
     if (!match) return;
 
-    var routeMatch = window.location.hash.match(/^#service\/(android|bvn|nin|nin-slips)\//);
+    var routeMatch = window.location.hash.match(/^#service\/(android|bvn|bvn-services|nin|nin-slips)\//);
     var categoryKey = routeMatch ? routeMatch[1] : match[1] || match[2];
     var categoryInfo = {
         android: {
@@ -1606,6 +1606,10 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         bvn: {
             title: "BVN Modifications",
             description: "Choose the BVN record you want to modify."
+        },
+        "bvn-services": {
+            title: "BVN Services",
+            description: "Choose a BVN verification, slip or lookup service."
         },
         nin: {
             title: "NIN Modifications",
@@ -1785,6 +1789,12 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
             <span class="customer-category-card-title">BVN Modifications</span>
             <span class="customer-category-card-copy">Name and date of birth modifications</span>
             <span class="customer-category-card-logo-wrap"><img class="customer-category-card-logo" src="https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png" alt="NIBSS logo" loading="lazy" decoding="async"></span>
+            <span class="customer-category-card-action">View services <span aria-hidden="true">→</span></span>
+        </button>
+        <button type="button" class="customer-category-card" data-service-category="bvn-services">
+            <span class="customer-category-card-title">BVN Services</span>
+            <span class="customer-category-card-copy">Verification, slips, phone lookup and risk services</span>
+            <span class="customer-category-card-logo-wrap"><img class="customer-category-card-logo" src="https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png" alt="NIBSS logo for BVN services" loading="lazy" decoding="async"></span>
             <span class="customer-category-card-action">View services <span aria-hidden="true">→</span></span>
         </button>
         <button type="button" class="customer-category-card" data-service-category="nin">
@@ -2219,7 +2229,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=101"></script>
+<script type="module" src="js/dashboard.js?v=102"></script>
 
 
 
