@@ -64,6 +64,203 @@ function formatCurrency(amount) {
     }).format(Number(amount) || 0);
 }
 
+function setWalletStatus(message, type = "") {
+    const status = $("eis-wallet-status");
+    if (!status) return;
+    status.textContent = message || "";
+    status.className = "eis-wallet-status" + (type ? " " + type : "");
+}
+
+function setWalletTopupMessage(message, type = "") {
+    const box = $("eis-wallet-topup-message");
+    if (!box) return;
+    box.textContent = message || "";
+    box.className = "eis-wallet-dialog-message" + (type ? " " + type : "");
+}
+
+async function getWalletAccessToken() {
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !data?.session?.access_token) throw new Error("Please sign in again.");
+    return data.session.access_token;
+}
+
+async function loadWalletBalance() {
+    const balanceNode = $("eis-wallet-balance");
+    if (!balanceNode || !currentUser) return;
+    try {
+        const token = await getWalletAccessToken();
+        const response = await fetch("/api/wallet/balance", {
+            headers: { Authorization: "Bearer " + token },
+            cache: "no-store"
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || "Wallet is not available yet.");
+        balanceNode.textContent = formatCurrency(result.balance);
+        const addButton = $("eis-wallet-add-button");
+        if (addButton) {
+            addButton.disabled = !result.topups_enabled;
+            addButton.setAttribute("aria-disabled", String(!result.topups_enabled));
+            addButton.title = result.topups_enabled ? "Add funds to your wallet" : "Wallet deposits are currently unavailable for this account";
+        }
+        setWalletStatus(result.topups_enabled
+            ? "Available for eligible services."
+            : "Your wallet is connected. Deposits are temporarily unavailable.");
+    } catch (error) {
+        balanceNode.textContent = "—";
+        setWalletStatus(error.message || "Wallet service is temporarily unavailable.", "error");
+    }
+}
+
+async function loadWalletTransactions() {
+    const list = $("eis-wallet-transactions-list");
+    if (!list || !currentUser) return;
+    list.textContent = "Loading transactions…";
+    try {
+        const token = await getWalletAccessToken();
+        const response = await fetch("/api/wallet/transactions", {
+            headers: { Authorization: "Bearer " + token },
+            cache: "no-store"
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || "Could not load wallet transactions.");
+
+        const rows = Array.isArray(result.transactions) ? result.transactions : [];
+        list.replaceChildren();
+        if (!rows.length) {
+            const empty = document.createElement("p");
+            empty.className = "eis-wallet-empty";
+            empty.textContent = "No wallet transactions yet.";
+            list.appendChild(empty);
+            return;
+        }
+
+        rows.forEach(item => {
+            const row = document.createElement("article");
+            row.className = "eis-wallet-transaction";
+            const details = document.createElement("div");
+            details.className = "eis-wallet-transaction-details";
+            const title = document.createElement("strong");
+            title.textContent = String(item.description || item.entry_type || "Wallet transaction");
+            const date = document.createElement("time");
+            date.dateTime = item.created_at || "";
+            date.textContent = item.created_at ? new Date(item.created_at).toLocaleString("en-NG") : "";
+            details.append(title, date);
+
+            if (item.verification_status) {
+                const status = document.createElement("small");
+                status.className = "eis-wallet-transaction-status";
+                status.textContent = "Verification: " + String(item.verification_status).replaceAll("_", " ");
+                details.appendChild(status);
+            }
+
+            const amount = document.createElement("strong");
+            const credit = item.direction === "credit";
+            amount.className = "eis-wallet-transaction-amount " + (credit ? "credit" : "debit");
+            amount.textContent = (credit ? "+" : "−") + formatCurrency(item.amount);
+            row.append(details, amount);
+            list.appendChild(row);
+        });
+    } catch (error) {
+        list.textContent = error.message || "Could not load wallet transactions.";
+    }
+}
+
+function setupWallet() {
+    const addButton = $("eis-wallet-add-button");
+    const dialog = $("eis-wallet-topup-dialog");
+    const form = $("eis-wallet-topup-form");
+    const closeButton = $("eis-wallet-topup-close");
+    const amountInput = $("eis-wallet-topup-amount");
+    const submitButton = $("eis-wallet-topup-submit");
+
+    $("eis-wallet-refresh-transactions")?.addEventListener("click", loadWalletTransactions);
+
+    addButton?.addEventListener("click", () => {
+        setWalletTopupMessage("");
+        if (dialog && !dialog.open) dialog.showModal();
+    });
+    closeButton?.addEventListener("click", () => dialog?.close());
+    dialog?.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+    });
+
+    form?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const amount = Number(amountInput?.value);
+        if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 500000) {
+            setWalletTopupMessage("Enter an amount between ₦1,000 and ₦500,000.", "error");
+            return;
+        }
+
+        if (submitButton) submitButton.disabled = true;
+        setWalletTopupMessage("Preparing secure payment…");
+        try {
+            const token = await getWalletAccessToken();
+            const response = await fetch("/api/wallet/topup/initialize", {
+                method: "POST",
+                headers: {
+                    Authorization: "Bearer " + token,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ amount })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success || !result.authorization_url || !result.reference) {
+                throw new Error(result.error || "Could not start wallet payment.");
+            }
+            sessionStorage.setItem("eis_wallet_topup_reference", result.reference);
+            window.location.href = result.authorization_url;
+        } catch (error) {
+            setWalletTopupMessage(error.message || "Could not start wallet payment. Please try again.", "error");
+            if (submitButton) submitButton.disabled = false;
+        }
+    });
+
+    loadWalletBalance();
+    loadWalletTransactions();
+}
+
+async function handleWalletTopupReturn() {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("wallet_topup") !== "1") return false;
+
+    const reference = url.searchParams.get("reference") ||
+        url.searchParams.get("trxref") ||
+        sessionStorage.getItem("eis_wallet_topup_reference");
+
+    try {
+        if (!reference) throw new Error("The payment reference was not found.");
+        const token = await getWalletAccessToken();
+        const response = await fetch("/api/wallet/topup/verify", {
+            method: "POST",
+            headers: {
+                Authorization: "Bearer " + token,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ reference })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.verified) {
+            throw new Error(result.error || "Payment could not be confirmed.");
+        }
+        sessionStorage.removeItem("eis_wallet_topup_reference");
+        await loadWalletBalance();
+        await loadWalletTransactions();
+        setWalletStatus("Wallet top-up successful.", "success");
+        ["wallet_topup", "reference", "trxref"].forEach(key => url.searchParams.delete(key));
+        history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+    } catch (error) {
+        // Keep the reference and callback URL so the customer can refresh and
+        // retry verification if Paystack/Supabase is temporarily unavailable.
+        setWalletStatus(
+            (error.message || "Payment is not confirmed yet.") +
+            " Your payment reference has been kept. Refresh this page to check again.",
+            "error"
+        );
+    }
+    return true;
+}
+
 function formatDate(date) {
     if (!date) return "N/A";
 
@@ -3270,7 +3467,8 @@ async function initializeDashboard() {
     delete window.__eisInitialCustomerRoute;
     delete window.__eisInitialCustomerCategory;
     const callbackUrl = new URL(window.location.href);
-    const hasPaymentReturn = Boolean(callbackUrl.searchParams.get("reference") || callbackUrl.searchParams.get("trxref") || getSavedPaymentReference());
+    const isWalletTopupReturn = callbackUrl.searchParams.get("wallet_topup") === "1";
+    const hasPaymentReturn = !isWalletTopupReturn && Boolean(callbackUrl.searchParams.get("reference") || callbackUrl.searchParams.get("trxref") || getSavedPaymentReference());
     if (hasPaymentReturn) {
         if (initialCustomerRoute?.category) activeServiceCategory = initialCustomerRoute.category;
         document.body.classList.add("eis-paid-submission-loading");
@@ -3371,6 +3569,7 @@ async function initializeDashboard() {
     }
 
     await loadUserProfile();
+    setupWallet();
     populateProfileSettings();
     $("customer-application-service-filter")?.addEventListener("change", loadApplications);
 
@@ -3396,8 +3595,9 @@ async function initializeDashboard() {
 
     restoreApplicationDraft();
 
-    // Verify Paystack callback only after services and session load.
-    await handlePaymentReturn();
+    // Wallet callbacks are verified separately so they never enter the application-payment flow.
+    const walletTopupHandled = await handleWalletTopupReturn();
+    if (!walletTopupHandled) await handlePaymentReturn();
 }
 
 /* =========================================
