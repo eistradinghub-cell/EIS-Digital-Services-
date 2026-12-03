@@ -34,6 +34,8 @@ Status: Draft only. No production migration, Edge Function, secret, or live wall
 10. Ambiguous provider timeouts and transient server failures are marked unknown/under review rather than automatically retried or refunded.
 11. The Edge Function's malformed CORS preflight header formatting was corrected. The catalogue price-sync trigger now uses an empty search_path, and its execute privilege remains revoked from API roles.
 12. A provider actual charge above the EIS retail price is held for reconciliation; the settlement RPC independently rejects a negative-margin completion.
+13. Provider responses are now classified conservatively: malformed/ambiguous responses and successful responses without an explicit actual charge remain under review instead of triggering an automatic refund or substituting the /prices quote.
+14. Repeated requests that already failed return an explicit refunded status. The customer dashboard now clears the old idempotency key and explains that a new request can be submitted, avoiding a stuck failed key.
 
 ### Blockers before any activation
 1. The wallet schema does not exist in production. All wallet UI/API routes will remain unavailable until a reviewed migration is applied to an isolated development database and later explicitly released.
