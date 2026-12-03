@@ -350,8 +350,8 @@ function setupWalletWithdrawal() {
         const bankCode = String(bank?.value || "");
         const accountNumber = String(account?.value || "").replace(/\D/g, "");
         const accountName = String($("eis-wallet-withdraw-account-name")?.value || "").trim();
-        if (!Number.isSafeInteger(amount) || amount <= 0) {
-            setWalletWithdrawMessage("Enter a valid withdrawal amount.", "error");
+        if (!Number.isSafeInteger(amount) || amount < 50 || amount > 10000000) {
+            setWalletWithdrawMessage("Enter an amount between ₦50 and ₦10,000,000.", "error");
             return;
         }
         if (!accountName || form.dataset.verifiedAccount !== accountNumber || form.dataset.verifiedBank !== bankCode) {
