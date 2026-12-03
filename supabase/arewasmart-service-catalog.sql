@@ -38,8 +38,8 @@ grant select, insert, update, delete on public.arewasmart_service_catalog to aut
 insert into public.arewasmart_service_catalog
   (service_name, provider_endpoint, provider_field_code, provider_cost, retail_price, is_active, provider_status, notes)
 values
-  ('NIN Basic Verification', '/nin/verify', '610', 100, 100, false, 'documentation_review', 'Existing EIS retail ₦100; endpoint adapter exists; provider/account price must be checked'),
-  ('NIN Advanced Verification (V2)', '/nin/v2', 'V606', 120, 120, false, 'documentation_review', 'Existing EIS retail ₦150; endpoint adapter exists; provider/account price must be checked'),
+  ('NIN Basic Verification', '/nin/verify', '610', 100, 100, false, 'documentation_review', 'Initial retail matches published reference cost ₦100; endpoint adapter exists; confirm live account price before activation'),
+  ('NIN Advanced Verification (V2)', '/nin/v2', 'V606', 120, 120, false, 'documentation_review', 'Initial retail matches published reference cost ₦120; endpoint adapter exists; confirm live account price before activation'),
   ('NIN Phone Lookup', '/nin/phone', '605', 150, 150, false, 'documentation_review', 'Hold: price discrepancy; confirm account charge'),
   ('NIN Demo Verification', '/nin/demo', '604', 200, 200, false, 'documentation_review', 'Hold: price discrepancy; confirm account charge'),
   ('NIN Personalisation / Tracking ID Lookup', '/nin/personalisation', '005', 250, 250, false, 'documentation_review', 'Hold: add form and confirm current account price'),
