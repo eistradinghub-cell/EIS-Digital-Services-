@@ -37,7 +37,7 @@ export async function onRequestPost({ request, env }) {
     });
     if (!insert.ok) return walletJson({ error: "Could not create wallet top-up." }, 500);
 
-    const callbackUrl = new URL("/wallet-sandbox.html?wallet_topup=1", request.url).toString();
+    const callbackUrl = new URL("/dashboard.html?wallet_topup=1", request.url).toString();
     const paystack = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: { Authorization: `Bearer ${paystackKey}`, "Content-Type": "application/json" },
