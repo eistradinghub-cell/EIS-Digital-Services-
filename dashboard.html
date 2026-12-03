@@ -1691,15 +1691,10 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     line-height: 1.15 !important;
     white-space: nowrap !important;
   }
+  /* Flatten the account-actions wrapper so Profile Settings sits
+     immediately after the Log out item in the desktop navigation row. */
   body.dashboard-page .site-header .header-actions {
-    display: flex !important;
-    flex: 0 0 auto !important;
-    flex-flow: row nowrap !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    gap: clamp(5px, .7vw, 9px) !important;
-    min-width: 0 !important;
-    margin: 0 !important;
+    display: contents !important;
   }
   /* On desktop, Profile Settings is the first control on the right;
      Notifications follows it. Mobile ordering remains untouched. */
