@@ -249,7 +249,7 @@
   display:block;width:100%;min-width:0;box-sizing:border-box;
   min-height:46px;margin:0 0 15px;padding:11px 12px;
   border:1px solid #d9e2eb;border-radius:10px;background:#fff;
-  color:#17263c;font:500 14px inherit;outline:0;
+  color:#17263c;font-family:inherit;font-size:14px;font-weight:500;outline:0;
 }
 .eis-wallet-select:focus,.eis-wallet-text-input:focus{
   border-color:#2c8a70;box-shadow:0 0 0 3px rgba(44,138,112,.1)
@@ -260,7 +260,7 @@
 .eis-wallet-verify-button{
   flex:0 0 auto;align-self:flex-start;min-height:46px;margin-bottom:15px;
   padding:0 14px;border:1px solid #cfe4df;border-radius:9px;
-  background:#f2faf8;color:#16857a;font:650 12px inherit;cursor:pointer
+  background:#f2faf8;color:#16857a;font-family:inherit;font-size:12px;font-weight:650;cursor:pointer
 }
 .eis-wallet-verify-button:hover:not(:disabled){background:#e5f4f0}
 .eis-wallet-verify-button:disabled{opacity:.55;cursor:wait}
