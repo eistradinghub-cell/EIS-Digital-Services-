@@ -153,6 +153,8 @@ function setupWallet() {
     const amountInput = $("eis-wallet-topup-amount");
     const submitButton = $("eis-wallet-topup-submit");
 
+    $("eis-wallet-refresh-transactions")?.addEventListener("click", loadWalletTransactions);
+
     addButton?.addEventListener("click", () => {
         setWalletTopupMessage("");
         if (dialog && !dialog.open) dialog.showModal();
@@ -298,7 +300,7 @@ function getTransientFormDraft() {
 function saveTransientFormDraft(formData = null) {
     const key = getSessionDraftKey();
     if (!key || !selectedService || currentPaymentReference) return;
-    // Do not persist StackAPI identity inputs in localStorage or sessionStorage.
+    // Do not persist identity verification numbers in browser storage.
     if (isStackApiVerificationService(selectedService)) return;
     try {
         const data = formData || (isLegacyBvnService(selectedService) ? getApplicationFormData() : getGenericServiceFormData());
@@ -335,7 +337,7 @@ function saveApplicationDraft() {
     const key = getDraftKey();
 
     if (!key || !selectedService) return;
-    // StackAPI identity numbers must never be written to browser draft storage.
+    // Identity verification numbers must never be written to browser draft storage.
     if (isStackApiVerificationService(selectedService)) return;
 
     try {
@@ -1445,6 +1447,10 @@ async function submitGenericServiceApplication(event) {
     const isSuperAdmin = String(currentProfile?.role || "").trim().toLowerCase() === "super_admin";
     if (!form.checkValidity()) { form.reportValidity(); return; }
     const formData = getGenericServiceFormData();
+    if (isStackApiBvnVerificationService(String(selectedService.name || ""))) {
+        showMessage("BVN verification is not available yet. Please try again after EIS confirms the Arewa Smart endpoint and live price.", "info", messageId);
+        return;
+    }
     if (isStackApiNinVerificationService(String(selectedService.name || ""))) {
         const button = form.querySelector('button[type="submit"]');
         if (button) { button.disabled = true; button.textContent = "Verifying..."; }
