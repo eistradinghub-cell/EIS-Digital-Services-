@@ -51,7 +51,7 @@ export async function walletRest(env, path, options = {}) {
 
 export async function walletRpc(env, name, body) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const supabaseUrl = String(String(env.CF_PAGES_BRANCH || "").trim() === "main" ? CUSTOMER_AUTH_URL : (env.SUPABASE_URL || "")).replace(/\/+$/, "");
   if (!key || !supabaseUrl) throw new Error("Supabase wallet configuration is incomplete.");
   return fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
     method: "POST",
