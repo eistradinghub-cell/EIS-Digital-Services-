@@ -1,6 +1,3 @@
-const SUPABASE_URL = "https://mbihyrbfeatcynspzune.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_alh5WL2JbOK6yW_5z5Fq4A_kJQHWt1-";
-
 export function walletJson(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -12,12 +9,15 @@ export function walletReference() {
   return "EISW-" + crypto.randomUUID().replace(/-/g, "");
 }
 
-export async function walletAuth(request) {
+export async function walletAuth(request, env) {
+  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const anonKey = env.SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !anonKey) return { error: walletJson({ error: "Wallet authentication configuration is incomplete." }, 500) };
   const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return { error: walletJson({ error: "Authentication required." }, 401) };
 
-  const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` }
+  const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    headers: { apikey: anonKey, Authorization: `Bearer ${token}` }
   });
   if (!response.ok) return { error: walletJson({ error: "Please sign in again." }, 401) };
 
@@ -26,8 +26,9 @@ export async function walletAuth(request) {
 
 export async function walletRest(env, path, options = {}) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured.");
-  return fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  if (!key || !supabaseUrl) throw new Error("Supabase wallet configuration is incomplete.");
+  return fetch(`${supabaseUrl}/rest/v1/${path}`, {
     ...options,
     headers: {
       apikey: key,
@@ -39,8 +40,9 @@ export async function walletRest(env, path, options = {}) {
 
 export async function walletRpc(env, name, body) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured.");
-  return fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  if (!key || !supabaseUrl) throw new Error("Supabase wallet configuration is incomplete.");
+  return fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
     method: "POST",
     headers: {
       apikey: key,
