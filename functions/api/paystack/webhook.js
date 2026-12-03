@@ -77,11 +77,14 @@ export async function onRequestPost({ request, env }) {
       if (!withdrawal) return json({ error: "Wallet withdrawal reference not found." }, 404);
 
       const expectedKobo = Math.round(Number(withdrawal.amount) * 100);
+      const expectedEventStatus = event.event === "transfer.success" ? "success" :
+        event.event === "transfer.reversed" ? "reversed" : "failed";
       if (
         !Number.isSafeInteger(expectedKobo) || expectedKobo <= 0 ||
-        Number(transferEvent.amount) !== expectedKobo || transferEvent.currency !== "NGN"
+        Number(transferEvent.amount) !== expectedKobo || transferEvent.currency !== "NGN" ||
+        String(transferEvent.status || "").toLowerCase() !== expectedEventStatus
       ) {
-        return json({ error: "Transfer amount does not match the wallet withdrawal." }, 409);
+        return json({ error: "Transfer amount or status does not match the wallet withdrawal." }, 409);
       }
 
       const verification = await fetch(
@@ -95,7 +98,8 @@ export async function onRequestPost({ request, env }) {
         !verified.status || !verifiedTransfer ||
         verifiedTransfer.reference !== reference ||
         Number(verifiedTransfer.amount) !== expectedKobo ||
-        verifiedTransfer.currency !== "NGN"
+        verifiedTransfer.currency !== "NGN" ||
+        String(verifiedTransfer.status || "").toLowerCase() !== expectedEventStatus
       ) {
         return json({ error: "Paystack transfer verification did not match." }, 409);
       }
