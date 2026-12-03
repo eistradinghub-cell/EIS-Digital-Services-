@@ -109,7 +109,7 @@ async function loadWalletTransactions() {
     list.textContent = "Loading transactions…";
     try {
         const { data, error } = await supabase.from("wallet_ledger")
-            .select("id,entry_type,direction,amount,description,reference,created_at")
+            .select("id,entry_type,direction,amount,description,reference,metadata,created_at")
             .eq("user_id", currentUser.id)
             .order("created_at", { ascending: false })
             .limit(8);
@@ -122,6 +122,13 @@ async function loadWalletTransactions() {
             list.appendChild(empty);
             return;
         }
+        const requestIds = [...new Set(data.map(item => String(item.metadata?.request_id || "")).filter(Boolean))];
+        const requestStatuses = new Map();
+        if (requestIds.length) {
+            const statusResult = await supabase.from("wallet_verification_requests")
+                .select("id,status").in("id", requestIds);
+            if (!statusResult.error) (statusResult.data || []).forEach(item => requestStatuses.set(item.id, item.status));
+        }
         data.forEach(item => {
             const row = document.createElement("article");
             row.className = "eis-wallet-transaction";
@@ -131,7 +138,13 @@ async function loadWalletTransactions() {
             title.textContent = String(item.description || item.entry_type || "Wallet transaction");
             const date = document.createElement("time");
             date.dateTime = item.created_at || "";
-            date.textContent = formatDateTime(item.created_at);
+            const requestId = String(item.metadata?.request_id || "");
+            const requestStatus = requestId ? requestStatuses.get(requestId) : "";
+            const statusText = requestStatus === "succeeded" ? "Completed"
+                : requestStatus === "failed" ? "Failed"
+                : requestStatus === "unknown" ? "Under review"
+                : requestStatus === "processing" ? "Processing" : "";
+            date.textContent = formatDateTime(item.created_at) + (statusText ? " · " + statusText : "");
             details.append(title, date);
             const amount = document.createElement("strong");
             const credit = item.direction === "credit";
@@ -225,6 +238,7 @@ async function handleWalletTopupReturn() {
         }
         sessionStorage.removeItem("eis_wallet_topup_reference");
         await loadWalletBalance();
+        await loadWalletTransactions();
         setWalletStatus("Wallet top-up successful.", "success");
         ["wallet_topup", "reference", "trxref"].forEach(key => url.searchParams.delete(key));
         history.replaceState(history.state, "", url.pathname + url.search + url.hash);
