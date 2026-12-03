@@ -1727,6 +1727,14 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         </div>
     </section>
 
+    <section class="eis-wallet-history" aria-labelledby="eis-wallet-history-title">
+        <div class="eis-wallet-history-heading">
+            <div><h2 id="eis-wallet-history-title">Recent transactions</h2><p>Your latest wallet activity.</p></div>
+            <button type="button" id="eis-wallet-refresh-transactions" class="eis-wallet-refresh">Refresh</button>
+        </div>
+        <div id="eis-wallet-transactions-list" class="eis-wallet-transactions-list" aria-live="polite"><p class="eis-wallet-empty">Loading transactions…</p></div>
+    </section>
+
     <dialog class="eis-wallet-dialog" id="eis-wallet-topup-dialog" aria-labelledby="eis-wallet-topup-title">
         <form id="eis-wallet-topup-form" class="eis-wallet-dialog-form">
             <div class="eis-wallet-dialog-heading">
