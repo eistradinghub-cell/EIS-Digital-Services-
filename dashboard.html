@@ -1634,6 +1634,79 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     <link rel="stylesheet" href="css/android-responsive.css?v=1">
     <link rel="stylesheet" href="css/footer-layout.css?v=1">
     <link rel="stylesheet" href="css/wallet.css?v=1">
+
+<style id="eis-desktop-navigation-restoration">
+/* Restore the original compact, single-row desktop navigation.
+   Mobile navigation rules below 700px remain unchanged. */
+@media (min-width: 701px) {
+  .dashboard-page .nav-row {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100%;
+    max-width: 1240px;
+    min-height: 68px;
+    padding: 10px 20px !important;
+  }
+  .dashboard-page .brand {
+    flex: 0 0 auto !important;
+    min-width: 82px;
+  }
+  .dashboard-page .nav-right {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 10px !important;
+    min-width: 0;
+    margin-left: auto !important;
+  }
+  .dashboard-page .nav-links {
+    display: flex !important;
+    flex: 0 1 auto !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 4px !important;
+    width: auto !important;
+    min-width: 0;
+    margin: 0 !important;
+  }
+  .dashboard-page .nav-links .btn,
+  .dashboard-page .nav-links #nav-logout {
+    display: inline-flex !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 38px !important;
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+  .dashboard-page .header-actions {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-width: 0;
+  }
+  .dashboard-page .notification-area {
+    position: relative;
+    margin: 0 !important;
+  }
+  .dashboard-page .account-settings-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+}
+</style>
+
 </head>
 
 <body class="dashboard-page customer-category-home-state">
