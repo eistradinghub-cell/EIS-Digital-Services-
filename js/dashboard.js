@@ -103,6 +103,48 @@ async function loadWalletBalance() {
     }
 }
 
+async function loadWalletTransactions() {
+    const list = $("eis-wallet-transactions-list");
+    if (!list || !currentUser) return;
+    list.textContent = "Loading transactions…";
+    try {
+        const { data, error } = await supabase.from("wallet_ledger")
+            .select("id,entry_type,direction,amount,description,reference,created_at")
+            .eq("user_id", currentUser.id)
+            .order("created_at", { ascending: false })
+            .limit(8);
+        if (error) throw error;
+        list.replaceChildren();
+        if (!Array.isArray(data) || !data.length) {
+            const empty = document.createElement("p");
+            empty.className = "eis-wallet-empty";
+            empty.textContent = "No wallet transactions yet.";
+            list.appendChild(empty);
+            return;
+        }
+        data.forEach(item => {
+            const row = document.createElement("article");
+            row.className = "eis-wallet-transaction";
+            const details = document.createElement("div");
+            details.className = "eis-wallet-transaction-details";
+            const title = document.createElement("strong");
+            title.textContent = String(item.description || item.entry_type || "Wallet transaction");
+            const date = document.createElement("time");
+            date.dateTime = item.created_at || "";
+            date.textContent = formatDateTime(item.created_at);
+            details.append(title, date);
+            const amount = document.createElement("strong");
+            const credit = item.direction === "credit";
+            amount.className = "eis-wallet-transaction-amount " + (credit ? "credit" : "debit");
+            amount.textContent = (credit ? "+" : "−") + formatCurrency(item.amount);
+            row.append(details, amount);
+            list.appendChild(row);
+        });
+    } catch (error) {
+        list.textContent = "Transaction history is not available yet.";
+    }
+}
+
 function setupWallet() {
     const addButton = $("eis-wallet-add-button");
     const dialog = $("eis-wallet-topup-dialog");
@@ -153,6 +195,7 @@ function setupWallet() {
     });
 
     loadWalletBalance();
+    loadWalletTransactions();
 }
 
 async function handleWalletTopupReturn() {
