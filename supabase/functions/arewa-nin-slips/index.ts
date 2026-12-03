@@ -27,9 +27,10 @@ Deno.serve(async (req: Request) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const apiToken = Deno.env.get("AREWASMART_API_TOKEN");
-    if (!supabaseUrl || !anonKey) {
-      return json({ success: false, error: "Supabase authentication is not configured." }, 500);
+    if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      return json({ success: false, error: "Supabase server configuration is incomplete." }, 500);
     }
     if (!apiToken) {
       return json({ success: false, error: "Arewa Smart provider secret is not configured." }, 503);
@@ -39,6 +40,20 @@ Deno.serve(async (req: Request) => {
       headers: { apikey: anonKey, Authorization: `Bearer ${accessToken}` },
     });
     if (!authResponse.ok) return json({ success: false, error: "Please sign in again." }, 401);
+    const user = await authResponse.json();
+
+    // Provider catalog includes account-specific wholesale rates; restrict it to administrators.
+    const profileResponse = await fetch(
+      `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role`,
+      { headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` } },
+    );
+    if (!profileResponse.ok) {
+      return json({ success: false, error: "Could not confirm administrator access." }, 500);
+    }
+    const profiles = await profileResponse.json();
+    if (!["admin", "super_admin"].includes(String(profiles[0]?.role || ""))) {
+      return json({ success: false, error: "Administrator access is required." }, 403);
+    }
 
     let body: { action?: string };
     try {
