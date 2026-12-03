@@ -360,7 +360,12 @@ function setupWalletWithdrawal() {
         }
 
         const payload = { amount, bank_code: bankCode, account_number: accountNumber, account_name: accountName };
-        const payloadSignature = JSON.stringify(payload);
+        const fingerprintBytes = await crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(JSON.stringify(payload))
+        );
+        const payloadSignature = [...new Uint8Array(fingerprintBytes)]
+            .map(byte => byte.toString(16).padStart(2, "0")).join("");
         let idempotencyKey = "";
         try {
             const saved = JSON.parse(sessionStorage.getItem("eis_wallet_withdrawal_pending") || "null");
