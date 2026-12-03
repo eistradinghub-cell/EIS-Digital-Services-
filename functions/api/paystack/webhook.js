@@ -1,6 +1,3 @@
-const SUPABASE_URL = "https://mbihyrbfeatcynspzune.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_alh5WL2JbOK6yW_5z5Fq4A_kJQHWt1-";
-
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -37,7 +34,8 @@ export async function onRequestPost({ request, env }) {
   try {
     const paystackKey = env.PAYSTACK_SECRET_KEY;
     const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!paystackKey || !serviceRoleKey) {
+    const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+    if (!paystackKey || !serviceRoleKey || !supabaseUrl) {
       return json({ error: "Webhook configuration is incomplete." }, 500);
     }
 
@@ -77,7 +75,7 @@ export async function onRequestPost({ request, env }) {
     // This preserves the existing application-payment workflow.
     if (/^EISW-[a-f0-9]{32}$/i.test(reference)) {
       const topupLookup = await fetch(
-        `${SUPABASE_URL}/rest/v1/wallet_topups?reference=eq.${encodeURIComponent(reference)}&select=reference,user_id,amount,status,customer_email,provider_transaction_id`,
+        `${supabaseUrl}/rest/v1/wallet_topups?reference=eq.${encodeURIComponent(reference)}&select=reference,user_id,amount,status,customer_email,provider_transaction_id`,
         { headers }
       );
       if (!topupLookup.ok) return json({ error: "Could not look up wallet top-up." }, 502);
@@ -110,7 +108,7 @@ export async function onRequestPost({ request, env }) {
         return json({ error: "Paystack wallet transaction verification did not match." }, 409);
       }
 
-      const credit = await fetch(`${SUPABASE_URL}/rest/v1/rpc/wallet_mark_topup_paid`, {
+      const credit = await fetch(`${supabaseUrl}/rest/v1/rpc/wallet_mark_topup_paid`, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -124,7 +122,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const lookup = await fetch(
-      `${SUPABASE_URL}/rest/v1/payments?reference=eq.${encodeURIComponent(reference)}&select=reference,user_id,amount,status`,
+      `${supabaseUrl}/rest/v1/payments?reference=eq.${encodeURIComponent(reference)}&select=reference,user_id,amount,status`,
       { headers }
     );
     if (!lookup.ok) return json({ error: "Could not look up payment." }, 502);
@@ -162,7 +160,7 @@ export async function onRequestPost({ request, env }) {
     // Confirm the verified transaction was paid by the account that owns this reference.
     if (payment.user_id) {
       const ownerResponse = await fetch(
-        `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(payment.user_id)}&select=email`,
+        `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(payment.user_id)}&select=email`,
         { headers }
       );
       if (!ownerResponse.ok) return json({ error: "Could not confirm payment owner." }, 502);
@@ -184,7 +182,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const update = await fetch(
-      `${SUPABASE_URL}/rest/v1/payments?reference=eq.${encodeURIComponent(reference)}&status=eq.pending`,
+      `${supabaseUrl}/rest/v1/payments?reference=eq.${encodeURIComponent(reference)}&status=eq.pending`,
       {
         method: "PATCH",
         headers: { ...headers, Prefer: "return=representation" },
