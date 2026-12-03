@@ -15,6 +15,7 @@ export async function onRequestGet({ request, env }) {
     const rows = await response.json();
 
     const requestIds = [...new Set(rows.map(row => String(row.metadata?.request_id || "")).filter(Boolean))];
+    const withdrawalIds = [...new Set(rows.map(row => String(row.metadata?.withdrawal_id || "")).filter(Boolean))];
     let statuses = {};
     if (requestIds.length) {
       const inList = requestIds.map(id => encodeURIComponent(id)).join(",");
