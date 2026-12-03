@@ -15,7 +15,7 @@ create table if not exists public.wallet_topups (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete restrict,
   reference text not null unique,
-  amount numeric(12,2) not null check (amount >= 1000 and amount <= 500000),
+  amount numeric(12,2) not null check (amount >= 100 and amount <= 500000),
   status text not null default 'pending' check (status in ('pending','successful','failed')),
   customer_email text not null,
   provider_transaction_id text,
