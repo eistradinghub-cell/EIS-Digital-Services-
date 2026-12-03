@@ -4,9 +4,6 @@ export async function onRequestGet({ request, env }) {
   try {
     const auth = await walletAuth(request, env);
     if (auth.error) return auth.error;
-    if (env.EIS_WALLET_ENABLED !== "true") {
-      return walletJson({ error: "Wallet preview is not enabled yet." }, 503);
-    }
     const ready = await walletEnsureAccount(env, auth.user.id);
     if (!ready) return walletJson({ error: "Could not prepare the customer wallet." }, 500);
 
