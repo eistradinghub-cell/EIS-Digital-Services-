@@ -136,7 +136,7 @@ async function loadWalletBalance() {
             addButton.title = result.topups_enabled ? "Add funds to your wallet" : "Wallet deposits are currently unavailable for this account";
         }
         setWalletStatus(result.topups_enabled
-            ? "Available for eligible services."
+            ? "No Deposit Fee: ₦0"
             : "Your wallet is connected. Deposits are temporarily unavailable.");
     } catch (error) {
         balanceNode.textContent = "—";
