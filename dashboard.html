@@ -1667,6 +1667,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
   }
   body.dashboard-page .site-header .nav-links {
     display: flex !important;
+    order: 0 !important;
     flex: 0 1 auto !important;
     flex-flow: row nowrap !important;
     align-items: center !important;
@@ -1696,10 +1697,10 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
   body.dashboard-page .site-header .header-actions {
     display: contents !important;
   }
-  /* On desktop, Profile Settings is the first control on the right;
-     Notifications follows it. Mobile ordering remains untouched. */
+  /* Keep Profile Settings immediately to the right of Log out.
+     Notifications follows Profile Settings; mobile ordering is unchanged. */
   body.dashboard-page .site-header .header-actions .account-settings-button {
-    order: 0 !important;
+    order: 1 !important;
     display: inline-flex !important;
     flex: 0 0 auto !important;
     align-items: center !important;
@@ -1709,7 +1710,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     white-space: nowrap !important;
   }
   body.dashboard-page .site-header .header-actions .notification-area {
-    order: 1 !important;
+    order: 2 !important;
     position: relative !important;
     flex: 0 0 auto !important;
     margin: 0 !important;
