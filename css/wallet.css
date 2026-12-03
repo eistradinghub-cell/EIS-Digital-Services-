@@ -95,3 +95,28 @@
 .eis-wallet-transaction-amount.debit{color:#334155}
 .eis-wallet-empty{margin:0;padding:14px 0;color:#8793a2;font-size:12px}
 @media(max-width:640px){.eis-wallet-history{width:calc(100% - 28px);padding:17px 16px;margin-top:-6px}.eis-wallet-transaction{gap:10px}.eis-wallet-transaction-details strong{font-size:11px}.eis-wallet-transaction-amount{font-size:11px}}
+
+/* Wallet top-up branding: use the logo configured in Admin > Site Settings. */
+.eis-wallet-dialog-brand{
+  display:flex;align-items:center;justify-content:center;
+  min-height:54px;min-width:0;flex:1;
+}
+.eis-wallet-site-logo{
+  display:block;width:auto;height:auto;max-width:190px;max-height:58px;
+  object-fit:contain;object-position:center;
+}
+.eis-wallet-site-logo[hidden]{display:none!important}
+.eis-wallet-brand-fallback{
+  display:inline-flex;flex-direction:column;align-items:center;gap:1px;
+  color:#101c36;line-height:1.05;text-align:center;
+}
+.eis-wallet-brand-fallback strong{font-size:23px;font-weight:800;letter-spacing:.06em}
+.eis-wallet-brand-fallback span{font-size:11px;font-weight:600;letter-spacing:.025em;color:#52627a}
+.eis-wallet-dialog-title{text-align:center;margin:13px 0 0}
+.eis-wallet-dialog-title h2{margin:0;color:#14243b;font-size:21px;font-weight:750;letter-spacing:-.025em}
+.eis-wallet-dialog-title p{margin:5px 0 0;color:#788596;font-size:11px;font-weight:600;letter-spacing:.045em;text-transform:uppercase}
+.eis-wallet-dialog-heading{align-items:center}
+@media(max-width:640px){
+ .eis-wallet-site-logo{max-width:165px;max-height:52px}
+ .eis-wallet-dialog-title h2{font-size:20px}
+}
