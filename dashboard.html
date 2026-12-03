@@ -1633,7 +1633,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
 
     <link rel="stylesheet" href="css/android-responsive.css?v=1">
     <link rel="stylesheet" href="css/footer-layout.css?v=1">
-    <link rel="stylesheet" href="css/wallet.css?v=1">
+    <link rel="stylesheet" href="css/wallet.css?v=2">
 
 
 
@@ -1730,12 +1730,22 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         </div>
     </section>
 
-    <section class="eis-wallet-history" aria-labelledby="eis-wallet-history-title">
-        <div class="eis-wallet-history-heading">
-            <div><h2 id="eis-wallet-history-title">Recent transactions</h2><p>Your latest wallet activity.</p></div>
-            <button type="button" id="eis-wallet-refresh-transactions" class="eis-wallet-refresh">Refresh</button>
-        </div>
-        <div id="eis-wallet-transactions-list" class="eis-wallet-transactions-list" aria-live="polite"><p class="eis-wallet-empty">Loading transactions…</p></div>
+    <section class="card dashboard-card payment-history-section wallet-transaction-history" aria-label="Recent transactions">
+        <details class="payment-history-details">
+            <summary class="payment-history-toggle">
+                <span>
+                    <strong id="eis-wallet-history-title">Recent transactions</strong>
+                    <small>Your latest wallet activity.</small>
+                </span>
+                <span class="payment-history-action" aria-hidden="true">View</span>
+            </summary>
+            <div class="payment-history-content">
+                <div class="wallet-transactions-toolbar">
+                    <button type="button" id="eis-wallet-refresh-transactions" class="eis-wallet-refresh">Refresh</button>
+                </div>
+                <div id="eis-wallet-transactions-list" class="eis-wallet-transactions-list" aria-live="polite"><p class="eis-wallet-empty">Loading transactions…</p></div>
+            </div>
+        </details>
     </section>
 
     <dialog class="eis-wallet-dialog" id="eis-wallet-topup-dialog" aria-labelledby="eis-wallet-topup-title">
