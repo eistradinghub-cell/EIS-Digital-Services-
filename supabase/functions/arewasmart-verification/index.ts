@@ -188,15 +188,27 @@ Deno.serve(async (request: Request) => {
     const requestId = String(reservation?.request_id || "");
     if (!requestId) return responseJson({ error: "Wallet reservation could not be confirmed." }, 500, origin);
     if (reservation.existing) {
+      if (reservation.status === "failed") {
+        return responseJson({
+          success: false,
+          pending: false,
+          verified: false,
+          refunded: true,
+          request_id: requestId,
+          status: "failed",
+          charged_amount: reservation.charged_amount,
+          message: "This request previously failed and its wallet charge was reversed. Submit a new request reference if you want to try again."
+        }, 200, origin);
+      }
       return responseJson({
         success: true,
-        pending: reservation.status !== "succeeded" && reservation.status !== "failed",
+        pending: reservation.status !== "succeeded",
         verified: reservation.status === "succeeded",
         request_id: requestId,
         status: reservation.status,
         charged_amount: reservation.charged_amount,
         message: "This request has already been received. Check its existing status; it will not be sent to the provider twice."
-      }, reservation.status === "succeeded" || reservation.status === "failed" ? 200 : 202, origin);
+      }, reservation.status === "succeeded" ? 200 : 202, origin);
     }
 
     const endpoint = basic ? "/nin/verify" : "/nin/v2";
@@ -221,9 +233,17 @@ Deno.serve(async (request: Request) => {
     }
 
     if (!providerResponse.ok || !providerPayload || !["success", true].includes(providerPayload.status)) {
-      if (!providerResponse.ok && (providerResponse.status >= 500 || providerResponse.status === 408 || providerResponse.status === 429)) {
+      const definitiveRejection = Boolean(providerPayload) &&
+        ["error", "failed", false].includes(providerPayload.status) &&
+        providerResponse.status >= 400 && providerResponse.status < 500;
+      if (!definitiveRejection) {
         await callRpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
-        return responseJson({ success: true, pending: true, request_id: requestId, message: "Arewa Smart is temporarily unavailable. Your request is being reconciled." }, 202, origin);
+        return responseJson({
+          success: true,
+          pending: true,
+          request_id: requestId,
+          message: "The provider response could not be confirmed. Your request is under review; do not submit it again."
+        }, 202, origin);
       }
       await callRpc("wallet_refund_verification", {
         p_request_id: requestId,
@@ -232,7 +252,18 @@ Deno.serve(async (request: Request) => {
       return responseJson({ error: String(providerPayload?.message || "Verification failed. Your EIS wallet charge has been reversed.") }, 422, origin);
     }
 
-    const actualCost = Number(providerPayload.charge ?? expectedProviderCost);
+    // Do not substitute the price-list quote for a missing transaction charge:
+    // the actual provider debit must be present before we settle EIS accounting.
+    if (providerPayload.charge === undefined || providerPayload.charge === null) {
+      await callRpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
+      return responseJson({
+        success: true,
+        pending: true,
+        request_id: requestId,
+        message: "The provider did not return a confirmed transaction charge. Your request is under review."
+      }, 202, origin);
+    }
+    const actualCost = Number(providerPayload.charge);
     if (!Number.isFinite(actualCost) || actualCost < 0) {
       await callRpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
       return responseJson({ success: true, pending: true, request_id: requestId, message: "The provider result needs price reconciliation. Do not submit another request." }, 202, origin);
