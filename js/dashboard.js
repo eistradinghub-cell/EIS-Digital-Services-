@@ -198,6 +198,25 @@ async function loadWalletTransactions() {
     }
 }
 
+function formatWalletTopupAmount(input) {
+    if (!input) return;
+    const raw = input.value;
+    const cursor = input.selectionStart ?? raw.length;
+    const digitsBeforeCursor = raw.slice(0, cursor).replace(/\\D/g, "").length;
+    const digits = raw.replace(/\\D/g, "").slice(0, 6);
+    const formatted = digits.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ",");
+    input.value = formatted;
+
+    let nextCursor = 0;
+    let digitCount = 0;
+    while (nextCursor < formatted.length && digitCount < digitsBeforeCursor) {
+        if (/\\d/.test(formatted[nextCursor])) digitCount++;
+        nextCursor++;
+    }
+    if (digitsBeforeCursor === 0) nextCursor = 0;
+    input.setSelectionRange(nextCursor, nextCursor);
+}
+
 function setupWallet() {
     const addButton = $("eis-wallet-add-button");
     const dialog = $("eis-wallet-topup-dialog");
@@ -205,6 +224,8 @@ function setupWallet() {
     const closeButton = $("eis-wallet-topup-close");
     const amountInput = $("eis-wallet-topup-amount");
     const submitButton = $("eis-wallet-topup-submit");
+
+    amountInput?.addEventListener("input", () => formatWalletTopupAmount(amountInput));
 
     $("eis-wallet-refresh-transactions")?.addEventListener("click", loadWalletTransactions);
 
@@ -220,7 +241,7 @@ function setupWallet() {
 
     form?.addEventListener("submit", async event => {
         event.preventDefault();
-        const amount = Number(amountInput?.value);
+        const amount = Number((amountInput?.value || "").replace(/,/g, ""));
         if (!Number.isSafeInteger(amount) || amount < 100 || amount > 500000) {
             setWalletTopupMessage("Enter an amount between ₦100 and ₦500,000.", "error");
             return;
