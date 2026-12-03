@@ -1,10 +1,10 @@
-import { walletAuth, walletJson, walletRest, walletRpc } from "../../_wallet.js";
+import { walletAuth, walletJson, walletRest, walletRpc, walletTopupsEnabled } from "../../_wallet.js";
 
 export async function onRequestPost({ request, env }) {
   try {
     const auth = await walletAuth(request, env);
     if (auth.error) return auth.error;
-    if (env.EIS_WALLET_ENABLED !== "true") {
+    if (!walletTopupsEnabled(env)) {
       return walletJson({ error: "Wallet top-ups are not enabled yet." }, 503);
     }
     const paystackKey = env.PAYSTACK_SECRET_KEY;
