@@ -1766,7 +1766,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
             <label for="eis-wallet-topup-amount">Amount (NGN)</label>
             <div class="eis-wallet-amount-input">
                 <span>₦</span>
-                <input id="eis-wallet-topup-amount" name="amount" type="number" min="100" max="500000" step="100" inputmode="numeric" placeholder="100" required>
+                <input id="eis-wallet-topup-amount" name="amount" type="text" inputmode="numeric" pattern="[0-9,]*" maxlength="7" autocomplete="off" placeholder="100" required>
             </div>
             <small>Minimum ₦100 · Maximum ₦500,000 per top-up</small>
             <p class="eis-wallet-dialog-message" id="eis-wallet-topup-message" role="status" aria-live="polite"></p>
