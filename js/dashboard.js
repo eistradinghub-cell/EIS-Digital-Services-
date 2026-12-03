@@ -108,28 +108,25 @@ async function loadWalletTransactions() {
     if (!list || !currentUser) return;
     list.textContent = "Loading transactions…";
     try {
-        const { data, error } = await supabase.from("wallet_ledger")
-            .select("id,entry_type,direction,amount,description,reference,metadata,created_at")
-            .eq("user_id", currentUser.id)
-            .order("created_at", { ascending: false })
-            .limit(8);
-        if (error) throw error;
+        const token = await getWalletAccessToken();
+        const response = await fetch("/api/wallet/transactions", {
+            headers: { Authorization: "Bearer " + token },
+            cache: "no-store"
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || "Could not load wallet transactions.");
+
+        const rows = Array.isArray(result.transactions) ? result.transactions : [];
         list.replaceChildren();
-        if (!Array.isArray(data) || !data.length) {
+        if (!rows.length) {
             const empty = document.createElement("p");
             empty.className = "eis-wallet-empty";
             empty.textContent = "No wallet transactions yet.";
             list.appendChild(empty);
             return;
         }
-        const requestIds = [...new Set(data.map(item => String(item.metadata?.request_id || "")).filter(Boolean))];
-        const requestStatuses = new Map();
-        if (requestIds.length) {
-            const statusResult = await supabase.from("wallet_verification_requests")
-                .select("id,status").in("id", requestIds);
-            if (!statusResult.error) (statusResult.data || []).forEach(item => requestStatuses.set(item.id, item.status));
-        }
-        data.forEach(item => {
+
+        rows.forEach(item => {
             const row = document.createElement("article");
             row.className = "eis-wallet-transaction";
             const details = document.createElement("div");
@@ -138,14 +135,16 @@ async function loadWalletTransactions() {
             title.textContent = String(item.description || item.entry_type || "Wallet transaction");
             const date = document.createElement("time");
             date.dateTime = item.created_at || "";
-            const requestId = String(item.metadata?.request_id || "");
-            const requestStatus = requestId ? requestStatuses.get(requestId) : "";
-            const statusText = requestStatus === "succeeded" ? "Completed"
-                : requestStatus === "failed" ? "Failed"
-                : requestStatus === "unknown" ? "Under review"
-                : requestStatus === "processing" ? "Processing" : "";
-            date.textContent = formatDateTime(item.created_at) + (statusText ? " · " + statusText : "");
+            date.textContent = item.created_at ? new Date(item.created_at).toLocaleString("en-NG") : "";
             details.append(title, date);
+
+            if (item.verification_status) {
+                const status = document.createElement("small");
+                status.className = "eis-wallet-transaction-status";
+                status.textContent = "Verification: " + String(item.verification_status).replaceAll("_", " ");
+                details.appendChild(status);
+            }
+
             const amount = document.createElement("strong");
             const credit = item.direction === "credit";
             amount.className = "eis-wallet-transaction-amount " + (credit ? "credit" : "debit");
@@ -154,7 +153,7 @@ async function loadWalletTransactions() {
             list.appendChild(row);
         });
     } catch (error) {
-        list.textContent = "Transaction history is not available yet.";
+        list.textContent = error.message || "Could not load wallet transactions.";
     }
 }
 
