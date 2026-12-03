@@ -134,7 +134,7 @@ export async function onRequestPost({ request, env }) {
     const beneficiary = (await beneficiaryInsert.json())[0];
     if (!beneficiary?.id) return walletJson({ error: "Could not save the verified bank recipient." }, 500);
 
-    const reference = walletReference().replace(/^EISW-/, "EISWD-");
+    const reference = walletReference().replace(/^EISW-/i, "eiswd-").toLowerCase();
     const reserve = await walletRpc(env, "wallet_request_withdrawal", {
       p_user_id: auth.user.id,
       p_beneficiary_id: beneficiary.id,
