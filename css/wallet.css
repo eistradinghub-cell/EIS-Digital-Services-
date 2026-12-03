@@ -235,3 +235,42 @@
  .eis-wallet-actions{align-items:flex-end}
 }
 @media(max-width:420px){.eis-wallet-actions{align-items:stretch}}
+
+/* Automated wallet withdrawal controls */
+.eis-wallet-withdraw-button{
+  min-width:132px;padding:12px 20px;border:1px solid rgba(255,255,255,.68);
+  border-radius:11px;background:rgba(255,255,255,.12);color:#fff;
+  font-family:inherit;font-size:14px;font-weight:650;line-height:1.2;
+  cursor:pointer;transition:background .18s ease,border-color .18s ease;
+}
+.eis-wallet-withdraw-button:hover:not(:disabled){background:rgba(255,255,255,.2);border-color:#fff}
+.eis-wallet-withdraw-button:disabled{opacity:.48;cursor:not-allowed}
+.eis-wallet-select,.eis-wallet-text-input{
+  display:block;width:100%;min-width:0;box-sizing:border-box;
+  min-height:46px;margin:0 0 15px;padding:11px 12px;
+  border:1px solid #d9e2eb;border-radius:10px;background:#fff;
+  color:#17263c;font-family:inherit;font-size:14px;font-weight:500;outline:0;
+}
+.eis-wallet-select:focus,.eis-wallet-text-input:focus{
+  border-color:#2c8a70;box-shadow:0 0 0 3px rgba(44,138,112,.1)
+}
+.eis-wallet-text-input[readonly]{background:#f7faf9;color:#526477}
+.eis-wallet-bank-verify-row{display:flex;align-items:stretch;gap:8px}
+.eis-wallet-bank-verify-row .eis-wallet-text-input{flex:1;margin-bottom:15px}
+.eis-wallet-verify-button{
+  flex:0 0 auto;align-self:flex-start;min-height:46px;margin-bottom:15px;
+  padding:0 14px;border:1px solid #cfe4df;border-radius:9px;
+  background:#f2faf8;color:#16857a;font-family:inherit;font-size:12px;font-weight:650;cursor:pointer
+}
+.eis-wallet-verify-button:hover:not(:disabled){background:#e5f4f0}
+.eis-wallet-verify-button:disabled{opacity:.55;cursor:wait}
+.eis-wallet-transaction-status.is-pending{color:#8a6518}
+.eis-wallet-transaction-status.is-final{color:#16805b}
+@media(max-width:640px){
+ .eis-wallet-withdraw-button{padding:12px 15px}
+}
+@media(max-width:420px){
+ .eis-wallet-withdraw-button{width:100%}
+ .eis-wallet-bank-verify-row{gap:7px}
+ .eis-wallet-verify-button{padding:0 11px}
+}

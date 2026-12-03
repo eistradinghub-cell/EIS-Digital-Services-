@@ -15,6 +15,7 @@ export async function onRequestGet({ request, env }) {
     const rows = await response.json();
 
     const requestIds = [...new Set(rows.map(row => String(row.metadata?.request_id || "")).filter(Boolean))];
+    const withdrawalIds = [...new Set(rows.map(row => String(row.metadata?.withdrawal_id || "")).filter(Boolean))];
     let statuses = {};
     if (requestIds.length) {
       const inList = requestIds.map(id => encodeURIComponent(id)).join(",");
@@ -25,11 +26,22 @@ export async function onRequestGet({ request, env }) {
         for (const row of await statusResponse.json()) statuses[row.id] = row.status;
       }
     }
+    let withdrawalStatuses = {};
+    if (withdrawalIds.length) {
+      const inList = withdrawalIds.map(id => encodeURIComponent(id)).join(",");
+      const withdrawalResponse = await walletRest(env,
+        "wallet_withdrawals?id=in.(" + inList + ")&user_id=eq." +
+        encodeURIComponent(auth.user.id) + "&select=id,status");
+      if (withdrawalResponse.ok) {
+        for (const row of await withdrawalResponse.json()) withdrawalStatuses[row.id] = row.status;
+      }
+    }
     return walletJson({
       success: true,
       transactions: rows.map(row => ({
         ...row,
-        verification_status: statuses[String(row.metadata?.request_id || "")] || null
+        verification_status: statuses[String(row.metadata?.request_id || "")] || null,
+        withdrawal_status: withdrawalStatuses[String(row.metadata?.withdrawal_id || "")] || null
       }))
     });
   } catch {

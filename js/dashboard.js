@@ -135,9 +135,19 @@ async function loadWalletBalance() {
             addButton.setAttribute("aria-disabled", String(!result.topups_enabled));
             addButton.title = result.topups_enabled ? "Add funds to your wallet" : "Wallet deposits are currently unavailable for this account";
         }
-        setWalletStatus(result.topups_enabled
-            ? "Available for eligible services."
-            : "Your wallet is connected. Deposits are temporarily unavailable.");
+        const withdrawButton = $("eis-wallet-withdraw-button");
+        if (withdrawButton) {
+            withdrawButton.disabled = !result.withdrawals_enabled;
+            withdrawButton.setAttribute("aria-disabled", String(!result.withdrawals_enabled));
+            withdrawButton.title = result.withdrawals_enabled ? "Withdraw to your bank account" : "Bank withdrawals are not enabled for this account yet";
+        }
+        setWalletStatus(
+            result.withdrawals_enabled
+                ? "Wallet deposits and bank withdrawals are available."
+                : result.topups_enabled
+                    ? "Wallet is ready. Bank withdrawals will be enabled after payout setup."
+                    : "Your wallet is connected. Deposits are temporarily unavailable."
+        );
     } catch (error) {
         balanceNode.textContent = "—";
         setWalletStatus(error.message || "Wallet service is temporarily unavailable.", "error");
@@ -179,10 +189,25 @@ async function loadWalletTransactions() {
             date.textContent = item.created_at ? new Date(item.created_at).toLocaleString("en-NG") : "";
             details.append(title, date);
 
-            if (item.verification_status) {
+            if (item.verification_status || item.withdrawal_status) {
                 const status = document.createElement("small");
                 status.className = "eis-wallet-transaction-status";
-                status.textContent = "Verification: " + String(item.verification_status).replaceAll("_", " ");
+                if (item.withdrawal_status) {
+                    status.textContent = "Withdrawal: " + String(item.withdrawal_status).replaceAll("_", " ");
+                    status.classList.add(
+                        ["successful", "failed", "reversed"].includes(item.withdrawal_status)
+                            ? "is-final" : "is-pending"
+                    );
+                    try {
+                        const saved = JSON.parse(sessionStorage.getItem("eis_wallet_withdrawal_pending") || "null");
+                        if (saved?.reference && item.reference === "withdrawal:" + saved.reference &&
+                            ["successful", "failed", "reversed"].includes(item.withdrawal_status)) {
+                            sessionStorage.removeItem("eis_wallet_withdrawal_pending");
+                        }
+                    } catch {}
+                } else {
+                    status.textContent = "Verification: " + String(item.verification_status).replaceAll("_", " ");
+                }
                 details.appendChild(status);
             }
 
@@ -196,6 +221,203 @@ async function loadWalletTransactions() {
     } catch (error) {
         list.textContent = error.message || "Could not load wallet transactions.";
     }
+}
+
+function setWalletWithdrawMessage(message, type = "") {
+    const box = $("eis-wallet-withdraw-message");
+    if (!box) return;
+    box.textContent = message || "";
+    box.className = "eis-wallet-dialog-message" + (type ? " " + type : "");
+}
+
+let walletBanksLoaded = false;
+let walletBanksLoading = false;
+
+async function loadWalletBanks() {
+    const select = $("eis-wallet-withdraw-bank");
+    if (!select || walletBanksLoaded || walletBanksLoading) return;
+    walletBanksLoading = true;
+    select.replaceChildren(new Option("Loading banks…", ""));
+    try {
+        const token = await getWalletAccessToken();
+        const response = await fetch("/api/wallet/banks", {
+            headers: { Authorization: "Bearer " + token },
+            cache: "no-store"
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !Array.isArray(result.banks)) {
+            throw new Error(result.error || "Could not load banks.");
+        }
+        select.replaceChildren(new Option("Select your bank", ""));
+        result.banks.forEach(bank => select.add(new Option(bank.name, bank.code)));
+        walletBanksLoaded = true;
+    } catch (error) {
+        select.replaceChildren(new Option("Bank list unavailable", ""));
+        setWalletWithdrawMessage(error.message || "Could not load the bank list.", "error");
+    } finally {
+        walletBanksLoading = false;
+    }
+}
+
+function clearVerifiedWalletAccount() {
+    const accountName = $("eis-wallet-withdraw-account-name");
+    const verifyButton = $("eis-wallet-verify-account");
+    const submitButton = $("eis-wallet-withdraw-submit");
+    const form = $("eis-wallet-withdraw-form");
+    if (accountName) accountName.value = "";
+    if (form) {
+        delete form.dataset.verifiedAccount;
+        delete form.dataset.verifiedBank;
+    }
+    if (verifyButton) verifyButton.disabled = false;
+    if (submitButton) submitButton.disabled = true;
+}
+
+async function verifyWalletWithdrawAccount() {
+    const bank = $("eis-wallet-withdraw-bank");
+    const account = $("eis-wallet-withdraw-account");
+    const accountName = $("eis-wallet-withdraw-account-name");
+    const verifyButton = $("eis-wallet-verify-account");
+    const submitButton = $("eis-wallet-withdraw-submit");
+    const form = $("eis-wallet-withdraw-form");
+    const bankCode = String(bank?.value || "");
+    const accountNumber = String(account?.value || "").replace(/\D/g, "");
+    if (!bankCode || !/^\d{10}$/.test(accountNumber)) {
+        setWalletWithdrawMessage("Select a bank and enter a valid 10-digit account number.", "error");
+        return;
+    }
+    if (verifyButton) verifyButton.disabled = true;
+    if (submitButton) submitButton.disabled = true;
+    setWalletWithdrawMessage("Verifying bank account…");
+    try {
+        const token = await getWalletAccessToken();
+        const response = await fetch("/api/wallet/resolve-account", {
+            method: "POST",
+            headers: {
+                Authorization: "Bearer " + token,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ bank_code: bankCode, account_number: accountNumber })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.account_name) {
+            throw new Error(result.error || "Could not verify this bank account.");
+        }
+        if (accountName) accountName.value = result.account_name;
+        if (form) {
+            form.dataset.verifiedAccount = accountNumber;
+            form.dataset.verifiedBank = bankCode;
+        }
+        if (submitButton) submitButton.disabled = false;
+        setWalletWithdrawMessage("Account name verified. Check the details before continuing.", "success");
+    } catch (error) {
+        clearVerifiedWalletAccount();
+        setWalletWithdrawMessage(error.message || "Account verification failed.", "error");
+    } finally {
+        if (verifyButton) verifyButton.disabled = false;
+    }
+}
+
+function setupWalletWithdrawal() {
+    const openButton = $("eis-wallet-withdraw-button");
+    const dialog = $("eis-wallet-withdraw-dialog");
+    const form = $("eis-wallet-withdraw-form");
+    const closeButton = $("eis-wallet-withdraw-close");
+    const bank = $("eis-wallet-withdraw-bank");
+    const account = $("eis-wallet-withdraw-account");
+    const amountInput = $("eis-wallet-withdraw-amount");
+    const verifyButton = $("eis-wallet-verify-account");
+    const submitButton = $("eis-wallet-withdraw-submit");
+
+    openButton?.addEventListener("click", () => {
+        if (openButton.disabled || !dialog) return;
+        setWalletWithdrawMessage("");
+        clearVerifiedWalletAccount();
+        if (!dialog.open) dialog.showModal();
+        loadWalletBanks();
+    });
+    closeButton?.addEventListener("click", () => dialog?.close());
+    dialog?.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+    });
+    bank?.addEventListener("change", clearVerifiedWalletAccount);
+    account?.addEventListener("input", clearVerifiedWalletAccount);
+    verifyButton?.addEventListener("click", verifyWalletWithdrawAccount);
+
+    form?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const amount = Number(amountInput?.value);
+        const bankCode = String(bank?.value || "");
+        const accountNumber = String(account?.value || "").replace(/\D/g, "");
+        const accountName = String($("eis-wallet-withdraw-account-name")?.value || "").trim();
+        if (!Number.isSafeInteger(amount) || amount < 50 || amount > 10000000) {
+            setWalletWithdrawMessage("Enter an amount between ₦50 and ₦10,000,000.", "error");
+            return;
+        }
+        if (!accountName || form.dataset.verifiedAccount !== accountNumber || form.dataset.verifiedBank !== bankCode) {
+            setWalletWithdrawMessage("Verify your bank account before confirming the withdrawal.", "error");
+            return;
+        }
+
+        const payload = { amount, bank_code: bankCode, account_number: accountNumber, account_name: accountName };
+        const fingerprintBytes = await crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(JSON.stringify(payload))
+        );
+        const payloadSignature = [...new Uint8Array(fingerprintBytes)]
+            .map(byte => byte.toString(16).padStart(2, "0")).join("");
+        let idempotencyKey = "";
+        try {
+            const saved = JSON.parse(sessionStorage.getItem("eis_wallet_withdrawal_pending") || "null");
+            idempotencyKey = saved?.payload === payloadSignature ? String(saved.idempotency_key || "") : "";
+        } catch {}
+        if (!/^[a-f0-9-]{36}$/i.test(idempotencyKey)) idempotencyKey = crypto.randomUUID();
+        sessionStorage.setItem("eis_wallet_withdrawal_pending", JSON.stringify({
+            payload: payloadSignature,
+            idempotency_key: idempotencyKey
+        }));
+
+        if (submitButton) submitButton.disabled = true;
+        if (verifyButton) verifyButton.disabled = true;
+        setWalletWithdrawMessage("Securing your withdrawal and contacting the bank payout service…");
+        try {
+            const token = await getWalletAccessToken();
+            const response = await fetch("/api/wallet/withdrawals", {
+                method: "POST",
+                headers: {
+                    Authorization: "Bearer " + token,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ ...payload, idempotency_key: idempotencyKey })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                if ((response.status >= 400 && response.status < 500) || response.status === 502) {
+                    sessionStorage.removeItem("eis_wallet_withdrawal_pending");
+                }
+                throw new Error(result.error || "Could not process this withdrawal.");
+            }
+            const saved = JSON.parse(sessionStorage.getItem("eis_wallet_withdrawal_pending") || "{}");
+            saved.reference = result.reference;
+            sessionStorage.setItem("eis_wallet_withdrawal_pending", JSON.stringify(saved));
+            const messages = {
+                pending: "Your withdrawal has been sent to the bank. It will update when Paystack confirms the transfer.",
+                unknown: "Your withdrawal is being checked. Please do not submit it again.",
+                otp_required: "The payout provider still requires business-level confirmation. Please contact support."
+            };
+            setWalletWithdrawMessage(
+                result.message || messages[result.status] || "Your withdrawal request has been received.",
+                result.status === "pending" ? "success" : ""
+            );
+            await loadWalletBalance();
+            await loadWalletTransactions();
+        } catch (error) {
+            setWalletWithdrawMessage(error.message || "Withdrawal could not be completed.", "error");
+        } finally {
+            if (verifyButton) verifyButton.disabled = false;
+            if (submitButton) submitButton.disabled = !form.dataset.verifiedAccount;
+        }
+    });
 }
 
 function setupWallet() {
@@ -252,6 +474,7 @@ function setupWallet() {
 
     loadWalletBalance();
     loadWalletTransactions();
+    setupWalletWithdrawal();
 }
 
 async function handleWalletTopupReturn() {

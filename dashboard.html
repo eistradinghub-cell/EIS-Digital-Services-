@@ -1726,6 +1726,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         </div>
         <div class="eis-wallet-actions">
             <button type="button" class="eis-wallet-add-button" id="eis-wallet-add-button">Add funds</button>
+            <button type="button" class="eis-wallet-withdraw-button" id="eis-wallet-withdraw-button" disabled>Withdraw</button>
             <span class="eis-wallet-status" id="eis-wallet-status" role="status" aria-live="polite"></span>
         </div>
     </section>
@@ -1761,6 +1762,42 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
             <small>Minimum ₦100 · Maximum ₦500,000 per top-up</small>
             <p class="eis-wallet-dialog-message" id="eis-wallet-topup-message" role="status" aria-live="polite"></p>
             <button type="submit" class="eis-wallet-submit" id="eis-wallet-topup-submit">Continue to payment</button>
+        </form>
+    </dialog>
+
+    <dialog class="eis-wallet-dialog" id="eis-wallet-withdraw-dialog" aria-labelledby="eis-wallet-withdraw-title">
+        <form id="eis-wallet-withdraw-form" class="eis-wallet-dialog-form">
+            <div class="eis-wallet-dialog-heading">
+                <div class="eis-wallet-dialog-title">
+                    <h2 id="eis-wallet-withdraw-title">Withdraw funds</h2>
+                    <p>Automated bank payout</p>
+                </div>
+                <button type="button" class="eis-wallet-close" id="eis-wallet-withdraw-close" aria-label="Close">×</button>
+            </div>
+            <p class="eis-wallet-dialog-copy">Enter your bank details. We will verify the account name before sending your withdrawal.</p>
+
+            <label for="eis-wallet-withdraw-bank">Bank</label>
+            <select class="eis-wallet-select" id="eis-wallet-withdraw-bank" required>
+                <option value="">Loading banks…</option>
+            </select>
+
+            <label for="eis-wallet-withdraw-account">Account number</label>
+            <div class="eis-wallet-bank-verify-row">
+                <input class="eis-wallet-text-input" id="eis-wallet-withdraw-account" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="10-digit account number" required>
+                <button type="button" class="eis-wallet-verify-button" id="eis-wallet-verify-account">Verify</button>
+            </div>
+
+            <label for="eis-wallet-withdraw-account-name">Account name</label>
+            <input class="eis-wallet-text-input" id="eis-wallet-withdraw-account-name" type="text" readonly placeholder="Verify your account first">
+
+            <label for="eis-wallet-withdraw-amount">Withdrawal amount (NGN)</label>
+            <div class="eis-wallet-amount-input">
+                <span>₦</span>
+                <input id="eis-wallet-withdraw-amount" name="amount" type="number" min="50" max="10000000" step="1" inputmode="numeric" placeholder="50" required>
+            </div>
+            <small>Minimum ₦50 · Maximum ₦10,000,000. Your available balance is checked before transfer.</small>
+            <p class="eis-wallet-dialog-message" id="eis-wallet-withdraw-message" role="status" aria-live="polite"></p>
+            <button type="submit" class="eis-wallet-submit" id="eis-wallet-withdraw-submit" disabled>Confirm withdrawal</button>
         </form>
     </dialog>
 
