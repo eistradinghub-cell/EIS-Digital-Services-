@@ -3333,7 +3333,7 @@ async function loadServices() {
 
         const services = data || [];
         const visibleServices = activeServiceCategory
-            ? services.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
+            ? services.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || ""), service.id))
             : [];
 
 
