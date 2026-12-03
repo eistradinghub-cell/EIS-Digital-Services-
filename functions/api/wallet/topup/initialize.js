@@ -2,7 +2,7 @@ import { walletAuth, walletJson, walletReference, walletRest } from "../../_wall
 
 export async function onRequestPost({ request, env }) {
   try {
-    const auth = await walletAuth(request);
+    const auth = await walletAuth(request, env);
     if (auth.error) return auth.error;
 
     if (env.EIS_WALLET_ENABLED !== "true") {
