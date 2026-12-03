@@ -78,6 +78,39 @@ function setWalletTopupMessage(message, type = "") {
     box.className = "eis-wallet-dialog-message" + (type ? " " + type : "");
 }
 
+let walletTopupLogoLoaded = false;
+let walletTopupLogoLoading = false;
+
+async function loadWalletTopupLogo() {
+    const logo = $("eis-wallet-site-logo");
+    const fallback = $("eis-wallet-brand-fallback");
+    if (!logo || walletTopupLogoLoaded || walletTopupLogoLoading) return;
+    walletTopupLogoLoading = true;
+    try {
+        const { data, error } = await supabase
+            .from("site_settings")
+            .select("setting_value")
+            .eq("setting_key", "site_logo")
+            .maybeSingle();
+        if (error) throw error;
+        const logoUrl = data?.setting_value?.url || "";
+        if (logoUrl) {
+            logo.src = logoUrl;
+            logo.hidden = false;
+            if (fallback) fallback.hidden = true;
+            logo.addEventListener("error", () => {
+                logo.hidden = true;
+                if (fallback) fallback.hidden = false;
+            }, { once: true });
+        }
+        walletTopupLogoLoaded = true;
+    } catch (error) {
+        console.warn("Could not load the configured website logo for wallet top-up.", error);
+    } finally {
+        walletTopupLogoLoading = false;
+    }
+}
+
 async function getWalletAccessToken() {
     const { data, error } = await supabase.auth.getSession();
     if (error || !data?.session?.access_token) throw new Error("Please sign in again.");
@@ -178,6 +211,7 @@ function setupWallet() {
     addButton?.addEventListener("click", () => {
         setWalletTopupMessage("");
         if (dialog && !dialog.open) dialog.showModal();
+        loadWalletTopupLogo();
     });
     closeButton?.addEventListener("click", () => dialog?.close());
     dialog?.addEventListener("click", event => {
