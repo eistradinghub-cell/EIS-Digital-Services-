@@ -13,7 +13,7 @@ export async function walletAuth(request, env) {
   // This integration is still an isolated Preview sandbox. Never allow the
   // wallet endpoints to run on the Production Pages branch.
   const pagesBranch = String(env.CF_PAGES_BRANCH || "").trim();
-  if (!pagesBranch || pagesBranch === "main") {
+  if (pagesBranch !== "feat/arewasmart-wallet-integration") {
     return { error: walletJson({ error: "Wallet sandbox is available only in a Preview deployment." }, 404) };
   }
   const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
