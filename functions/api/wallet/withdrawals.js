@@ -200,7 +200,10 @@ export async function onRequestPost({ request, env }) {
     const providerStatus = String(transferResult.data.status || "").toLowerCase();
     const transferCode = String(transferResult.data.transfer_code || "");
     if (providerStatus === "otp") {
-      await updateWithdrawal(env, reference, "otp_required", transferCode, "Paystack business transfer confirmation is still required.");
+      const otpUpdate = await updateWithdrawal(env, reference, "otp_required", transferCode, "Paystack business transfer confirmation is still required.");
+      if (!otpUpdate.ok) {
+        return walletJson({ success: true, reference, amount, status: "unknown", message: "The payout provider is requesting additional confirmation. Your withdrawal is held safely while its status is checked." }, 202);
+      }
       return walletJson({ success: true, reference, amount, status: "otp_required", message: "Your withdrawal is queued, but the payout provider still requires business-level confirmation. Please contact support." }, 202);
     }
     if (["failed", "reversed", "rejected", "blocked", "abandoned"].includes(providerStatus)) {
