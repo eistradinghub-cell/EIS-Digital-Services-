@@ -30,9 +30,14 @@ export async function walletAuth(request, env) {
   return { token, user };
 }
 
-export function walletTopupsEnabled(env) {\n  const liveKey = String(env.PAYSTACK_SECRET_KEY || "");\n  return String(env.CF_PAGES_BRANCH || "").trim() === "main" && /^sk_live_/i.test(liveKey) && env.EIS_WALLET_ENABLED !== "false";\n}\n\nexport async function walletRest(env, path, options = {}) {
+export function walletTopupsEnabled(env) {
+  const liveKey = String(env.PAYSTACK_SECRET_KEY || "");
+  return String(env.CF_PAGES_BRANCH || "").trim() === "main" && /^sk_live_/i.test(liveKey) && env.EIS_WALLET_ENABLED !== "false";
+}
+
+export async function walletRest(env, path, options = {}) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const supabaseUrl = String(String(env.CF_PAGES_BRANCH || "").trim() === "main" ? CUSTOMER_AUTH_URL : (env.SUPABASE_URL || "")).replace(/\/+$/, "");
   if (!key || !supabaseUrl) throw new Error("Supabase wallet configuration is incomplete.");
   return fetch(`${supabaseUrl}/rest/v1/${path}`, {
     ...options,
