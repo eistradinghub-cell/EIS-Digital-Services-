@@ -2065,18 +2065,24 @@ function renderArewaCatalog() {
     }
     list.innerHTML = `
       <div class="admin-table-wrap"><table class="admin-table">
-        <thead><tr><th>Service</th><th>Provider cost</th><th>EIS retail price</th><th>Availability</th><th>Action</th></tr></thead>
-        <tbody>${arewaCatalogCache.map(item => `
+        <thead><tr><th>Service</th><th>Provider cost</th><th>EIS retail price</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>${arewaCatalogCache.map(item => {
+          const canEnable = item.provider_status === "ready"
+            && ["/nin/verify", "/nin/v2"].includes(item.provider_endpoint)
+            && Number(item.retail_price) >= Number(item.provider_cost);
+          return `
           <tr>
             <td><strong>${escapeHTML(item.service_name)}</strong><small style="display:block;color:#64748b">${escapeHTML(item.provider_endpoint)} · ${escapeHTML(item.provider_field_code)}</small></td>
             <td>${escapeHTML(formatCurrency(item.provider_cost))}</td>
             <td><input type="number" min="0" step="1" value="${Number(item.retail_price)}" data-arewa-price="${escapeHTML(item.id)}" aria-label="EIS retail price for ${escapeHTML(item.service_name)}" style="max-width:130px"></td>
             <td><span class="admin-status-badge">${item.is_active ? "Enabled" : "Disabled"}</span><small style="display:block;color:#64748b">${escapeHTML(item.provider_status || "Review required")}</small></td>
-            <td><button type="button" class="admin-small-button" data-arewa-save="${escapeHTML(item.id)}">Save price</button></td>
-          </tr>`).join("")}</tbody>
+            <td><button type="button" class="admin-small-button" data-arewa-save="${escapeHTML(item.id)}">Save price</button>
+              <button type="button" class="admin-small-button ${item.is_active ? "danger" : ""}" data-arewa-toggle="${escapeHTML(item.id)}" ${(!item.is_active && !canEnable) ? "disabled title='Integration and provider checks are not complete'" : ""}>${item.is_active ? "Disable service" : "Enable service"}</button>
+            </td>
+          </tr>`;
+        }).join("")}</tbody>
       </table></div>`;
 }
-
 async function loadArewaCatalog() {
     const notice = $("arewa-catalog-notice");
     const list = $("arewa-catalog-list");
@@ -2103,8 +2109,8 @@ async function saveArewaRetailPrice(id, button) {
     const input = document.querySelector(`[data-arewa-price="${CSS.escape(String(id))}"]`);
     if (!item || !input) return;
     const price = Number(input.value);
-    if (!Number.isFinite(price) || price < 0) {
-        showNotice("Enter a valid EIS retail price.", "error");
+    if (!Number.isFinite(price) || price < Number(item.provider_cost)) {
+        showNotice("EIS retail price must be valid and cannot be below the provider cost.", "error");
         return;
     }
     const original = button.textContent;
@@ -2121,6 +2127,45 @@ async function saveArewaRetailPrice(id, button) {
     } catch (error) {
         console.error("Arewa catalogue price update failed:", error);
         showNotice("Unable to update Arewa retail price: " + error.message, "error");
+    } finally {
+        button.disabled = false;
+        button.textContent = original;
+    }
+}
+
+
+async function toggleArewaService(id, button) {
+    const item = arewaCatalogCache.find(row => String(row.id) === String(id));
+    if (!item || !button) return;
+    const nextActive = !item.is_active;
+    if (nextActive) {
+        const supportedEndpoint = ["/nin/verify", "/nin/v2"].includes(item.provider_endpoint);
+        if (item.provider_status !== "ready" || !supportedEndpoint) {
+            showNotice("This service cannot be enabled yet. Its form, provider workflow and live charge must be tested first.", "error");
+            return;
+        }
+        if (Number(item.retail_price) < Number(item.provider_cost)) {
+            showNotice("EIS retail price cannot be lower than the provider cost.", "error");
+            return;
+        }
+        if (!window.confirm(`Enable "${item.service_name}" for customers? Confirm its integration and live provider price have been tested.`)) return;
+    } else if (!window.confirm(`Disable "${item.service_name}" now? New customer orders for this service should be stopped.`)) {
+        return;
+    }
+    const original = button.textContent;
+    button.disabled = true;
+    button.textContent = "Updating…";
+    try {
+        const { error } = await supabase.from("arewasmart_service_catalog")
+            .update({ is_active: nextActive, updated_at: new Date().toISOString() })
+            .eq("id", id);
+        if (error) throw error;
+        item.is_active = nextActive;
+        showNotice(nextActive ? "Service enabled." : "Service disabled. Existing requests are not changed.");
+        await loadArewaCatalog();
+    } catch (error) {
+        console.error("Arewa service availability update failed:", error);
+        showNotice("Unable to change service availability: " + error.message, "error");
     } finally {
         button.disabled = false;
         button.textContent = original;
@@ -3457,8 +3502,13 @@ $("export-applications-csv")?.addEventListener("click", exportApplicationsCSV);
 
 $("arewa-catalog-refresh")?.addEventListener("click", loadArewaCatalog);
 document.addEventListener("click", event => {
-    const button = event.target.closest("[data-arewa-save]");
-    if (button) saveArewaRetailPrice(button.dataset.arewaSave, button);
+    const saveButton = event.target.closest("[data-arewa-save]");
+    if (saveButton) {
+        saveArewaRetailPrice(saveButton.dataset.arewaSave, saveButton);
+        return;
+    }
+    const toggleButton = event.target.closest("[data-arewa-toggle]");
+    if (toggleButton) toggleArewaService(toggleButton.dataset.arewaToggle, toggleButton);
 });
 
 $("refresh-services")?.addEventListener(
