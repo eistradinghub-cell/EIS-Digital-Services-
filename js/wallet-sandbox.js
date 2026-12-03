@@ -77,13 +77,53 @@ async function loadWallet() {
   message("wallet-status", "Wallet data loaded from the isolated test project.", "success");
 }
 
+async function processPaystackReturn(session) {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("wallet_topup") !== "1") return;
+  const reference = params.get("reference") || params.get("trxref") || "";
+  if (!/^EISW-[a-f0-9]{32}$/i.test(reference)) {
+    message("wallet-status", "Paystack returned without a valid wallet reference. No wallet credit was made.", "error");
+    return;
+  }
+  if (!session?.access_token) {
+    message("auth-status", "Payment return detected. Log in to your same test account to verify it.", "error");
+    return;
+  }
+
+  message("wallet-status", "Confirming the payment securely with Paystack…");
+  const response = await fetch("/api/wallet/topup/verify", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + session.access_token
+    },
+    body: JSON.stringify({ reference })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.success) {
+    message("wallet-status", result.error || "Payment could not be confirmed. The wallet has not been credited by this page.", "error");
+    return;
+  }
+
+  // Remove the provider reference from the address bar after successful verification.
+  window.history.replaceState({}, document.title, window.location.pathname);
+  message("wallet-status", "Paystack test payment verified. Wallet credit recorded: " + formatNaira(result.amount) + ".", "success");
+  await loadWallet();
+}
+
 async function showSession() {
   const { data: { session } } = await supabase.auth.getSession();
   $("auth-card").hidden = Boolean(session);
   $("wallet-panel").hidden = !session;
   if (session) {
-    try { await loadWallet(); }
-    catch (error) { message("wallet-status", error.message || "Could not load wallet data.", "error"); }
+    try {
+      await loadWallet();
+      await processPaystackReturn(session);
+    } catch (error) {
+      message("wallet-status", error.message || "Could not load wallet data.", "error");
+    }
+  } else if (new URLSearchParams(window.location.search).get("wallet_topup") === "1") {
+    message("auth-status", "Payment return detected. Log in to the same test account to verify it.", "error");
   }
 }
 
@@ -146,7 +186,7 @@ $("logout-button").addEventListener("click", async () => {
 supabase.auth.onAuthStateChange((_event, session) => {
   $("auth-card").hidden = Boolean(session);
   $("wallet-panel").hidden = !session;
-  if (session) queueMicrotask(() => loadWallet().catch(error => message("wallet-status", error.message, "error")));
+  if (session) queueMicrotask(() => showSession());
 });
 
 showSession();
