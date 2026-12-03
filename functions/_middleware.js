@@ -115,6 +115,18 @@ export async function onRequest(context) {
     const url = new URL(context.request.url);
     const path = url.pathname.toLowerCase();
 
+    // The wallet sandbox and wallet APIs are strictly Preview-only.
+    // CF_PAGES_BRANCH is supplied by Cloudflare Pages; fail closed if missing.
+    if (path === "/wallet-sandbox.html" || path.startsWith("/api/wallet/")) {
+        const branch = String(context.env?.CF_PAGES_BRANCH || "").trim();
+        if (!branch || branch === "main") {
+            return new Response("Not found", {
+                status: 404,
+                headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" }
+            });
+        }
+    }
+
     // Keep the administrator workspace and the payment provider's webhook online.
     if (path === "/admin.html" || path === "/admin" || path.startsWith("/admin/") || path === "/api/paystack/webhook") {
         return context.next();
