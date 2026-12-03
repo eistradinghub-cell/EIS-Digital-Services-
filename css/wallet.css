@@ -131,3 +131,42 @@
  .eis-wallet-site-logo{max-width:165px;max-height:52px}
  .eis-wallet-dialog-title h2{font-size:20px}
 }
+
+/* EIS wallet refresh — modern fintech balance card */
+.eis-wallet-card{
+  position:relative;isolation:isolate;overflow:hidden;
+  min-height:154px;padding:26px 30px;
+  border:1px solid rgba(255,255,255,.12);border-radius:20px;
+  background:linear-gradient(118deg,#105e57 0%,#16857a 56%,#20a18d 100%);
+  box-shadow:0 14px 32px rgba(16,104,91,.19);
+}
+.eis-wallet-card::before,
+.eis-wallet-card::after{
+  content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;
+  border:1px solid rgba(255,255,255,.12);
+}
+.eis-wallet-card::before{width:250px;height:250px;right:8%;top:-168px;box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 50px rgba(255,255,255,.025)}
+.eis-wallet-card::after{width:150px;height:150px;right:-44px;bottom:-105px;background:rgba(255,255,255,.055)}
+.eis-wallet-main,.eis-wallet-actions{position:relative;z-index:1}
+.eis-wallet-label{color:rgba(255,255,255,.83);font-size:13px;font-weight:650;letter-spacing:.015em}
+.eis-wallet-mark{width:32px;height:32px;border:1px solid rgba(255,255,255,.2);border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:17px}
+.eis-wallet-balance{margin:11px 0 7px;color:#fff;font-size:clamp(29px,4vw,37px);font-weight:780;letter-spacing:-.04em}
+.eis-wallet-caption{color:rgba(255,255,255,.76);font-size:12px}
+.eis-wallet-actions{align-items:flex-end;gap:9px}
+.eis-wallet-add-button{min-width:132px;border:1px solid rgba(255,255,255,.72);border-radius:11px;background:#fff;color:#126b60;font-weight:750;box-shadow:0 5px 14px rgba(6,50,44,.12)}
+.eis-wallet-add-button:hover{background:#eaf8f5;color:#105e57}
+.eis-wallet-status{color:rgba(255,255,255,.82)}
+.eis-wallet-status.error{color:#ffe0dc}
+.eis-wallet-status.success{color:#d9fff0}
+.eis-wallet-history{border-radius:16px;box-shadow:0 8px 24px rgba(17,38,67,.045)}
+.eis-wallet-history-heading h2{color:#14274e}
+.eis-wallet-refresh{border-color:#cfe4df;background:#f2faf8;color:#16857a}
+.eis-wallet-refresh:hover{background:#e5f4f0}
+@media(max-width:640px){
+ .eis-wallet-card{padding:20px;border-radius:17px;min-height:0}
+ .eis-wallet-balance{font-size:30px}
+ .eis-wallet-actions{align-items:flex-end}
+}
+@media(max-width:420px){
+ .eis-wallet-actions{align-items:stretch}
+}
