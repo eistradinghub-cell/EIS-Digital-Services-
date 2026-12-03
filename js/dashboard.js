@@ -3395,11 +3395,11 @@ async function loadServices() {
             card.tabIndex = 0;
             card.setAttribute("aria-label", `Select ${service.name || "service"}`);
             card.addEventListener("click", event => {
-                if (event.target.closest("button")) return;
+                if (event.target.closest("button") || providerSetupPending) return;
                 openServiceWorkspace(service);
             });
             card.addEventListener("keydown", event => {
-                if (event.target !== card || !["Enter", " "].includes(event.key)) return;
+                if (event.target !== card || !["Enter", " "].includes(event.key) || providerSetupPending) return;
                 event.preventDefault();
                 openServiceWorkspace(service);
             });
