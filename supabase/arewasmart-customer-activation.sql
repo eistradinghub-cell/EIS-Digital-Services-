@@ -45,8 +45,8 @@ create or replace function public.eis_sync_arewa_catalog_retail_price()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = ''
+as $
 declare
   eis_service_name text;
 begin
