@@ -35,6 +35,11 @@ const CUSTOMER_SERVICE_CATEGORIES = {
         title: "NIN Modifications",
         description: "Select the NIN detail you want to update.",
         matches: name => isNinModificationService(name)
+    },
+    "nin-slips": {
+        title: "NIN Slip Generation",
+        description: "Choose the NIN slip you want to generate.",
+        matches: name => isNinSlipGenerationService(name)
     }
 };
 let activeServiceCategory = null;
@@ -3151,6 +3156,10 @@ function isNinModificationService(name = "") {
     return /^nin\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
 }
 
+function isNinSlipGenerationService(name = "") {
+    return /^nin\b.*\bslip\s+generation\b/i.test(String(name).trim());
+}
+
 function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData = true) {
     const category = CUSTOMER_SERVICE_CATEGORIES[categoryKey];
     if (!category) return;
@@ -3236,11 +3245,11 @@ function returnToCustomerCategories(updateHistory = true) {
 
 function getCustomerRouteFromHash() {
     const hash = window.location.hash;
-    const serviceMatch = hash.match(/^#service\/(android|bvn|nin)\/([a-zA-Z0-9_-]+)$/);
+    const serviceMatch = hash.match(/^#service\/(android|bvn|nin|nin-slips)\/([a-zA-Z0-9_-]+)$/);
     if (serviceMatch) {
         return { category: serviceMatch[1], serviceId: serviceMatch[2] };
     }
-    const categoryMatch = hash.match(/^#category\/(android|bvn|nin)$/);
+    const categoryMatch = hash.match(/^#category\/(android|bvn|nin|nin-slips)$/);
     return categoryMatch ? { category: categoryMatch[1], serviceId: null } : null;
 }
 
@@ -3297,7 +3306,9 @@ async function loadServices() {
                 ? "BVN Modifications"
                 : activeServiceCategory === "nin"
                     ? "NIN Modifications"
-                    : "Available Services";
+                    : activeServiceCategory === "nin-slips"
+                        ? "NIN Slip Generation"
+                        : "Available Services";
     }
 
     container.textContent = "Loading services...";
@@ -3348,22 +3359,24 @@ async function loadServices() {
 
             description.className = "service-description";
 
-            description.textContent = getServiceDescription();
+            description.textContent = activeServiceCategory === "nin-slips"
+                ? "Official NIN slip generation. Online ordering will be enabled after provider connection is verified."
+                : getServiceDescription();
 
             const price = document.createElement("p");
 
             price.textContent = formatCurrency(service.price);
 
             let nibssLogo = null;
-            if (["android", "bvn", "nin"].includes(activeServiceCategory)) {
+            if (["android", "bvn", "nin", "nin-slips"].includes(activeServiceCategory)) {
                 card.classList.add("has-nibss-logo");
-                if (activeServiceCategory === "nin") card.classList.add("has-nimc-logo");
+                if (["nin", "nin-slips"].includes(activeServiceCategory)) card.classList.add("has-nimc-logo");
                 nibssLogo = document.createElement("img");
                 nibssLogo.className = "service-nibss-logo";
-                nibssLogo.src = activeServiceCategory === "nin"
+                nibssLogo.src = ["nin", "nin-slips"].includes(activeServiceCategory)
                     ? "https://nimc.gov.ng/logo.svg"
                     : "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png";
-                nibssLogo.alt = activeServiceCategory === "nin" ? "NIMC" : "NIBSS";
+                nibssLogo.alt = ["nin", "nin-slips"].includes(activeServiceCategory) ? "NIMC" : "NIBSS";
                 nibssLogo.loading = "lazy";
                 nibssLogo.decoding = "async";
             }
@@ -3371,7 +3384,13 @@ async function loadServices() {
             const button = document.createElement("button");
 
             button.type = "button";
-            button.textContent = "View service";
+            const providerSetupPending = isNinSlipGenerationService(service.name);
+            button.textContent = providerSetupPending ? "Coming soon" : "View service";
+            button.disabled = providerSetupPending;
+            if (providerSetupPending) {
+                button.title = "Slip generation will be available after the secure provider connection is completed.";
+                card.classList.add("service-provider-pending");
+            }
 
             card.tabIndex = 0;
             card.setAttribute("aria-label", `Select ${service.name || "service"}`);
@@ -3410,6 +3429,10 @@ async function loadServices() {
 
 function openServiceWorkspace(service, shouldScroll = true, updateHistory = true) {
     if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
+    if (isNinSlipGenerationService(service.name)) {
+        showMessage("NIN Slip Generation is being connected to the secure provider. No payment has been taken; please try again later.", "info", "pay-msg");
+        return;
+    }
     selectedService = service;
     if (updateHistory && activeServiceCategory) {
         const nextUrl = new URL(window.location.href);
