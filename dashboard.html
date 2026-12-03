@@ -1793,9 +1793,9 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
             <label for="eis-wallet-withdraw-amount">Withdrawal amount (NGN)</label>
             <div class="eis-wallet-amount-input">
                 <span>₦</span>
-                <input id="eis-wallet-withdraw-amount" name="amount" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter amount" required>
+                <input id="eis-wallet-withdraw-amount" name="amount" type="number" min="50" max="10000000" step="1" inputmode="numeric" placeholder="50" required>
             </div>
-            <small>Your available wallet balance will be checked before the transfer is initiated.</small>
+            <small>Minimum ₦50 · Maximum ₦10,000,000. Your available balance is checked before transfer.</small>
             <p class="eis-wallet-dialog-message" id="eis-wallet-withdraw-message" role="status" aria-live="polite"></p>
             <button type="submit" class="eis-wallet-submit" id="eis-wallet-withdraw-submit" disabled>Confirm withdrawal</button>
         </form>
