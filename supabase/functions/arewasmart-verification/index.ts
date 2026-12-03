@@ -238,6 +238,18 @@ Deno.serve(async (request: Request) => {
       return responseJson({ success: true, pending: true, request_id: requestId, message: "The provider result needs price reconciliation. Do not submit another request." }, 202, origin);
     }
 
+    // Never settle a customer request at a loss if the provider's actual
+    // charge differs from the preflight /prices quote. Keep it under review.
+    if (actualCost > retailPrice) {
+      await callRpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
+      return responseJson({
+        success: true,
+        pending: true,
+        request_id: requestId,
+        message: "The provider charged more than the displayed EIS price. This request is under review; do not submit it again."
+      }, 202, origin);
+    }
+
     const providerReference = String(providerPayload.transaction_ref || providerPayload.data?.reference || "");
     const safeResult = { provider: "Arewa Smart", service: basic ? "NIN Basic" : "NIN Advanced" };
     const completed = await callRpc("wallet_complete_arewasmart_verification", {
