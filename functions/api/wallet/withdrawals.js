@@ -7,6 +7,11 @@ async function sha256(value) {
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+function normalizeAccountName(value) {
+  return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
 async function updateWithdrawal(env, reference, status, transferCode = null, errorMessage = null) {
   return walletRpc(env, "wallet_update_withdrawal_status", {
     p_reference: reference,
@@ -72,6 +77,14 @@ export async function onRequestPost({ request, env }) {
     if (!resolveResponse.ok || !resolved.status || !accountName ||
         accountName.toLowerCase() !== submittedAccountName.toLowerCase()) {
       return walletJson({ error: "Bank account verification has changed. Verify the account again before withdrawing." }, 422);
+    }
+
+    const profileResponse = await walletRest(env,
+      "profiles?id=eq." + encodeURIComponent(auth.user.id) + "&select=full_name");
+    if (!profileResponse.ok) return walletJson({ error: "Could not verify the name on your EIS profile." }, 502);
+    const profileName = String((await profileResponse.json())[0]?.full_name || "").trim();
+    if (!profileName || normalizeAccountName(profileName) !== normalizeAccountName(accountName)) {
+      return walletJson({ error: "For security, the bank account name must match the full name on your EIS profile. Update your profile details or contact support." }, 403);
     }
 
     const bankListResponse = await fetch("https://api.paystack.co/bank?currency=NGN&perPage=200", {
