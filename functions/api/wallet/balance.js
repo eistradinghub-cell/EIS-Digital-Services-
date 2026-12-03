@@ -4,8 +4,8 @@ export async function onRequestGet({ request, env }) {
   try {
     const auth = await walletAuth(request, env);
     if (auth.error) return auth.error;
-    if (!env.SUPABASE_SERVICE_ROLE_KEY || !env.SUPABASE_URL) {
-      return walletJson({ error: "Wallet test database configuration is incomplete." }, 500);
+    if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+      return walletJson({ error: "Wallet database credentials are not configured." }, 500);
     }
 
     const ready = await walletEnsureAccount(env, auth.user.id);
