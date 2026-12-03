@@ -170,3 +170,29 @@
 @media(max-width:420px){
  .eis-wallet-actions{align-items:stretch}
 }
+
+/* Refined wallet card — clean, understated product UI */
+.eis-wallet-card{
+  position:relative;isolation:auto;overflow:hidden;
+  min-height:142px;padding:23px 26px;
+  border:1px solid #e3e9ed;border-left:4px solid #16857a;
+  border-radius:13px;background:#fff;
+  box-shadow:0 3px 12px rgba(20,39,78,.045);
+}
+.eis-wallet-card::before,.eis-wallet-card::after{display:none}
+.eis-wallet-main,.eis-wallet-actions{position:relative;z-index:auto}
+.eis-wallet-label{color:#687586;font-size:13px;font-weight:600;letter-spacing:0}
+.eis-wallet-mark{width:29px;height:29px;border:0;border-radius:8px;background:#edf6f4;color:#16857a;font-size:15px}
+.eis-wallet-balance{margin:10px 0 5px;color:#14274e;font-size:clamp(27px,3.6vw,34px);font-weight:750;letter-spacing:-.03em}
+.eis-wallet-caption{color:#7b8794;font-size:12px}
+.eis-wallet-actions{align-items:flex-end;gap:8px}
+.eis-wallet-add-button{min-width:126px;border:1px solid #16857a;border-radius:8px;background:#16857a;color:#fff;font-weight:650;box-shadow:none}
+.eis-wallet-add-button:hover{border-color:#126e66;background:#126e66;color:#fff}
+.eis-wallet-status{color:#778391}
+.eis-wallet-status.error{color:#b42318}
+.eis-wallet-status.success{color:#16805b}
+.eis-wallet-history{border-radius:13px;box-shadow:0 3px 12px rgba(20,39,78,.035)}
+@media(max-width:640px){
+ .eis-wallet-card{min-height:0;padding:19px 17px;border-radius:11px}
+ .eis-wallet-balance{font-size:29px}
+}
