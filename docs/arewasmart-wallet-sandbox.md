@@ -16,7 +16,7 @@ Cloudflare Pages provides `CF_PAGES_BRANCH` to Pages Functions through the runti
 - Create or sign in to a test-only Supabase Auth account.
 - Read the authenticated test user's wallet balance through `wallet_get_my_balance`.
 - Read only that user's wallet ledger rows through the existing RLS policy.
-- No manual ledger writes, wallet credits, top-ups, provider verification, or production service access are exposed in the page.
+- No manual ledger writes, direct wallet credits, or provider verification are exposed in the page. Paystack test top-up remains disabled until Preview secrets and approval are in place.
 
 ## Current test project state
 - Project: `llaiqyotlalebkhdrfns` (Free plan, isolated).
@@ -27,12 +27,12 @@ Cloudflare Pages provides `CF_PAGES_BRANCH` to Pages Functions through the runti
 - No Edge Function was deployed.
 - No Paystack HTTP transaction or webhook has been run.
 
-## Remaining before payment testing
+## Callback and environment audit (2026-12-03)\n- Wallet top-up initialization now returns to the isolated `/wallet-sandbox.html` page instead of the production customer dashboard.\n- The sandbox reads Paystack's `reference`/`trxref` return parameter and calls the authenticated verification endpoint using the isolated Supabase session. The reference is removed from the address bar after successful verification.\n- The wallet balance Pages Function now uses the Preview runtime Supabase URL and publishable key, and passes the environment into the shared branch/auth guard; it no longer points at the Production project.\n- These are source changes only. No Preview deployment, Paystack transaction, webhook, or live wallet credit has been run.\n\n## Remaining before payment testing
 1. Add the isolated test project's `SUPABASE_SERVICE_ROLE_KEY` as an encrypted Cloudflare Preview secret only.
 2. Add a Paystack Test Secret Key as an encrypted Cloudflare Preview secret only.
 3. Keep `EIS_WALLET_ENABLED=false` until the Preview deployment and branch restriction are verified.
 4. Deploy Preview only after explicit approval.
-5. Run sandbox tests: account creation, login/session persistence, test top-up initialization, Paystack test-mode callback/webhook, duplicate webhook replay, duplicate verification/credit prevention, and reconciliation.
+5. Run sandbox tests: account creation, login/session persistence, test top-up initialization, Paystack test-mode callback return to `/wallet-sandbox.html`, authenticated `/api/wallet/topup/verify`, webhook settlement, duplicate webhook replay, duplicate verification/credit prevention, and reconciliation.
 6. Keep Arewa Smart provider requests disabled until a separate test plan and provider token setup are approved.
 
 Never put secrets in Git, browser JavaScript, URL parameters, or chat.
