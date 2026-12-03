@@ -34,7 +34,11 @@ export async function onRequestPost({ request, env }) {
   try {
     const paystackKey = env.PAYSTACK_SECRET_KEY;
     const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
-    const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+    // Preserve the existing Production application-payment webhook until
+    // its environment is explicitly configured. Preview uses the isolated test URL.
+    const configuredSupabaseUrl = env.SUPABASE_URL ||
+      (env.CF_PAGES_BRANCH === "main" ? "https://mbihyrbfeatcynspzune.supabase.co" : "");
+    const supabaseUrl = String(configuredSupabaseUrl || "").replace(/\/+$/, "");
     if (!paystackKey || !serviceRoleKey || !supabaseUrl) {
       return json({ error: "Webhook configuration is incomplete." }, 500);
     }
