@@ -17,21 +17,28 @@
 - Provider base URL: `https://api.arewasmart.com.ng/api/v1`.
 - NIN Basic route: `POST /nin/verify`, provider price code `610`.
 - NIN Advanced route: `POST /nin/v2`, provider price code `V606`.
-- The function checks the authenticated Supabase user, reads the EIS retail price from `services`, checks the provider's authenticated price list, reserves the customer charge atomically, and records provider cost and gross margin.
+- The function checks the authenticated Supabase user, validates that the matching Arewa Smart catalogue row is both active and marked `ready`, reads the Admin-controlled EIS retail price from `arewasmart_service_catalog`, checks the provider's authenticated price list, reserves the customer charge atomically, and records provider cost and gross margin.
+- The existing `services` row remains the EIS application/wallet service identity; the customer-facing price is synchronized from the catalogue by the separate customer-activation SQL script.
+- A server-side catalogue gate blocks new requests immediately after Admin disables a service, even if a customer has an old dashboard tab open.
 - Existing idempotency keys are not replayed to Arewa Smart. A duplicate request returns the prior status instead of creating another provider charge.
 - Provider timeout/ambiguous server errors are marked unknown for reconciliation, not automatically retried or refunded.
 - Definite provider rejection triggers the existing wallet refund RPC.
 - Raw NIN and provider identity payloads are not written to wallet tables or logs.
 
-## Price gates
-EIS customer retail prices remain unchanged:
-- NIN Basic: ₦100.
-- NIN Advanced: ₦150.
-- BVN Basic: ₦100 — disabled pending confirmation of the provider's actual charge; the public docs have a price/sample-response discrepancy.
-- BVN Advanced: ₦150 — disabled until Arewa Smart confirms the supported endpoint and live price.
+## Price and activation gates
+- The 90-row Arewa catalogue seeds EIS retail price equal to the published Arewa Smart reference provider cost.
+- Admin may increase/change the EIS retail price, but the current Admin UI prevents setting it below the published provider cost.
+- The authenticated live `/prices` response is still authoritative for the actual provider charge; no wallet debit occurs if its active price is missing, invalid, or above the EIS retail price.
+- NIN Basic uses provider code `610`; NIN Advanced V2 uses `V606`.
+- BVN Basic, BVN Advanced, and all other catalogue entries remain disabled pending endpoint/account-charge verification and their required forms/status workflows.
+- All catalogue rows start with `is_active=false` and `provider_status='documentation_review'`.
 
-NIN Basic is only callable when the authenticated Arewa price list reports active code `610` at a cost not above the EIS retail price.
-NIN Advanced is only callable when the authenticated price list reports active code `V606` at a cost not above the EIS retail price. If V606 is absent from the account's price list, it remains unavailable and no customer wallet debit is made.
+Customer activation requires both `is_active=true` and `provider_status='ready'`. The customer dashboard queries only those rows, while the Edge Function independently enforces the same gate. The customer-activation SQL bridge creates the two existing service records for NIN Basic and NIN Advanced V2 and synchronizes their visible card price from the Admin catalogue. No item is activated by either SQL script.
+
+## Draft SQL application order (isolated development database only)
+1. `supabase/arewasmart-service-catalog.sql` — creates and seeds the 90-row provider catalogue; all rows disabled.
+2. `supabase/arewasmart-customer-activation.sql` — grants authenticated read access only to ready/active rows, creates the two NIN service records, and synchronizes their customer card prices.
+3. Apply and test the wallet accounting SQL scripts only after verifying their dependencies and foreign keys.
 
 ## Remaining work before any staging or production use
 1. Review and test the SQL migrations in an isolated Supabase development database.
