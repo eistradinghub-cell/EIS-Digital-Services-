@@ -3177,7 +3177,7 @@ function isArewaBvnService(serviceOrName = "") {
     const serviceId = serviceOrName && typeof serviceOrName === "object" ? serviceOrName.id : "";
     const serviceName = serviceOrName && typeof serviceOrName === "object" ? serviceOrName.name : serviceOrName;
     return AREWA_BVN_SERVICE_IDS.has(String(serviceId || ""))
-        || /^BVN\\s+(?:Basic Verification|Advanced Verification|Standard Slip|Premium Slip|Plastic ID Slip|VIP Slip|Phone Number Search|Central Risk Management|CRM)$/i.test(String(serviceName || "").trim());
+        || /^BVN\s+(?:Basic Verification|Advanced Verification|Standard Slip|Premium Slip|Plastic ID Slip|VIP Slip|Phone Number Search|Central Risk Management|CRM)$/i.test(String(serviceName || "").trim());
 }
 
 const AREWA_NIN_SLIP_SERVICE_IDS = new Set([
@@ -3426,7 +3426,7 @@ async function loadServices() {
             button.textContent = providerSetupPending ? "Coming soon" : "View service";
             button.disabled = providerSetupPending;
             if (providerSetupPending) {
-                button.title = "Slip generation will be available after the secure provider connection is completed.";
+                button.title = "This service will be available after the secure provider connection is completed.";
                 card.classList.add("service-provider-pending");
             }
 
@@ -3467,8 +3467,8 @@ async function loadServices() {
 
 function openServiceWorkspace(service, shouldScroll = true, updateHistory = true) {
     if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
-    if (isNinSlipGenerationService(service)) {
-        showMessage("NIN Slip Generation is being connected to the secure provider. No payment has been taken; please try again later.", "info", "pay-msg");
+    if (isNinSlipGenerationService(service) || isArewaBvnService(service)) {
+        showMessage("This service is being connected to the secure provider. No payment has been taken; please try again later.", "info", "pay-msg");
         return;
     }
     selectedService = service;
