@@ -39,7 +39,7 @@ const CUSTOMER_SERVICE_CATEGORIES = {
     "nin-slips": {
         title: "NIN Slip Generation",
         description: "Choose the NIN slip you want to generate.",
-        matches: name => isNinSlipGenerationService(name)
+        matches: (name, serviceId) => isNinSlipGenerationService({ name, id: serviceId })
     }
 };
 let activeServiceCategory = null;
@@ -1922,7 +1922,7 @@ function updateCustomerApplicationServiceFilter() {
     if (!select) return;
     const current = select.value || "all";
     const categoryServices = activeServiceCategory
-        ? servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
+        ? servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || ""), service.id))
         : servicesCache;
     const categoryNames = activeServiceCategory
         ? new Set(categoryServices.map(service => String(service.name || "").trim().toLowerCase()))
@@ -1973,7 +1973,7 @@ async function loadApplications() {
         updateCustomerApplicationServiceFilter();
         const selectedServiceName = $("customer-application-service-filter")?.value || "all";
         const categoryServices = activeServiceCategory
-            ? servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
+            ? servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || ""), service.id))
             : [];
         const categoryApplicationIds = new Set(categoryServices.map(service => String(service.id)));
         const categoryApplicationNames = new Set(categoryServices.map(service => String(service.name || "").trim().toLowerCase()).filter(Boolean));
@@ -3156,8 +3156,18 @@ function isNinModificationService(name = "") {
     return /^nin\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
 }
 
-function isNinSlipGenerationService(name = "") {
-    return /^nin\b.*\bslip\s+generation\b/i.test(String(name).trim());
+const AREWA_NIN_SLIP_SERVICE_IDS = new Set([
+    "195fa9f1-3e67-4f8c-875d-26087723e9b3",
+    "66b96fa6-b12f-4f83-a996-2ab24c0322e6",
+    "3c351550-a268-4b52-9d35-bfc681cf8cd9",
+    "12abf8e3-c7c7-4793-a628-1e5072bb4218"
+]);
+
+function isNinSlipGenerationService(serviceOrName = "") {
+    const serviceId = serviceOrName && typeof serviceOrName === "object" ? serviceOrName.id : "";
+    const serviceName = serviceOrName && typeof serviceOrName === "object" ? serviceOrName.name : serviceOrName;
+    return AREWA_NIN_SLIP_SERVICE_IDS.has(String(serviceId || ""))
+        || /^nin\b.*\bslip\s+generation\b/i.test(String(serviceName || "").trim());
 }
 
 function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData = true) {
@@ -3182,7 +3192,7 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
     if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
     if ($("app-form")) $("app-form").style.display = "none";
     if ($("generic-service-form")) $("generic-service-form").style.display = "none";
-    if (selectedService && !category.matches(selectedService.name || "")) {
+    if (selectedService && !category.matches(selectedService.name || "", selectedService.id)) {
         selectedService = null;
         clearPaymentReference();
     }
@@ -3262,7 +3272,7 @@ async function restoreCustomerRoute(route) {
     await loadServices();
     if (route.serviceId) {
         const service = servicesCache.find(item => String(item.id) === route.serviceId);
-        if (service && CUSTOMER_SERVICE_CATEGORIES[route.category].matches(String(service.name || ""))) {
+        if (service && CUSTOMER_SERVICE_CATEGORIES[route.category].matches(String(service.name || ""), service.id)) {
             openServiceWorkspace(service, false, false);
         } else {
             const categoryUrl = new URL(window.location.href);
@@ -3384,7 +3394,7 @@ async function loadServices() {
             const button = document.createElement("button");
 
             button.type = "button";
-            const providerSetupPending = isNinSlipGenerationService(service.name);
+            const providerSetupPending = isNinSlipGenerationService(service);
             button.textContent = providerSetupPending ? "Coming soon" : "View service";
             button.disabled = providerSetupPending;
             if (providerSetupPending) {
@@ -3429,7 +3439,7 @@ async function loadServices() {
 
 function openServiceWorkspace(service, shouldScroll = true, updateHistory = true) {
     if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
-    if (isNinSlipGenerationService(service.name)) {
+    if (isNinSlipGenerationService(service)) {
         showMessage("NIN Slip Generation is being connected to the secure provider. No payment has been taken; please try again later.", "info", "pay-msg");
         return;
     }
@@ -3636,7 +3646,7 @@ async function initializeDashboard() {
     await loadServices();
     if (initialCustomerRoute?.serviceId) {
         const routeService = servicesCache.find(item => String(item.id) === initialCustomerRoute.serviceId);
-        if (routeService && CUSTOMER_SERVICE_CATEGORIES[initialCustomerRoute.category]?.matches(String(routeService.name || ""))) {
+        if (routeService && CUSTOMER_SERVICE_CATEGORIES[initialCustomerRoute.category]?.matches(String(routeService.name || ""), routeService.id)) {
             openServiceWorkspace(routeService, false, false);
         } else {
             const categoryUrl = new URL(window.location.href);
