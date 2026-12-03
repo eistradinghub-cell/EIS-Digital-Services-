@@ -36,6 +36,8 @@ Status: Draft only. No production migration, Edge Function, secret, or live wall
 12. A provider actual charge above the EIS retail price is held for reconciliation; the settlement RPC independently rejects a negative-margin completion.
 13. Provider responses are now classified conservatively: malformed/ambiguous responses and successful responses without an explicit actual charge remain under review instead of triggering an automatic refund or substituting the /prices quote.
 14. Repeated requests that already failed return an explicit refunded status. The customer dashboard now clears the old idempotency key and explains that a new request can be submitted, avoiding a stuck failed key.
+15. Paystack webhook HMAC verification now compares the complete signature without early exit on the first differing character.
+16. The service catalogue notes now reflect the current initial retail seeds: NIN Basic ₦100 and NIN Advanced ₦120, both equal to the published reference cost and therefore with no initial gross margin.
 
 ### Blockers before any activation
 1. The wallet schema does not exist in production. All wallet UI/API routes will remain unavailable until a reviewed migration is applied to an isolated development database and later explicitly released.
