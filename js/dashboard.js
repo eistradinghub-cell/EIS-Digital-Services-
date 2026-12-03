@@ -99,7 +99,7 @@ async function loadWalletBalance() {
         setWalletStatus("Available for eligible services.");
     } catch (error) {
         balanceNode.textContent = "—";
-        setWalletStatus("Wallet balance is temporarily unavailable. Please refresh and try again.", "error");
+        setWalletStatus("Wallet setup is not active yet.", "error");
     }
 }
 
