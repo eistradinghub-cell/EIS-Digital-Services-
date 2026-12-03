@@ -31,10 +31,20 @@ const CUSTOMER_SERVICE_CATEGORIES = {
         description: "Select the BVN detail you want to update.",
         matches: name => isBvnModificationService(name)
     },
+    "bvn-services": {
+        title: "BVN Services",
+        description: "Choose a BVN verification, slip or lookup service.",
+        matches: (name, serviceId) => isArewaBvnService({ name, id: serviceId })
+    },
     nin: {
         title: "NIN Modifications",
         description: "Select the NIN detail you want to update.",
         matches: name => isNinModificationService(name)
+    },
+    "nin-slips": {
+        title: "NIN Slip Generation",
+        description: "Choose the NIN slip you want to generate.",
+        matches: (name, serviceId) => isNinSlipGenerationService({ name, id: serviceId })
     }
 };
 let activeServiceCategory = null;
@@ -1917,7 +1927,7 @@ function updateCustomerApplicationServiceFilter() {
     if (!select) return;
     const current = select.value || "all";
     const categoryServices = activeServiceCategory
-        ? servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
+        ? servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || ""), service.id))
         : servicesCache;
     const categoryNames = activeServiceCategory
         ? new Set(categoryServices.map(service => String(service.name || "").trim().toLowerCase()))
@@ -1968,7 +1978,7 @@ async function loadApplications() {
         updateCustomerApplicationServiceFilter();
         const selectedServiceName = $("customer-application-service-filter")?.value || "all";
         const categoryServices = activeServiceCategory
-            ? servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
+            ? servicesCache.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || ""), service.id))
             : [];
         const categoryApplicationIds = new Set(categoryServices.map(service => String(service.id)));
         const categoryApplicationNames = new Set(categoryServices.map(service => String(service.name || "").trim().toLowerCase()).filter(Boolean));
@@ -3151,6 +3161,39 @@ function isNinModificationService(name = "") {
     return /^nin\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
 }
 
+const AREWA_BVN_SERVICE_IDS = new Set([
+    "31402b31-c780-41d0-8d6e-f7c7c596dcc7",
+    "42e4d905-ceef-4558-89ee-b52219f014a5",
+    "6af8f90d-b8aa-4129-ba31-b55bcf7b1fa0",
+    "fc48016f-acdd-416f-929b-17159355b1f7",
+    "103d8f3f-c7f3-46a4-b6c9-605f230d497f",
+    "f63a3ca3-0bed-4cf9-8fd3-e3486ec91655",
+    "731eba3b-5d0f-4a4a-98b6-a205378c32fa",
+    "d673ad70-bb53-43ba-ae86-1647d977a30a",
+    "a7289cb2-0a57-4488-934b-30a0328b13b0"
+]);
+
+function isArewaBvnService(serviceOrName = "") {
+    const serviceId = serviceOrName && typeof serviceOrName === "object" ? serviceOrName.id : "";
+    const serviceName = serviceOrName && typeof serviceOrName === "object" ? serviceOrName.name : serviceOrName;
+    return AREWA_BVN_SERVICE_IDS.has(String(serviceId || ""))
+        || /^BVN\s+(?:Basic Verification|Advanced Verification|Standard Slip|Premium Slip|Plastic ID Slip|VIP Slip|Phone Number Search|Central Risk Management|CRM)$/i.test(String(serviceName || "").trim());
+}
+
+const AREWA_NIN_SLIP_SERVICE_IDS = new Set([
+    "195fa9f1-3e67-4f8c-875d-26087723e9b3",
+    "66b96fa6-b12f-4f83-a996-2ab24c0322e6",
+    "3c351550-a268-4b52-9d35-bfc681cf8cd9",
+    "12abf8e3-c7c7-4793-a628-1e5072bb4218"
+]);
+
+function isNinSlipGenerationService(serviceOrName = "") {
+    const serviceId = serviceOrName && typeof serviceOrName === "object" ? serviceOrName.id : "";
+    const serviceName = serviceOrName && typeof serviceOrName === "object" ? serviceOrName.name : serviceOrName;
+    return AREWA_NIN_SLIP_SERVICE_IDS.has(String(serviceId || ""))
+        || /^nin\b.*\bslip\s+generation\b/i.test(String(serviceName || "").trim());
+}
+
 function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData = true) {
     const category = CUSTOMER_SERVICE_CATEGORIES[categoryKey];
     if (!category) return;
@@ -3173,7 +3216,7 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
     if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
     if ($("app-form")) $("app-form").style.display = "none";
     if ($("generic-service-form")) $("generic-service-form").style.display = "none";
-    if (selectedService && !category.matches(selectedService.name || "")) {
+    if (selectedService && !category.matches(selectedService.name || "", selectedService.id)) {
         selectedService = null;
         clearPaymentReference();
     }
@@ -3236,11 +3279,11 @@ function returnToCustomerCategories(updateHistory = true) {
 
 function getCustomerRouteFromHash() {
     const hash = window.location.hash;
-    const serviceMatch = hash.match(/^#service\/(android|bvn|nin)\/([a-zA-Z0-9_-]+)$/);
+    const serviceMatch = hash.match(/^#service\/(android|bvn|bvn-services|nin|nin-slips)\/([a-zA-Z0-9_-]+)$/);
     if (serviceMatch) {
         return { category: serviceMatch[1], serviceId: serviceMatch[2] };
     }
-    const categoryMatch = hash.match(/^#category\/(android|bvn|nin)$/);
+    const categoryMatch = hash.match(/^#category\/(android|bvn|bvn-services|nin|nin-slips)$/);
     return categoryMatch ? { category: categoryMatch[1], serviceId: null } : null;
 }
 
@@ -3253,7 +3296,7 @@ async function restoreCustomerRoute(route) {
     await loadServices();
     if (route.serviceId) {
         const service = servicesCache.find(item => String(item.id) === route.serviceId);
-        if (service && CUSTOMER_SERVICE_CATEGORIES[route.category].matches(String(service.name || ""))) {
+        if (service && CUSTOMER_SERVICE_CATEGORIES[route.category].matches(String(service.name || ""), service.id)) {
             openServiceWorkspace(service, false, false);
         } else {
             const categoryUrl = new URL(window.location.href);
@@ -3297,7 +3340,11 @@ async function loadServices() {
                 ? "BVN Modifications"
                 : activeServiceCategory === "nin"
                     ? "NIN Modifications"
-                    : "Available Services";
+                    : activeServiceCategory === "nin-slips"
+                        ? "NIN Slip Generation"
+                        : activeServiceCategory === "bvn-services"
+                            ? "BVN Services"
+                            : "Available Services";
     }
 
     container.textContent = "Loading services...";
@@ -3312,7 +3359,7 @@ async function loadServices() {
 
         const services = data || [];
         const visibleServices = activeServiceCategory
-            ? services.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
+            ? services.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || ""), service.id))
             : [];
 
 
@@ -3348,22 +3395,27 @@ async function loadServices() {
 
             description.className = "service-description";
 
-            description.textContent = getServiceDescription();
+            description.textContent = activeServiceCategory === "nin-slips"
+                ? "Official NIN slip generation. Online ordering will be enabled after provider connection is verified."
+                : activeServiceCategory === "bvn-services"
+                    ? "BVN services will be available after the provider connection is verified."
+                    : getServiceDescription();
 
             const price = document.createElement("p");
 
-            price.textContent = formatCurrency(service.price);
+            const providerSetupPending = isNinSlipGenerationService(service) || isArewaBvnService(service);
+            price.textContent = providerSetupPending ? "Coming soon" : formatCurrency(service.price);
 
             let nibssLogo = null;
-            if (["android", "bvn", "nin"].includes(activeServiceCategory)) {
+            if (["android", "bvn", "bvn-services", "nin", "nin-slips"].includes(activeServiceCategory)) {
                 card.classList.add("has-nibss-logo");
-                if (activeServiceCategory === "nin") card.classList.add("has-nimc-logo");
+                if (["nin", "nin-slips"].includes(activeServiceCategory)) card.classList.add("has-nimc-logo");
                 nibssLogo = document.createElement("img");
                 nibssLogo.className = "service-nibss-logo";
-                nibssLogo.src = activeServiceCategory === "nin"
+                nibssLogo.src = ["nin", "nin-slips"].includes(activeServiceCategory)
                     ? "https://nimc.gov.ng/logo.svg"
                     : "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png";
-                nibssLogo.alt = activeServiceCategory === "nin" ? "NIMC" : "NIBSS";
+                nibssLogo.alt = ["nin", "nin-slips"].includes(activeServiceCategory) ? "NIMC" : "NIBSS";
                 nibssLogo.loading = "lazy";
                 nibssLogo.decoding = "async";
             }
@@ -3371,16 +3423,21 @@ async function loadServices() {
             const button = document.createElement("button");
 
             button.type = "button";
-            button.textContent = "View service";
+            button.textContent = providerSetupPending ? "Coming soon" : "View service";
+            button.disabled = providerSetupPending;
+            if (providerSetupPending) {
+                button.title = "This service will be available after the secure provider connection is completed.";
+                card.classList.add("service-provider-pending");
+            }
 
             card.tabIndex = 0;
             card.setAttribute("aria-label", `Select ${service.name || "service"}`);
             card.addEventListener("click", event => {
-                if (event.target.closest("button")) return;
+                if (event.target.closest("button") || providerSetupPending) return;
                 openServiceWorkspace(service);
             });
             card.addEventListener("keydown", event => {
-                if (event.target !== card || !["Enter", " "].includes(event.key)) return;
+                if (event.target !== card || !["Enter", " "].includes(event.key) || providerSetupPending) return;
                 event.preventDefault();
                 openServiceWorkspace(service);
             });
@@ -3410,6 +3467,10 @@ async function loadServices() {
 
 function openServiceWorkspace(service, shouldScroll = true, updateHistory = true) {
     if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
+    if (isNinSlipGenerationService(service) || isArewaBvnService(service)) {
+        showMessage("This service is being connected to the secure provider. No payment has been taken; please try again later.", "info", "pay-msg");
+        return;
+    }
     selectedService = service;
     if (updateHistory && activeServiceCategory) {
         const nextUrl = new URL(window.location.href);
@@ -3613,7 +3674,7 @@ async function initializeDashboard() {
     await loadServices();
     if (initialCustomerRoute?.serviceId) {
         const routeService = servicesCache.find(item => String(item.id) === initialCustomerRoute.serviceId);
-        if (routeService && CUSTOMER_SERVICE_CATEGORIES[initialCustomerRoute.category]?.matches(String(routeService.name || ""))) {
+        if (routeService && CUSTOMER_SERVICE_CATEGORIES[initialCustomerRoute.category]?.matches(String(routeService.name || ""), routeService.id)) {
             openServiceWorkspace(routeService, false, false);
         } else {
             const categoryUrl = new URL(window.location.href);
