@@ -36,10 +36,10 @@ NIN Advanced is only callable when the authenticated price list reports active c
 ## Remaining work before any staging or production use
 1. Review and test the SQL migrations in an isolated Supabase development database.
 2. Confirm the account-specific `/prices` response includes the NIN V2 code and current charge.
-3. Wire the existing dashboard NIN form to this Edge Function and add safe request-status/history UI.
+3. The customer dashboard NIN form now invokes this Edge Function in the draft branch; wallet transaction history displays ledger entries and request statuses.
 4. Test Paystack top-ups, insufficient balance, successful verification, definite failure/refund, duplicate requests, timeouts, price changes, and settlement reconciliation.
 5. Add `AREWASMART_API_TOKEN` through Supabase Dashboard → Edge Functions → Secrets; never put it in frontend files, GitHub source, or chat.
 6. Only after tests and explicit release approval should deployment or customer activation be considered.
 
 ## Important implementation boundary
-This commit is a backend draft scaffold. It does not change the live site, production database, deployed functions, Paystack flow, or the customer dashboard verification submission route.
+This is an isolated draft integration. The dashboard draft calls the Arewa Smart Edge Function and includes wallet transaction history, but the function and SQL are not deployed. The live site, production database, deployed functions, and existing Paystack application-payment flow remain unchanged.
