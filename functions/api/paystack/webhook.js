@@ -64,7 +64,7 @@ export async function onRequestPost({ request, env }) {
     if (["transfer.success", "transfer.failed", "transfer.reversed"].includes(event?.event)) {
       const transferEvent = event.data;
       const reference = transferEvent?.reference;
-      if (typeof reference !== "string" || !/^EISWD-[a-f0-9]{32}$/i.test(reference)) {
+      if (typeof reference !== "string" || !/^eiswd-[a-f0-9]{32}$/i.test(reference)) {
         return json({ received: true, ignored: true });
       }
 
