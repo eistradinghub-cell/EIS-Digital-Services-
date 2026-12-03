@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#f4f8f7">
+  <title>Wallet Sandbox | EIS Digital Services</title>
+  <style>
+    :root{font-family:Inter,Arial,sans-serif;color:#172b3b;background:#f4f8f7;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px}
+    main{width:min(100%,760px);margin:0 auto}
+    header{margin:0 0 22px}header a{color:#168477;text-decoration:none;font-size:13px;font-weight:700}
+    h1{margin:14px 0 7px;color:#14274e;font-size:clamp(25px,5vw,34px);letter-spacing:-.03em}
+    .intro{margin:0;color:#667782;font-size:14px;line-height:1.7}
+    .notice{margin:18px 0;padding:13px 15px;border:1px solid #f0d7a8;border-radius:10px;background:#fff9ed;color:#79561b;font-size:13px;line-height:1.6}
+    .card{margin:14px 0;padding:20px;border:1px solid #e0e9e7;border-radius:14px;background:#fff;box-shadow:0 6px 22px rgba(20,55,65,.045)}
+    h2{margin:0 0 14px;color:#14274e;font-size:17px}
+    label{display:block;margin:12px 0 6px;color:#435963;font-size:12px;font-weight:700}
+    input{width:100%;min-height:44px;padding:10px 12px;border:1px solid #cfdcd9;border-radius:8px;font:inherit}
+    button{min-height:43px;padding:10px 15px;border:0;border-radius:8px;background:#16857a;color:#fff;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+    .secondary{background:#edf5f3;color:#176e66}
+    .status{min-height:20px;margin:12px 0 0;color:#61727b;font-size:13px;line-height:1.5}
+    .error{color:#b42318}.success{color:#147a54}
+    .balance{font-size:clamp(28px,6vw,38px);font-weight:800;color:#14274e;letter-spacing:-.04em}
+    .muted{color:#74848c;font-size:12px}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #edf1f0;font-size:13px}
+    .row strong{display:block;color:#314b57}.row small{display:block;margin-top:4px;color:#829097}
+    .pill{padding:5px 8px;border-radius:20px;background:#edf5f3;color:#176e66;font-size:11px;font-weight:700;white-space:nowrap}
+    [hidden]{display:none!important}
+    footer{padding:20px 0;color:#87949a;text-align:center;font-size:11px}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="./index.html">← EIS Digital Services</a>
+    <h1>Wallet Sandbox</h1>
+    <p class="intro">A separate test area connected only to the isolated EIS wallet test database. It does not use customer accounts or production wallet data.</p>
+  </header>
+
+  <div class="notice"><strong>Test environment only.</strong> Wallet top-ups and identity-provider requests remain disabled. Do not enter real customer information or real payment details here.</div>
+
+  <section class="card" id="auth-card">
+    <h2>Test account access</h2>
+    <form id="auth-form">
+      <label for="display-name">Name (for new test account)</label>
+      <input id="display-name" autocomplete="name" maxlength="80" placeholder="Test account name">
+      <label for="email">Email address</label>
+      <input id="email" type="email" autocomplete="email" required maxlength="254">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required minlength="8">
+      <div class="actions">
+        <button type="submit" id="login-button">Log in</button>
+        <button type="button" class="secondary" id="signup-button">Create test account</button>
+      </div>
+    </form>
+    <p class="status" id="auth-status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="wallet-panel" hidden>
+    <div class="card">
+      <div class="row" style="border:0;padding-top:0">
+        <div><span class="muted">Test wallet balance</span><div class="balance" id="wallet-balance">₦0.00</div></div>
+        <button type="button" class="secondary" id="refresh-button">Refresh</button>
+      </div>
+      <p class="muted" id="account-label"></p>
+    </div>
+    <div class="card">
+      <h2>Wallet funding</h2>
+      <p class="intro">Paystack test funding is not enabled yet. This control stays unavailable until Preview secrets and sandbox checks are completed.</p>
+      <label for="topup-amount">Amount (NGN)</label>
+      <input id="topup-amount" type="number" min="1000" max="500000" step="1" placeholder="1000" disabled>
+      <div class="actions"><button type="button" disabled>Top up unavailable</button></div>
+      <p class="status">No payment will be initiated from this page at this stage.</p>
+    </div>
+    <div class="card">
+      <h2>Recent wallet activity</h2>
+      <div id="wallet-activity"><p class="muted">No activity loaded yet.</p></div>
+      <p class="status" id="wallet-status" role="status" aria-live="polite"></p>
+    </div>
+    <div class="actions"><button type="button" class="secondary" id="logout-button">Log out of test account</button></div>
+  </section>
+  <footer>Preview sandbox · Isolated test project · Not for customer use</footer>
+</main>
+<script type="module" src="./js/wallet-sandbox.js?v=1"></script>
+</body>
+</html>
