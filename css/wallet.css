@@ -77,3 +77,20 @@
   font-weight:500;
   line-height:1.6;
 }
+
+/* Customer wallet transaction history */
+.eis-wallet-history{width:min(1120px,calc(100% - 40px));margin:-8px auto 30px;padding:20px 22px;border:1px solid #e1e8ef;border-radius:14px;background:#fff;box-shadow:0 5px 18px rgba(17,38,67,.035)}
+.eis-wallet-history-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.eis-wallet-history-heading h2{margin:0;color:#172b42;font-size:16px;font-weight:700}
+.eis-wallet-history-heading p{margin:5px 0 0;color:#788596;font-size:12px}
+.eis-wallet-refresh{border:1px solid #d9e5df;border-radius:8px;background:#f7fbf9;color:#176b58;padding:8px 12px;font:600 12px inherit;cursor:pointer}
+.eis-wallet-transactions-list{display:grid;gap:0}
+.eis-wallet-transaction{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid #edf1f4}
+.eis-wallet-transaction-details{display:grid;gap:4px;min-width:0}
+.eis-wallet-transaction-details strong{color:#344357;font-size:12px;font-weight:650}
+.eis-wallet-transaction-details time{color:#8a96a5;font-size:10px}
+.eis-wallet-transaction-amount{flex-shrink:0;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.eis-wallet-transaction-amount.credit{color:#16805b}
+.eis-wallet-transaction-amount.debit{color:#334155}
+.eis-wallet-empty{margin:0;padding:14px 0;color:#8793a2;font-size:12px}
+@media(max-width:640px){.eis-wallet-history{width:calc(100% - 28px);padding:17px 16px;margin-top:-6px}.eis-wallet-transaction{gap:10px}.eis-wallet-transaction-details strong{font-size:11px}.eis-wallet-transaction-amount{font-size:11px}}
