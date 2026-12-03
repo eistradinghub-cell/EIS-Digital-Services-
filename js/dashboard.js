@@ -1379,6 +1379,14 @@ async function submitArewaSmartVerification(service, form, formData, button) {
         throw new Error(payload?.error || "We could not confirm the result yet. Your request reference has been kept; please check transaction history before trying again.");
     }
     const result = data || {};
+    if (result.status === "failed" && result.refunded === true) {
+        sessionStorage.removeItem(storageKey);
+        setMessage(result.message || "The previous verification failed and the wallet charge was reversed. You can submit a new request.", "error");
+        if (button) button.textContent = "Try again";
+        await loadWalletBalance();
+        await loadWalletTransactions();
+        return;
+    }
     if (result.pending || result.status === "unknown" || result.status === "processing") {
         setMessage(result.message || "Your request is being reconciled. Check wallet transaction history before trying again.", "info");
         if (button) button.textContent = "Request received";
