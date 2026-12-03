@@ -1741,11 +1741,15 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     <dialog class="eis-wallet-dialog" id="eis-wallet-topup-dialog" aria-labelledby="eis-wallet-topup-title">
         <form id="eis-wallet-topup-form" class="eis-wallet-dialog-form">
             <div class="eis-wallet-dialog-heading">
-                <div>
-                    <p class="eis-wallet-eyebrow">EIS Digital Services</p>
-                    <h2 id="eis-wallet-topup-title">Add funds to wallet</h2>
+                <div class="eis-wallet-dialog-brand">
+                    <img class="eis-wallet-site-logo" id="eis-wallet-site-logo" alt="EIS Digital Services website logo" hidden>
+                    <span class="eis-wallet-brand-fallback" id="eis-wallet-brand-fallback"><strong>EIS</strong><span>Digital Services</span></span>
                 </div>
                 <button type="button" class="eis-wallet-close" id="eis-wallet-topup-close" aria-label="Close">×</button>
+            </div>
+            <div class="eis-wallet-dialog-title">
+                <h2 id="eis-wallet-topup-title">Add funds to wallet</h2>
+                <p>Secure wallet top-up</p>
             </div>
             <p class="eis-wallet-dialog-copy">Choose an amount to add. Payment will be processed securely through Paystack.</p>
             <label for="eis-wallet-topup-amount">Amount (NGN)</label>
