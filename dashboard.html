@@ -1633,6 +1633,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
 
     <link rel="stylesheet" href="css/android-responsive.css?v=1">
     <link rel="stylesheet" href="css/footer-layout.css?v=1">
+    <link rel="stylesheet" href="css/wallet.css?v=1">
 </head>
 
 <body class="dashboard-page customer-category-home-state">
@@ -1713,6 +1714,47 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         <h1>Welcome to EIS Digital Services</h1>
         <p>Choose a service, submit an application and check its status from your dashboard.</p>
     </section>
+
+    <section class="eis-wallet-card" id="eis-wallet-card" aria-label="EIS wallet">
+        <div class="eis-wallet-main">
+            <div class="eis-wallet-label"><span class="eis-wallet-mark" aria-hidden="true">₦</span><span>Wallet balance</span></div>
+            <p class="eis-wallet-balance" id="eis-wallet-balance" aria-live="polite">₦0.00</p>
+            <p class="eis-wallet-caption">Use your wallet balance to pay for eligible verification services.</p>
+        </div>
+        <div class="eis-wallet-actions">
+            <button type="button" class="eis-wallet-add-button" id="eis-wallet-add-button">Add funds</button>
+            <span class="eis-wallet-status" id="eis-wallet-status" role="status" aria-live="polite"></span>
+        </div>
+    </section>
+
+    <section class="eis-wallet-history" aria-labelledby="eis-wallet-history-title">
+        <div class="eis-wallet-history-heading">
+            <div><h2 id="eis-wallet-history-title">Recent transactions</h2><p>Your latest wallet activity.</p></div>
+            <button type="button" id="eis-wallet-refresh-transactions" class="eis-wallet-refresh">Refresh</button>
+        </div>
+        <div id="eis-wallet-transactions-list" class="eis-wallet-transactions-list" aria-live="polite"><p class="eis-wallet-empty">Loading transactions…</p></div>
+    </section>
+
+    <dialog class="eis-wallet-dialog" id="eis-wallet-topup-dialog" aria-labelledby="eis-wallet-topup-title">
+        <form id="eis-wallet-topup-form" class="eis-wallet-dialog-form">
+            <div class="eis-wallet-dialog-heading">
+                <div>
+                    <p class="eis-wallet-eyebrow">EIS Digital Services</p>
+                    <h2 id="eis-wallet-topup-title">Add funds to wallet</h2>
+                </div>
+                <button type="button" class="eis-wallet-close" id="eis-wallet-topup-close" aria-label="Close">×</button>
+            </div>
+            <p class="eis-wallet-dialog-copy">Choose an amount to add. Payment will be processed securely through Paystack.</p>
+            <label for="eis-wallet-topup-amount">Amount (NGN)</label>
+            <div class="eis-wallet-amount-input">
+                <span>₦</span>
+                <input id="eis-wallet-topup-amount" name="amount" type="number" min="1000" max="500000" step="100" inputmode="numeric" placeholder="1,000" required>
+            </div>
+            <small>Minimum ₦1,000 · Maximum ₦500,000 per top-up</small>
+            <p class="eis-wallet-dialog-message" id="eis-wallet-topup-message" role="status" aria-live="polite"></p>
+            <button type="submit" class="eis-wallet-submit" id="eis-wallet-topup-submit">Continue to payment</button>
+        </form>
+    </dialog>
 
 
     <section class="customer-category-home" id="customer-category-home" aria-label="Choose a service category">
@@ -2159,7 +2201,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=98"></script>
+<script type="module" src="js/dashboard.js?v=100"></script>
 
 
 
