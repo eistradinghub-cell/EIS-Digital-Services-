@@ -54,7 +54,81 @@ export async function onRequestPost({ request, env }) {
     try { event = JSON.parse(rawBody); }
     catch { return json({ error: "Invalid event payload." }, 400); }
 
-    // Only successful charge events can change a payment to successful.
+    const headers = {
+      apikey: serviceRoleKey,
+      Authorization: `Bearer ${serviceRoleKey}`,
+      "Content-Type": "application/json"
+    };
+
+    // Handle verified Paystack bank-transfer lifecycle events separately from charges.
+    if (["transfer.success", "transfer.failed", "transfer.reversed"].includes(event?.event)) {
+      const transferEvent = event.data;
+      const reference = transferEvent?.reference;
+      if (typeof reference !== "string" || !/^EISWD-[a-f0-9]{32}$/i.test(reference)) {
+        return json({ received: true, ignored: true });
+      }
+
+      const withdrawalLookup = await fetch(
+        `${supabaseUrl}/rest/v1/wallet_withdrawals?reference=eq.${encodeURIComponent(reference)}&select=id,user_id,beneficiary_id,amount,status`,
+        { headers }
+      );
+      if (!withdrawalLookup.ok) return json({ error: "Could not look up wallet withdrawal." }, 502);
+      const withdrawal = (await withdrawalLookup.json())[0];
+      if (!withdrawal) return json({ error: "Wallet withdrawal reference not found." }, 404);
+
+      const expectedKobo = Math.round(Number(withdrawal.amount) * 100);
+      if (
+        !Number.isSafeInteger(expectedKobo) || expectedKobo <= 0 ||
+        Number(transferEvent.amount) !== expectedKobo || transferEvent.currency !== "NGN"
+      ) {
+        return json({ error: "Transfer amount does not match the wallet withdrawal." }, 409);
+      }
+
+      const verification = await fetch(
+        `https://api.paystack.co/transfer/verify/${encodeURIComponent(reference)}`,
+        { headers: { Authorization: `Bearer ${paystackKey}`, "Content-Type": "application/json" } }
+      );
+      if (!verification.ok) return json({ error: "Could not verify bank transfer with Paystack." }, 502);
+      const verified = await verification.json();
+      const verifiedTransfer = verified?.data;
+      if (
+        !verified.status || !verifiedTransfer ||
+        verifiedTransfer.reference !== reference ||
+        Number(verifiedTransfer.amount) !== expectedKobo ||
+        verifiedTransfer.currency !== "NGN"
+      ) {
+        return json({ error: "Paystack transfer verification did not match." }, 409);
+      }
+
+      const beneficiaryLookup = await fetch(
+        `${supabaseUrl}/rest/v1/wallet_beneficiaries?id=eq.${encodeURIComponent(withdrawal.beneficiary_id)}&user_id=eq.${encodeURIComponent(withdrawal.user_id)}&select=recipient_code`,
+        { headers }
+      );
+      if (!beneficiaryLookup.ok) return json({ error: "Could not verify withdrawal recipient." }, 502);
+      const beneficiary = (await beneficiaryLookup.json())[0];
+      const verifiedRecipientCode = String(verifiedTransfer.recipient?.recipient_code || "");
+      if (!beneficiary || !verifiedRecipientCode || beneficiary.recipient_code !== verifiedRecipientCode) {
+        return json({ error: "Paystack recipient does not match the saved bank beneficiary." }, 409);
+      }
+
+      const finalStatus = event.event === "transfer.success" ? "successful" :
+        event.event === "transfer.reversed" ? "reversed" : "failed";
+      const update = await fetch(`${supabaseUrl}/rest/v1/rpc/wallet_update_withdrawal_status`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          p_reference: reference,
+          p_status: finalStatus,
+          p_transfer_code: String(verifiedTransfer.transfer_code || ""),
+          p_session_id: verifiedTransfer.session?.id == null ? null : String(verifiedTransfer.session.id),
+          p_error_message: finalStatus === "successful" ? null : "Paystack reported that the bank transfer did not complete."
+        })
+      });
+      if (!update.ok) return json({ error: "Wallet withdrawal status needs reconciliation." }, 502);
+      return json({ received: true, wallet_withdrawal_processed: true, status: finalStatus });
+    }
+
+    // Preserve the existing application-payment and wallet top-up charge workflow.
     if (event?.event !== "charge.success") return json({ received: true });
 
     const tx = event.data;
@@ -69,12 +143,6 @@ export async function onRequestPost({ request, env }) {
     ) {
       return json({ error: "Invalid successful transaction details." }, 400);
     }
-
-    const headers = {
-      apikey: serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
-      "Content-Type": "application/json"
-    };
 
     // Wallet top-ups are handled separately from existing service payments.
     // This preserves the existing application-payment workflow.
