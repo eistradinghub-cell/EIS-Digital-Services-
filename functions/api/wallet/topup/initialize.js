@@ -19,8 +19,6 @@ export async function onRequestPost({ request, env }) {
     catch { return walletJson({ error: "Invalid request body." }, 400); }
 
     const amount = Number(body?.amount);
-    // Initial policy: whole-naira top-ups between ₦1,000 and ₦500,000.
-    // Keep this configurable/reviewable before production rollout.
     if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 500000) {
       return walletJson({ error: "Enter a wallet top-up between ₦1,000 and ₦500,000." }, 400);
     }
@@ -39,6 +37,7 @@ export async function onRequestPost({ request, env }) {
     });
     if (!insert.ok) return walletJson({ error: "Could not create wallet top-up." }, 500);
 
+    const callbackUrl = new URL("/wallet-sandbox.html?wallet_topup=1", request.url).toString();
     const paystack = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: { Authorization: `Bearer ${paystackKey}`, "Content-Type": "application/json" },
@@ -47,7 +46,7 @@ export async function onRequestPost({ request, env }) {
         amount: amount * 100,
         currency: "NGN",
         reference,
-        callback_url: new URL("/dashboard.html?wallet_topup=1", request.url).toString(),
+        callback_url: callbackUrl,
         metadata: { eis_wallet_topup: true, user_id: auth.user.id }
       })
     });
