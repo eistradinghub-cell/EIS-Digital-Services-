@@ -381,12 +381,14 @@ async function resolveArewaVerification(action, requestId, extra = {}) {
     setArewaQueueMessage(action === "admin_refund" ? "Processing wallet refund…" : "Settling completed verification…");
     try {
         await invokeArewaAdminAction({ action, request_id: requestId, ...extra });
+        await loadArewaVerificationQueue();
         setArewaQueueMessage(action === "admin_refund"
             ? "The customer wallet has been refunded."
             : "The verification has been settled successfully.");
-        await loadArewaVerificationQueue();
+        return true;
     } catch (error) {
         setArewaQueueMessage(error.message || "The request could not be reconciled.", true);
+        return false;
     }
 }
 
@@ -406,11 +408,11 @@ async function submitArewaManualSettlement(event) {
     const button = $("arewa-settlement-confirm");
     if (button) { button.disabled = true; button.textContent = "Settling…"; }
     try {
-        await resolveArewaVerification("admin_complete", requestId, {
+        const resolved = await resolveArewaVerification("admin_complete", requestId, {
             provider_cost: providerCost,
             provider_reference: providerReference
         });
-        $("arewa-settlement-dialog")?.close();
+        if (resolved) $("arewa-settlement-dialog")?.close();
     } finally {
         if (button) { button.disabled = false; button.textContent = "Confirm settlement"; }
     }
