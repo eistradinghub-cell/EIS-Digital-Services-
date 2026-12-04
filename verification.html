@@ -272,10 +272,16 @@ async function getRequestKey(service, identityNumber) {
         requests[fingerprint] = activeIdempotencyKey;
         sessionStorage.setItem(storageKey, JSON.stringify({ requests }));
       }
-    } catch {
-      // If status cannot be confirmed, retain the key and fail safely.
-      // The caller can use Check request status instead of risking a second debit.
-      throw new Error("The previous request status could not be confirmed. Please check its status before submitting again.");
+    } catch (statusError) {
+      // A missing row means the old key never reserved a wallet request.
+      // It is safe to replace it. For every other uncertain status, fail closed.
+      if (String(statusError?.message || "").toLowerCase().includes("could not be found")) {
+        activeIdempotencyKey = crypto.randomUUID();
+        requests[fingerprint] = activeIdempotencyKey;
+        sessionStorage.setItem(storageKey, JSON.stringify({ requests }));
+      } else {
+        throw new Error("The previous request status could not be confirmed. Please check its status before submitting again.");
+      }
     }
   } else {
     activeIdempotencyKey = crypto.randomUUID();
