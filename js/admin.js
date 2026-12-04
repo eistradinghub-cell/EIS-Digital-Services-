@@ -275,7 +275,7 @@ async function checkArewaSmartAccount() {
         const prices = data.checks.find(item => item.endpoint === "prices");
         const extractBalance = value => {
             if (!value || typeof value !== "object") return null;
-            const candidates = [value.balance, value.wallet_balance, value.available_balance, value.data?.balance, value.data?.wallet_balance, value.data?.available_balance];
+            const candidates = [value.data?.formatted_balance, value.formatted_balance, value.data?.balance, value.data?.wallet_balance, value.data?.available_balance, value.balance, value.wallet_balance, value.available_balance];
             return candidates.find(item => item !== undefined && item !== null && item !== "");
         };
         const balance = wallet?.ok ? extractBalance(wallet.data) : null;
@@ -287,16 +287,24 @@ async function checkArewaSmartAccount() {
 
         if (prices?.ok && pricesList) {
             const payload = prices.data?.data ?? prices.data?.prices ?? prices.data;
-            const entries = Array.isArray(payload) ? payload : (payload && typeof payload === "object" ? Object.entries(payload).map(([name, value]) => ({ name, price: value })) : []);
-            if (entries.length) {
-                pricesList.innerHTML = "<strong>Provider service prices</strong><div class='admin-settings-grid'>" + entries.map(item => {
+            const groups = payload && typeof payload === "object" && !Array.isArray(payload)
+                ? Object.entries(payload).filter(([, value]) => Array.isArray(value))
+                : [["Services", Array.isArray(payload) ? payload : []]];
+            const sections = groups.map(([groupName, items]) => {
+                const rows = items.map(item => {
                     const name = item?.name || item?.service_name || item?.service || item?.code || "Service";
                     const amount = item?.price ?? item?.amount ?? item?.rate ?? item?.cost;
-                    return "<div class='admin-setting-item'><span>" + escapeHTML(name) + "</span><strong>" + (amount === undefined ? escapeHTML(JSON.stringify(item)) : escapeHTML(formatCurrency(amount))) + "</strong></div>";
-                }).join("") + "</div>";
+                    const code = item?.code ? " (" + escapeHTML(item.code) + ")" : "";
+                    const active = item?.is_active === false ? " · Inactive" : "";
+                    return "<div class='admin-setting-item'><span>" + escapeHTML(name) + code + active + "</span><strong>" + (amount === undefined ? "Price unavailable" : escapeHTML(formatCurrency(amount))) + "</strong></div>";
+                }).join("");
+                return rows ? "<h4>" + escapeHTML(groupName) + "</h4><div class='admin-settings-grid'>" + rows + "</div>" : "";
+            }).join("");
+            if (sections) {
+                pricesList.innerHTML = "<strong>Provider service prices</strong>" + sections;
                 pricesList.hidden = false;
             } else {
-                pricesList.textContent = "Prices endpoint responded successfully, but no recognizable price list was returned.";
+                pricesList.textContent = "Prices endpoint responded successfully, but no recognizable service-price groups were returned.";
                 pricesList.hidden = false;
             }
         }
