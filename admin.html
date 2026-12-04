@@ -1467,6 +1467,54 @@
         <div id="arewa-account-feedback" class="admin-settings-notice" role="status" aria-live="polite" hidden></div>
         <div id="arewa-catalog-feedback" class="admin-settings-notice" role="status" aria-live="polite" hidden></div>
     </div>
+
+    <div class="admin-panel" id="arewa-verification-queue">
+        <div class="admin-panel-header">
+            <div><h3>Verification requests</h3><p>Review provider requests that need a manual status check.</p></div>
+            <button type="button" class="admin-secondary-button" id="arewa-refresh-requests">Refresh requests</button>
+        </div>
+        <div id="arewa-verification-queue-list" class="arewa-queue-list" aria-live="polite">
+            <p class="maintenance-mode-updated">Loading verification requests…</p>
+        </div>
+        <p id="arewa-verification-queue-feedback" class="admin-settings-notice" role="status" aria-live="polite" hidden></p>
+        <p class="maintenance-mode-updated">Only requests with an uncertain provider response appear here. Confirm the result in the Arewa Smart account before refunding or settling a request.</p>
+    </div>
+
+    <dialog id="arewa-settlement-dialog" class="arewa-settlement-dialog" aria-labelledby="arewa-settlement-title">
+        <form id="arewa-settlement-form" class="admin-form">
+            <h3 id="arewa-settlement-title">Settle completed verification</h3>
+            <p>Enter the provider charge and transaction reference shown in the Arewa Smart account. The charge cannot exceed the amount paid by the customer.</p>
+            <input type="hidden" id="arewa-settlement-request-id">
+            <div class="admin-form-group">
+                <label for="arewa-settlement-cost">Provider cost (NGN)</label>
+                <input id="arewa-settlement-cost" type="number" min="0" step="0.01" required>
+            </div>
+            <div class="admin-form-group">
+                <label for="arewa-settlement-reference">Provider transaction reference</label>
+                <input id="arewa-settlement-reference" type="text" maxlength="160" autocomplete="off">
+            </div>
+            <p id="arewa-settlement-message" class="admin-settings-notice" role="status" aria-live="polite" hidden></p>
+            <div class="maintenance-mode-actions">
+                <button type="button" class="admin-secondary-button" id="arewa-settlement-cancel">Cancel</button>
+                <button type="submit" class="admin-primary-button" id="arewa-settlement-confirm">Confirm settlement</button>
+            </div>
+        </form>
+    </dialog>
+    <style id="arewa-verification-queue-styles">
+        .arewa-queue-list{display:grid;gap:10px;margin-top:14px}
+        .arewa-queue-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px;border:1px solid #e1e8e7;border-radius:9px;background:#fff}
+        .arewa-queue-row h4{margin:0 0 6px;color:#243744;font-size:14px}
+        .arewa-queue-meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:#6c7a82;font-size:11px;line-height:1.55}
+        .arewa-queue-status{display:inline-flex;margin-top:8px;padding:4px 8px;border-radius:5px;background:#fff4e8;color:#8b541d;font-size:10px;font-weight:700;text-transform:uppercase}
+        .arewa-queue-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+        .arewa-queue-actions button{min-height:34px;padding:7px 10px;border:1px solid #d7e2e0;border-radius:6px;background:#fff;color:#315d57;font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+        .arewa-queue-actions .arewa-refund-button{border-color:#f0d3d0;color:#a33a31}
+        .arewa-settlement-dialog{width:min(100% - 28px,480px);padding:22px;border:1px solid #dfe8e6;border-radius:12px;box-shadow:0 18px 60px rgba(16,40,48,.18)}
+        .arewa-settlement-dialog::backdrop{background:rgba(18,34,42,.45)}
+        .arewa-settlement-dialog h3{margin:0 0 8px}
+        .arewa-settlement-dialog>form>p{color:#68777d;font-size:12px;line-height:1.6}
+        @media(max-width:650px){.arewa-queue-row{grid-template-columns:1fr}.arewa-queue-actions button{flex:1}}
+    </style>
 </section>
 
 <!-- SITE SETTINGS -->
