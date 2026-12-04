@@ -64,7 +64,7 @@ Before applying to production:
 ## Current wallet top-up policy in code
 
 The initial UI/server validation is set to:
-- Minimum: ₦1,000
+- Minimum: ₦100
 - Maximum: ₦500,000 per top-up
 - Whole-naira amounts only
 
