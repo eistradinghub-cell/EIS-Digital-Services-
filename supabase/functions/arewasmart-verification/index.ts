@@ -198,10 +198,6 @@ Deno.serve(async (request: Request) => {
       const requestRows = await readJson(requestLookup);
       const targetRequest = Array.isArray(requestRows) ? requestRows[0] : null;
       if (!requestLookup.ok || !targetRequest) return json({ error: "Verification request not found." }, 404, origin);
-      if (targetRequest.status !== "unknown") {
-        return json({ error: "Only requests marked unknown can be manually reconciled." }, 409, origin);
-      }
-
       if (action === "admin_mark_unknown") {
         const createdAt = Date.parse(String(targetRequest.created_at || ""));
         if (targetRequest.status !== "processing" || !Number.isFinite(createdAt) || Date.now() - createdAt < 5 * 60 * 1000) {
@@ -209,6 +205,10 @@ Deno.serve(async (request: Request) => {
         }
         await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey);
         return json({ success: true, status: "unknown" }, 200, origin);
+      }
+
+      if (targetRequest.status !== "unknown") {
+        return json({ error: "Only requests marked unknown can be manually reconciled." }, 409, origin);
       }
 
       if (action === "admin_refund") {
