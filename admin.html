@@ -1447,7 +1447,31 @@
         </div>
     </div>
 
+
     <div id="site-settings-feedback" class="admin-settings-notice" role="status" aria-live="polite" hidden></div>
+
+    <div class="admin-panel" id="arewa-smart-panel">
+        <div class="admin-panel-header">
+            <div>
+                <h3>Arewa Smart API Connection</h3>
+                <p>Read-only provider account and service-price checks.</p>
+            </div>
+            <span id="arewa-connection-status" class="maintenance-mode-badge" data-state="live">Not checked</span>
+        </div>
+        <div class="admin-settings-grid" aria-live="polite">
+            <div class="admin-setting-item"><span>Provider</span><strong>Arewa Smart</strong></div>
+            <div class="admin-setting-item"><span>Wallet balance</span><strong id="arewa-wallet-balance">Not checked</strong></div>
+            <div class="admin-setting-item"><span>Wallet response</span><strong id="arewa-wallet-status">Not checked</strong></div>
+            <div class="admin-setting-item"><span>Service prices</span><strong id="arewa-prices-status">Not checked</strong></div>
+            <div class="admin-setting-item"><span>Last checked</span><strong id="arewa-checked-at">Not checked</strong></div>
+        </div>
+        <div id="arewa-prices-list" class="admin-settings-notice" hidden></div>
+        <div class="maintenance-mode-actions">
+            <button type="button" class="admin-primary-button" id="arewa-account-check">Check balance &amp; prices</button>
+        </div>
+        <p class="maintenance-mode-updated">This check uses GET requests only. It does not verify BVN/NIN, generate slips or debit your provider wallet.</p>
+        <div id="arewa-account-feedback" class="admin-settings-notice" role="status" aria-live="polite" hidden></div>
+    </div>
 
     <div class="admin-panel maintenance-mode-panel">
         <div class="admin-panel-header">
