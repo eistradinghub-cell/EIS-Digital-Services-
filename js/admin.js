@@ -234,6 +234,209 @@ function setupAdminPanelDisclosures() {
   }
 }
 
+
+function setupArewaSmartPanel() {
+    const accountButton = $("arewa-account-check");
+    const catalogButton = $("arewa-catalog-check");
+    if (accountButton && accountButton.dataset.ready !== "true") {
+        accountButton.dataset.ready = "true";
+        accountButton.addEventListener("click", () => runArewaSmartCheck("account_check"));
+    }
+    if (catalogButton && catalogButton.dataset.ready !== "true") {
+        catalogButton.dataset.ready = "true";
+        catalogButton.addEventListener("click", () => runArewaSmartCheck("catalog"));
+    }
+}
+
+function getArewaCatalogItems(value, depth = 0) {
+    if (Array.isArray(value)) return value;
+    if (!value || typeof value !== "object" || depth > 5) return [];
+    const preferred = ["data", "slips", "services", "catalog", "items", "results"];
+    for (const key of preferred) {
+        if (Object.prototype.hasOwnProperty.call(value, key)) {
+            const found = getArewaCatalogItems(value[key], depth + 1);
+            if (found.length) return found;
+        }
+    }
+    for (const child of Object.values(value)) {
+        const found = getArewaCatalogItems(child, depth + 1);
+        if (found.length) return found;
+    }
+    return [];
+}
+
+async function runArewaSmartCheck(action) {
+    const isCatalog = action === "catalog";
+    const button = $(isCatalog ? "arewa-catalog-check" : "arewa-account-check");
+    const feedback = $(isCatalog ? "arewa-catalog-feedback" : "arewa-account-feedback");
+    const status = $("arewa-connection-status");
+    if (!button || button.disabled) return;
+
+    const role = String(currentProfile?.role || "").toLowerCase();
+    if (!currentUser || !["admin", "super_admin"].includes(role)) {
+        if (feedback) {
+            feedback.textContent = "Administrator permission is required.";
+            feedback.hidden = false;
+        }
+        return;
+    }
+
+    button.disabled = true;
+    const originalLabel = isCatalog ? "Check NIN slip catalog" : "Check balance & prices";
+    button.textContent = isCatalog ? "Checking catalog..." : "Checking...";
+    if (feedback) {
+        feedback.textContent = isCatalog
+            ? "Loading the provider slip catalog securely..."
+            : "Checking the provider account securely...";
+        feedback.hidden = false;
+    }
+    if (status) {
+        status.textContent = "Checking";
+        status.dataset.state = "checking";
+    }
+
+    try {
+        const { data, error } = await supabase.functions.invoke("arewa-nin-slips", {
+            body: { action }
+        });
+        if (error) throw error;
+        if (!data || data.success === false) {
+            throw new Error(data?.error || "The provider check did not complete.");
+        }
+
+        if (isCatalog) {
+            const items = getArewaCatalogItems(data.catalog);
+            const container = $("arewa-catalog-list");
+            if (!items.length) {
+                if (container) {
+                    container.textContent = "The provider responded, but its slip catalog did not contain a readable service list.";
+                    container.hidden = false;
+                }
+                if (feedback) {
+                    feedback.textContent = "Catalog endpoint responded. No customer request or transaction was submitted.";
+                    feedback.hidden = false;
+                }
+                if (status) {
+                    status.textContent = "Catalog checked";
+                    status.dataset.state = "live";
+                }
+                return;
+            }
+
+            const rows = items.map(item => {
+                const code = item?.field_code ?? item?.code ?? item?.service_code ?? "";
+                const name = item?.slip_name ?? item?.name ?? item?.service_name ?? "Slip service";
+                const verification = item?.verification_type ?? "";
+                const price = item?.price_ngn ?? item?.price ?? item?.amount;
+                const availability = item?.status ?? (item?.available === true ? "Available" : "Status not supplied");
+                const details = [code ? String(code) : "", verification ? String(verification) : ""].filter(Boolean).join(" · ");
+                const premium = String(code).toUpperCase() === "S703";
+                return "<div class='admin-setting-item" + (premium ? " arewa-premium-slip-row" : "") + "'>" +
+                    "<span>" + escapeHTML(name) + (details ? "<small>" + escapeHTML(details) + "</small>" : "") +
+                    "<small>" + escapeHTML(availability) + "</small></span>" +
+                    "<strong>" + (price === undefined || price === null ? "Price unavailable" : escapeHTML(formatCurrency(price))) + "</strong></div>";
+            }).join("");
+
+            if (container) {
+                container.innerHTML = "<strong>Arewa Smart slip catalog</strong><div class='admin-settings-grid'>" + rows + "</div>";
+                container.hidden = false;
+            }
+            const premiumItem = items.find(item => String(item?.field_code ?? item?.code ?? item?.service_code ?? "").toUpperCase() === "S703");
+            if (feedback) {
+                feedback.textContent = premiumItem
+                    ? "S703 Premium NIN Slip is listed in the provider catalog. This confirms catalog availability only; no slip was generated."
+                    : "Catalog loaded, but S703 Premium NIN Slip was not found. No customer request or transaction was submitted.";
+                feedback.hidden = false;
+            }
+            if (status) {
+                status.textContent = premiumItem ? "Catalog checked · S703 found" : "Catalog checked";
+                status.dataset.state = premiumItem ? "live" : "warning";
+            }
+        } else {
+            if (!Array.isArray(data.checks)) {
+                throw new Error("The provider returned an unexpected account-check response.");
+            }
+            const wallet = data.checks.find(item => item.endpoint === "wallet");
+            const prices = data.checks.find(item => item.endpoint === "prices");
+            const getBalance = value => {
+                if (!value || typeof value !== "object") return null;
+                const candidates = [
+                    value.data?.formatted_balance, value.formatted_balance,
+                    value.data?.balance, value.data?.wallet_balance,
+                    value.data?.available_balance, value.balance,
+                    value.wallet_balance, value.available_balance
+                ];
+                return candidates.find(item => item !== undefined && item !== null && item !== "");
+            };
+            const balance = wallet?.ok ? getBalance(wallet.data) : null;
+            const balanceNode = $("arewa-wallet-balance");
+            const walletNode = $("arewa-wallet-status");
+            const pricesNode = $("arewa-prices-status");
+            const checkedNode = $("arewa-checked-at");
+            const pricesList = $("arewa-prices-list");
+
+            if (balanceNode) {
+                const formatted = wallet?.data?.data?.formatted_balance || wallet?.data?.formatted_balance;
+                balanceNode.textContent = formatted || (balance === null
+                    ? (wallet?.error || "Balance not returned")
+                    : formatCurrency(balance));
+            }
+            if (walletNode) {
+                const providerState = wallet?.data?.data?.status || wallet?.data?.status;
+                walletNode.textContent = wallet?.ok
+                    ? (providerState ? "Connected · " + String(providerState) : "Connected")
+                    : (wallet?.error || "Check failed");
+            }
+            if (pricesNode) pricesNode.textContent = prices?.ok ? "Retrieved" : (prices?.error || "Check failed");
+            if (checkedNode) checkedNode.textContent = formatDate(data.checked_at || new Date().toISOString());
+
+            if (prices?.ok && pricesList) {
+                const payload = prices.data?.data ?? prices.data?.prices ?? prices.data;
+                const groups = payload && typeof payload === "object" && !Array.isArray(payload)
+                    ? Object.entries(payload).filter(([, value]) => Array.isArray(value))
+                    : [["Services", Array.isArray(payload) ? payload : []]];
+                const sections = groups.map(([groupName, services]) => {
+                    const rows = services.map(item => {
+                        const name = item?.name || item?.service_name || item?.service || item?.code || "Service";
+                        const amount = item?.price ?? item?.amount ?? item?.rate ?? item?.cost;
+                        return "<div class='admin-setting-item'><span>" + escapeHTML(name) +
+                            "</span><strong>" + (amount === undefined ? "Price unavailable" : escapeHTML(formatCurrency(amount))) +
+                            "</strong></div>";
+                    }).join("");
+                    return rows ? "<h4>" + escapeHTML(groupName) + "</h4><div class='admin-settings-grid'>" + rows + "</div>" : "";
+                }).join("");
+                pricesList.innerHTML = sections || "Prices endpoint responded, but no service-price list was returned.";
+                pricesList.hidden = false;
+            }
+
+            const allOk = Boolean(wallet?.ok && prices?.ok);
+            if (status) {
+                status.textContent = allOk ? "Connected" : "Partially connected";
+                status.dataset.state = allOk ? "live" : "warning";
+            }
+            if (feedback) {
+                feedback.textContent = allOk
+                    ? "Provider account and pricing checks completed. No transaction was submitted."
+                    : "The check completed with an issue. Review the wallet and price statuses above. No transaction was submitted.";
+                feedback.hidden = false;
+            }
+        }
+    } catch (error) {
+        console.error("Arewa Smart diagnostic failed:", error);
+        if (status) {
+            status.textContent = "Check failed";
+            status.dataset.state = "error";
+        }
+        if (feedback) {
+            feedback.textContent = error?.message || "Could not complete the read-only provider check.";
+            feedback.hidden = false;
+        }
+    } finally {
+        button.disabled = false;
+        button.textContent = originalLabel;
+    }
+}
+
 async function initializeAdmin() {
 try {
 const {
@@ -276,6 +479,8 @@ return;
 currentProfile = profile;
 
 const isSuperAdmin = String(profile.role || "").toLowerCase() === "super_admin";
+const partnershipLink = document.querySelector('[data-section="partnership"]');
+const partnershipSection = $("section-partnership");
 const siteSettingsLink = document.querySelector('[data-section="site-settings"]');
 const siteSettingsSection = $("section-site-settings");
 const staffManagementLink = document.querySelector('[data-section="staff-management"]');
@@ -297,6 +502,7 @@ setupSidebar();
 setupEventListeners();
 setupGoogleFormSettings();
 setupMaintenanceMode();
+setupArewaSmartPanel();
 await loadAllDashboardData();
 
 // Restore the exact Admin workspace (section and nested view) after refresh.
@@ -312,6 +518,7 @@ const allowedSections = new Set([
 "prices",
 "broadcast",
 "account-security",
+"partnership",
 ...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log"] : [])
 ]);
 const sectionToRestore = allowedSections.has(savedSection) ? savedSection : "overview";
