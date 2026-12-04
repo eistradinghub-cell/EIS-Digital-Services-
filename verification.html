@@ -164,6 +164,27 @@ async function loadBalance() {
     $("wallet-balance").textContent = "Unavailable";
   }
 }
+function safeDisplayData(data) {
+  const fields = {
+    firstName: data.firstName || data.first_name || data.firstname,
+    middleName: data.middleName || data.middle_name || data.middlename,
+    lastName: data.lastName || data.last_name || data.surname,
+    birthDate: data.dateOfBirth || data.birthDate || data.birthdate || data.date_of_birth || data.dob,
+    gender: data.gender,
+    phoneNumber: data.phoneNumber || data.phone_number || data.phone,
+    nin: data.nin || data.NIN,
+    bvn: data.bvn || data.BVN,
+    residentialAddress: data.residentialAddress || data.address,
+    stateOfOrigin: data.stateOfOrigin || data.state_of_origin,
+    lgaOfOrigin: data.lgaOfOrigin || data.lga_of_origin,
+    stateOfResidence: data.stateOfResidence || data.state_of_residence,
+    lgaOfResidence: data.lgaOfResidence || data.lga_of_residence,
+    nationality: data.nationality
+  };
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) =>
+    value !== undefined && value !== null && String(value).trim() !== ""
+  ));
+}
 function renderResult(data) {
   const rows = [
     ["First name", data.firstName || data.first_name],
@@ -334,9 +355,10 @@ $("verification-form").addEventListener("submit", async event => {
       consent: true
     }, key);
     if (result.verified && result.data) {
+      const displayData = safeDisplayData(result.data);
       sessionStorage.setItem("eis_arewa_result_" + currentUser.id + "_" + selectedService.id,
-        JSON.stringify({ fingerprint: activeFingerprint, data: result.data }));
-      renderResult(result.data);
+        JSON.stringify({ fingerprint: activeFingerprint, data: displayData }));
+      renderResult(displayData);
       message("Verification completed successfully. " + currency(result.charged_amount) + " was deducted from your EIS wallet.", "success");
       $("check-status-button").hidden = true;
       clearRequestKey();
