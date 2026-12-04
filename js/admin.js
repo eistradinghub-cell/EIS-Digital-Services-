@@ -234,6 +234,94 @@ function setupAdminPanelDisclosures() {
   }
 }
 
+
+function setupArewaSmartPanel() {
+    const button = $("arewa-account-check");
+    if (!button || button.dataset.ready === "true") return;
+    button.dataset.ready = "true";
+    button.addEventListener("click", checkArewaSmartAccount);
+}
+
+async function checkArewaSmartAccount() {
+    const button = $("arewa-account-check");
+    const feedback = $("arewa-account-feedback");
+    const status = $("arewa-connection-status");
+    const walletBalance = $("arewa-wallet-balance");
+    const walletStatus = $("arewa-wallet-status");
+    const pricesStatus = $("arewa-prices-status");
+    const checkedAt = $("arewa-checked-at");
+    const pricesList = $("arewa-prices-list");
+    if (!button || button.disabled) return;
+
+    if (!currentUser || !["admin", "super_admin"].includes(String(currentProfile?.role || "").toLowerCase())) {
+        if (feedback) { feedback.textContent = "Administrator permission is required."; feedback.hidden = false; }
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Checking...";
+    if (feedback) { feedback.textContent = "Connecting securely to Arewa Smart..."; feedback.hidden = false; }
+    if (status) { status.textContent = "Checking"; status.dataset.state = "checking"; }
+    if (pricesList) { pricesList.hidden = true; pricesList.textContent = ""; }
+
+    try {
+        const { data, error } = await supabase.functions.invoke("arewa-nin-slips", {
+            body: { action: "account_check" }
+        });
+        if (error) throw error;
+        if (!data || !Array.isArray(data.checks)) throw new Error(data?.error || "The provider returned an unexpected response.");
+
+        const wallet = data.checks.find(item => item.endpoint === "wallet");
+        const prices = data.checks.find(item => item.endpoint === "prices");
+        const extractBalance = value => {
+            if (!value || typeof value !== "object") return null;
+            const candidates = [value.balance, value.wallet_balance, value.available_balance, value.data?.balance, value.data?.wallet_balance, value.data?.available_balance];
+            return candidates.find(item => item !== undefined && item !== null && item !== "");
+        };
+        const balance = wallet?.ok ? extractBalance(wallet.data) : null;
+
+        if (walletBalance) walletBalance.textContent = balance === null ? (wallet?.error || "Balance not returned") : formatCurrency(balance);
+        if (walletStatus) walletStatus.textContent = wallet?.ok ? "Connected" : (wallet?.error || "Check failed");
+        if (pricesStatus) pricesStatus.textContent = prices?.ok ? "Retrieved" : (prices?.error || "Check failed");
+        if (checkedAt) checkedAt.textContent = formatDate(data.checked_at || new Date().toISOString());
+
+        if (prices?.ok && pricesList) {
+            const payload = prices.data?.data ?? prices.data?.prices ?? prices.data;
+            const entries = Array.isArray(payload) ? payload : (payload && typeof payload === "object" ? Object.entries(payload).map(([name, value]) => ({ name, price: value })) : []);
+            if (entries.length) {
+                pricesList.innerHTML = "<strong>Provider service prices</strong><div class='admin-settings-grid'>" + entries.map(item => {
+                    const name = item?.name || item?.service_name || item?.service || item?.code || "Service";
+                    const amount = item?.price ?? item?.amount ?? item?.rate ?? item?.cost;
+                    return "<div class='admin-setting-item'><span>" + escapeHTML(name) + "</span><strong>" + (amount === undefined ? escapeHTML(JSON.stringify(item)) : escapeHTML(formatCurrency(amount))) + "</strong></div>";
+                }).join("") + "</div>";
+                pricesList.hidden = false;
+            } else {
+                pricesList.textContent = "Prices endpoint responded successfully, but no recognizable price list was returned.";
+                pricesList.hidden = false;
+            }
+        }
+
+        const allOk = Boolean(wallet?.ok && prices?.ok);
+        if (status) { status.textContent = allOk ? "Connected" : "Partially connected"; status.dataset.state = allOk ? "live" : "warning"; }
+        if (feedback) {
+            feedback.textContent = allOk
+                ? "Arewa Smart account and pricing checks completed. No transaction was submitted."
+                : "The check completed with an issue. Review the individual wallet and price statuses below. No transaction was submitted.";
+            feedback.hidden = false;
+        }
+    } catch (error) {
+        console.error("Arewa Smart account check failed:", error);
+        if (status) { status.textContent = "Connection failed"; status.dataset.state = "error"; }
+        if (walletStatus) walletStatus.textContent = "Not confirmed";
+        if (pricesStatus) pricesStatus.textContent = "Not confirmed";
+        if (checkedAt) checkedAt.textContent = formatDate(new Date().toISOString());
+        if (feedback) { feedback.textContent = error?.message || "Could not complete the read-only provider check."; feedback.hidden = false; }
+    } finally {
+        button.disabled = false;
+        button.textContent = "Check balance & prices";
+    }
+}
+
 async function initializeAdmin() {
 try {
 const {
@@ -297,6 +385,7 @@ setupSidebar();
 setupEventListeners();
 setupGoogleFormSettings();
 setupMaintenanceMode();
+setupArewaSmartPanel();
 await loadAllDashboardData();
 
 // Restore the exact Admin workspace (section and nested view) after refresh.
