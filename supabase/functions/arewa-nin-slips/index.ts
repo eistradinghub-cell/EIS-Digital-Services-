@@ -62,11 +62,61 @@ Deno.serve(async (req: Request) => {
       return json({ success: false, error: "Invalid request body." }, 400);
     }
 
+    if (body?.action === "account_check") {
+      // Safe, read-only diagnostics: these endpoints never debit the provider wallet.
+      // Keep the response admin-only because it contains wholesale prices and account balance.
+      const endpoints = [
+        { key: "wallet", url: "https://api.arewasmart.com.ng/api/v1/wallet/balance" },
+        { key: "prices", url: "https://api.arewasmart.com.ng/api/v1/prices" },
+      ] as const;
+
+      const checks = await Promise.all(endpoints.map(async (endpoint) => {
+        try {
+          const response = await fetch(endpoint.url, {
+            method: "GET",
+            headers: { Authorization: `Bearer ${apiToken}`, Accept: "application/json" },
+            signal: AbortSignal.timeout(15000),
+          });
+          const text = await response.text();
+          let data: unknown;
+          try {
+            data = JSON.parse(text);
+          } catch {
+            return { endpoint: endpoint.key, ok: false, http_status: response.status, error: "Provider returned an unreadable response." };
+          }
+          const payload = data && typeof data === "object" ? data as Record<string, unknown> : {};
+          return {
+            endpoint: endpoint.key,
+            ok: response.ok && (payload.status === "success" || payload.status === true),
+            http_status: response.status,
+            data: response.ok ? data : undefined,
+            error: response.ok ? undefined : String(payload.message || "Provider request failed.").slice(0, 240),
+          };
+        } catch (error) {
+          return {
+            endpoint: endpoint.key,
+            ok: false,
+            error: error instanceof Error && error.name === "TimeoutError"
+              ? "Provider request timed out."
+              : "Provider endpoint could not be reached.",
+          };
+        }
+      }));
+
+      return json({
+        success: checks.every((check) => check.ok),
+        provider: "Arewa Smart",
+        checked_at: new Date().toISOString(),
+        checks,
+        note: "Read-only account and pricing checks. No provider transaction was submitted.",
+      });
+    }
+
     if (body?.action !== "catalog") {
       return json({
         success: false,
-        error: "This endpoint currently supports provider catalog checks only. Paid slip generation is not enabled yet.",
-      }, 409);
+        error: "Supported actions are account_check and catalog. Paid customer fulfilment is not enabled.",
+      }, 400);
     }
 
     const providerResponse = await fetch("https://api.arewasmart.com.ng/api/v1/slips", {
