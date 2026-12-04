@@ -253,8 +253,8 @@ async function checkArewaSmartAccount() {
     const pricesList = $("arewa-prices-list");
     if (!button || button.disabled) return;
 
-    if (!currentUser || !["admin", "super_admin"].includes(String(currentProfile?.role || "").toLowerCase())) {
-        if (feedback) { feedback.textContent = "Administrator permission is required."; feedback.hidden = false; }
+    if (!currentUser || String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
+        if (feedback) { feedback.textContent = "Super administrator permission is required."; feedback.hidden = false; }
         return;
     }
 
