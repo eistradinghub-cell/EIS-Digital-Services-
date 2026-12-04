@@ -238,6 +238,7 @@ function setupAdminPanelDisclosures() {
 function setupArewaSmartPanel() {
     const accountButton = $("arewa-account-check");
     const catalogButton = $("arewa-catalog-check");
+    const refreshButton = $("arewa-refresh-requests");
     if (accountButton && accountButton.dataset.ready !== "true") {
         accountButton.dataset.ready = "true";
         accountButton.addEventListener("click", () => runArewaSmartCheck("account_check"));
@@ -245,6 +246,173 @@ function setupArewaSmartPanel() {
     if (catalogButton && catalogButton.dataset.ready !== "true") {
         catalogButton.dataset.ready = "true";
         catalogButton.addEventListener("click", () => runArewaSmartCheck("catalog"));
+    }
+    if (refreshButton && refreshButton.dataset.ready !== "true") {
+        refreshButton.dataset.ready = "true";
+        refreshButton.addEventListener("click", loadArewaVerificationQueue);
+    }
+
+    const dialog = $("arewa-settlement-dialog");
+    $("arewa-settlement-cancel")?.addEventListener("click", () => dialog?.close());
+    dialog?.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+    });
+    $("arewa-settlement-form")?.addEventListener("submit", submitArewaManualSettlement);
+    loadArewaVerificationQueue();
+}
+
+function setArewaQueueMessage(text, isError = false) {
+    const feedback = $("arewa-verification-queue-feedback");
+    if (!feedback) return;
+    feedback.textContent = text;
+    feedback.hidden = !text;
+    feedback.dataset.state = isError ? "error" : "success";
+}
+
+function arewaCurrency(value) {
+    return new Intl.NumberFormat("en-NG", {
+        style: "currency", currency: "NGN", maximumFractionDigits: 2
+    }).format(Number(value) || 0);
+}
+
+function renderArewaVerificationQueue(rows) {
+    const container = $("arewa-verification-queue-list");
+    if (!container) return;
+    container.replaceChildren();
+    if (!rows.length) {
+        const empty = document.createElement("p");
+        empty.className = "maintenance-mode-updated";
+        empty.textContent = "No verification requests need reconciliation.";
+        container.append(empty);
+        return;
+    }
+
+    rows.forEach(row => {
+        const card = document.createElement("article");
+        card.className = "arewa-queue-row";
+        const details = document.createElement("div");
+        const title = document.createElement("h4");
+        title.textContent = row.service_name || "Identity verification";
+        const meta = document.createElement("div");
+        meta.className = "arewa-queue-meta";
+        const values = [
+            row.customer_name || "Customer",
+            row.customer_email || "",
+            arewaCurrency(row.charged_amount),
+            row.created_at ? new Date(row.created_at).toLocaleString("en-NG") : "",
+            row.provider_reference ? "Provider ref: " + row.provider_reference : "Provider reference unavailable",
+            row.failure_code ? "Reason: " + row.failure_code : ""
+        ].filter(Boolean);
+        values.forEach(value => {
+            const span = document.createElement("span");
+            span.textContent = value;
+            meta.append(span);
+        });
+        const status = document.createElement("span");
+        status.className = "arewa-queue-status";
+        status.textContent = row.status || "unknown";
+        details.append(title, meta, status);
+
+        const actions = document.createElement("div");
+        actions.className = "arewa-queue-actions";
+        if (row.status === "unknown") {
+            const settle = document.createElement("button");
+            settle.type = "button";
+            settle.textContent = "Settle completed";
+            settle.addEventListener("click", () => {
+                $("arewa-settlement-request-id").value = row.id;
+                $("arewa-settlement-cost").value = row.provider_cost ?? "";
+                $("arewa-settlement-reference").value = row.provider_reference || "";
+                $("arewa-settlement-message").hidden = true;
+                $("arewa-settlement-dialog")?.showModal();
+            });
+            const refund = document.createElement("button");
+            refund.type = "button";
+            refund.className = "arewa-refund-button";
+            refund.textContent = "Refund customer";
+            refund.addEventListener("click", async () => {
+                const confirmed = window.confirm(
+                    "Confirm that Arewa Smart did not complete or charge for this request. Refund the customer's EIS wallet?"
+                );
+                if (confirmed) await resolveArewaVerification("admin_refund", row.id);
+            });
+            actions.append(settle, refund);
+        } else {
+            const waiting = document.createElement("span");
+            waiting.textContent = "Awaiting provider response";
+            waiting.style.cssText = "color:#758187;font-size:11px";
+            actions.append(waiting);
+        }
+        card.append(details, actions);
+        container.append(card);
+    });
+}
+
+async function invokeArewaAdminAction(body) {
+    const { data, error } = await supabase.functions.invoke("arewasmart-verification", { body });
+    if (error) {
+        let detail = null;
+        try { detail = await error.context?.json(); } catch (_) {}
+        throw new Error(detail?.error || detail?.message || error.message || "Administrator action failed.");
+    }
+    if (!data?.success) throw new Error(data?.error || "Administrator action failed.");
+    return data;
+}
+
+async function loadArewaVerificationQueue() {
+    const container = $("arewa-verification-queue-list");
+    const button = $("arewa-refresh-requests");
+    const role = String(currentProfile?.role || "").toLowerCase();
+    if (!container || !currentUser || !["admin", "super_admin"].includes(role)) return;
+    if (button) { button.disabled = true; button.textContent = "Refreshing…"; }
+    setArewaQueueMessage("");
+    try {
+        const data = await invokeArewaAdminAction({ action: "admin_list" });
+        renderArewaVerificationQueue(Array.isArray(data.requests) ? data.requests : []);
+    } catch (error) {
+        setArewaQueueMessage(error.message || "Could not load verification requests.", true);
+        container.textContent = "Verification request list is unavailable.";
+    } finally {
+        if (button) { button.disabled = false; button.textContent = "Refresh requests"; }
+    }
+}
+
+async function resolveArewaVerification(action, requestId, extra = {}) {
+    setArewaQueueMessage(action === "admin_refund" ? "Processing wallet refund…" : "Settling completed verification…");
+    try {
+        await invokeArewaAdminAction({ action, request_id: requestId, ...extra });
+        setArewaQueueMessage(action === "admin_refund"
+            ? "The customer wallet has been refunded."
+            : "The verification has been settled successfully.");
+        await loadArewaVerificationQueue();
+    } catch (error) {
+        setArewaQueueMessage(error.message || "The request could not be reconciled.", true);
+    }
+}
+
+async function submitArewaManualSettlement(event) {
+    event.preventDefault();
+    const requestId = $("arewa-settlement-request-id")?.value;
+    const providerCost = Number($("arewa-settlement-cost")?.value);
+    const providerReference = String($("arewa-settlement-reference")?.value || "").trim();
+    const message = $("arewa-settlement-message");
+    if (!requestId || !Number.isFinite(providerCost) || providerCost < 0) {
+        if (message) {
+            message.textContent = "Enter a valid provider cost.";
+            message.hidden = false;
+        }
+        return;
+    }
+    const button = $("arewa-settlement-confirm");
+    if (button) { button.disabled = true; button.textContent = "Settling…"; }
+    try {
+        await resolveArewaVerification("admin_complete", requestId, {
+            provider_cost: providerCost,
+            provider_reference: providerReference
+        });
+        $("arewa-settlement-dialog")?.close();
+    } finally {
+        if (button) { button.disabled = false; button.textContent = "Confirm settlement"; }
     }
 }
 
