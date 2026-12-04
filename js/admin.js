@@ -337,6 +337,23 @@ function renderArewaVerificationQueue(rows) {
                 if (confirmed) await resolveArewaVerification("admin_refund", row.id);
             });
             actions.append(settle, refund);
+        } else if (row.status === "processing") {
+            const ageMinutes = row.created_at ? (Date.now() - Date.parse(row.created_at)) / 60000 : 0;
+            if (Number.isFinite(ageMinutes) && ageMinutes >= 5) {
+                const review = document.createElement("button");
+                review.type = "button";
+                review.textContent = "Move to manual review";
+                review.addEventListener("click", async () => {
+                    const confirmed = window.confirm("This request has been processing for more than five minutes. Move it to manual review so you can check the provider account?");
+                    if (confirmed) await resolveArewaVerification("admin_mark_unknown", row.id);
+                });
+                actions.append(review);
+            } else {
+                const waiting = document.createElement("span");
+                waiting.textContent = "Awaiting provider response";
+                waiting.style.cssText = "color:#758187;font-size:11px";
+                actions.append(waiting);
+            }
         } else {
             const waiting = document.createElement("span");
             waiting.textContent = "Awaiting provider response";
