@@ -280,8 +280,8 @@ async function checkArewaSmartAccount() {
         };
         const balance = wallet?.ok ? extractBalance(wallet.data) : null;
 
-        if (walletBalance) walletBalance.textContent = balance === null ? (wallet?.error || "Balance not returned") : formatCurrency(balance);
-        if (walletStatus) walletStatus.textContent = wallet?.ok ? "Connected" : (wallet?.error || "Check failed");
+        if (walletBalance) { const formatted = wallet?.data?.data?.formatted_balance || wallet?.data?.formatted_balance; walletBalance.textContent = formatted || (balance === null ? (wallet?.error || "Balance not returned") : formatCurrency(balance)); }
+        if (walletStatus) { const providerWalletState = wallet?.data?.data?.status || wallet?.data?.status; walletStatus.textContent = wallet?.ok ? (providerWalletState ? "Connected · " + String(providerWalletState) : "Connected") : (wallet?.error || "Check failed"); }
         if (pricesStatus) pricesStatus.textContent = prices?.ok ? "Retrieved" : (prices?.error || "Check failed");
         if (checkedAt) checkedAt.textContent = formatDate(data.checked_at || new Date().toISOString());
 
