@@ -140,6 +140,7 @@ function message(text, state = "info") {
   const node = $("verification-message");
   node.textContent = text;
   node.dataset.state = state;
+  node.style.display = "block";
 }
 function hideMessage() {
   const node = $("verification-message");
@@ -215,7 +216,6 @@ async function getRequestKey(service, identityNumber) {
 function clearRequestKey() {
   if (selectedService && currentUser) {
     sessionStorage.removeItem("eis_arewa_verification_" + currentUser.id + "_" + selectedService.id);
-    sessionStorage.removeItem("eis_arewa_result_" + currentUser.id + "_" + selectedService.id);
   }
   activeIdempotencyKey = null;
   activeFingerprint = null;
@@ -248,6 +248,7 @@ function selectService(service) {
   $("verification-result").hidden = true;
   $("check-status-button").hidden = true;
   hideMessage();
+  restoreSessionResult();
   $("request-panel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 async function invoke(action, body, key) {
@@ -303,6 +304,9 @@ $("identity-number").addEventListener("input", event => {
   activeFingerprint = null;
   $("verification-result").hidden = true;
   $("check-status-button").hidden = true;
+  if (selectedService && currentUser) {
+    sessionStorage.removeItem("eis_arewa_result_" + currentUser.id + "_" + selectedService.id);
+  }
   hideMessage();
 });
 $("verification-form").addEventListener("submit", async event => {
