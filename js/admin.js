@@ -372,6 +372,8 @@ return;
 currentProfile = profile;
 
 const isSuperAdmin = String(profile.role || "").toLowerCase() === "super_admin";
+const partnershipLink = document.querySelector('[data-section="partnership"]');
+const partnershipSection = $("section-partnership");
 const siteSettingsLink = document.querySelector('[data-section="site-settings"]');
 const siteSettingsSection = $("section-site-settings");
 const staffManagementLink = document.querySelector('[data-section="staff-management"]');
