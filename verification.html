@@ -223,20 +223,30 @@ async function sha256(value) {
 async function getRequestKey(service, identityNumber) {
   const fingerprint = await sha256(service.id + "|" + identityNumber);
   const storageKey = "eis_arewa_verification_" + currentUser.id + "_" + service.id;
-  let saved = null;
-  try { saved = JSON.parse(sessionStorage.getItem(storageKey) || "null"); } catch {}
-  if (saved?.fingerprint === fingerprint && saved?.key) {
-    activeIdempotencyKey = saved.key;
+  let saved = {};
+  try { saved = JSON.parse(sessionStorage.getItem(storageKey) || "{}"); } catch {}
+  const requests = saved && typeof saved.requests === "object" && saved.requests ? saved.requests : {};
+  if (typeof requests[fingerprint] === "string" && requests[fingerprint]) {
+    activeIdempotencyKey = requests[fingerprint];
   } else {
     activeIdempotencyKey = crypto.randomUUID();
-    sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key: activeIdempotencyKey }));
+    requests[fingerprint] = activeIdempotencyKey;
+    // Keep prior in-flight references so changing the input cannot discard
+    // the key needed to safely check or retry an uncertain provider response.
+    sessionStorage.setItem(storageKey, JSON.stringify({ requests }));
   }
   activeFingerprint = fingerprint;
   return activeIdempotencyKey;
 }
 function clearRequestKey() {
-  if (selectedService && currentUser) {
-    sessionStorage.removeItem("eis_arewa_verification_" + currentUser.id + "_" + selectedService.id);
+  if (selectedService && currentUser && activeFingerprint) {
+    const storageKey = "eis_arewa_verification_" + currentUser.id + "_" + selectedService.id;
+    let saved = {};
+    try { saved = JSON.parse(sessionStorage.getItem(storageKey) || "{}"); } catch {}
+    const requests = saved && typeof saved.requests === "object" && saved.requests ? saved.requests : {};
+    delete requests[activeFingerprint];
+    if (Object.keys(requests).length) sessionStorage.setItem(storageKey, JSON.stringify({ requests }));
+    else sessionStorage.removeItem(storageKey);
   }
   activeIdempotencyKey = null;
   activeFingerprint = null;
