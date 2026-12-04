@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f7f7">
+<meta name="description" content="Secure NIN and BVN verification through EIS Digital Services.">
+<title>Identity Verification | EIS Digital Services</title>
+<link rel="stylesheet" href="css/eis-typography.css?v=1">
+<style>
+:root{color-scheme:light;--page:#f5f7f7;--surface:#fff;--ink:#1d3038;--muted:#68777d;--line:#e1e8e7;--teal:#16857a;--teal-dark:#116c63;--soft:#eef7f5;--danger:#b42318;--success:#28784f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif}
+.topbar{min-height:68px;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:800}
+.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--teal);color:#fff}
+.brand small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+.back-link{color:var(--teal-dark);font-size:13px;font-weight:700;text-decoration:none}
+main{width:min(100% - 32px,900px);margin:34px auto 54px}
+.page-heading{margin-bottom:22px}
+.page-heading h1{margin:0 0 8px;font-size:clamp(25px,4vw,32px);letter-spacing:-.6px}
+.page-heading p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
+.wallet-strip{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:0 0 22px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.wallet-strip span{color:var(--muted);font-size:12px}
+.wallet-strip strong{display:block;margin-top:4px;font-size:20px}
+.wallet-note{color:var(--muted);font-size:11px;text-align:right}
+.panel{padding:22px;margin-bottom:18px;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:0 4px 15px rgba(20,39,48,.035)}
+.panel h2{margin:0 0 7px;font-size:17px}
+.panel-copy{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.65}
+.service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.service-option{min-width:0;padding:16px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.service-option[aria-pressed=true]{border-color:var(--teal);background:var(--soft);box-shadow:0 0 0 2px rgba(22,133,122,.08)}
+.service-option strong{display:block;margin-bottom:7px;color:var(--ink);font-size:14px}
+.service-option span{color:var(--teal-dark);font-size:17px;font-weight:800}
+.service-option small{display:block;margin-top:6px;color:var(--muted);font-size:11px}
+.form-grid{display:grid;gap:14px}
+label{display:block;margin-bottom:7px;font-size:13px;font-weight:650}
+input[type=text]{width:100%;min-height:48px;padding:12px;border:1px solid #cfdad8;border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:16px;letter-spacing:.04em}
+input:focus{outline:3px solid rgba(22,133,122,.13);border-color:var(--teal)}
+.consent{display:flex;align-items:flex-start;gap:10px;color:#4f6067;font-size:12px;line-height:1.65}
+.consent input{width:17px;height:17px;flex:0 0 17px;margin-top:1px;accent-color:var(--teal)}
+.primary{width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:8px;background:var(--teal);color:#fff;font:inherit;font-size:14px;font-weight:750;cursor:pointer}
+.primary:hover{background:var(--teal-dark)}
+.primary:disabled{opacity:.55;cursor:wait}
+.message{display:none;margin-top:14px;padding:12px 13px;border-radius:8px;background:#f1f5f5;color:#53636a;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.message[data-state=error]{display:block;background:#fff1f0;color:var(--danger)}
+.message[data-state=success]{display:block;background:#edf8f0;color:var(--success)}
+.message[data-state=info]{display:block;background:#eef6f5;color:#315e58}
+.secondary{margin-top:10px;width:100%;min-height:42px;padding:10px;border:1px solid #cbdad7;border-radius:8px;background:#fff;color:var(--teal-dark);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.result-item{min-width:0;padding:11px;border:1px solid var(--line);border-radius:8px;background:#fbfcfc}
+.result-item span{display:block;margin-bottom:4px;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+.result-item strong{display:block;overflow-wrap:anywhere;font-size:13px;font-weight:650}
+.privacy{margin-top:15px;color:#758187;font-size:11px;line-height:1.65}
+footer{padding:20px;text-align:center;color:#859197;font-size:11px}
+[hidden]{display:none!important}
+@media(max-width:600px){.topbar{padding:11px 14px}.brand{font-size:14px}.brand-mark{width:34px;height:34px}main{width:calc(100% - 24px);margin:23px auto 40px}.panel{padding:17px 14px}.service-grid{gap:9px}.service-option{padding:13px 11px}.service-option strong{font-size:12px}.service-option span{font-size:15px}.result-grid{grid-template-columns:1fr 1fr}.wallet-strip{padding:13px}.wallet-strip strong{font-size:18px}}
+@media(max-width:350px){.service-grid,.result-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="dashboard.html"><span class="brand-mark">E</span><span>EIS<small>Digital Services</small></span></a>
+  <a class="back-link" href="dashboard.html">← Back to Dashboard</a>
+</header>
+<main>
+  <div class="page-heading">
+    <h1 id="page-title">Identity Verification</h1>
+    <p id="page-copy">Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.</p>
+  </div>
+
+  <section class="wallet-strip" aria-live="polite">
+    <div><span>EIS wallet balance</span><strong id="wallet-balance">Checking…</strong></div>
+    <div class="wallet-note">Charges are shown before you submit.</div>
+  </section>
+
+  <section class="panel" id="service-panel">
+    <h2>Choose a service</h2>
+    <p class="panel-copy">Select the verification level you want to use.</p>
+    <div class="service-grid" id="service-options"><p>Loading available services…</p></div>
+  </section>
+
+  <section class="panel" id="request-panel" hidden>
+    <h2 id="selected-service-title">Verification details</h2>
+    <p class="panel-copy" id="selected-service-copy">Enter the number carefully. Your identity number is sent securely to Arewa Smart for this request only.</p>
+    <form id="verification-form" class="form-grid">
+      <div>
+        <label id="identity-label" for="identity-number">Identity number</label>
+        <input id="identity-number" name="identity_number" type="text" inputmode="numeric" autocomplete="off" maxlength="11" pattern="[0-9]{11}" required>
+      </div>
+      <label class="consent"><input id="verification-consent" type="checkbox" required><span>I confirm that I am the person named or have their clear authorisation, and I consent to this identity verification.</span></label>
+      <button type="submit" class="primary" id="verify-button">Verify and pay</button>
+    </form>
+    <div id="verification-message" class="message" role="status" aria-live="polite"></div>
+    <button type="button" class="secondary" id="check-status-button" hidden>Check request status</button>
+    <div id="verification-result" hidden>
+      <h2 style="margin-top:20px">Verification result</h2>
+      <div class="result-grid" id="result-fields"></div>
+      <p class="privacy">This result is shown only in this browser session. EIS does not save the returned identity details in its database.</p>
+    </div>
+  </section>
+</main>
+<footer>© <span id="year"></span> EIS Digital Services. All rights reserved.</footer>
+
+<script type="module">
+import { supabase } from "./js/supabase.js";
+
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const type = params.get("type") === "bvn" ? "bvn" : "nin";
+const identityField = type === "bvn" ? "bvn" : "nin";
+const identityLabel = type === "bvn" ? "BVN" : "NIN";
+const names = type === "bvn"
+  ? ["BVN Basic Verification", "BVN Advanced Verification (V2)"]
+  : ["NIN Basic Verification", "NIN Advanced Verification"];
+const descriptions = type === "bvn"
+  ? ["Standard BVN verification.", "Advanced BVN verification using the secondary provider endpoint."]
+  : ["Standard NIN verification.", "Advanced NIN verification using the secondary provider endpoint."];
+
+let currentUser = null;
+let selectedService = null;
+let activeIdempotencyKey = null;
+let activeFingerprint = null;
+let busy = false;
+
+$("year").textContent = String(new Date().getFullYear());
+$("page-title").textContent = type === "bvn" ? "BVN Verifications" : "NIN Verifications";
+$("page-copy").textContent = type === "bvn"
+  ? "Choose a BVN verification service. The fee is deducted from your EIS wallet after the provider confirms the request."
+  : "Choose a NIN verification service. The fee is deducted from your EIS wallet after the provider confirms the request.";
+$("identity-label").textContent = identityLabel + " number";
+$("identity-number").inputMode = "numeric";
+$("identity-number").setAttribute("aria-label", identityLabel + " number");
+$("identity-number").placeholder = "Enter 11-digit " + identityLabel;
+
+function currency(value) {
+  return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(value) || 0);
+}
+function message(text, state = "info") {
+  const node = $("verification-message");
+  node.textContent = text;
+  node.dataset.state = state;
+  node.style.display = "block";
+}
+function hideMessage() {
+  const node = $("verification-message");
+  node.textContent = "";
+  node.dataset.state = "";
+  node.style.display = "none";
+}
+async function getToken() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data?.session?.access_token) throw new Error("Please sign in again.");
+  return data.session.access_token;
+}
+async function loadBalance() {
+  try {
+    const token = await getToken();
+    const response = await fetch("/api/wallet/balance", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.error || "Wallet unavailable");
+    $("wallet-balance").textContent = currency(result.balance);
+  } catch {
+    $("wallet-balance").textContent = "Unavailable";
+  }
+}
+function safeDisplayData(data) {
+  const fields = {
+    firstName: data.firstName || data.first_name || data.firstname,
+    middleName: data.middleName || data.middle_name || data.middlename,
+    lastName: data.lastName || data.last_name || data.surname,
+    birthDate: data.dateOfBirth || data.birthDate || data.birthdate || data.date_of_birth || data.dob,
+    gender: data.gender,
+    phoneNumber: data.phoneNumber || data.phone_number || data.phone,
+    nin: data.nin || data.NIN,
+    bvn: data.bvn || data.BVN,
+    residentialAddress: data.residentialAddress || data.address,
+    stateOfOrigin: data.stateOfOrigin || data.state_of_origin,
+    lgaOfOrigin: data.lgaOfOrigin || data.lga_of_origin,
+    stateOfResidence: data.stateOfResidence || data.state_of_residence,
+    lgaOfResidence: data.lgaOfResidence || data.lga_of_residence,
+    nationality: data.nationality
+  };
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) =>
+    value !== undefined && value !== null && String(value).trim() !== ""
+  ));
+}
+function renderResult(data) {
+  const rows = [
+    ["First name", data.firstName || data.first_name],
+    ["Middle name", data.middleName || data.middle_name],
+    ["Last name", data.lastName || data.last_name || data.surname],
+    ["Date of birth", data.dateOfBirth || data.birthDate || data.birthdate || data.date_of_birth || data.dob],
+    ["Gender", data.gender],
+    ["Phone number", data.phoneNumber || data.phone_number || data.phone],
+    ["NIN", data.nin || data.NIN],
+    ["BVN", data.bvn || data.BVN],
+    ["Address", data.residentialAddress || data.address],
+    ["State of origin", data.stateOfOrigin || data.state_of_origin],
+    ["LGA of origin", data.lgaOfOrigin || data.lga_of_origin],
+    ["State of residence", data.stateOfResidence || data.state_of_residence],
+    ["LGA of residence", data.lgaOfResidence || data.lga_of_residence],
+    ["Nationality", data.nationality]
+  ].filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== "");
+  const container = $("result-fields");
+  container.replaceChildren();
+  rows.forEach(([label, value]) => {
+    const item = document.createElement("div");
+    item.className = "result-item";
+    const key = document.createElement("span");
+    key.textContent = label;
+    const val = document.createElement("strong");
+    val.textContent = String(value);
+    item.append(key, val);
+    container.append(item);
+  });
+  $("verification-result").hidden = false;
+}
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function getRequestKey(service, identityNumber) {
+  const fingerprint = await sha256(service.id + "|" + identityNumber);
+  const storageKey = "eis_arewa_verification_" + currentUser.id + "_" + service.id;
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(storageKey) || "null"); } catch {}
+  if (saved?.fingerprint === fingerprint && saved?.key) {
+    activeIdempotencyKey = saved.key;
+  } else {
+    activeIdempotencyKey = crypto.randomUUID();
+    sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key: activeIdempotencyKey }));
+  }
+  activeFingerprint = fingerprint;
+  return activeIdempotencyKey;
+}
+function clearRequestKey() {
+  if (selectedService && currentUser) {
+    sessionStorage.removeItem("eis_arewa_verification_" + currentUser.id + "_" + selectedService.id);
+  }
+  activeIdempotencyKey = null;
+  activeFingerprint = null;
+}
+function restoreSessionResult() {
+  if (!selectedService || !currentUser) return false;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("eis_arewa_result_" + currentUser.id + "_" + selectedService.id) || "null");
+    if (saved?.fingerprint && saved?.data) {
+      renderResult(saved.data);
+      message("Verification completed successfully. Your result has been restored from this browser session.", "success");
+      return true;
+    }
+  } catch {}
+  return false;
+}
+function selectService(service) {
+  selectedService = service;
+  activeIdempotencyKey = null;
+  activeFingerprint = null;
+  document.querySelectorAll(".service-option").forEach(button => {
+    button.setAttribute("aria-pressed", String(button.dataset.serviceId === service.id));
+  });
+  $("request-panel").hidden = false;
+  $("selected-service-title").textContent = service.name;
+  $("selected-service-copy").textContent = "Fee: " + currency(service.price) + ". Enter the 11-digit " + identityLabel + " and confirm your authorisation to continue.";
+  $("verify-button").textContent = "Verify and pay " + currency(service.price);
+  $("identity-number").value = "";
+  $("verification-consent").checked = false;
+  $("verification-result").hidden = true;
+  $("check-status-button").hidden = true;
+  hideMessage();
+  restoreSessionResult();
+  $("request-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function invoke(action, body, key) {
+  const { data, error } = await supabase.functions.invoke("arewasmart-verification", {
+    body: { action, ...body, idempotency_key: key },
+    headers: { "Idempotency-Key": key }
+  });
+  if (error) {
+    let detail = null;
+    try { detail = await error.context?.json(); } catch {}
+    throw new Error(detail?.error || detail?.message || error.message || "Verification request failed.");
+  }
+  if (!data) throw new Error("The verification service returned an empty response.");
+  return data;
+}
+async function checkStatus() {
+  if (!selectedService || !activeIdempotencyKey || busy) return;
+  busy = true;
+  $("check-status-button").disabled = true;
+  message("Checking the saved request status…", "info");
+  try {
+    const result = await invoke("status", {}, activeIdempotencyKey);
+    if (result.status === "succeeded") {
+      const savedKey = "eis_arewa_result_" + currentUser.id + "_" + selectedService.id;
+      let saved = null;
+      try { saved = JSON.parse(sessionStorage.getItem(savedKey) || "null"); } catch {}
+      if (saved?.data) renderResult(saved.data);
+      message(saved?.data
+        ? "Verification completed successfully."
+        : "Verification is complete. The identity details are no longer available in this browser session; submit a new request only if you need another check.",
+      "success");
+      $("check-status-button").hidden = true;
+      await loadBalance();
+    } else if (result.status === "failed") {
+      message("The verification did not complete. The wallet charge was reversed. You can submit a new request.", "error");
+      $("check-status-button").hidden = true;
+      clearRequestKey();
+      await loadBalance();
+    } else {
+      message("Your request is still being reconciled. Do not submit it again. Check the status again later.", "info");
+    }
+  } catch (error) {
+    message(error.message || "Could not check the request status.", "error");
+  } finally {
+    busy = false;
+    $("check-status-button").disabled = false;
+  }
+}
+$("check-status-button").addEventListener("click", checkStatus);
+$("identity-number").addEventListener("input", event => {
+  event.target.value = event.target.value.replace(/\D/g, "").slice(0, 11);
+  activeIdempotencyKey = null;
+  activeFingerprint = null;
+  $("verification-result").hidden = true;
+  $("check-status-button").hidden = true;
+  if (selectedService && currentUser) {
+    sessionStorage.removeItem("eis_arewa_result_" + currentUser.id + "_" + selectedService.id);
+  }
+  hideMessage();
+});
+$("verification-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (busy || !selectedService || !currentUser) return;
+  const identityNumber = $("identity-number").value.trim();
+  if (!/^\d{11}$/.test(identityNumber)) {
+    message("Enter a valid 11-digit " + identityLabel + " number.", "error");
+    return;
+  }
+  if (!$("verification-consent").checked) {
+    message("Please confirm that you are authorised to request this verification.", "error");
+    return;
+  }
+  busy = true;
+  $("verify-button").disabled = true;
+  $("verify-button").textContent = "Submitting securely…";
+  $("check-status-button").hidden = true;
+  $("verification-result").hidden = true;
+  try {
+    const key = await getRequestKey(selectedService, identityNumber);
+    const result = await invoke("verify", {
+      service_id: selectedService.id,
+      [identityField]: identityNumber,
+      consent: true
+    }, key);
+    if (result.verified && result.data) {
+      const displayData = safeDisplayData(result.data);
+      sessionStorage.setItem("eis_arewa_result_" + currentUser.id + "_" + selectedService.id,
+        JSON.stringify({ fingerprint: activeFingerprint, data: displayData }));
+      renderResult(displayData);
+      message("Verification completed successfully. " + currency(result.charged_amount) + " was deducted from your EIS wallet.", "success");
+      $("check-status-button").hidden = true;
+      clearRequestKey();
+      await loadBalance();
+    } else if (result.refunded || result.status === "failed") {
+      message(result.error || result.message || "Verification failed. Your wallet charge was reversed.", "error");
+      clearRequestKey();
+      await loadBalance();
+    } else if (result.pending || result.status === "unknown" || result.existing) {
+      message(result.message || "Your request is being processed. Do not submit it again.", "info");
+      $("check-status-button").hidden = false;
+      await loadBalance();
+    } else {
+      throw new Error(result.error || "The verification could not be completed.");
+    }
+  } catch (error) {
+    message(error.message || "Verification could not be completed.", "error");
+    // Keep the idempotency key when the outcome is uncertain so a retry cannot debit twice.
+    $("check-status-button").hidden = Boolean(!activeIdempotencyKey);
+  } finally {
+    busy = false;
+    $("verify-button").disabled = false;
+    $("verify-button").textContent = selectedService ? "Verify and pay " + currency(selectedService.price) : "Verify and pay";
+  }
+});
+
+async function initialize() {
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) {
+    $("wallet-balance").textContent = "Sign in required";
+    $("service-options").textContent = "Please sign in from your EIS account before using identity verification.";
+    return;
+  }
+  currentUser = user;
+  const { data, error: serviceError } = await supabase
+    .from("services")
+    .select("id,name,price")
+    .in("name", names);
+  if (serviceError) {
+    $("service-options").textContent = "Verification services are temporarily unavailable.";
+    return;
+  }
+  const services = Array.isArray(data) ? data : [];
+  const container = $("service-options");
+  container.replaceChildren();
+  names.forEach((name, index) => {
+    const service = services.find(item => item.name === name);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "service-option";
+    if (!service) {
+      button.disabled = true;
+      button.innerHTML = "<strong>" + name + "</strong><small>Currently unavailable</small>";
+    } else {
+      button.dataset.serviceId = service.id;
+      button.setAttribute("aria-pressed", "false");
+      const title = document.createElement("strong");
+      title.textContent = name;
+      const price = document.createElement("span");
+      price.textContent = currency(service.price);
+      const note = document.createElement("small");
+      note.textContent = descriptions[index];
+      button.append(title, price, note);
+      button.addEventListener("click", () => selectService(service));
+    }
+    container.append(button);
+  });
+  await loadBalance();
+}
+initialize();
+</script>
+</body>
+</html>

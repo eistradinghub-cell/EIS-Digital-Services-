@@ -1,0 +1,357 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const BASE_URL = "https://api.arewasmart.com.ng/api/v1";
+const ALLOWED_ORIGINS = new Set([
+  "https://eis-digital-services1.pages.dev",
+  "http://localhost:8788",
+  "http://127.0.0.1:8788"
+]);
+const PRICE_CACHE_TTL_MS = 15 * 60 * 1000;
+let priceCache: { expiresAt: number; rows: any[] } | null = null;
+
+const SERVICES: Record<string, {
+  type: "nin" | "bvn";
+  field: "nin" | "bvn";
+  code: string;
+  endpoint: string;
+  advanced: boolean;
+}> = {
+  "NIN Basic Verification": { type: "nin", field: "nin", code: "610", endpoint: "/nin/verify", advanced: false },
+  "NIN Advanced Verification": { type: "nin", field: "nin", code: "V606", endpoint: "/nin/v2", advanced: true },
+  "BVN Basic Verification": { type: "bvn", field: "bvn", code: "600", endpoint: "/bvn/verify", advanced: false },
+  "BVN Advanced Verification (V2)": { type: "bvn", field: "bvn", code: "V600", endpoint: "/bvn/v2", advanced: true }
+};
+
+function json(data: Record<string, unknown>, status = 200, origin = "") {
+  const headers = new Headers({
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "Vary": "Origin"
+  });
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Allow-Headers", "authorization, apikey, content-type, x-client-info, idempotency-key");
+    headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  }
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+async function readJson(response: Response) {
+  try { return await response.json(); } catch { return null; }
+}
+
+async function hmacSha256(secret: string, value: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return [...new Uint8Array(signature)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function supabaseRest(path: string, serviceRoleKey: string, method = "GET", body?: unknown) {
+  const url = String(Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
+  const response = await fetch(`${url}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: serviceRoleKey,
+      Authorization: `Bearer ${serviceRoleKey}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
+  });
+  return response;
+}
+
+async function rpc(name: string, args: Record<string, unknown>, serviceRoleKey: string) {
+  const response = await supabaseRest(`rpc/${name}`, serviceRoleKey, "POST", args);
+  const payload = await readJson(response);
+  if (!response.ok) throw new Error(String(payload?.message || payload?.details || `RPC_${name}_FAILED`));
+  return payload;
+}
+
+async function getPrices(token: string) {
+  if (priceCache && priceCache.expiresAt > Date.now()) return priceCache.rows;
+  const response = await fetch(`${BASE_URL}/prices`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    signal: AbortSignal.timeout(12000)
+  });
+  const payload = await readJson(response);
+  if (!response.ok || payload?.status !== "success" || !Array.isArray(payload?.data?.verifications)) {
+    throw new Error("PROVIDER_PRICE_LOOKUP_FAILED");
+  }
+  priceCache = { rows: payload.data.verifications, expiresAt: Date.now() + PRICE_CACHE_TTL_MS };
+  return priceCache.rows;
+}
+
+Deno.serve(async (request: Request) => {
+  const origin = request.headers.get("Origin") || "";
+  if (request.method === "OPTIONS") {
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response(null, { status: 403 });
+    return new Response(null, { status: 204, headers: {
+      "Access-Control-Allow-Origin": origin || "https://eis-digital-services1.pages.dev",
+      "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, idempotency-key",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Vary": "Origin"
+    } });
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed." }, 403);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const providerToken = Deno.env.get("AREWASMART_API_TOKEN");
+  if (!supabaseUrl || !anonKey || !serviceRoleKey || !providerToken) {
+    return json({ error: "Verification service is not configured." }, 503, origin);
+  }
+
+  const authorization = request.headers.get("Authorization") || "";
+  const accessToken = authorization.replace(/^Bearer\s+/i, "");
+  if (!accessToken || accessToken === authorization) {
+    return json({ error: "Please sign in again." }, 401, origin);
+  }
+
+  try {
+    const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: anonKey, Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(10000)
+    });
+    const user = await readJson(authResponse);
+    if (!authResponse.ok || !user?.id) return json({ error: "Your session is invalid. Please sign in again." }, 401, origin);
+
+    let body: any;
+    try { body = await request.json(); }
+    catch { return json({ error: "Invalid request body." }, 400, origin); }
+
+    const action = String(body?.action || "verify");
+    const idempotencyKey = String(request.headers.get("Idempotency-Key") || body?.idempotency_key || "");
+    if (!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
+      return json({ error: "A valid request reference is required." }, 400, origin);
+    }
+
+    if (action === "status") {
+      const lookup = await supabaseRest(
+        `wallet_verification_requests?user_id=eq.${encodeURIComponent(user.id)}&idempotency_key=eq.${encodeURIComponent(idempotencyKey)}&select=id,status,service_type,charged_amount,updated_at,completed_at,failure_code`,
+        serviceRoleKey
+      );
+      if (!lookup.ok) return json({ error: "Could not retrieve verification status." }, 500, origin);
+      const rows = await readJson(lookup);
+      const row = Array.isArray(rows) ? rows[0] : null;
+      if (!row) return json({ error: "Verification request not found." }, 404, origin);
+      return json({
+        success: true,
+        request_id: row.id,
+        status: row.status,
+        service_type: row.service_type,
+        charged_amount: Number(row.charged_amount),
+        updated_at: row.updated_at,
+        completed_at: row.completed_at,
+        failure_code: row.failure_code || null,
+        refunded: row.status === "failed"
+      }, 200, origin);
+    }
+
+    if (action !== "verify") return json({ error: "Unsupported action." }, 400, origin);
+    if (body?.consent !== true) return json({ error: "Please confirm that you are authorised to verify this identity." }, 400, origin);
+
+    const serviceId = String(body?.service_id || "");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(serviceId)) {
+      return json({ error: "Select a valid verification service." }, 400, origin);
+    }
+
+    const serviceResponse = await supabaseRest(
+      `services?id=eq.${encodeURIComponent(serviceId)}&select=id,name,price`,
+      serviceRoleKey
+    );
+    const serviceRows = await readJson(serviceResponse);
+    if (!serviceResponse.ok || !Array.isArray(serviceRows)) {
+      return json({ error: "Could not confirm the service price." }, 500, origin);
+    }
+    const service = serviceRows[0];
+    const config = service ? SERVICES[String(service.name)] : null;
+    if (!service || !config) return json({ error: "This service is not enabled for Arewa Smart verification." }, 403, origin);
+    const retailPrice = Number(service.price);
+    if (!Number.isFinite(retailPrice) || retailPrice <= 0) {
+      return json({ error: "The EIS service price is not configured." }, 409, origin);
+    }
+
+    const identityNumber = String(body?.[config.field] || "").replace(/\s/g, "");
+    if (!/^\d{11}$/.test(identityNumber)) {
+      return json({ error: `Enter a valid 11-digit ${config.type.toUpperCase()} number.` }, 400, origin);
+    }
+
+    // Verify the authenticated Arewa Smart account price before reserving any customer funds.
+    let prices: any[];
+    try { prices = await getPrices(providerToken); }
+    catch {
+      return json({ error: "Arewa Smart pricing could not be confirmed. No wallet debit was made." }, 503, origin);
+    }
+    const providerPrice = prices.find(row => String(row?.code) === config.code && row?.is_active === true);
+    const expectedProviderCost = Number(providerPrice?.price);
+    if (!providerPrice || !Number.isFinite(expectedProviderCost) || expectedProviderCost < 0) {
+      return json({ error: "Arewa Smart has not confirmed an active price for this service. No wallet debit was made." }, 409, origin);
+    }
+    if (expectedProviderCost > retailPrice) {
+      return json({ error: "This service is temporarily unavailable because the provider cost is above the EIS customer price. No wallet debit was made." }, 409, origin);
+    }
+
+    // HMAC prevents stored request hashes from becoming a lookup oracle for identity numbers.
+    const requestHash = await hmacSha256(
+      providerToken,
+      `${user.id}|${serviceId}|${config.type}|${identityNumber}`
+    );
+
+    let reservation: any;
+    try {
+      reservation = await rpc("wallet_reserve_verification", {
+        p_user_id: user.id,
+        p_service_id: serviceId,
+        p_service_type: config.type,
+        p_idempotency_key: idempotencyKey,
+        p_request_hash: requestHash,
+        p_amount: retailPrice
+      }, serviceRoleKey);
+    } catch (error) {
+      const message = String((error as Error)?.message || "");
+      if (message.includes("INSUFFICIENT_WALLET_BALANCE")) {
+        return json({ error: "Your EIS wallet balance is insufficient for this service." }, 402, origin);
+      }
+      if (message.includes("Idempotency key was reused")) {
+        return json({ error: "This request reference was already used for different details. Start a new request." }, 409, origin);
+      }
+      return json({ error: "Could not reserve your wallet balance. Please try again." }, 500, origin);
+    }
+
+    const requestId = String(reservation?.request_id || "");
+    if (!requestId) return json({ error: "Wallet reservation could not be confirmed." }, 500, origin);
+
+    if (reservation.existing) {
+      if (reservation.status === "failed") {
+        return json({
+          success: false, refunded: true, status: "failed",
+          request_id: requestId, charged_amount: Number(reservation.charged_amount),
+          message: "This request previously failed and the wallet charge was reversed. Start a new request if you want to try again."
+        }, 200, origin);
+      }
+      return json({
+        success: true,
+        pending: reservation.status !== "succeeded",
+        verified: reservation.status === "succeeded",
+        existing: true,
+        status: reservation.status,
+        request_id: requestId,
+        charged_amount: Number(reservation.charged_amount),
+        message: reservation.status === "succeeded"
+          ? "This verification was already completed."
+          : "This request is already being processed or reconciled. It will not be submitted twice."
+      }, reservation.status === "succeeded" ? 200 : 202, origin);
+    }
+
+    let providerResponse: Response;
+    let providerPayload: any;
+    try {
+      const providerBody = { [config.field]: identityNumber, ...(config.advanced ? { ref: `EIS-${requestId}` } : {}) };
+      providerResponse = await fetch(`${BASE_URL}${config.endpoint}`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${providerToken}`,
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify(providerBody),
+        signal: AbortSignal.timeout(18000)
+      });
+      providerPayload = await readJson(providerResponse);
+    } catch {
+      await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
+      return json({
+        success: true, pending: true, status: "unknown", request_id: requestId,
+        charged_amount: retailPrice,
+        message: "The provider response is uncertain. Your request is being reconciled. Do not submit it again."
+      }, 202, origin);
+    }
+
+    if (!providerResponse.ok || !providerPayload || providerPayload.status !== "success") {
+      const definitiveFailure = providerResponse.status >= 400 &&
+        providerResponse.status < 500 &&
+        ["failed", "error", false].includes(providerPayload?.status);
+      if (!definitiveFailure) {
+        await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
+        return json({
+          success: true, pending: true, status: "unknown", request_id: requestId,
+          charged_amount: retailPrice,
+          message: "Arewa Smart could not confirm the result. Your request is under review. Do not submit it again."
+        }, 202, origin);
+      }
+      await rpc("wallet_refund_verification", {
+        p_request_id: requestId,
+        p_failure_code: String(providerPayload?.code || "arewasmart_rejected")
+      }, serviceRoleKey);
+      return json({
+        success: false, refunded: true, status: "failed",
+        error: String(providerPayload?.message || "Verification failed. Your EIS wallet charge has been reversed.")
+      }, 422, origin);
+    }
+
+    if (!providerPayload.data || typeof providerPayload.data !== "object" ||
+        providerPayload.charge === undefined || providerPayload.charge === null) {
+      await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
+      return json({
+        success: true, pending: true, status: "unknown", request_id: requestId,
+        charged_amount: retailPrice,
+        message: "The provider response needs reconciliation. Do not submit this request again."
+      }, 202, origin);
+    }
+
+    const actualCost = Number(providerPayload.charge);
+    if (!Number.isFinite(actualCost) || actualCost < 0 || actualCost > retailPrice) {
+      await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
+      return json({
+        success: true, pending: true, status: "unknown", request_id: requestId,
+        charged_amount: retailPrice,
+        message: "The provider charge differs from the safe EIS price limit. Your request is under review. Do not submit it again."
+      }, 202, origin);
+    }
+
+    const providerReference = String(providerPayload.transaction_ref || providerPayload.data?.reference || "");
+    const safeResult = { provider: "Arewa Smart", service_name: String(service.name), service_type: config.type };
+    let completed = false;
+    try {
+      completed = Boolean(await rpc("wallet_complete_arewasmart_verification", {
+        p_request_id: requestId,
+        p_provider_reference: providerReference,
+        p_provider_cost: actualCost,
+        p_safe_result: safeResult
+      }, serviceRoleKey));
+    } catch { completed = false; }
+
+    if (!completed) {
+      await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
+      return json({
+        success: true, pending: true, status: "unknown", request_id: requestId,
+        charged_amount: retailPrice,
+        message: "The provider completed the verification, but wallet settlement is being reconciled."
+      }, 202, origin);
+    }
+
+    // Identity data is returned only to the authenticated requester and is never persisted or logged by EIS.
+    return json({
+      success: true,
+      verified: true,
+      status: "succeeded",
+      request_id: requestId,
+      charged_amount: retailPrice,
+      provider_cost: actualCost,
+      data: providerPayload.data
+    }, 200, origin);
+  } catch (error) {
+    // Never log identity data or provider response bodies.
+    console.error("Arewa Smart verification handler failed:", error instanceof Error ? error.name : "unexpected_error");
+    return json({ error: "An unexpected verification error occurred." }, 500, origin);
+  }
+});
