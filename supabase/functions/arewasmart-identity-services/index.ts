@@ -46,6 +46,26 @@ async function providerFetch(path:string,token:string,method="GET",body?:unknown
   const r=await fetch(BASE+path,{method,headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(18000)});
   return {response:r,payload:await readJson(r)};
 }
+async function providerSlipFetch(path:string,token:string,body:unknown) {
+  const response=await fetch(BASE+path,{
+    method:"POST",
+    headers:{Authorization:"Bearer "+token,Accept:"application/pdf","Content-Type":"application/json"},
+    body:JSON.stringify(body),
+    signal:AbortSignal.timeout(25000)
+  });
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  const isPdf=bytes.length>=5 && bytes[0]===0x25 && bytes[1]===0x50 && bytes[2]===0x44 && bytes[3]===0x46 && bytes[4]===0x2d;
+  if(isPdf) {
+    let binary="";
+    const chunk=0x8000;
+    for(let i=0;i<bytes.length;i+=chunk) binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+chunk,bytes.length)));
+    const charge=response.headers.get("X-Charge");
+    return {response,payload:{status:"success",code:200,message:"Slip generated successfully.",charge:charge===null?undefined:Number(charge),transaction_ref:response.headers.get("X-Transaction-Ref")||"",pdf_base64:btoa(binary)}};
+  }
+  let payload:any=null;
+  try { payload=JSON.parse(new TextDecoder().decode(bytes)); } catch {}
+  return {response,payload};
+}
 function flattenRows(value:any):any[] {
   if(Array.isArray(value)) return value.flatMap(x=>[x,...flattenRows(x)]);
   if(value && typeof value==="object") return Object.entries(value).flatMap(([k,v])=>Array.isArray(v)?v.flatMap(x=>[x,...flattenRows(x)]):[]);
@@ -155,11 +175,13 @@ Deno.serve(async(req:Request)=>{
       return reply({success:true,verified:reservation.status==="succeeded",pending:reservation.status!=="succeeded",existing:true,status:reservation.status,charged_amount:Number(reservation.charged_amount)},200,origin);
     }
     let providerBody:any;
-    if(config.slip) providerBody={field_code:config.code,reference,[config.providerInput]:value,format:"base64"};
+    if(config.slip) providerBody={field_code:config.code,reference,[config.providerInput]:value};
     else if(config.fieldCode) providerBody={field_code:config.code,[config.providerInput]:value,description:"EIS customer request EIS-"+requestId};
     else providerBody={[config.providerInput]:value,ref:"EIS-"+requestId};
     let upstream:any;
-    try{upstream=await providerFetch(config.endpoint,token,"POST",providerBody);}
+    try{upstream=config.slip
+      ? await providerSlipFetch(config.endpoint,token,providerBody)
+      : await providerFetch(config.endpoint,token,"POST",providerBody);}
     catch{await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider response is uncertain. Do not submit this request again."},202,origin);}
     const p=upstream.payload;
     if(!upstream.response.ok||!p||!success(p)) {
@@ -167,7 +189,7 @@ Deno.serve(async(req:Request)=>{
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p.code||"provider_rejected")},serviceKey);
         return reply({success:false,refunded:true,status:"failed",error:String(p.message||"The provider rejected the request. Your wallet charge was reversed.")},422,origin);
       }
-      console.error("Arewa Smart slip/provider response not confirmed",{http_status:upstream.response.status,provider_status:p?.status,provider_success:p?.success,provider_code:p?.code,payload_keys:p&&typeof p==="object"?Object.keys(p):[],data_keys:p?.data&&typeof p.data==="object"?Object.keys(p.data):[]});
+      console.error("Arewa Smart slip/provider response not confirmed",{http_status:upstream.response.status,provider_status:p?.status,provider_success:p?.success,provider_code:p?.code,provider_message:typeof p?.message==="string"?p.message.slice(0,240):null,payload_keys:p&&typeof p==="object"?Object.keys(p):[],data_keys:p?.data&&typeof p.data==="object"?Object.keys(p.data):[]});
       if(config.slip && p && failed(p) && ![408,409,425,429].includes(upstream.response.status)) {
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p?.code||"provider_slip_rejected")},serviceKey);
         return reply({success:false,refunded:true,status:"failed",error:String(p?.message||"Arewa Smart could not generate the slip. Your wallet charge was reversed.")},422,origin);
