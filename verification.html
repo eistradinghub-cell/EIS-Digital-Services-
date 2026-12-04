@@ -193,7 +193,6 @@ function safeDisplayData(data) {
     status: data.status,
     comment: data.comment,
     reference: data.reference,
-    bvn: data.bvn || data.BVN,
     residentialAddress: data.residentialAddress || data.address,
     stateOfOrigin: data.stateOfOrigin || data.state_of_origin,
     lgaOfOrigin: data.lgaOfOrigin || data.lga_of_origin,
@@ -360,6 +359,7 @@ async function checkStatus() {
         : "The request is complete. Submit again only if you need a new service.",
       "success");
       $("check-status-button").hidden = true;
+      clearRequestKey();
       await loadBalance();
     } else if (result.status === "failed") {
       message("The verification did not complete. The wallet charge was reversed. You can submit a new request.", "error");
@@ -451,7 +451,7 @@ $("verification-form").addEventListener("submit", async event => {
   } finally {
     busy = false;
     $("verify-button").disabled = false;
-    $("verify-button").textContent = selectedService ? "Verify and pay " + currency(selectedService.price) : "Verify and pay";
+    $("verify-button").textContent = selectedService ? "Continue and pay " + currency(selectedService.price) : "Continue and pay";
   }
 });
 
