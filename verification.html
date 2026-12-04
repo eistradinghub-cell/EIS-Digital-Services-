@@ -88,7 +88,7 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
         <label id="identity-label" for="identity-number">Identity number</label>
         <input id="identity-number" name="identity_number" type="text" inputmode="numeric" autocomplete="off" maxlength="11" pattern="[0-9]{11}" required>
       </div>
-      <label class="consent"><input id="verification-consent" type="checkbox" required><span>I confirm that I am the person named or have their clear authorisation, and I consent to this identity verification.</span></label>
+      <label class="consent"><input id="verification-consent" type="checkbox" required><span>I confirm that I am the person named or have their clear authorisation, and I consent to this identity service.</span></label>
       <button type="submit" class="primary" id="verify-button">Verify and pay</button>
     </form>
     <div id="verification-message" class="message" role="status" aria-live="polite"></div>
@@ -123,7 +123,7 @@ const serviceCatalog = type === "bvn"
   : [
       { name:"NIN Basic Verification", description:"Standard NIN identity verification.", handler:"legacy", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"NIN Advanced Verification", description:"Enhanced NIN verification with extended identity details.", handler:"legacy", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"NIN Retrieval", description:"Retrieve NIN details using the phone number registered to the NIN.", handler:"extended", inputField:"phone_number", label:"Registered phone number", maxLength:11, pattern:"^\\d{10,11}$", mode:"tel" },
+      { name:"NIN Retrieval", description:"Retrieve NIN details using the phone number registered to the NIN.", handler:"extended", inputField:"phone_number", label:"Registered phone number", maxLength:11, pattern:"^\\d{11}$", mode:"tel" },
       { name:"Regular NIN Slip (S701)", description:"Download the regular NIN slip PDF from a previous verification.", handler:"extended", inputField:"nin", label:"Previously verified NIN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"Standard NIN Slip (S702)", description:"Download the standard NIN slip PDF from a previous verification.", handler:"extended", inputField:"nin", label:"Previously verified NIN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"Premium NIN Slip (S703)", description:"Download the premium NIN slip PDF from a previous verification.", handler:"extended", inputField:"nin", label:"Previously verified NIN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
