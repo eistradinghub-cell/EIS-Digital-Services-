@@ -110,12 +110,28 @@ const params = new URLSearchParams(location.search);
 const type = params.get("type") === "bvn" ? "bvn" : "nin";
 const identityField = type === "bvn" ? "bvn" : "nin";
 const identityLabel = type === "bvn" ? "BVN" : "NIN";
-const names = type === "bvn"
-  ? ["BVN Basic Verification", "BVN Advanced Verification (V2)"]
-  : ["NIN Basic Verification", "NIN Advanced Verification"];
-const descriptions = type === "bvn"
-  ? ["Standard BVN verification.", "Advanced BVN verification using the secondary provider endpoint."]
-  : ["Standard NIN verification.", "Advanced NIN verification using the secondary provider endpoint."];
+const serviceCatalog = type === "bvn"
+  ? [
+      { name: "BVN Basic Verification", description: "Standard BVN verification.", enabled: true },
+      { name: "BVN Advanced Verification", description: "Advanced BVN verification using the secondary provider endpoint.", enabled: true },
+      { name: "BVN Face Match", description: "Face-match provider integration is not enabled yet.", enabled: false },
+      { name: "BVN Retrieval", description: "BVN retrieval provider integration is not enabled yet.", enabled: false },
+      { name: "BVN Plastic ID (S705)", description: "Slip fulfilment is not enabled yet.", enabled: false },
+      { name: "BVN Standard Slip (S706)", description: "Slip fulfilment is not enabled yet.", enabled: false },
+      { name: "BVN Premium Slip (S707)", description: "Slip fulfilment is not enabled yet.", enabled: false },
+      { name: "BVN VIP Slip (S708)", description: "Slip fulfilment is not enabled yet.", enabled: false }
+    ]
+  : [
+      { name: "NIN Basic Verification", description: "Standard NIN verification.", enabled: true },
+      { name: "NIN Advanced Verification", description: "Advanced NIN verification using the secondary provider endpoint.", enabled: true },
+      { name: "NIN Face Match", description: "Face-match provider integration is not enabled yet.", enabled: false },
+      { name: "NIN Retrieval", description: "NIN retrieval provider integration is not enabled yet.", enabled: false },
+      { name: "Regular NIN Slip (S701)", description: "Slip fulfilment is not enabled yet.", enabled: false },
+      { name: "Standard NIN Slip (S702)", description: "Slip fulfilment is not enabled yet.", enabled: false },
+      { name: "Premium NIN Slip (S703)", description: "Slip fulfilment is not enabled yet.", enabled: false },
+      { name: "VNIN Slip (S704)", description: "Slip fulfilment is not enabled yet.", enabled: false }
+    ];
+const names = serviceCatalog.map(service => service.name);
 
 let currentUser = null;
 let selectedService = null;
@@ -418,25 +434,30 @@ async function initialize() {
   const services = Array.isArray(data) ? data : [];
   const container = $("service-options");
   container.replaceChildren();
-  names.forEach((name, index) => {
-    const service = services.find(item => item.name === name);
+  serviceCatalog.forEach(config => {
+    const service = services.find(item => item.name === config.name);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "service-option";
     if (!service) {
       button.disabled = true;
-      button.innerHTML = "<strong>" + name + "</strong><small>Currently unavailable</small>";
+      button.innerHTML = "<strong>" + config.name + "</strong><small>Not configured in service prices</small>";
     } else {
-      button.dataset.serviceId = service.id;
-      button.setAttribute("aria-pressed", "false");
       const title = document.createElement("strong");
-      title.textContent = name;
+      title.textContent = config.name;
       const price = document.createElement("span");
-      price.textContent = currency(service.price);
+      price.textContent = config.enabled ? currency(service.price) : "Unavailable";
       const note = document.createElement("small");
-      note.textContent = descriptions[index];
+      note.textContent = config.description;
       button.append(title, price, note);
-      button.addEventListener("click", () => selectService(service));
+      if (config.enabled) {
+        button.dataset.serviceId = service.id;
+        button.setAttribute("aria-pressed", "false");
+        button.addEventListener("click", () => selectService(service));
+      } else {
+        button.disabled = true;
+        button.setAttribute("aria-disabled", "true");
+      }
     }
     container.append(button);
   });
