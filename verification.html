@@ -262,11 +262,24 @@ async function getRequestKey(service, identityNumber) {
   const requests = saved && typeof saved.requests === "object" && saved.requests ? saved.requests : {};
   if (typeof requests[fingerprint] === "string" && requests[fingerprint]) {
     activeIdempotencyKey = requests[fingerprint];
+    // Reconcile a saved key before reusing it. A terminally failed/refunded
+    // request must receive a fresh key; pending/uncertain requests must keep
+    // their original key to prevent a duplicate wallet debit.
+    try {
+      const previous = await invoke("status", {}, activeIdempotencyKey);
+      if (previous?.status === "failed" || previous?.refunded === true) {
+        activeIdempotencyKey = crypto.randomUUID();
+        requests[fingerprint] = activeIdempotencyKey;
+        sessionStorage.setItem(storageKey, JSON.stringify({ requests }));
+      }
+    } catch {
+      // If status cannot be confirmed, retain the key and fail safely.
+      // The caller can use Check request status instead of risking a second debit.
+      throw new Error("The previous request status could not be confirmed. Please check its status before submitting again.");
+    }
   } else {
     activeIdempotencyKey = crypto.randomUUID();
     requests[fingerprint] = activeIdempotencyKey;
-    // Keep prior in-flight references so changing the input cannot discard
-    // the key needed to safely check or retry an uncertain provider response.
     sessionStorage.setItem(storageKey, JSON.stringify({ requests }));
   }
   activeFingerprint = fingerprint;
