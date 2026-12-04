@@ -42,7 +42,7 @@ Deno.serve(async (req: Request) => {
     if (!authResponse.ok) return json({ success: false, error: "Please sign in again." }, 401);
     const user = await authResponse.json();
 
-    // Provider catalog includes account-specific wholesale rates; restrict it to administrators.
+    // Provider catalog and wallet diagnostics expose account-specific wholesale data; restrict them to super administrators.
     const profileResponse = await fetch(
       `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role`,
       { headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` } },
@@ -51,8 +51,8 @@ Deno.serve(async (req: Request) => {
       return json({ success: false, error: "Could not confirm administrator access." }, 500);
     }
     const profiles = await profileResponse.json();
-    if (!["admin", "super_admin"].includes(String(profiles[0]?.role || ""))) {
-      return json({ success: false, error: "Administrator access is required." }, 403);
+    if (String(profiles[0]?.role || "").toLowerCase() !== "super_admin") {
+      return json({ success: false, error: "Super administrator access is required." }, 403);
     }
 
     let body: { action?: string };
