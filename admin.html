@@ -12,7 +12,7 @@
                 const allowed = new Set([
                     "overview", "marketplace", "applications", "payments", "reports",
                     "customers", "customer-care", "prices", "broadcast",
-                    "account-security", "site-settings", "staff-management", "audit-log"
+                    "account-security", "partnership", "site-settings", "staff-management", "audit-log"
                 ]);
                 const saved = sessionStorage.getItem("eis_admin_current_section");
                 if (allowed.has(saved)) {
@@ -42,6 +42,7 @@
         html[data-admin-restore-section="prices"] .admin-page #section-prices,
         html[data-admin-restore-section="broadcast"] .admin-page #section-broadcast,
         html[data-admin-restore-section="account-security"] .admin-page #section-account-security,
+        html[data-admin-restore-section="partnership"] .admin-page #section-partnership,
         html[data-admin-restore-section="site-settings"] .admin-page #section-site-settings,
         html[data-admin-restore-section="staff-management"] .admin-page #section-staff-management,
         html[data-admin-restore-section="audit-log"] .admin-page #section-audit-log {
@@ -658,6 +659,10 @@
 
             <button type="button" class="sidebar-link" data-section="audit-log" id="audit-log-nav">
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg></span><span>Activity Log</span>
+            </button>
+
+            <button type="button" class="sidebar-link" data-section="partnership" id="partnership-nav">
+                <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V7M4 7h16v13H4z"/><path d="M4 12h16M10 12v2h4v-2"/></svg></span><span>Partnership</span>
             </button>
 
             <button type="button" class="sidebar-link" data-section="site-settings">
@@ -1436,6 +1441,34 @@
     </div>
 </section>
 
+<!-- PARTNERSHIP -->
+<section class="admin-section" id="section-partnership">
+    <button type="button" class="admin-section-back customer-category-back" data-admin-back aria-label="Go back"><svg class="admin-section-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
+    <div class="admin-page-heading"><div><h1>Partnership</h1><p>Manage external service provider connections.</p></div></div>
+    <div class="admin-panel" id="arewa-smart-panel">
+        <div class="admin-panel-header">
+            <div><h3>Arewa Smart API Connection</h3><p>Check the provider connection and available NIN slip services.</p></div>
+            <span id="arewa-connection-status" class="maintenance-mode-badge" data-state="live">Not checked</span>
+        </div>
+        <div class="admin-settings-grid" aria-live="polite">
+            <div class="admin-setting-item"><span>Provider</span><strong>Arewa Smart</strong></div>
+            <div class="admin-setting-item"><span>Wallet balance</span><strong id="arewa-wallet-balance">Not checked</strong></div>
+            <div class="admin-setting-item"><span>Wallet response</span><strong id="arewa-wallet-status">Not checked</strong></div>
+            <div class="admin-setting-item"><span>Service prices</span><strong id="arewa-prices-status">Not checked</strong></div>
+            <div class="admin-setting-item"><span>Last checked</span><strong id="arewa-checked-at">Not checked</strong></div>
+        </div>
+        <div class="maintenance-mode-actions">
+            <button type="button" class="admin-primary-button" id="arewa-account-check">Check balance &amp; prices</button>
+            <button type="button" class="admin-secondary-button" id="arewa-catalog-check">Check NIN slip catalog</button>
+        </div>
+        <div id="arewa-prices-list" class="admin-settings-notice" hidden></div>
+        <div id="arewa-catalog-list" class="admin-settings-notice" hidden></div>
+        <p class="maintenance-mode-updated">These checks use GET requests only. They do not verify a customer NIN/BVN, generate a slip, submit a transaction or debit your provider wallet.</p>
+        <div id="arewa-account-feedback" class="admin-settings-notice" role="status" aria-live="polite" hidden></div>
+        <div id="arewa-catalog-feedback" class="admin-settings-notice" role="status" aria-live="polite" hidden></div>
+    </div>
+</section>
+
 <!-- SITE SETTINGS -->
 <section class="admin-section" id="section-site-settings">
 
@@ -1639,7 +1672,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=46"></script>
+<script type="module" src="js/admin.js?v=47"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
