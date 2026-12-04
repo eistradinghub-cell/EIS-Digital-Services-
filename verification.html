@@ -88,11 +88,6 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
         <label id="identity-label" for="identity-number">Identity number</label>
         <input id="identity-number" name="identity_number" type="text" inputmode="numeric" autocomplete="off" maxlength="11" pattern="[0-9]{11}" required>
       </div>
-      <div id="verification-reference-wrap" hidden>
-        <label for="verification-reference">Successful verification transaction reference</label>
-        <input id="verification-reference" name="reference" type="text" inputmode="text" autocomplete="off" maxlength="80" pattern="[A-Za-z0-9_-]{6,80}" placeholder="e.g. NIN12345ABCDE">
-        <p class="privacy">Use the reference shown in the successful NIN/BVN verification result. This helps Arewa Smart locate the exact record on your API account.</p>
-      </div>
       <label class="consent"><input id="verification-consent" type="checkbox" required><span>I confirm that I am the person named or have their clear authorisation, and I consent to this identity service.</span></label>
       <button type="submit" class="primary" id="verify-button">Verify and pay</button>
     </form>
@@ -320,10 +315,6 @@ function selectService(service) {
   $("selected-service-copy").textContent = "Fee: " + currency(service.price) + ". " + (config?.description || "Enter the requested details.") + " Confirm your authorisation to continue.";
   $("verify-button").textContent = "Continue and pay " + currency(service.price);
   $("identity-number").value = "";
-  const needsReference = /Slip/.test(service.name);
-  $("verification-reference-wrap").hidden = !needsReference;
-  $("verification-reference").required = needsReference;
-  $("verification-reference").value = "";
   $("verification-consent").checked = false;
   $("verification-result").hidden = true;
   $("check-status-button").hidden = true;
@@ -405,12 +396,6 @@ $("verification-form").addEventListener("submit", async event => {
   if (busy || !selectedService || !currentUser) return;
   const identityNumber = $("identity-number").value.trim();
   const config = serviceCatalog.find(item => item.name === selectedService.name);
-  const isSlip = /Slip/.test(selectedService.name);
-  const verificationReference = $("verification-reference").value.trim();
-  if (isSlip && !/^[A-Za-z0-9_-]{6,80}$/.test(verificationReference)) {
-    message("Enter the transaction reference from your successful NIN/BVN verification result.", "error");
-    return;
-  }
   const inputPattern = new RegExp(config?.pattern || "^\\d{11}$");
   if (!inputPattern.test(identityNumber)) {
     message("Please enter a valid " + (config?.label || identityLabel + " number") + ".", "error");
@@ -426,12 +411,11 @@ $("verification-form").addEventListener("submit", async event => {
   $("check-status-button").hidden = true;
   $("verification-result").hidden = true;
   try {
-    const key = await getRequestKey(selectedService, identityNumber + (isSlip ? "|" + verificationReference : ""));
+    const key = await getRequestKey(selectedService, identityNumber);
     const isExtended = selectedService.handler === "extended";
     const result = await invoke(isExtended ? "submit" : "verify", {
       service_id: selectedService.id,
       [isExtended ? config.inputField : identityField]: identityNumber,
-      ...(isSlip ? { reference: verificationReference } : {}),
       consent: true
     }, key);
     if (result.verified && result.data) {
