@@ -430,12 +430,12 @@ $("verification-form").addEventListener("submit", async event => {
       clearRequestKey();
       await loadBalance();
     } else if (result.refunded || result.status === "failed") {
-      // A failed request is terminal. Remove its idempotency key and immediately
-      // seed a fresh key for the same service + identity so the next deliberate
-      // submission cannot replay the refunded request.
+      // A refunded provider failure is terminal. Do not automatically prepare
+      // another paid attempt: the customer must not be encouraged to retry
+      // while the upstream service is failing.
       clearRequestKey();
-      await getRequestKey(selectedService, identityNumber);
-      message("The previous attempt failed and its charge was reversed. A fresh request is ready; press Verify and pay again to retry.", "error");
+      const providerMessage = String(result.error || result.message || "The provider could not complete this request.");
+      message(providerMessage + " Your EIS wallet charge has been reversed. Please do not retry this service until it is available again.", "error");
       await loadBalance();
     } else if (result.pending || result.status === "unknown" || result.existing) {
       message(result.message || "Your request is being processed. Do not submit it again.", "info");
