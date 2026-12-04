@@ -379,6 +379,8 @@ const staffManagementSection = $("section-staff-management");
 if (!isSuperAdmin) {
   document.querySelector('[data-section="audit-log"]')?.remove();
   $("section-audit-log")?.remove();
+  partnershipLink?.remove();
+  partnershipSection?.remove();
   siteSettingsLink?.remove();
   siteSettingsSection?.remove();
   staffManagementLink?.remove();
@@ -409,7 +411,7 @@ const allowedSections = new Set([
 "prices",
 "broadcast",
 "account-security",
-...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log"] : [])
+...(isSuperAdmin ? ["partnership", "site-settings", "staff-management", "audit-log"] : [])
 ]);
 const sectionToRestore = allowedSections.has(savedSection) ? savedSection : "overview";
 const savedPreviousSection = sessionStorage.getItem("eis_admin_previous_section");
