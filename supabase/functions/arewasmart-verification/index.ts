@@ -192,7 +192,7 @@ Deno.serve(async (request: Request) => {
         return json({ error: "A valid verification request is required." }, 400, origin);
       }
       const requestLookup = await supabaseRest(
-        `wallet_verification_requests?id=eq.${encodeURIComponent(requestId)}&select=id,status,service_type,charged_amount`,
+        `wallet_verification_requests?id=eq.${encodeURIComponent(requestId)}&select=id,status,service_type,charged_amount,created_at`,
         serviceRoleKey
       );
       const requestRows = await readJson(requestLookup);
@@ -200,6 +200,15 @@ Deno.serve(async (request: Request) => {
       if (!requestLookup.ok || !targetRequest) return json({ error: "Verification request not found." }, 404, origin);
       if (targetRequest.status !== "unknown") {
         return json({ error: "Only requests marked unknown can be manually reconciled." }, 409, origin);
+      }
+
+      if (action === "admin_mark_unknown") {
+        const createdAt = Date.parse(String(targetRequest.created_at || ""));
+        if (targetRequest.status !== "processing" || !Number.isFinite(createdAt) || Date.now() - createdAt < 5 * 60 * 1000) {
+          return json({ error: "Only processing requests older than five minutes can be moved to manual review." }, 409, origin);
+        }
+        await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey);
+        return json({ success: true, status: "unknown" }, 200, origin);
       }
 
       if (action === "admin_refund") {
