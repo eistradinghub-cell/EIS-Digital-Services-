@@ -24,13 +24,14 @@ The four EIS prices are the customer retail prices requested by EIS. The provide
 - A timeout, missing provider charge, or uncertain response is marked `unknown`; the same idempotency key cannot submit a second provider request.
 - Successful requests store only service metadata, provider cost, provider reference, and gross margin. The identity response is returned only to the authenticated requester and is not persisted by EIS.
 - Provider costs above the customer retail price are not settled as successful; the request is held for reconciliation.
+- Admins can see processing/unknown requests in Partnership. Stale processing requests can be moved to manual review; admins can settle a confirmed provider success or refund a confirmed provider failure after checking the provider account.
 
 ## Production changes
 
 - Added NIN Basic and NIN Advanced rows to `public.services`.
 - Set the four EIS retail prices to ₦100 / ₦150 / ₦100 / ₦150 respectively.
 - Added service-role-only wallet RPCs for reserve, unknown status, refund, and Arewa Smart settlement.
-- Deployed Supabase Edge Function `arewasmart-verification` with JWT verification enabled.
+- Deployed Supabase Edge Function `arewasmart-verification` with JWT verification enabled, including admin-only reconciliation actions.
 - Added customer page `verification.html` and dashboard category links.
 
 ## Verification performed
