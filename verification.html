@@ -147,6 +147,7 @@ $("identity-label").textContent = identityLabel + " number";
 $("identity-number").inputMode = "numeric";
 $("identity-number").setAttribute("aria-label", identityLabel + " number");
 $("identity-number").placeholder = "Enter 11-digit " + identityLabel;
+$("identity-number").maxLength = 40;
 
 function currency(value) {
   return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(value) || 0);
@@ -189,6 +190,10 @@ function safeDisplayData(data) {
     phoneNumber: data.phoneNumber || data.phone_number || data.phone,
     nin: data.nin || data.NIN,
     bvn: data.bvn || data.BVN,
+    status: data.status,
+    comment: data.comment,
+    reference: data.reference,
+    bvn: data.bvn || data.BVN,
     residentialAddress: data.residentialAddress || data.address,
     stateOfOrigin: data.stateOfOrigin || data.state_of_origin,
     lgaOfOrigin: data.lgaOfOrigin || data.lga_of_origin,
@@ -215,10 +220,25 @@ function renderResult(data) {
     ["LGA of origin", data.lgaOfOrigin || data.lga_of_origin],
     ["State of residence", data.stateOfResidence || data.state_of_residence],
     ["LGA of residence", data.lgaOfResidence || data.lga_of_residence],
-    ["Nationality", data.nationality]
+    ["Nationality", data.nationality],
+    ["Request status", data.status],
+    ["Provider note", data.comment],
+    ["Reference", data.reference]
   ].filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== "");
   const container = $("result-fields");
   container.replaceChildren();
+  if (typeof data.pdf_base64 === "string" && data.pdf_base64.startsWith("JVBER")) {
+    const download = document.createElement("a");
+    download.href = "data:application/pdf;base64," + data.pdf_base64;
+    download.download = String(data.filename || "EIS-identity-slip.pdf");
+    download.textContent = "Download PDF slip";
+    download.className = "primary";
+    download.style.display = "block";
+    download.style.textAlign = "center";
+    download.style.textDecoration = "none";
+    download.style.marginTop = "12px";
+    container.append(download);
+  }
   rows.forEach(([label, value]) => {
     const item = document.createElement("div");
     item.className = "result-item";
@@ -287,8 +307,14 @@ function selectService(service) {
   });
   $("request-panel").hidden = false;
   $("selected-service-title").textContent = service.name;
-  $("selected-service-copy").textContent = "Fee: " + currency(service.price) + ". Enter the 11-digit " + identityLabel + " and confirm your authorisation to continue.";
-  $("verify-button").textContent = "Verify and pay " + currency(service.price);
+  const config = serviceCatalog.find(item => item.name === service.name);
+  $("identity-label").textContent = config?.label || (identityLabel + " number");
+  $("identity-number").inputMode = config?.mode || "numeric";
+  $("identity-number").maxLength = config?.maxLength || 11;
+  $("identity-number").pattern = config?.pattern || "^\\d{11}$";
+  $("identity-number").placeholder = config?.label || ("Enter 11-digit " + identityLabel);
+  $("selected-service-copy").textContent = "Fee: " + currency(service.price) + ". " + (config?.description || "Enter the requested details.") + " Confirm your authorisation to continue.";
+  $("verify-button").textContent = "Continue and pay " + currency(service.price);
   $("identity-number").value = "";
   $("verification-consent").checked = false;
   $("verification-result").hidden = true;
@@ -298,7 +324,10 @@ function selectService(service) {
   $("request-panel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 async function invoke(action, body, key) {
-  const { data, error } = await supabase.functions.invoke("arewasmart-verification", {
+  const functionName = selectedService?.handler === "extended"
+    ? "arewasmart-identity-services"
+    : "arewasmart-verification";
+  const { data, error } = await supabase.functions.invoke(functionName, {
     body: { action, ...body, idempotency_key: key },
     headers: { "Idempotency-Key": key }
   });
@@ -317,14 +346,18 @@ async function checkStatus() {
   message("Checking the saved request status…", "info");
   try {
     const result = await invoke("status", {}, activeIdempotencyKey);
-    if (result.status === "succeeded") {
+    if (result.status === "succeeded" || (result.verified && result.data)) {
       const savedKey = "eis_arewa_result_" + currentUser.id + "_" + selectedService.id;
       let saved = null;
       try { saved = JSON.parse(sessionStorage.getItem(savedKey) || "null"); } catch {}
-      if (saved?.data) renderResult(saved.data);
-      message(saved?.data
-        ? "Verification completed successfully."
-        : "Verification is complete. The identity details are no longer available in this browser session; submit a new request only if you need another check.",
+      const finalData = result.data || saved?.data;
+      if (finalData) {
+        renderResult(finalData);
+        sessionStorage.setItem(savedKey, JSON.stringify({ fingerprint: activeFingerprint || saved?.fingerprint || "restored", data: finalData }));
+      }
+      message(finalData
+        ? "Your request has been completed successfully."
+        : "The request is complete. Submit again only if you need a new service.",
       "success");
       $("check-status-button").hidden = true;
       await loadBalance();
@@ -345,7 +378,10 @@ async function checkStatus() {
 }
 $("check-status-button").addEventListener("click", checkStatus);
 $("identity-number").addEventListener("input", event => {
-  event.target.value = event.target.value.replace(/\D/g, "").slice(0, 11);
+  const config = selectedService && serviceCatalog.find(item => item.name === selectedService.name);
+  event.target.value = config?.mode === "text"
+    ? event.target.value.replace(/[^a-z0-9]/gi, "").slice(0, config?.maxLength || 40)
+    : event.target.value.replace(/\D/g, "").slice(0, config?.maxLength || 11);
   activeIdempotencyKey = null;
   activeFingerprint = null;
   $("verification-result").hidden = true;
@@ -359,8 +395,10 @@ $("verification-form").addEventListener("submit", async event => {
   event.preventDefault();
   if (busy || !selectedService || !currentUser) return;
   const identityNumber = $("identity-number").value.trim();
-  if (!/^\d{11}$/.test(identityNumber)) {
-    message("Enter a valid 11-digit " + identityLabel + " number.", "error");
+  const config = serviceCatalog.find(item => item.name === selectedService.name);
+  const inputPattern = new RegExp(config?.pattern || "^\\d{11}$");
+  if (!inputPattern.test(identityNumber)) {
+    message("Please enter a valid " + (config?.label || identityLabel + " number") + ".", "error");
     return;
   }
   if (!$("verification-consent").checked) {
@@ -374,17 +412,20 @@ $("verification-form").addEventListener("submit", async event => {
   $("verification-result").hidden = true;
   try {
     const key = await getRequestKey(selectedService, identityNumber);
-    const result = await invoke("verify", {
+    const isExtended = selectedService.handler === "extended";
+    const result = await invoke(isExtended ? "submit" : "verify", {
       service_id: selectedService.id,
-      [identityField]: identityNumber,
+      [isExtended ? config.inputField : identityField]: identityNumber,
       consent: true
     }, key);
     if (result.verified && result.data) {
-      const displayData = safeDisplayData(result.data);
+      const displayData = config?.name?.includes("Slip") || config?.name === "VNIN Slip (S704)"
+        ? result.data
+        : safeDisplayData(result.data);
       sessionStorage.setItem("eis_arewa_result_" + currentUser.id + "_" + selectedService.id,
         JSON.stringify({ fingerprint: activeFingerprint, data: displayData }));
       renderResult(displayData);
-      message("Verification completed successfully. " + currency(result.charged_amount) + " was deducted from your EIS wallet.", "success");
+      message("Request completed successfully. " + currency(result.charged_amount) + " was deducted from your EIS wallet.", "success");
       $("check-status-button").hidden = true;
       clearRequestKey();
       await loadBalance();
@@ -445,18 +486,13 @@ async function initialize() {
       const title = document.createElement("strong");
       title.textContent = config.name;
       const price = document.createElement("span");
-      price.textContent = config.enabled ? currency(service.price) : "Unavailable";
+      price.textContent = currency(service.price);
       const note = document.createElement("small");
       note.textContent = config.description;
       button.append(title, price, note);
-      if (config.enabled) {
-        button.dataset.serviceId = service.id;
-        button.setAttribute("aria-pressed", "false");
-        button.addEventListener("click", () => selectService(service));
-      } else {
-        button.disabled = true;
-        button.setAttribute("aria-disabled", "true");
-      }
+      button.dataset.serviceId = service.id;
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", () => selectService({ ...service, handler: config.handler }));
     }
     container.append(button);
   });
