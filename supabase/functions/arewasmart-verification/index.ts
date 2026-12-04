@@ -130,8 +130,115 @@ Deno.serve(async (request: Request) => {
 
     const action = String(body?.action || "verify");
     const idempotencyKey = String(request.headers.get("Idempotency-Key") || body?.idempotency_key || "");
-    if (!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
+    if (!action.startsWith("admin_") && !/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
       return json({ error: "A valid request reference is required." }, 400, origin);
+    }
+
+    if (action.startsWith("admin_")) {
+      const profileResponse = await supabaseRest(
+        `profiles?id=eq.${encodeURIComponent(user.id)}&select=role`,
+        serviceRoleKey
+      );
+      const profileRows = await readJson(profileResponse);
+      const role = Array.isArray(profileRows) ? String(profileRows[0]?.role || "").toLowerCase() : "";
+      if (!profileResponse.ok || !["admin", "super_admin"].includes(role)) {
+        return json({ error: "Administrator permission is required." }, 403, origin);
+      }
+
+      if (action === "admin_list") {
+        const queueResponse = await supabaseRest(
+          "wallet_verification_requests?status=in.(processing,unknown)&select=id,user_id,service_id,service_type,charged_amount,status,provider_reference,provider_transaction_ref,provider_cost,created_at,updated_at,failure_code&order=created_at.asc&limit=100",
+          serviceRoleKey
+        );
+        const queueRows = await readJson(queueResponse);
+        if (!queueResponse.ok || !Array.isArray(queueRows)) {
+          return json({ error: "Could not load verification requests." }, 500, origin);
+        }
+        const userIds = [...new Set(queueRows.map(row => String(row.user_id || "")).filter(Boolean))];
+        const serviceIds = [...new Set(queueRows.map(row => String(row.service_id || "")).filter(Boolean))];
+        const profileRows = userIds.length
+          ? await readJson(await supabaseRest(`profiles?id=in.(${userIds.map(encodeURIComponent).join(",")})&select=id,full_name,email`, serviceRoleKey))
+          : [];
+        const serviceRows = serviceIds.length
+          ? await readJson(await supabaseRest(`services?id=in.(${serviceIds.map(encodeURIComponent).join(",")})&select=id,name`, serviceRoleKey))
+          : [];
+        const profileMap = new Map((Array.isArray(profileRows) ? profileRows : []).map(row => [String(row.id), row]));
+        const serviceMap = new Map((Array.isArray(serviceRows) ? serviceRows : []).map(row => [String(row.id), row]));
+        return json({
+          success: true,
+          requests: queueRows.map(row => {
+            const profile = profileMap.get(String(row.user_id)) || {};
+            const service = serviceMap.get(String(row.service_id)) || {};
+            return {
+              id: row.id,
+              service_type: row.service_type,
+              service_name: service.name || (String(row.service_type || "").toUpperCase() + " Verification"),
+              customer_name: profile.full_name || "Customer",
+              customer_email: profile.email || "",
+              charged_amount: Number(row.charged_amount),
+              status: row.status,
+              provider_reference: row.provider_reference || row.provider_transaction_ref || "",
+              provider_cost: row.provider_cost === null ? null : Number(row.provider_cost),
+              created_at: row.created_at,
+              updated_at: row.updated_at,
+              failure_code: row.failure_code || ""
+            };
+          })
+        }, 200, origin);
+      }
+
+      const requestId = String(body?.request_id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        return json({ error: "A valid verification request is required." }, 400, origin);
+      }
+      const requestLookup = await supabaseRest(
+        `wallet_verification_requests?id=eq.${encodeURIComponent(requestId)}&select=id,status,service_type,charged_amount,created_at`,
+        serviceRoleKey
+      );
+      const requestRows = await readJson(requestLookup);
+      const targetRequest = Array.isArray(requestRows) ? requestRows[0] : null;
+      if (!requestLookup.ok || !targetRequest) return json({ error: "Verification request not found." }, 404, origin);
+      if (targetRequest.status !== "unknown") {
+        return json({ error: "Only requests marked unknown can be manually reconciled." }, 409, origin);
+      }
+
+      if (action === "admin_mark_unknown") {
+        const createdAt = Date.parse(String(targetRequest.created_at || ""));
+        if (targetRequest.status !== "processing" || !Number.isFinite(createdAt) || Date.now() - createdAt < 5 * 60 * 1000) {
+          return json({ error: "Only processing requests older than five minutes can be moved to manual review." }, 409, origin);
+        }
+        await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey);
+        return json({ success: true, status: "unknown" }, 200, origin);
+      }
+
+      if (action === "admin_refund") {
+        await rpc("wallet_refund_verification", {
+          p_request_id: requestId,
+          p_failure_code: "admin_confirmed_provider_failure"
+        }, serviceRoleKey);
+        return json({ success: true, status: "failed", refunded: true }, 200, origin);
+      }
+
+      if (action === "admin_complete") {
+        const providerCost = Number(body?.provider_cost);
+        const providerReference = String(body?.provider_reference || "").trim().slice(0, 160);
+        if (!Number.isFinite(providerCost) || providerCost < 0 || providerCost > Number(targetRequest.charged_amount)) {
+          return json({ error: "Enter a valid provider cost that does not exceed the customer charge." }, 400, origin);
+        }
+        await rpc("wallet_complete_arewasmart_verification", {
+          p_request_id: requestId,
+          p_provider_reference: providerReference,
+          p_provider_cost: providerCost,
+          p_safe_result: {
+            provider: "Arewa Smart",
+            service_type: targetRequest.service_type,
+            admin_reconciled: true
+          }
+        }, serviceRoleKey);
+        return json({ success: true, status: "succeeded", refunded: false }, 200, origin);
+      }
+
+      return json({ error: "Unsupported administrator action." }, 400, origin);
     }
 
     if (action === "status") {
