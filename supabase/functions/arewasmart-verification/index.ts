@@ -40,6 +40,16 @@ async function readJson(response: Response) {
   try { return await response.json(); } catch { return null; }
 }
 
+// Arewa Smart documents both the legacy string envelope ("success") and
+// the unified boolean envelope (true). Treat either as a successful response.
+function providerSucceeded(payload: any) {
+  return payload?.status === "success" || payload?.status === true;
+}
+
+function providerFailed(payload: any) {
+  return payload?.status === "failed" || payload?.status === "error" || payload?.status === false;
+}
+
 async function hmacSha256(secret: string, value: string) {
   const key = await crypto.subtle.importKey(
     "raw",
@@ -383,10 +393,10 @@ Deno.serve(async (request: Request) => {
       }, 202, origin);
     }
 
-    if (!providerResponse.ok || !providerPayload || providerPayload.status !== "success") {
+    if (!providerResponse.ok || !providerPayload || !providerSucceeded(providerPayload)) {
       const definitiveFailure = providerResponse.status >= 400 &&
         providerResponse.status < 500 &&
-        ["failed", "error", false].includes(providerPayload?.status);
+        providerFailed(providerPayload);
       if (!definitiveFailure) {
         await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
         return json({
@@ -405,8 +415,7 @@ Deno.serve(async (request: Request) => {
       }, 422, origin);
     }
 
-    if (!providerPayload.data || typeof providerPayload.data !== "object" ||
-        providerPayload.charge === undefined || providerPayload.charge === null) {
+    if (!providerPayload.data || typeof providerPayload.data !== "object") {
       await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
       return json({
         success: true, pending: true, status: "unknown", request_id: requestId,
@@ -415,7 +424,13 @@ Deno.serve(async (request: Request) => {
       }, 202, origin);
     }
 
-    const actualCost = Number(providerPayload.charge);
+    // Some current Arewa Smart success envelopes omit the top-level charge.
+    // In that case use the same authenticated, account-specific live price
+    // checked immediately before reserving the customer's wallet.
+    const reportedCharge = providerPayload.charge ?? providerPayload.data?.charge;
+    const actualCost = reportedCharge === undefined || reportedCharge === null
+      ? expectedProviderCost
+      : Number(reportedCharge);
     if (!Number.isFinite(actualCost) || actualCost < 0 || actualCost > retailPrice) {
       await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
       return json({
@@ -425,7 +440,12 @@ Deno.serve(async (request: Request) => {
       }, 202, origin);
     }
 
-    const providerReference = String(providerPayload.transaction_ref || providerPayload.data?.reference || "");
+    const providerReference = String(
+      providerPayload.transaction_ref ||
+      providerPayload.data?.transaction_ref ||
+      providerPayload.data?.reference ||
+      ""
+    );
     const safeResult = { provider: "Arewa Smart", service_name: String(service.name), service_type: config.type };
     let completed = false;
     try {
