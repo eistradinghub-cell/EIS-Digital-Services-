@@ -1,0 +1,211 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const BASE = "https://api.arewasmart.com.ng/api/v1";
+const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
+const SERVICES: Record<string, any> = {
+  "NIN Retrieval": { kind:"nin_retrieval", code:"V105", endpoint:"/nin/phone/v2", input:"phone_number", providerInput:"number", priceGroup:"verifications", async:false },
+  "BVN Retrieval": { kind:"bvn_retrieval", code:"45", endpoint:"/bvn/phone-search", input:"phone_number", providerInput:"phone_number", priceGroup:"all", fieldCode:true, async:true, statusEndpoint:"/bvn/phone-search" },
+  "NIN IPE Clearance": { kind:"nin_ipe", code:"002", endpoint:"/nin/ipe", input:"tracking_id", providerInput:"tracking_id", priceGroup:"ipe", fieldCode:true, async:true, statusEndpoint:"/nin/ipe" },
+  "Regular NIN Slip (S701)": { kind:"nin_slip", code:"S701", endpoint:"/slips/download", input:"nin", providerInput:"nin", slip:true },
+  "Standard NIN Slip (S702)": { kind:"nin_slip", code:"S702", endpoint:"/slips/download", input:"nin", providerInput:"nin", slip:true },
+  "Premium NIN Slip (S703)": { kind:"nin_slip", code:"S703", endpoint:"/slips/download", input:"nin", providerInput:"nin", slip:true },
+  "VNIN Slip (S704)": { kind:"nin_slip", code:"S704", endpoint:"/slips/download", input:"nin", providerInput:"vnin", slip:true },
+  "BVN Plastic ID (S705)": { kind:"bvn_slip", code:"S705", endpoint:"/slips/download", input:"bvn", providerInput:"bvn", slip:true },
+  "BVN Standard Slip (S706)": { kind:"bvn_slip", code:"S706", endpoint:"/slips/download", input:"bvn", providerInput:"bvn", slip:true },
+  "BVN Premium Slip (S707)": { kind:"bvn_slip", code:"S707", endpoint:"/slips/download", input:"bvn", providerInput:"bvn", slip:true },
+  "BVN VIP Slip (S708)": { kind:"bvn_slip", code:"S708", endpoint:"/slips/download", input:"bvn", providerInput:"bvn", slip:true }
+};
+
+function reply(data:Record<string,unknown>, status=200, origin="") {
+  const headers = new Headers({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"});
+  if (origin && ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin",origin);
+    headers.set("Access-Control-Allow-Headers","authorization, apikey, content-type, x-client-info, idempotency-key");
+    headers.set("Access-Control-Allow-Methods","POST, OPTIONS");
+  }
+  return new Response(JSON.stringify(data),{status,headers});
+}
+async function readJson(r:Response) { try { return await r.json(); } catch { return null; } }
+function success(p:any) { return p?.status==="success" || p?.status===true || p?.success===true; }
+function failed(p:any) { return p?.status==="failed" || p?.status==="error" || p?.status===false || p?.success===false || Boolean(p?.error); }
+async function rest(path:string,key:string,method="GET",body?:unknown) {
+  const url=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"");
+  return fetch(url+"/rest/v1/"+path,{method,headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"return=representation"},...(body===undefined?{}:{body:JSON.stringify(body)})});
+}
+async function rpc(name:string,args:Record<string,unknown>,key:string) {
+  const r=await rest("rpc/"+name,key,"POST",args); const p=await readJson(r);
+  if(!r.ok) throw new Error(String(p?.message||p?.details||"Wallet operation failed."));
+  return p;
+}
+async function hmac(secret:string,value:string) {
+  const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const sig=await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(value));
+  return [...new Uint8Array(sig)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function providerFetch(path:string,token:string,method="GET",body?:unknown) {
+  const r=await fetch(BASE+path,{method,headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(18000)});
+  return {response:r,payload:await readJson(r)};
+}
+function flattenRows(value:any):any[] {
+  if(Array.isArray(value)) return value.flatMap(x=>[x,...flattenRows(x)]);
+  if(value && typeof value==="object") return Object.entries(value).flatMap(([k,v])=>Array.isArray(v)?v.flatMap(x=>[x,...flattenRows(x)]):[]);
+  return [];
+}
+async function getProviderPrice(config:any,token:string) {
+  if(config.slip) {
+    const {response,payload}=await providerFetch("/slips",token);
+    if(!response.ok||!success(payload)) throw new Error("SLIP_PRICE_UNAVAILABLE");
+    const rows=flattenRows(payload?.data ?? payload);
+    const row=rows.find(x=>String(x?.field_code??x?.code??"")===config.code);
+    const price=Number(row?.price);
+    const active=row && (row.is_active===true || /available|active/i.test(String(row.status||"")));
+    if(!row||!active||!Number.isFinite(price)||price<0) throw new Error("SLIP_PRICE_UNAVAILABLE");
+    return price;
+  }
+  const {response,payload}=await providerFetch("/prices",token);
+  if(!response.ok||!success(payload)) throw new Error("PROVIDER_PRICE_UNAVAILABLE");
+  const rows=flattenRows(payload?.data ?? payload);
+  const row=rows.find(x=>String(x?.code??x?.field_code??"")===config.code && (x.is_active===true || /available|active/i.test(String(x.status||""))));
+  const price=Number(row?.price);
+  if(!row||!Number.isFinite(price)||price<0) throw new Error("PROVIDER_PRICE_UNAVAILABLE");
+  return price;
+}
+async function userFromRequest(req:Request) {
+  const auth=req.headers.get("Authorization")||"";
+  const token=auth.replace(/^Bearer\s+/i,"");
+  if(!token||token===auth) return null;
+  const url=Deno.env.get("SUPABASE_URL")!, anon=Deno.env.get("SUPABASE_ANON_KEY")!;
+  const r=await fetch(url+"/auth/v1/user",{headers:{apikey:anon,Authorization:"Bearer "+token},signal:AbortSignal.timeout(10000)});
+  const u=await readJson(r); return r.ok&&u?.id?{user:u,token}:null;
+}
+Deno.serve(async(req:Request)=>{
+  const origin=req.headers.get("Origin")||"";
+  if(req.method==="OPTIONS") return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":origin||"https://eis-digital-services1.pages.dev","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, idempotency-key","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}});
+  if(req.method!=="POST") return reply({error:"Method not allowed."},405,origin);
+  if(origin&&!ORIGINS.has(origin)) return reply({error:"Origin not allowed."},403);
+  const token=Deno.env.get("AREWASMART_API_TOKEN"), serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!token||!serviceKey) return reply({error:"Identity service is not configured."},503,origin);
+  try {
+    const auth=await userFromRequest(req); if(!auth) return reply({error:"Please sign in again."},401,origin);
+    const user=auth.user;
+    let body:any; try{body=await req.json();}catch{return reply({error:"Invalid request body."},400,origin);}
+    const action=String(body.action||"submit");
+    const idem=String(req.headers.get("Idempotency-Key")||body.idempotency_key||"");
+    if(!/^[A-Za-z0-9._:-]{16,128}$/.test(idem)) return reply({error:"A valid request reference is required."},400,origin);
+
+    if(action==="status") {
+      const lookup=await rest("wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+"&idempotency_key=eq."+encodeURIComponent(idem)+"&select=id,status,service_type,charged_amount,provider_reference,service_id,created_at",serviceKey);
+      const rows=await readJson(lookup); const row=Array.isArray(rows)?rows[0]:null;
+      if(!lookup.ok||!row) return reply({error:"Request status could not be found."},404,origin);
+      if(row.status==="succeeded") return reply({success:true,verified:true,status:"succeeded"},200,origin);
+      if(row.status==="failed") return reply({success:false,refunded:true,status:"failed"},200,origin);
+      const serviceLookup=await rest("services?id=eq."+encodeURIComponent(row.service_id)+"&select=name,price",serviceKey);
+      const serviceRows=await readJson(serviceLookup); const service=Array.isArray(serviceRows)?serviceRows[0]:null;
+      const config=service?SERVICES[String(service.name)]:null;
+      if(!config?.async||!row.provider_reference) return reply({success:true,pending:true,status:"unknown",message:"Your request is still being processed. Do not submit it again."},202,origin);
+      const query=config.kind==="nin_ipe"?"?tracking_id=":"?reference=";
+      const url=config.statusEndpoint+query+encodeURIComponent(String(row.provider_reference));
+      let checked:any;
+      try { checked=await providerFetch(url,token); }
+      catch { return reply({success:true,pending:true,status:"unknown",message:"The provider status is temporarily unavailable. Do not submit again."},202,origin); }
+      const p=checked.payload; const d=p?.data&&typeof p.data==="object"?p.data:{};
+      if(!checked.response.ok||!success(p)) return reply({success:true,pending:true,status:"unknown",message:"The provider has not confirmed a final result yet. Do not submit again."},202,origin);
+      const state=String(d.status??p.status??"").toLowerCase();
+      if(["pending","processing","queued","in_progress"].includes(state)) return reply({success:true,pending:true,status:"unknown",message:String(d.comment||p.message||"Your request is still processing.")},202,origin);
+      if(["failed","rejected","error"].includes(state)) {
+        await rpc("wallet_refund_verification",{p_request_id:row.id,p_failure_code:"arewasmart_async_failed"},serviceKey);
+        return reply({success:false,refunded:true,status:"failed",message:String(d.comment||p.message||"The request failed and your wallet charge was reversed.")},200,origin);
+      }
+      if(["completed","success","successful","approved"].includes(state)) {
+        const cost=await getProviderPrice(config,token);
+        await rpc("wallet_complete_arewasmart_verification",{p_request_id:row.id,p_provider_reference:String(d.reference||row.provider_reference),p_provider_cost:cost,p_safe_result:{provider:"Arewa Smart",service_name:service.name,status:"completed"}},serviceKey);
+        return reply({success:true,verified:true,status:"succeeded",data:d},200,origin);
+      }
+      return reply({success:true,pending:true,status:"unknown",message:"The provider returned a non-final status. Do not submit again."},202,origin);
+    }
+
+    if(action!=="submit"||body.consent!==true) return reply({error:"Please confirm your authorisation before continuing."},400,origin);
+    const serviceId=String(body.service_id||"");
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(serviceId)) return reply({error:"Select a valid service."},400,origin);
+    const sr=await rest("services?id=eq."+encodeURIComponent(serviceId)+"&select=id,name,price",serviceKey);
+    const srows=await readJson(sr); const service=Array.isArray(srows)?srows[0]:null; const config=service?SERVICES[String(service.name)]:null;
+    if(!service||!config) return reply({error:"This service is not enabled."},403,origin);
+    const retail=Number(service.price); if(!Number.isFinite(retail)||retail<=0) return reply({error:"The EIS retail price is not configured."},409,origin);
+    const value=String(body[config.input]||"").trim();
+    if(config.input==="tracking_id" ? !/^[A-Za-z0-9]{8,40}$/.test(value) : !/^\d{10,11}$/.test(value)) return reply({error:config.input==="tracking_id"?"Enter a valid enrolment tracking ID (at least 8 letters or numbers).":"Enter a valid 10 or 11-digit number."},400,origin);
+    let reference="";
+    if(config.slip) {
+      const verificationType=config.kind==="nin_slip"?"nin":"bvn";
+      const refPath="wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+"&service_type=eq."+verificationType+"&status=eq.succeeded&provider_name=eq.Arewa%20Smart&provider_reference=not.is.null&select=provider_reference,created_at&order=created_at.desc&limit=1";
+      const refResponse=await rest(refPath,serviceKey);
+      const refRows=await readJson(refResponse);
+      reference=Array.isArray(refRows)?String(refRows[0]?.provider_reference||"").trim():"";
+      if(!refResponse.ok||! /^[A-Za-z0-9_-]{6,80}$/.test(reference)) return reply({error:"Complete a successful "+(verificationType==="nin"?"NIN":"BVN")+" verification on this EIS account before requesting its slip. No wallet charge was made."},409,origin);
+    }
+    let providerCost:number;
+    try{providerCost=await getProviderPrice(config,token);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin);}
+    if(providerCost>retail) return reply({error:"This service is paused because its provider cost is higher than the EIS price. No wallet debit was made."},409,origin);
+    const reqHash=await hmac(token,user.id+"|"+serviceId+"|"+config.kind+"|"+value+"|"+reference);
+    let reservation:any;
+    try{reservation=await rpc("wallet_reserve_verification",{p_user_id:user.id,p_service_id:serviceId,p_service_type:config.kind,p_idempotency_key:idem,p_request_hash:reqHash,p_amount:retail},serviceKey);}
+    catch(e){const m=String((e as Error)?.message||"");if(m.includes("INSUFFICIENT_WALLET_BALANCE"))return reply({error:"Your EIS wallet balance is insufficient."},402,origin);return reply({error:"Could not reserve your EIS wallet balance."},500,origin);}
+    const requestId=String(reservation?.request_id||""); if(!requestId)return reply({error:"Wallet reservation could not be confirmed."},500,origin);
+    if(reservation.existing) {
+      if(reservation.status==="failed")return reply({success:false,refunded:true,status:"failed",message:"This request previously failed and its wallet charge was reversed. Start a new request to try again."},200,origin);
+      return reply({success:true,verified:reservation.status==="succeeded",pending:reservation.status!=="succeeded",existing:true,status:reservation.status,charged_amount:Number(reservation.charged_amount)},200,origin);
+    }
+    let providerBody:any;
+    if(config.slip) providerBody={field_code:config.code,reference,[config.providerInput]:value,format:"base64"};
+    else if(config.fieldCode) providerBody={field_code:config.code,[config.providerInput]:value,description:"EIS customer request EIS-"+requestId};
+    else providerBody={[config.providerInput]:value,ref:"EIS-"+requestId};
+    let upstream:any;
+    try{upstream=await providerFetch(config.endpoint,token,"POST",providerBody);}
+    catch{await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider response is uncertain. Do not submit this request again."},202,origin);}
+    const p=upstream.payload;
+    if(!upstream.response.ok||!p||!success(p)) {
+      if(upstream.response.status>=400&&upstream.response.status<500&&p&&failed(p)) {
+        await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p.code||"provider_rejected")},serviceKey);
+        return reply({success:false,refunded:true,status:"failed",error:String(p.message||"The provider rejected the request. Your wallet charge was reversed.")},422,origin);
+      }
+      console.error("Arewa Smart slip/provider response not confirmed",{http_status:upstream.response.status,provider_status:p?.status,provider_success:p?.success,provider_code:p?.code,payload_keys:p&&typeof p==="object"?Object.keys(p):[],data_keys:p?.data&&typeof p.data==="object"?Object.keys(p.data):[]});
+      if(config.slip && p && failed(p) && ![408,409,425,429].includes(upstream.response.status)) {
+        await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p?.code||"provider_slip_rejected")},serviceKey);
+        return reply({success:false,refunded:true,status:"failed",error:String(p?.message||"Arewa Smart could not generate the slip. Your wallet charge was reversed.")},422,origin);
+      }
+      if(config.slip && upstream.response.status>=400 && upstream.response.status<500 && ![408,409,425,429].includes(upstream.response.status)) {
+        await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p?.code||"provider_slip_rejected")},serviceKey);
+        return reply({success:false,refunded:true,status:"failed",error:String(p?.message||"Arewa Smart could not generate the slip. Your wallet charge was reversed.")},422,origin);
+      }
+      await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+      return reply({success:true,pending:true,status:"unknown",message:"Arewa Smart could not confirm the result. Your request is under review. Do not submit it again."},202,origin);
+    }
+    const d=p.data&&typeof p.data==="object"?p.data:{};
+    if(config.async && ["pending","processing","queued","in_progress"].includes(String(d.status||"").toLowerCase())) {
+      const providerRef=String(config.kind==="nin_ipe"?(d.tracking_id||value):(d.reference||p.transaction_ref||""));
+      if(!providerRef){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider accepted the request but did not return a tracking reference. Do not submit again."},202,origin);}
+      await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{provider_reference:providerRef,provider_name:"Arewa Smart"}).catch(()=>null);
+      await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:String(d.comment||p.message||"Your request has been accepted and is processing. Check status later; do not submit again.")},202,origin);
+    }
+    if(config.async && !["completed","success","successful","approved"].includes(String(d.status||"").toLowerCase())) {
+      const providerRef=String(d.reference||p.transaction_ref||value);
+      await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{provider_reference:providerRef,provider_name:"Arewa Smart"}).catch(()=>null);
+      await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:"Your request is accepted but awaiting final provider confirmation. Do not submit again."},202,origin);
+    }
+    const slipBase64=typeof p.pdf_base64==="string"?p.pdf_base64:"";
+    if(config.slip && (!slipBase64.startsWith("JVBER")||slipBase64.length<100)) {
+      await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"provider_did_not_return_pdf"},serviceKey);
+      return reply({success:false,refunded:true,status:"failed",error:"Arewa Smart did not return a downloadable PDF. Your wallet charge was reversed."},422,origin);
+    }
+    const reported=p.charge??d.charge; const actual=reported===undefined||reported===null?providerCost:Number(reported);
+    if(!Number.isFinite(actual)||actual<0||actual>retail){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"Provider charge needs reconciliation. Do not submit again."},202,origin);}
+    const ref=String(p.transaction_ref||d.reference||"");
+    const settled=await rpc("wallet_complete_arewasmart_verification",{p_request_id:requestId,p_provider_reference:ref,p_provider_cost:actual,p_safe_result:{provider:"Arewa Smart",service_name:service.name,service_type:config.kind}},serviceKey).catch(()=>false);
+    if(!settled){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider completed the request, but wallet settlement is under review."},202,origin);}
+    return reply({success:true,verified:true,status:"succeeded",charged_amount:retail,data:config.slip?{pdf_base64:slipBase64,filename:String(p.filename||"EIS-identity-slip.pdf"),slip_name:String(p.slip_name||service.name),transaction_ref:ref}:d},200,origin);
+  } catch(e) {
+    console.error("Arewa Smart identity service error:",e instanceof Error?e.name:"unexpected_error");
+    return reply({error:"An unexpected identity service error occurred."},500,origin);
+  }
+});
