@@ -561,3 +561,51 @@
   .dashboard-page .eis-wallet-balance{font-size:26px!important}
   .dashboard-page .eis-wallet-caption{font-size:11.5px!important}
 }
+
+
+/* Compact wallet-history shortcut, aligned to the lower-right action row. */
+.dashboard-page .eis-wallet-history-button{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  min-height:36px!important;
+  padding:7px 11px!important;
+  border:1px solid rgba(255,255,255,.32)!important;
+  border-radius:9px!important;
+  background:rgba(255,255,255,.12)!important;
+  color:#fff!important;
+  font:600 12px/1.2 inherit!important;
+  white-space:nowrap!important;
+  cursor:pointer!important;
+  transition:background .18s ease,border-color .18s ease!important;
+}
+.dashboard-page .eis-wallet-history-button svg{
+  display:block!important;
+  width:15px!important;
+  height:15px!important;
+  flex:0 0 15px!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.8!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+.dashboard-page .eis-wallet-history-button:hover{
+  background:rgba(255,255,255,.22)!important;
+  border-color:rgba(255,255,255,.58)!important;
+}
+.dashboard-page .eis-wallet-history-button:focus-visible{
+  outline:2px solid #fff!important;
+  outline-offset:3px!important;
+}
+@media(max-width:640px){
+  .dashboard-page .eis-wallet-history-button{
+    min-height:34px!important;
+    padding:7px 10px!important;
+    font-size:11px!important;
+  }
+  .dashboard-page .eis-wallet-history-button svg{
+    width:14px!important;height:14px!important;flex-basis:14px!important;
+  }
+}
