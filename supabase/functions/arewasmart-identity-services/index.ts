@@ -201,7 +201,7 @@ Deno.serve(async(req:Request)=>{
       catch { await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null); return reply({success:true,pending:true,status:"unknown",message:"NIN verification response is uncertain. Do not submit again; contact support if the status does not update."},202,origin); }
       const vp=verified.payload;
       if(!verified.response.ok||!vp||!success(vp)) {
-        if(vp&&failed(vp)&&verified.response.status>=400&&verified.response.status<500) {
+        if(vp&&failed(vp)) {
           await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(vp.code||"nin_verification_failed")},serviceKey);
           return reply({success:false,refunded:true,status:"failed",error:String(vp.message||"NIN verification failed. Your wallet charge was reversed.")},422,origin);
         }
