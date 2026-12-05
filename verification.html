@@ -328,12 +328,13 @@ function templateKeyForResult(data){
 async function buildConfiguredTemplatePdf(data,template){
  const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
  const response=await fetch(template.url,{mode:"cors",cache:"no-store"});if(!response.ok)throw new Error("Template image could not be loaded.");
- const blob=await response.blob();const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)});
- const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=dataUrl});
+ const blob=await response.blob();const sourceUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)});
+ const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=sourceUrl});
+ const canvas=document.createElement("canvas");canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.getContext("2d").drawImage(img,0,0);const dataUrl=canvas.toDataURL("image/png");
  const orientation=img.width>=img.height?"landscape":"portrait";
  const doc=new jsPDF({orientation,unit:"mm",format:"a4"});
  const w=doc.internal.pageSize.getWidth(),h=doc.internal.pageSize.getHeight();
- doc.addImage(dataUrl,blob.type==="image/png"?"PNG":blob.type==="image/webp"?"WEBP":"JPEG",0,0,w,h,undefined,"FAST");
+ doc.addImage(dataUrl,"PNG",0,0,w,h,undefined,"FAST");
  const raw=data.identity_data&&typeof data.identity_data==="object"?{...data.identity_data,...data}:{...data};
  const aliases={firstName:["firstName","first_name","firstname","given_name"],middleName:["middleName","middle_name","middlename"],lastName:["lastName","last_name","surname"],fullName:["fullName","full_name"],nin:["nin","NIN"],bvn:["bvn","BVN"],birthDate:["birthDate","dateOfBirth","birthdate","date_of_birth","dob"],gender:["gender"],phoneNumber:["phoneNumber","phone_number","phone","telephoneno"],residentialAddress:["residentialAddress","residential_address","address"],stateOfOrigin:["stateOfOrigin","state_of_origin"],lgaOfOrigin:["lgaOfOrigin","lga_of_origin"],stateOfResidence:["stateOfResidence","state_of_residence"],lgaOfResidence:["lgaOfResidence","lga_of_residence"],nationality:["nationality"],reference:["reference","transaction_ref"]};
  for(const [field,config] of Object.entries(template.fields||{})){
@@ -380,7 +381,7 @@ function renderResult(data) {
       else if(data.eis_generated_slip===true)addEisSlipDownload(data,container);
     });
   } else if (data.eis_generated_slip === true) addEisSlipDownload(data, container);
-  if (!templateKey && typeof data.pdf_base64 === "string" && data.pdf_base64.startsWith("JVBER")) {
+  if (typeof data.pdf_base64 === "string" && data.pdf_base64.startsWith("JVBER")) {
     const download = document.createElement("a");
     download.href = "data:application/pdf;base64," + data.pdf_base64;
     download.download = String(data.filename || "EIS-identity-slip.pdf");
