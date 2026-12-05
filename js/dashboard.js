@@ -3626,6 +3626,13 @@ async function initializeDashboard() {
     await loadUserProfile();
     setupWallet();
     populateProfileSettings();
+    if (new URLSearchParams(window.location.search).get("open_profile_settings") === "1") {
+        const profileDialog = $("profile-settings-dialog");
+        if (profileDialog && !profileDialog.open) profileDialog.showModal();
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("open_profile_settings");
+        window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    }
     $("customer-application-service-filter")?.addEventListener("change", loadApplications);
 
     // Applications Overview depends on the category's service list when a
