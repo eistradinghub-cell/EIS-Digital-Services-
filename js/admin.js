@@ -651,7 +651,6 @@ function vtLoadElementControls(){
  if(!e){panel.hidden=true;empty.hidden=false;return;}
  panel.hidden=false;empty.hidden=true;
  $("vt-el-label").value=e.label||"";
- $("vt-el-kind").value=e.kind;
  $("vt-el-field-wrap").hidden=e.kind!=="field";
  $("vt-el-field").value=e.field||"firstName";
  $("vt-el-custom-field-wrap").hidden=e.kind!=="field"||e.field!=="custom";
