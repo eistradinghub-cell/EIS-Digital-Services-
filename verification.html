@@ -328,22 +328,38 @@ function templateKeyForResult(data){
 async function buildConfiguredTemplatePdf(data,template){
  const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
  const response=await fetch(template.url,{mode:"cors",cache:"no-store"});if(!response.ok)throw new Error("Template image could not be loaded.");
- const blob=await response.blob();const sourceUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)});
+ const blob=await response.blob(),sourceUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)});
  const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=sourceUrl});
- const canvas=document.createElement("canvas");canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.getContext("2d").drawImage(img,0,0);const dataUrl=canvas.toDataURL("image/png");
- const orientation=img.width>=img.height?"landscape":"portrait";
- const doc=new jsPDF({orientation,unit:"mm",format:"a4"});
+ const orientation=img.width>=img.height?"landscape":"portrait",doc=new jsPDF({orientation,unit:"mm",format:"a4"});
  const w=doc.internal.pageSize.getWidth(),h=doc.internal.pageSize.getHeight();
- doc.addImage(dataUrl,"PNG",0,0,w,h,undefined,"FAST");
+ doc.addImage(sourceUrl,blob.type.includes("png")?"PNG":blob.type.includes("webp")?"WEBP":"JPEG",0,0,w,h,undefined,"FAST");
  const raw=data.identity_data&&typeof data.identity_data==="object"?{...data.identity_data,...data}:{...data};
  const aliases={firstName:["firstName","first_name","firstname","given_name"],middleName:["middleName","middle_name","middlename"],lastName:["lastName","last_name","surname"],fullName:["fullName","full_name"],nin:["nin","NIN"],bvn:["bvn","BVN"],birthDate:["birthDate","dateOfBirth","birthdate","date_of_birth","dob"],gender:["gender"],phoneNumber:["phoneNumber","phone_number","phone","telephoneno"],residentialAddress:["residentialAddress","residential_address","address"],stateOfOrigin:["stateOfOrigin","state_of_origin"],lgaOfOrigin:["lgaOfOrigin","lga_of_origin"],stateOfResidence:["stateOfResidence","state_of_residence"],lgaOfResidence:["lgaOfResidence","lga_of_residence"],nationality:["nationality"],reference:["reference","transaction_ref"]};
- for(const [field,config] of Object.entries(template.fields||{})){
-  if(config.visible===false)continue;const keys=aliases[field]||[field];let value="";for(const k of keys){if(raw[k]!==undefined&&raw[k]!==null&&String(raw[k]).trim()){value=String(raw[k]).trim();break;}}
-  if(!value)continue;
-  doc.setFont("helvetica","normal");doc.setFontSize(Math.max(5,Math.min(36,Number(config.fontSize)||10)));
-  const hex=String(config.color||"#14274e").replace("#","");doc.setTextColor(parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16));
-  const x=Math.max(0,Math.min(100,Number(config.x)||0))*w/100,y=Math.max(0,Math.min(100,Number(config.y)||0))*h/100;
-  doc.text(value,x,y,{align:["left","center","right"].includes(config.align)?config.align:"left",maxWidth:Math.max(10,w-x-2)});
+ const pick=(keys)=>{for(const k of keys||[]){const v=raw[k];if(v!==undefined&&v!==null&&String(v).trim())return String(v).trim();}return "";};
+ let elements=Array.isArray(template.elements)?template.elements:[];
+ if(!elements.length)elements=Object.entries(template.fields||{}).map(([field,c])=>({kind:"field",field,...c,width:30,height:5}));
+ const valueFor=e=>e.kind==="field"?pick(aliases[e.field]||[e.field]):"";
+ const addRemoteImage=async(src,x,y,ww,hh)=>{let dataUrl=src;if(/^https?:/i.test(src)){const r=await fetch(src,{mode:"cors"});if(!r.ok)throw new Error("Customer photo could not be loaded.");const b=await r.blob();dataUrl=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b);});}const fmt=String(dataUrl).startsWith("data:image/png")?"PNG":String(dataUrl).startsWith("data:image/webp")?"WEBP":"JPEG";doc.addImage(dataUrl,fmt,x,y,ww,hh,undefined,"FAST");};
+ for(const el of elements){
+  if(el.visible===false)continue;
+  const x=Math.max(0,Math.min(100,Number(el.x)||0))*w/100,y=Math.max(0,Math.min(100,Number(el.y)||0))*h/100;
+  const ww=Math.max(1,Math.min(100,Number(el.width)||20))*w/100,hh=Math.max(1,Math.min(100,Number(el.height)||5))*h/100;
+  if(el.kind==="photo"){
+   const photo=pick(["photo","photograph","image","picture","passport_photo"]);
+   if(photo){try{await addRemoteImage(/^data:image\//i.test(photo)?photo:/^[A-Za-z0-9+/=]+$/.test(photo)?"data:image/jpeg;base64,"+photo:photo,x,y,ww,hh);}catch(err){console.warn("Photo element skipped",err);}}
+   continue;
+  }
+  if(el.kind==="qr"){
+   let qr=String(el.qrContent||"").replace(/\{([a-zA-Z0-9_]+)\}/g,(_,k)=>pick(aliases[k]||[k])||String(raw[k]||""));
+   if(qr){try{const QRCode=(await import("https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm")).default;const qrUrl=await QRCode.toDataURL(qr,{margin:0,width:512});doc.addImage(qrUrl,"PNG",x,y,ww,hh,undefined,"FAST");}catch(err){console.warn("QR element skipped",err);}}
+   continue;
+  }
+  const value=el.kind==="text"?String(el.text||""):valueFor(el);if(!value)continue;
+  doc.setFont("helvetica",el.bold?"bold":"normal");doc.setFontSize(Math.max(5,Math.min(100,Number(el.fontSize)||10)));
+  const hex=String(el.color||"#14274e").replace("#","");doc.setTextColor(parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16));
+  const align=["left","center","right"].includes(el.align)?el.align:"left";
+  const anchor=align==="center"?x+ww/2:align==="right"?x+ww:x;
+  const lines=doc.splitTextToSize(value,Math.max(2,ww));doc.text(lines,anchor,y+Math.min(hh,doc.getTextDimensions(lines).h),{align,maxWidth:ww});
  }
  return doc.output("blob");
 }
