@@ -159,12 +159,15 @@ Deno.serve(async(req:Request)=>{
       // Never use the most recent verification reference blindly. Match the
       // entered identity number against the HMAC saved for each successful
       // verification, then use only that exact request's provider reference.
+      // Search all successful verifications for this user and identity type.
+      // Provider labels varied on older rows; the exact HMAC match below is the
+      // security boundary, so provider_name must not hide otherwise valid rows.
       const refPath="wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+
         "&service_type=eq."+verificationType+
-        "&status=eq.succeeded&provider_name=eq.Arewa%20Smart"+
+        "&status=eq.succeeded"+
         "&provider_reference=not.is.null"+
-        "&select=service_id,request_hash,provider_reference,created_at"+
-        "&order=created_at.desc&limit=100";
+        "&select=service_id,request_hash,provider_reference,provider_name,created_at"+
+        "&order=created_at.desc&limit=1000";
       const refResponse=await rest(refPath,serviceKey);
       const refRows=await readJson(refResponse);
       if(!refResponse.ok||!Array.isArray(refRows)) {
