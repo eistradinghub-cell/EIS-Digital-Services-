@@ -563,7 +563,7 @@
 }
 
 
-/* Wallet history sits below the card, aligned to its lower-right edge. */
+/* Wallet history bottom — restore the original compact icon-button design. */
 .dashboard-page .eis-wallet-card{
   padding-bottom:26px!important;
   margin-bottom:0!important;
@@ -582,11 +582,11 @@
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
-  gap:8px!important;
+  gap:6px!important;
   min-height:34px!important;
-  padding:5px 12px 5px 7px!important;
+  padding:7px 12px!important;
   border:1px solid #dce6e7!important;
-  border-radius:18px!important;
+  border-radius:9px!important;
   background:#fff!important;
   color:#176e65!important;
   font-family:inherit!important;
@@ -596,19 +596,19 @@
   white-space:nowrap!important;
   cursor:pointer!important;
   box-shadow:0 2px 7px rgba(20,45,78,.06)!important;
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease!important;
 }
 .dashboard-page .eis-wallet-history-button svg{
   display:block!important;
-  width:24px!important;
-  height:24px!important;
-  flex:0 0 24px!important;
-  padding:5px!important;
-  box-sizing:border-box!important;
-  border:1px solid #d7e9e5!important;
-  border-radius:50%!important;
-  background:#eef7f5!important;
+  width:15px!important;
+  height:15px!important;
+  flex:0 0 15px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
   fill:none!important;
-  stroke:#176e65!important;
+  stroke:currentColor!important;
   stroke-width:1.8!important;
   stroke-linecap:round!important;
   stroke-linejoin:round!important;
@@ -616,27 +616,32 @@
 .dashboard-page .eis-wallet-history-button:hover{
   background:#f1f8f7!important;
   border-color:#b9d8d3!important;
+  box-shadow:0 3px 9px rgba(20,45,78,.09)!important;
 }
 .dashboard-page .eis-wallet-history-button:focus-visible{
   outline:2px solid #16857a!important;
   outline-offset:3px!important;
 }
 @media(max-width:640px){
-  .dashboard-page .eis-wallet-card{padding-bottom:20px!important;margin-bottom:0!important}
+  .dashboard-page .eis-wallet-card{
+    padding-bottom:20px!important;
+    margin-bottom:0!important;
+  }
   .dashboard-page .eis-wallet-history-row{
     margin:2px 0 10px!important;
     padding:0 1px!important;
   }
   .dashboard-page .eis-wallet-history-button{
     min-height:32px!important;
-    padding:4px 10px 4px 6px!important;
-    gap:7px!important;
+    padding:6px 10px!important;
     font-size:11px!important;
   }
   .dashboard-page .eis-wallet-history-button svg{
-    width:23px!important;height:23px!important;flex-basis:23px!important;
+    width:14px!important;
+    height:14px!important;
+    flex-basis:14px!important;
   }
 }
 @media(max-width:360px){
-  .dashboard-page .eis-wallet-history-button{padding-right:9px!important}
+  .dashboard-page .eis-wallet-history-button{padding:6px 9px!important}
 }
