@@ -114,11 +114,11 @@ Deno.serve(async(req:Request)=>{
     if(!/^[A-Za-z0-9._:-]{16,128}$/.test(idem)) return reply({error:"A valid request reference is required."},400,origin);
 
     if(action==="status") {
-      const lookup=await rest("wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+"&idempotency_key=eq."+encodeURIComponent(idem)+"&select=id,status,service_type,charged_amount,provider_reference,service_id,created_at",serviceKey);
+      const lookup=await rest("wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+"&idempotency_key=eq."+encodeURIComponent(idem)+"&select=id,status,service_type,charged_amount,wallet_charged,provider_reference,service_id,created_at",serviceKey);
       const rows=await readJson(lookup); const row=Array.isArray(rows)?rows[0]:null;
       if(!lookup.ok||!row) return reply({error:"Request status could not be found."},404,origin);
-      if(row.status==="succeeded") return reply({success:true,verified:true,status:"succeeded"},200,origin);
-      if(row.status==="failed") return reply({success:false,refunded:true,status:"failed"},200,origin);
+      if(row.status==="succeeded") return reply({success:true,verified:true,status:"succeeded",wallet_charged:row.wallet_charged!==false},200,origin);
+      if(row.status==="failed") return reply({success:false,refunded:true,status:"failed",wallet_charged:row.wallet_charged!==false},200,origin);
       const serviceLookup=await rest("services?id=eq."+encodeURIComponent(row.service_id)+"&select=name,price",serviceKey);
       const serviceRows=await readJson(serviceLookup); const service=Array.isArray(serviceRows)?serviceRows[0]:null;
       const config=service?SERVICES[String(service.name)]:null;
@@ -172,7 +172,7 @@ Deno.serve(async(req:Request)=>{
     const requestId=String(reservation?.request_id||""); if(!requestId)return reply({error:"Wallet reservation could not be confirmed."},500,origin);
     if(reservation.existing) {
       if(reservation.status==="failed")return reply({success:false,refunded:true,status:"failed",message:"This request previously failed and its wallet charge was reversed. Start a new request to try again."},200,origin);
-      return reply({success:true,verified:reservation.status==="succeeded",pending:reservation.status!=="succeeded",existing:true,status:reservation.status,charged_amount:Number(reservation.charged_amount)},200,origin);
+      return reply({success:true,verified:reservation.status==="succeeded",pending:reservation.status!=="succeeded",existing:true,status:reservation.status,charged_amount:Number(reservation.charged_amount),wallet_charged:reservation.wallet_charged!==false},200,origin);
     }
     let providerBody:any;
     if(config.slip) providerBody={field_code:config.code,reference,[config.providerInput]:value};
@@ -225,7 +225,7 @@ Deno.serve(async(req:Request)=>{
     const ref=String(p.transaction_ref||d.reference||"");
     const settled=await rpc("wallet_complete_arewasmart_verification",{p_request_id:requestId,p_provider_reference:ref,p_provider_cost:actual,p_safe_result:{provider:"Arewa Smart",service_name:service.name,service_type:config.kind}},serviceKey).catch(()=>false);
     if(!settled){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider completed the request, but wallet settlement is under review."},202,origin);}
-    return reply({success:true,verified:true,status:"succeeded",charged_amount:retail,data:config.slip?{pdf_base64:slipBase64,filename:String(p.filename||"EIS-identity-slip.pdf"),slip_name:String(p.slip_name||service.name),transaction_ref:ref}:d},200,origin);
+    return reply({success:true,verified:true,status:"succeeded",charged_amount:retail,wallet_charged:reservation.wallet_charged!==false,data:config.slip?{pdf_base64:slipBase64,filename:String(p.filename||"EIS-identity-slip.pdf"),slip_name:String(p.slip_name||service.name),transaction_ref:ref}:d},200,origin);
   } catch(e) {
     console.error("Arewa Smart identity service error:",e instanceof Error?e.name:"unexpected_error");
     return reply({error:"An unexpected identity service error occurred."},500,origin);
