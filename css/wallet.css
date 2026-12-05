@@ -573,7 +573,7 @@
   justify-content:flex-end!important;
   align-items:center!important;
   box-sizing:border-box!important;
-  margin:9px 0 16px!important;
+  margin:2px 0 12px!important;
   padding:0 2px!important;
 }
 .dashboard-page .eis-wallet-history-button{
@@ -620,7 +620,7 @@
 @media(max-width:640px){
   .dashboard-page .eis-wallet-card{padding-bottom:20px!important}
   .dashboard-page .eis-wallet-history-row{
-    margin:7px 0 13px!important;
+    margin:2px 0 10px!important;
     padding:0 1px!important;
   }
   .dashboard-page .eis-wallet-history-button{
