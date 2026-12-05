@@ -152,49 +152,33 @@ Deno.serve(async(req:Request)=>{
     if(!service||!config) return reply({error:"This service is not enabled."},403,origin);
     const retail=Number(service.price); if(!Number.isFinite(retail)||retail<=0) return reply({error:"The EIS retail price is not configured."},409,origin);
     const value=String(body[config.input]||"").trim();
-    if(config.input==="tracking_id" ? !/^[A-Za-z0-9]{8,40}$/.test(value) : !/^\d{10,11}$/.test(value)) return reply({error:config.input==="tracking_id"?"Enter a valid enrolment tracking ID (at least 8 letters or numbers).":"Enter a valid 10 or 11-digit number."},400,origin);
+    const isVnin=config.code==="S704";
+    if(config.input==="tracking_id" ? !/^[A-Za-z0-9]{8,40}$/.test(value) : isVnin ? !/^[A-Za-z0-9]{16,20}$/.test(value) : !/^\\d{11}$/.test(value)) return reply({error:config.input==="tracking_id"?"Enter a valid enrolment tracking ID (at least 8 letters or numbers).":isVnin?"Enter a valid 16–20 character VNIN.":"Enter a valid 11-digit NIN or BVN."},400,origin);
     let reference="";
-    if(config.slip) {
-      const verificationType=config.kind==="nin_slip"?"nin":"bvn";
-      // Never use the most recent verification reference blindly. Match the
-      // entered identity number against the HMAC saved for each successful
-      // verification, then use only that exact request's provider reference.
-      // Search all successful verifications for this user and identity type.
-      // Provider labels varied on older rows; the exact HMAC match below is the
-      // security boundary, so provider_name must not hide otherwise valid rows.
+    let verificationCost=0;
+    if(config.slip && config.kind==="nin_slip") {
+      const verificationConfig={code:isVnin?"V606":"610",endpoint:isVnin?"/nin/v2":"/nin/verify",input:"nin"};
+      try { verificationCost=await getProviderPrice(verificationConfig,token); }
+      catch { return reply({error:"Arewa Smart could not confirm the live NIN verification price. No wallet debit was made."},409,origin); }
+    } else if(config.slip) {
+      const verificationType="bvn";
       const refPath="wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+
-        "&service_type=eq."+verificationType+
-        "&status=eq.succeeded"+
-        "&provider_reference=not.is.null"+
-        "&select=service_id,request_hash,provider_reference,provider_name,created_at"+
-        "&order=created_at.desc&limit=1000";
+        "&service_type=eq."+verificationType+"&status=eq.succeeded&provider_reference=not.is.null"+
+        "&select=service_id,request_hash,provider_reference&order=created_at.desc&limit=1000";
       const refResponse=await rest(refPath,serviceKey);
       const refRows=await readJson(refResponse);
-      if(!refResponse.ok||!Array.isArray(refRows)) {
-        return reply({error:"Could not confirm a matching successful "+verificationType.toUpperCase()+" verification. No wallet charge was made."},503,origin);
-      }
+      if(!refResponse.ok||!Array.isArray(refRows)) return reply({error:"Could not confirm a matching successful BVN verification. No wallet charge was made."},503,origin);
       for(const prior of refRows) {
-        const priorServiceId=String(prior?.service_id||"");
-        const priorHash=String(prior?.request_hash||"");
-        const priorReference=String(prior?.provider_reference||"").trim();
-        if(!/^[0-9a-f-]{36}$/i.test(priorServiceId) ||
-           !/^[A-Za-z0-9_-]{6,80}$/.test(priorReference) ||
-           !/^[a-f0-9]{64}$/i.test(priorHash)) continue;
-        const expectedHash=await hmac(token,user.id+"|"+priorServiceId+"|"+verificationType+"|"+value);
-        if(expectedHash===priorHash) {
-          reference=priorReference;
-          break;
-        }
+        const priorServiceId=String(prior?.service_id||""), priorHash=String(prior?.request_hash||""), priorReference=String(prior?.provider_reference||"").trim();
+        if(!/^[0-9a-f-]{36}$/i.test(priorServiceId)||!/^[A-Za-z0-9_-]{6,80}$/.test(priorReference)||!/^[a-f0-9]{64}$/i.test(priorHash)) continue;
+        if(await hmac(token,user.id+"|"+priorServiceId+"|bvn|"+value)===priorHash){reference=priorReference;break;}
       }
-      if(!reference) {
-        return reply({
-          error:"The "+verificationType.toUpperCase()+" number you entered does not match a successful "+verificationType.toUpperCase()+" verification on this EIS account. Verify this exact number first. No wallet charge was made."
-        },409,origin);
-      }
+      if(!reference) return reply({error:"The BVN number must first be successfully verified on this EIS account. No wallet charge was made."},409,origin);
     }
     let providerCost:number;
     try{providerCost=await getProviderPrice(config,token);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin);}
-    if(providerCost>retail) return reply({error:"This service is paused because its provider cost is higher than the EIS price. No wallet debit was made."},409,origin);
+    const totalEstimatedCost=providerCost+verificationCost;
+    if(totalEstimatedCost>retail) return reply({error:"This service is temporarily unavailable because its EIS price does not cover the current provider charges. No wallet debit was made."},409,origin);
     const reqHash=await hmac(token,user.id+"|"+serviceId+"|"+config.kind+"|"+value+"|"+reference);
     let reservation:any;
     try{reservation=await rpc("wallet_reserve_verification",{p_user_id:user.id,p_service_id:serviceId,p_service_type:config.kind,p_idempotency_key:idem,p_request_hash:reqHash,p_amount:retail},serviceKey);}
@@ -209,6 +193,35 @@ Deno.serve(async(req:Request)=>{
     else if(config.fieldCode) providerBody={field_code:config.code,[config.providerInput]:value,description:"EIS customer request EIS-"+requestId};
     else providerBody={[config.providerInput]:value,ref:"EIS-"+requestId};
     let upstream:any;
+    let verificationPayload:any=null;
+    if(config.slip && config.kind==="nin_slip") {
+      const verifyPath=isVnin?"/nin/v2":"/nin/verify";
+      let verified:any;
+      try { verified=await providerFetch(verifyPath,token,"POST",{nin:value,ref:"EIS-"+requestId+"-VERIFY"}); }
+      catch { await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null); return reply({success:true,pending:true,status:"unknown",message:"NIN verification response is uncertain. Do not submit again; contact support if the status does not update."},202,origin); }
+      const vp=verified.payload;
+      if(!verified.response.ok||!vp||!success(vp)) {
+        if(vp&&failed(vp)&&verified.response.status>=400&&verified.response.status<500) {
+          await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(vp.code||"nin_verification_failed")},serviceKey);
+          return reply({success:false,refunded:true,status:"failed",error:String(vp.message||"NIN verification failed. Your wallet charge was reversed.")},422,origin);
+        }
+        await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+        return reply({success:true,pending:true,status:"unknown",message:"Arewa Smart has not confirmed the NIN verification result. Do not submit again."},202,origin);
+      }
+      const vd=vp.data&&typeof vp.data==="object"?vp.data:{};
+      const returnedNin=String(vd.nin||vd.NIN||"").trim();
+      if(returnedNin && returnedNin!==value) {
+        await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"nin_identity_mismatch"},serviceKey);
+        return reply({success:false,refunded:true,status:"failed",error:"The provider returned a different identity number. No slip was generated and your wallet charge was reversed."},422,origin);
+      }
+      reference=String(vd.reference||vp.transaction_ref||"").trim();
+      if(!/^[A-Za-z0-9_-]{6,80}$/.test(reference)) {
+        await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+        return reply({success:true,pending:true,status:"unknown",message:"NIN verification succeeded but no usable reference was returned. Contact support; do not submit again."},202,origin);
+      }
+      verificationPayload=vp;
+      providerBody={field_code:config.code,reference,[config.providerInput]:value};
+    }
     try{upstream=config.slip
       ? await providerSlipFetch(config.endpoint,token,providerBody)
       : await providerFetch(config.endpoint,token,"POST",providerBody);}
@@ -250,7 +263,10 @@ Deno.serve(async(req:Request)=>{
       await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"provider_did_not_return_pdf"},serviceKey);
       return reply({success:false,refunded:true,status:"failed",error:"Arewa Smart did not return a downloadable PDF. Your wallet charge was reversed."},422,origin);
     }
-    const reported=p.charge??d.charge; const actual=reported===undefined||reported===null?providerCost:Number(reported);
+    const reported=p.charge??d.charge;
+    const slipActual=reported===undefined||reported===null?providerCost:Number(reported);
+    const verifyActual=verificationPayload?Number(verificationPayload.charge??verificationPayload.data?.charge??verificationCost):0;
+    const actual=slipActual+verifyActual;
     if(!Number.isFinite(actual)||actual<0||actual>retail){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"Provider charge needs reconciliation. Do not submit again."},202,origin);}
     const ref=String(p.transaction_ref||d.reference||"");
     const settled=await rpc("wallet_complete_arewasmart_verification",{p_request_id:requestId,p_provider_reference:ref,p_provider_cost:actual,p_safe_result:{provider:"Arewa Smart",service_name:service.name,service_type:config.kind}},serviceKey).catch(()=>false);
