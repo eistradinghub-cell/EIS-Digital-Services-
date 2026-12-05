@@ -12,13 +12,6 @@
 :root{color-scheme:light;--page:#f5f7f7;--surface:#fff;--ink:#1d3038;--muted:#68777d;--line:#e1e8e7;--teal:#16857a;--teal-dark:#116c63;--soft:#eef7f5;--danger:#b42318;--success:#28784f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif}
-.site-header{position:sticky;top:0;z-index:3000;width:100%;background:rgba(255,255,255,.97);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);box-shadow:0 4px 18px rgba(24,65,125,.07)}
-.nav-row{width:100%;max-width:1200px;min-height:68px;margin:auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px}
-.brand{min-width:0}.brand-mark{flex:0 0 38px}.nav-links{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:nowrap}
-.nav-links a,.nav-links button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 10px;border:1px solid #d2def0;border-radius:8px;background:#fff;color:#17365f;font:600 12px/1.2 Arial,Helvetica,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
-.nav-links a.active{background:#2459df;border-color:#2459df;color:#fff}
-@media(max-width:700px){.nav-row{padding:9px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}.nav-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:7px}.nav-links a,.nav-links button{width:100%;min-height:42px;padding:7px 4px;font-size:12px}.brand{font-size:14px}}
-@media(max-width:370px){.nav-row{padding-left:8px;padding-right:8px}.nav-links{gap:5px}.nav-links a,.nav-links button{font-size:11px;padding:6px 2px}}
 .topbar{min-height:68px;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:15px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:800}
 .brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--teal);color:#fff}
@@ -65,25 +58,9 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 @media(max-width:600px){.topbar{padding:11px 14px}.brand{font-size:14px}.brand-mark{width:34px;height:34px}main{width:calc(100% - 24px);margin:23px auto 40px}.panel{padding:17px 14px}.service-grid{gap:9px}.service-option{padding:13px 11px}.service-option strong{font-size:12px}.service-option span{font-size:15px}.result-grid{grid-template-columns:1fr 1fr}.wallet-strip{padding:13px}.wallet-strip strong{font-size:18px}}
 @media(max-width:350px){.service-grid,.result-grid{grid-template-columns:1fr}}
 
-.header-actions{display:flex;align-items:center;gap:10px}.notification-area{position:relative}.notification-button{position:relative;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid #c7dcff;border-radius:8px;background:rgba(255,255,255,.88);color:#075bff;cursor:pointer}.notification-count{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;display:none;align-items:center;justify-content:center;border-radius:20px;background:#e33145;color:#fff;border:2px solid #fff;font-size:10px;font-weight:bold}.notification-dropdown{position:absolute;top:50px;right:0;z-index:4000;width:min(350px,88vw);max-height:390px;overflow-y:auto;padding:16px;display:none;border:1px solid #c7dcff;border-radius:10px;background:#fff;box-shadow:0 12px 30px rgba(7,91,255,.14)}.notification-dropdown.open{display:block}.notification-item{padding:12px 0;border-bottom:1px solid #edf1f8}.notification-item:last-child{border-bottom:0}.notification-item strong{display:block;margin-bottom:5px;color:#075bff;font-size:13px}.notification-item p{color:#536b8d;font-size:12px;line-height:1.6;overflow-wrap:anywhere}.notification-item time{display:block;margin-top:6px;color:#8495ad;font-size:10px}.account-settings-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 11px;border:1px solid #c7dcff;border-radius:8px;background:#fff;color:#17365f;text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap}@media(max-width:700px){.header-actions{grid-column:2;grid-row:1;justify-self:end}.dashboard-page .nav-row{grid-template-columns:minmax(0,1fr) auto!important}.dashboard-page .nav-links{grid-column:1/-1!important;grid-row:2!important}.dashboard-page .header-actions{grid-column:2!important;grid-row:1!important}.account-settings-button span{display:none}}
-
-/* Keep the dashboard header's exact desktop/mobile grouping on verification pages. */
-@media(min-width:701px){.dashboard-page .nav-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto auto!important}.dashboard-page .nav-links{grid-column:3!important;grid-row:1!important;width:auto!important;display:flex!important;flex-wrap:nowrap!important}.dashboard-page .notification-area{grid-column:2!important;grid-row:1!important}.dashboard-page .header-actions{display:contents!important}.dashboard-page .account-settings-button{grid-column:4!important;grid-row:1!important}}
-@media(max-width:700px){.dashboard-page .header-actions{display:flex!important;grid-column:2!important;grid-row:1!important;align-items:center;gap:8px}.dashboard-page .notification-area,.dashboard-page .account-settings-button{grid-column:auto!important;grid-row:auto!important}.dashboard-page .nav-links{grid-column:1/-1!important;grid-row:2!important}}
 </style>
 </head>
-<body class="dashboard-page">
-<header class="site-header">
-  <div class="nav-row">
-    <a class="brand" href="dashboard.html"><span class="brand-mark" id="site-logo-placeholder" aria-hidden="true">E</span><span>EIS<small>Digital Services</small></span></a>
-    <nav class="nav-links" aria-label="Main navigation">
-      <a href="dashboard.html">Dashboard</a>
-      <a href="marketplace.html">Marketplace</a>
-      <a href="admin.html" id="verification-nav-admin" hidden>Admin Panel</a>
-      <button type="button" id="verification-nav-logout">Log out</button>
-    </nav>
-  </div>
-</header>
+<body>
 <main>
   <div class="page-heading">
     <h1 id="page-title">Identity Verification</h1>
@@ -162,72 +139,15 @@ let busy = false;
 
 $("year").textContent = String(new Date().getFullYear());
 
-async function applyVerificationPageLogo() {
-  const placeholder = $("site-logo-placeholder");
-  if (!placeholder) return;
-
-  try {
-    const { data, error } = await supabase
-      .from("site_settings")
-      .select("setting_value")
-      .eq("setting_key", "site_logo")
-      .maybeSingle();
-
-    if (error) throw error;
-
-    let setting = data?.setting_value;
-    if (typeof setting === "string") {
-      try { setting = JSON.parse(setting); } catch (_) {}
-    }
-
-    const logoUrl = typeof setting === "string"
-      ? setting
-      : setting?.url || setting?.publicUrl || setting?.public_url || "";
-
-    if (!logoUrl) return;
-
-    const logo = document.createElement("img");
-    logo.src = logoUrl;
-    logo.alt = "EIS Digital Services";
-    logo.width = 38;
-    logo.height = 38;
-    logo.style.cssText = "display:block;width:38px;height:38px;object-fit:contain;border-radius:0;background:transparent";
-    logo.addEventListener("error", () => logo.replaceWith(placeholder), { once: true });
-    placeholder.replaceWith(logo);
-  } catch (error) {
-    console.warn("Website logo could not be loaded on the verification page:", error);
-  }
-}
-
-applyVerificationPageLogo();
-
-async function setupVerificationNavigation() {
-  const logout = $("verification-nav-logout");
-  logout?.addEventListener("click", async () => {
-    logout.disabled = true; logout.textContent = "Logging out…";
-    const { error } = await supabase.auth.signOut({ scope: "local" });
-    if (error) { logout.disabled = false; logout.textContent = "Log out"; console.error("Sign out failed:", error); return; }
+async function ensureVerificationSession() {
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) {
     window.location.replace("index.html");
-  });
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) { window.location.replace("index.html"); return; }
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (["admin","super_admin"].includes(String(profile?.role || "").trim().toLowerCase())) $("verification-nav-admin").hidden = false;
-
-  const list=$("notifications-list"), count=$("notification-count"), button=$("notification-button"), dropdown=$("notification-dropdown");
-  let items=[];
-  try {
-    const {data,error}=await supabase.from("notifications").select("id,user_id,title,message,is_read,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(20);
-    if(error) throw error; items=data||[];
-    const unread=items.filter(x=>!x.is_read).length; count.textContent=unread>99?"99+":String(unread); count.style.display=unread?"flex":"none";
-    list.replaceChildren();
-    if(!items.length){const p=document.createElement("p");p.textContent="You’re all caught up. New notifications will appear here.";list.append(p);}
-    items.forEach(x=>{const row=document.createElement("div");row.className="notification-item";const title=document.createElement("strong");title.textContent=x.title||"Notification";const msg=document.createElement("p");msg.textContent=x.message||"";const time=document.createElement("time");time.textContent=x.created_at?new Date(x.created_at).toLocaleString():"";row.append(title,msg,time);list.append(row);});
-  } catch(error){console.error("Notifications loading error:",error);list.textContent="Notifications are temporarily unavailable.";}
-  button?.addEventListener("click",async()=>{const opened=dropdown.classList.toggle("open");button.setAttribute("aria-expanded",String(opened));if(opened){const ids=items.filter(x=>!x.is_read).map(x=>x.id);if(ids.length){const {error}=await supabase.from("notifications").update({is_read:true}).eq("user_id",user.id).in("id",ids).eq("is_read",false);if(!error){items=items.map(x=>({...x,is_read:true}));count.style.display="none";}}}});
-  document.addEventListener("click",event=>{if(!button?.contains(event.target)&&!dropdown?.contains(event.target)){dropdown?.classList.remove("open");button?.setAttribute("aria-expanded","false");}});
+    return false;
+  }
+  return true;
 }
-setupVerificationNavigation();
+ensureVerificationSession();
 $("page-title").textContent = type === "bvn" ? "BVN Verifications" : "NIN Verifications";
 if (type === "nin") $("page-title").style.color = "var(--teal)";
 const pageCopy = $("page-copy");
