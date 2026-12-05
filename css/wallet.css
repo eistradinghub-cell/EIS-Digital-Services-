@@ -641,3 +641,14 @@
 @media(max-width:360px){
   .dashboard-page .eis-wallet-history-button{padding:6px 9px!important}
 }
+
+
+/* Fine-tune the gap between the wallet card and its History shortcut. */
+.dashboard-page main.dashboard-main > .eis-wallet-history-row{
+  margin-top:6px!important;
+}
+@media(max-width:640px){
+  .dashboard-page main.dashboard-main > .eis-wallet-history-row{
+    margin-top:5px!important;
+  }
+}
