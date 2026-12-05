@@ -254,28 +254,75 @@ function safeDisplayData(data) {
 }
 async function buildEisNinSlip(data) {
   const { jsPDF } = await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
-  const doc = new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
   const raw = data.identity_data && typeof data.identity_data === "object" ? data.identity_data : {};
   const pick = (...keys) => { for (const key of keys) { const v=raw[key]; if(v!==undefined&&v!==null&&String(v).trim()) return String(v).trim(); } return ""; };
-  const code=String(data.slip_code||"S701"), tier=code==="S703"?"PREMIUM":code==="S702"?"STANDARD":"REGULAR";
+  const code=String(data.slip_code||"S701").toUpperCase();
+  const tier=code==="S703"?"PREMIUM":code==="S702"?"STANDARD":"REGULAR";
   const navy=[20,39,78],teal=[22,133,122],pale=[244,247,249],ink=[34,45,59],muted=[103,115,128],line=[214,222,229];
-  const fullName=[pick("surname","last_name","lastName"),pick("firstname","first_name","firstName","given_name"),pick("middlename","middle_name","middleName")].filter(Boolean).join(" ").toUpperCase();
-  const fields=[
-    ["NATIONAL IDENTIFICATION NUMBER",pick("nin","NIN")||String(data.nin||"")],
-    ["SURNAME",pick("surname","last_name","lastName")],
-    ["FIRST NAME",pick("firstname","first_name","firstName","given_name")],
-    ["MIDDLE NAME",pick("middlename","middle_name","middleName")],
+  const surname=pick("surname","last_name","lastName");
+  const firstName=pick("firstname","first_name","firstName","given_name");
+  const middleName=pick("middlename","middle_name","middleName");
+  const fullName=[surname,firstName,middleName].filter(Boolean).join(" ").toUpperCase()||"NAME NOT RETURNED";
+  const nin=pick("nin","NIN")||String(data.nin||"NOT RETURNED");
+  const photo=pick("photo","photograph","image","picture","passport_photo");
+  const photoData=photo?(photo.startsWith("data:image/")?photo:"data:image/jpeg;base64,"+photo):"";
+  const personalFields=[
     ["DATE OF BIRTH",pick("birthdate","date_of_birth","dateOfBirth","dob","birthDate")],
     ["GENDER",pick("gender")],
-    ["TELEPHONE NUMBER",pick("telephoneno","phone_number","phoneNumber","phone")],
+    ["PHONE NUMBER",pick("telephoneno","phone_number","phoneNumber","phone")],
     ["STATE OF ORIGIN",pick("state_of_origin","stateOfOrigin","state")],
     ["LGA OF ORIGIN",pick("lga_of_origin","lgaOfOrigin")],
     ["RESIDENTIAL ADDRESS",pick("residential_address","address","residentialAddress")],
     ["NATIONALITY",pick("nationality")]
   ].filter(([,v])=>v);
+  if(code==="S703"){
+    // Premium is a distinct landscape card-style EIS information copy.
+    const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a5"});
+    const W=210,H=148;
+    doc.setFillColor(255,255,255);doc.rect(0,0,W,H,"F");
+    doc.setFillColor(...navy);doc.rect(0,0,W,29,"F");
+    doc.setFillColor(...teal);doc.rect(0,29,W,2.2,"F");
+    doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text("EIS DIGITAL SERVICES",12,13);
+    doc.setFont("helvetica","normal");doc.setFontSize(7);doc.text("NATIONAL IDENTITY INFORMATION",12,20);
+    doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("PREMIUM INFORMATION COPY",198,13,{align:"right"});
+    doc.setFont("helvetica","normal");doc.setFontSize(7);doc.text("SERVICE CODE  S703",198,20,{align:"right"});
+    // Main identity panel
+    doc.setFillColor(...pale);doc.roundedRect(9,37,192,39,2,2,"F");
+    doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text("FULL NAME",48,46);
+    doc.setTextColor(...navy);doc.setFontSize(13);doc.text(doc.splitTextToSize(fullName,143).slice(0,2),48,54);
+    doc.setTextColor(...muted);doc.setFontSize(6.5);doc.text("NATIONAL IDENTIFICATION NUMBER",48,66);
+    doc.setTextColor(...navy);doc.setFontSize(16);doc.text(nin,48,73);
+    // Portrait frame; only display a supplied provider photo, never a placeholder portrait.
+    doc.setFillColor(255,255,255);doc.setDrawColor(...line);doc.roundedRect(15,40,25,31,1.5,1.5,"FD");
+    if(photoData){try{const fmt=photoData.startsWith("data:image/png")?"PNG":"JPEG";doc.addImage(photoData,fmt,16,41,23,29,undefined,"FAST");}catch(_){doc.setTextColor(...muted);doc.setFontSize(5.5);doc.text("PHOTO",27.5,57,{align:"center"});}}
+    else{doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(5.5);doc.text("PHOTO NOT",27.5,55,{align:"center"});doc.text("PROVIDED",27.5,60,{align:"center"});}
+    // Information grid
+    doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(8);doc.text("PERSONAL DETAILS",12,87);
+    doc.setDrawColor(...teal);doc.setLineWidth(.6);doc.line(12,90,198,90);
+    const positions=[[12,99],[76,99],[140,99],[12,117],[76,117],[140,117],[12,135]];
+    personalFields.slice(0,7).forEach(([label,value],i)=>{
+      const [x,y]=positions[i];doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(5.5);doc.text(label,x,y);
+      doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(7.2);
+      const max= i===5?58:58;
+      doc.text(doc.splitTextToSize(String(value),max).slice(0,2),x,y+5);
+    });
+    doc.setDrawColor(...line);doc.line(12,140,198,140);
+    doc.setTextColor(150,60,52);doc.setFont("helvetica","bold");doc.setFontSize(5.8);
+    doc.text("EIS-GENERATED INFORMATION COPY — NOT AN OFFICIAL NIMC DOCUMENT",105,145,{align:"center"});
+    doc.setDrawColor(...teal);doc.setLineWidth(1);doc.roundedRect(5,5,200,138,2,2,"S");
+    return doc.output("blob");
+  }
+  // Regular and Standard retain the existing A4 information-copy format.
+  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  const fields=[
+    ["NATIONAL IDENTIFICATION NUMBER",nin],["SURNAME",surname],["FIRST NAME",firstName],
+    ["MIDDLE NAME",middleName],["DATE OF BIRTH",pick("birthdate","date_of_birth","dateOfBirth","dob","birthDate")],
+    ["GENDER",pick("gender")],["TELEPHONE NUMBER",pick("telephoneno","phone_number","phoneNumber","phone")],
+    ["STATE OF ORIGIN",pick("state_of_origin","stateOfOrigin","state")],["LGA OF ORIGIN",pick("lga_of_origin","lgaOfOrigin")],
+    ["RESIDENTIAL ADDRESS",pick("residential_address","address","residentialAddress")],["NATIONALITY",pick("nationality")]
+  ].filter(([,v])=>v);
   doc.setFillColor(255,255,255);doc.rect(0,0,210,297,"F");
-  doc.setFillColor(...navy);doc.rect(0,0,210,34,"F");
-  doc.setFillColor(...teal);doc.rect(0,34,210,2,"F");
+  doc.setFillColor(...navy);doc.rect(0,0,210,34,"F");doc.setFillColor(...teal);doc.rect(0,34,210,2,"F");
   doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(15);doc.text("EIS DIGITAL SERVICES",14,15);
   doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("NATIONAL IDENTITY INFORMATION",14,22);
   doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text(tier+" COPY  |  "+code,196,16,{align:"right"});
@@ -283,22 +330,28 @@ async function buildEisNinSlip(data) {
   doc.setDrawColor(...line);doc.setLineWidth(.35);doc.roundedRect(12,43,186,224,2,2,"S");
   doc.setFillColor(...pale);doc.roundedRect(16,47,178,38,1.5,1.5,"F");
   doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("FULL NAME",21,55);
-  doc.setTextColor(...navy);doc.setFontSize(11.5);doc.text(doc.splitTextToSize(fullName||"NAME NOT RETURNED",128).slice(0,2),21,63);
+  doc.setTextColor(...navy);doc.setFontSize(11.5);doc.text(doc.splitTextToSize(fullName,128).slice(0,2),21,63);
   doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text("NATIONAL IDENTIFICATION NUMBER",21,74);
-  doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text(pick("nin","NIN")||String(data.nin||"NOT RETURNED"),21,81);
-  const photo=pick("photo","photograph","image","picture","passport_photo");
-  if(photo){try{const imageData=photo.startsWith("data:image/")?photo:"data:image/jpeg;base64,"+photo;const format=imageData.startsWith("data:image/png")?"PNG":"JPEG";doc.addImage(imageData,format,158,49,29,31,undefined,"FAST");doc.setDrawColor(...line);doc.rect(158,49,29,31);}catch(_){}}
+  doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text(nin,21,81);
+  if(photoData){try{doc.addImage(photoData,photoData.startsWith("data:image/png")?"PNG":"JPEG",158,49,29,31,undefined,"FAST");doc.setDrawColor(...line);doc.rect(158,49,29,31);}catch(_){}}
   doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("PERSONAL INFORMATION",20,97);
   doc.setDrawColor(...teal);doc.setLineWidth(.7);doc.line(20,100,190,100);
-  let y=109;const colW=80,rowH=21;
-  const rows=Math.ceil(fields.length/2),refY=Math.min(239,y+rows*rowH+5);
-  doc.setFillColor(...pale);doc.roundedRect(18,refY,174,17,1.5,1.5,"F");
+  const gridY=109,cellW=83,cellH=25;
+  fields.forEach(([label,value],i)=>{
+    const col=i%2,row=Math.floor(i/2),x=20+col*86,y=gridY+row*cellH;
+    if(y>226)return;
+    doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6);doc.text(label,x,y);
+    doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(8);
+    doc.text(doc.splitTextToSize(String(value),cellW).slice(0,2),x,y+6);
+  });
+  const refY=244;
+  doc.setFillColor(...pale);doc.roundedRect(18,refY,174,15,1.5,1.5,"F");
   doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6);doc.text("EIS TRANSACTION REFERENCE",22,refY+6);
   doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(String(data.reference||data.transaction_ref||"Not supplied").slice(0,70),22,refY+12);
-  doc.setTextColor(155,65,55);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("EIS-GENERATED COPY — NOT AN OFFICIAL NIMC DOCUMENT",105,refY+27,{align:"center"});
-  doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.text("For an official NIN slip, use NIMC-authorised channels.",105,refY+33,{align:"center"});
+  doc.setTextColor(155,65,55);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("EIS-GENERATED COPY — NOT AN OFFICIAL NIMC DOCUMENT",105,269,{align:"center"});
+  doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.text("For an official NIN slip, use NIMC-authorised channels.",105,275,{align:"center"});
   doc.setDrawColor(...line);doc.line(14,280,196,280);doc.setFontSize(7);doc.text("EIS Digital Services",14,286);doc.text("Generated: "+new Date().toLocaleDateString(),196,286,{align:"right"});
-  if(code==="S703"){doc.setDrawColor(...teal);doc.setLineWidth(1);doc.roundedRect(7,7,196,283,2,2,"S");}else if(code==="S702"){doc.setDrawColor(...teal);doc.setLineWidth(.5);doc.rect(10,10,190,277);}
+  if(code==="S702"){doc.setDrawColor(...teal);doc.setLineWidth(.5);doc.rect(10,10,190,277);}
   return doc.output("blob");
 }
 function addEisSlipDownload(data,container){
