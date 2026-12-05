@@ -628,9 +628,11 @@ async function runArewaSmartCheck(action) {
 const VT_FIELDS = [
  ["firstName","First name"],["middleName","Middle name"],["lastName","Last name"],["fullName","Full name"],
  ["nin","NIN number"],["bvn","BVN number"],["birthDate","Date of birth"],["gender","Gender"],
- ["phoneNumber","Phone number"],["residentialAddress","Residential address"],["stateOfOrigin","State of origin"],
- ["lgaOfOrigin","LGA of origin"],["stateOfResidence","State of residence"],["lgaOfResidence","LGA of residence"],
- ["nationality","Nationality"],["reference","EIS reference"]
+ ["phoneNumber","Phone number"],["email","Email address"],["residentialAddress","Residential address"],
+ ["stateOfOrigin","State of origin"],["lgaOfOrigin","LGA of origin"],["stateOfResidence","State of residence"],
+ ["lgaOfResidence","LGA of residence"],["nationality","Nationality"],["photo","Customer photo URL"],
+ ["reference","EIS reference"],["providerReference","Provider reference"],["status","Verification status"],
+ ["issueDate","Issue date"],["trackingId","Tracking / document ID"],["custom","Other provider field"]
 ];
 let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null;
 const vtDefaultStyle={x:8,y:12,width:32,height:5,fontSize:10,color:"#14274e",align:"left",visible:true,bold:false};
@@ -640,7 +642,7 @@ function vtId(){return "el-"+crypto.randomUUID();}
 function vtNew(kind){
  const el={id:vtId(),kind,label:kind==="text"?"Custom text":kind==="photo"?"Customer photo":kind==="qr"?"QR code": "First name",field:kind==="field"?"firstName":"",text:kind==="text"?"Enter text": "",qrContent:"",...vtDefaultStyle};
  if(kind==="photo"){el.width=18;el.height=22;}
- if(kind==="qr"){el.width=18;el.height=18;}
+ if(kind==="qr"){el.width=18;el.height=18;el.qrContent="{reference}";}
  vtElements.push(el);vtSelectedId=el.id;vtRenderElements();vtLoadElementControls();
 }
 function vtCurrent(){return vtElements.find(e=>e.id===vtSelectedId);}
@@ -649,9 +651,10 @@ function vtLoadElementControls(){
  if(!e){panel.hidden=true;empty.hidden=false;return;}
  panel.hidden=false;empty.hidden=true;
  $("vt-el-label").value=e.label||"";
- $("vt-el-kind").value=e.kind;
  $("vt-el-field-wrap").hidden=e.kind!=="field";
  $("vt-el-field").value=e.field||"firstName";
+ $("vt-el-custom-field-wrap").hidden=e.kind!=="field"||e.field!=="custom";
+ $("vt-el-custom-field").value=e.customField||"";
  $("vt-el-text-wrap").hidden=e.kind!=="text";
  $("vt-el-text").value=e.text||"";
  $("vt-el-qr-wrap").hidden=e.kind!=="qr";
@@ -662,7 +665,8 @@ function vtLoadElementControls(){
 }
 function vtUpdateElement(){
  const e=vtCurrent();if(!e)return;
- e.label=$("vt-el-label").value;e.field=$("vt-el-field").value;e.text=$("vt-el-text").value;e.qrContent=$("vt-el-qr").value;
+ e.label=$("vt-el-label").value;e.field=$("vt-el-field").value;e.customField=$("vt-el-custom-field").value.trim();e.text=$("vt-el-text").value;e.qrContent=$("vt-el-qr").value;
+ $("vt-el-custom-field-wrap").hidden=e.kind!=="field"||e.field!=="custom";
  ["x","y","width","height","fontSize"].forEach(k=>{const n=Number($("vt-el-"+k).value);e[k]=Math.max(k==="fontSize"?5:0,Math.min(100,Number.isFinite(n)?n:0));});
  e.color=$("vt-el-color").value;e.align=$("vt-el-align").value;e.bold=$("vt-el-bold").checked;e.visible=$("vt-el-visible").checked;
  vtRenderElements();
@@ -692,7 +696,7 @@ async function loadVerificationTemplateEditor(){
   $("vt-add-field").addEventListener("click",()=>vtNew("field"));$("vt-add-text").addEventListener("click",()=>vtNew("text"));
   $("vt-add-photo").addEventListener("click",()=>vtNew("photo"));$("vt-add-qr").addEventListener("click",()=>vtNew("qr"));
   $("vt-delete-element").addEventListener("click",()=>{vtElements=vtElements.filter(e=>e.id!==vtSelectedId);vtSelectedId=null;vtLoadElementControls();vtRenderElements();});
-  ["label","field","text","qr","x","y","width","height","fontSize","color","align","bold","visible"].forEach(k=>$( "vt-el-"+k)?.addEventListener("input",vtUpdateElement));
+  ["label","field","custom-field","text","qr","x","y","width","height","fontSize","color","align","bold","visible"].forEach(k=>$( "vt-el-"+k)?.addEventListener("input",vtUpdateElement));
   $("vt-save-button").addEventListener("click",vtSaveTemplate);
  }
  try{

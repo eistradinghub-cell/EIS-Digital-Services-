@@ -334,23 +334,34 @@ async function buildConfiguredTemplatePdf(data,template){
  const w=doc.internal.pageSize.getWidth(),h=doc.internal.pageSize.getHeight();
  doc.addImage(sourceUrl,blob.type.includes("png")?"PNG":blob.type.includes("webp")?"WEBP":"JPEG",0,0,w,h,undefined,"FAST");
  const raw=data.identity_data&&typeof data.identity_data==="object"?{...data.identity_data,...data}:{...data};
- const aliases={firstName:["firstName","first_name","firstname","given_name"],middleName:["middleName","middle_name","middlename"],lastName:["lastName","last_name","surname"],fullName:["fullName","full_name"],nin:["nin","NIN"],bvn:["bvn","BVN"],birthDate:["birthDate","dateOfBirth","birthdate","date_of_birth","dob"],gender:["gender"],phoneNumber:["phoneNumber","phone_number","phone","telephoneno"],residentialAddress:["residentialAddress","residential_address","address"],stateOfOrigin:["stateOfOrigin","state_of_origin"],lgaOfOrigin:["lgaOfOrigin","lga_of_origin"],stateOfResidence:["stateOfResidence","state_of_residence"],lgaOfResidence:["lgaOfResidence","lga_of_residence"],nationality:["nationality"],reference:["reference","transaction_ref"]};
- const pick=(keys)=>{for(const k of keys||[]){const v=raw[k];if(v!==undefined&&v!==null&&String(v).trim())return String(v).trim();}return "";};
+ const aliases={
+ firstName:["firstName","first_name","firstname","given_name"],middleName:["middleName","middle_name","middlename"],lastName:["lastName","last_name","surname","family_name"],fullName:["fullName","full_name","name"],
+ nin:["nin","NIN","nin_number","ninNumber"],bvn:["bvn","BVN","bvn_number","bvnNumber"],birthDate:["birthDate","dateOfBirth","birthdate","date_of_birth","dob"],
+ gender:["gender","sex"],phoneNumber:["phoneNumber","phone_number","phone","telephoneno","mobile"],email:["email","email_address"],
+ residentialAddress:["residentialAddress","residential_address","address","full_address"],stateOfOrigin:["stateOfOrigin","state_of_origin"],
+ lgaOfOrigin:["lgaOfOrigin","lga_of_origin"],stateOfResidence:["stateOfResidence","state_of_residence"],lgaOfResidence:["lgaOfResidence","lga_of_residence"],
+ nationality:["nationality","country"],photo:["photo","photograph","image","picture","passport_photo","photo_url","passport"],
+ reference:["reference","transaction_ref","transaction_reference","request_id"],providerReference:["providerReference","provider_reference","provider_ref"],
+ status:["status","verification_status"],issueDate:["issueDate","issue_date","date_issued"],trackingId:["trackingId","tracking_id","document_number","slip_number"]
+};
+ const pathValue=(obj,path)=>String(path||"").split(".").reduce((v,k)=>v&&typeof v==="object"?v[k]:undefined,obj);
+ const pick=(keys)=>{for(const k of keys||[]){let v=pathValue(raw,k);if(v===undefined||v===null||v==="")v=pathValue(data,k);if(v!==undefined&&v!==null&&typeof v!=="object"&&String(v).trim())return String(v).trim();}return "";};
+ const pickPhoto=()=>{for(const k of aliases.photo){const value=pathValue(raw,k)??pathValue(data,k);if(typeof value==="string"&&value.trim())return value.trim();}return "";};
  let elements=Array.isArray(template.elements)?template.elements:[];
  if(!elements.length)elements=Object.entries(template.fields||{}).map(([field,c])=>({kind:"field",field,...c,width:30,height:5}));
- const valueFor=e=>e.kind==="field"?pick(aliases[e.field]||[e.field]):"";
+ const valueFor=e=>e.kind==="field"?(e.field==="custom"?pick([e.customField]):pick(aliases[e.field]||[e.field])):"";
  const addRemoteImage=async(src,x,y,ww,hh)=>{let dataUrl=src;if(/^https?:/i.test(src)){const r=await fetch(src,{mode:"cors"});if(!r.ok)throw new Error("Customer photo could not be loaded.");const b=await r.blob();dataUrl=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b);});}const fmt=String(dataUrl).startsWith("data:image/png")?"PNG":String(dataUrl).startsWith("data:image/webp")?"WEBP":"JPEG";doc.addImage(dataUrl,fmt,x,y,ww,hh,undefined,"FAST");};
  for(const el of elements){
   if(el.visible===false)continue;
   const x=Math.max(0,Math.min(100,Number(el.x)||0))*w/100,y=Math.max(0,Math.min(100,Number(el.y)||0))*h/100;
   const ww=Math.max(1,Math.min(100,Number(el.width)||20))*w/100,hh=Math.max(1,Math.min(100,Number(el.height)||5))*h/100;
   if(el.kind==="photo"){
-   const photo=pick(["photo","photograph","image","picture","passport_photo"]);
+   const photo=pickPhoto();
    if(photo){try{await addRemoteImage(/^data:image\//i.test(photo)?photo:/^[A-Za-z0-9+/=]+$/.test(photo)?"data:image/jpeg;base64,"+photo:photo,x,y,ww,hh);}catch(err){console.warn("Photo element skipped",err);}}
    continue;
   }
   if(el.kind==="qr"){
-   let qr=String(el.qrContent||"").replace(/\{([a-zA-Z0-9_]+)\}/g,(_,k)=>pick(aliases[k]||[k])||String(raw[k]||""));
+   let qr=String(el.qrContent||"").replace(/\{([a-zA-Z0-9_.]+)\}/g,(_,k)=>pick(aliases[k]||[k])||pick([k])||"");
    if(qr){try{const QRCode=(await import("https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm")).default;const qrUrl=await QRCode.toDataURL(qr,{margin:0,width:512});doc.addImage(qrUrl,"PNG",x,y,ww,hh,undefined,"FAST");}catch(err){console.warn("QR element skipped",err);}}
    continue;
   }
