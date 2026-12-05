@@ -624,6 +624,111 @@ async function runArewaSmartCheck(action) {
     }
 }
 
+
+const VT_FIELDS = [
+ ["firstName","First name"],["middleName","Middle name"],["lastName","Last name"],["fullName","Full name"],
+ ["nin","NIN number"],["bvn","BVN number"],["birthDate","Date of birth"],["gender","Gender"],
+ ["phoneNumber","Phone number"],["residentialAddress","Residential address"],["stateOfOrigin","State of origin"],
+ ["lgaOfOrigin","LGA of origin"],["stateOfResidence","State of residence"],["lgaOfResidence","LGA of residence"],
+ ["nationality","Nationality"],["reference","EIS reference"]
+];
+let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null;
+const vtDefaultStyle={x:8,y:12,width:32,height:5,fontSize:10,color:"#14274e",align:"left",visible:true,bold:false};
+function vtKey(){return $("vt-service")?.value||"NIN-S701";}
+function vtFeedback(t,e=false){const n=$("vt-image-status");if(n){n.textContent=t;n.style.color=e?"#b42318":"#60716d";}}
+function vtId(){return "el-"+crypto.randomUUID();}
+function vtNew(kind){
+ const el={id:vtId(),kind,label:kind==="text"?"Custom text":kind==="photo"?"Customer photo":kind==="qr"?"QR code": "First name",field:kind==="field"?"firstName":"",text:kind==="text"?"Enter text": "",qrContent:"",...vtDefaultStyle};
+ if(kind==="photo"){el.width=18;el.height=22;}
+ if(kind==="qr"){el.width=18;el.height=18;}
+ vtElements.push(el);vtSelectedId=el.id;vtRenderElements();vtLoadElementControls();
+}
+function vtCurrent(){return vtElements.find(e=>e.id===vtSelectedId);}
+function vtLoadElementControls(){
+ const e=vtCurrent(),panel=$("vt-element-controls"),empty=$("vt-no-element");
+ if(!e){panel.hidden=true;empty.hidden=false;return;}
+ panel.hidden=false;empty.hidden=true;
+ $("vt-el-label").value=e.label||"";
+ $("vt-el-kind").value=e.kind;
+ $("vt-el-field-wrap").hidden=e.kind!=="field";
+ $("vt-el-field").value=e.field||"firstName";
+ $("vt-el-text-wrap").hidden=e.kind!=="text";
+ $("vt-el-text").value=e.text||"";
+ $("vt-el-qr-wrap").hidden=e.kind!=="qr";
+ $("vt-el-qr").value=e.qrContent||"";
+ ["x","y","width","height","fontSize"].forEach(k=>$("vt-el-"+k).value=e[k]??0);
+ $("vt-el-color").value=e.color||"#14274e";$("vt-el-align").value=e.align||"left";
+ $("vt-el-bold").checked=!!e.bold;$("vt-el-visible").checked=e.visible!==false;
+}
+function vtUpdateElement(){
+ const e=vtCurrent();if(!e)return;
+ e.label=$("vt-el-label").value;e.field=$("vt-el-field").value;e.text=$("vt-el-text").value;e.qrContent=$("vt-el-qr").value;
+ ["x","y","width","height","fontSize"].forEach(k=>{const n=Number($("vt-el-"+k).value);e[k]=Math.max(k==="fontSize"?5:0,Math.min(100,Number.isFinite(n)?n:0));});
+ e.color=$("vt-el-color").value;e.align=$("vt-el-align").value;e.bold=$("vt-el-bold").checked;e.visible=$("vt-el-visible").checked;
+ vtRenderElements();
+}
+function vtSample(e){
+ if(e.kind==="field")return (VT_FIELDS.find(x=>x[0]===e.field)?.[1]||e.field)+" · sample";
+ if(e.kind==="photo")return "PHOTO";
+ if(e.kind==="qr")return "QR";
+ return e.text||"Custom text";
+}
+function vtRenderElements(){
+ const layer=$("vt-element-layer");if(!layer)return;layer.replaceChildren();
+ vtElements.forEach(e=>{
+  const node=document.createElement("div");node.className="vt-canvas-element"+(e.id===vtSelectedId?" selected":"");
+  Object.assign(node.style,{left:e.x+"%",top:e.y+"%",width:e.width+"%",height:e.height+"%",color:e.color,fontSize:Math.max(7,Math.min(30,e.fontSize))+"px",textAlign:e.align,fontWeight:e.bold?"700":"400",display:e.visible===false?"none":"flex"});
+  node.textContent=vtSample(e);node.dataset.id=e.id;node.title="Drag to move · select to edit";
+  node.addEventListener("pointerdown",ev=>{if(ev.target.classList.contains("vt-resize"))return;ev.preventDefault();vtSelectedId=e.id;vtLoadElementControls();vtRenderElements();const rect=$("vt-preview-stage").getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,ox=e.x,oy=e.y;node.setPointerCapture(ev.pointerId);node.onpointermove=mv=>{e.x=Math.max(0,Math.min(100,ox+(mv.clientX-sx)/rect.width*100));e.y=Math.max(0,Math.min(100,oy+(mv.clientY-sy)/rect.height*100));$("vt-el-x").value=e.x.toFixed(1);$("vt-el-y").value=e.y.toFixed(1);node.style.left=e.x+"%";node.style.top=e.y+"%";};node.onpointerup=()=>{node.onpointermove=null;};});
+  const handle=document.createElement("span");handle.className="vt-resize";handle.addEventListener("pointerdown",ev=>{ev.preventDefault();ev.stopPropagation();vtSelectedId=e.id;vtLoadElementControls();const rect=$("vt-preview-stage").getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,ow=e.width,oh=e.height;handle.setPointerCapture(ev.pointerId);handle.onpointermove=mv=>{e.width=Math.max(2,Math.min(100,ow+(mv.clientX-sx)/rect.width*100));e.height=Math.max(2,Math.min(100,oh+(mv.clientY-sy)/rect.height*100));$("vt-el-width").value=e.width.toFixed(1);$("vt-el-height").value=e.height.toFixed(1);node.style.width=e.width+"%";node.style.height=e.height+"%";};handle.onpointerup=()=>{handle.onpointermove=null;};});
+  node.append(handle);node.addEventListener("click",()=>{vtSelectedId=e.id;vtLoadElementControls();vtRenderElements();});layer.append(node);
+ });
+}
+async function loadVerificationTemplateEditor(){
+ if(!$("vt-service")||String(currentProfile?.role||"").toLowerCase()!=="super_admin")return;
+ if($("vt-service").dataset.ready!=="true"){
+  $("vt-service").dataset.ready="true";$("vt-el-field").innerHTML=VT_FIELDS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");$("vt-image-file").addEventListener("change",vtChooseImage);
+  $("vt-service").addEventListener("change",loadVerificationTemplateEditor);
+  $("vt-add-field").addEventListener("click",()=>vtNew("field"));$("vt-add-text").addEventListener("click",()=>vtNew("text"));
+  $("vt-add-photo").addEventListener("click",()=>vtNew("photo"));$("vt-add-qr").addEventListener("click",()=>vtNew("qr"));
+  $("vt-delete-element").addEventListener("click",()=>{vtElements=vtElements.filter(e=>e.id!==vtSelectedId);vtSelectedId=null;vtLoadElementControls();vtRenderElements();});
+  ["label","field","text","qr","x","y","width","height","fontSize","color","align","bold","visible"].forEach(k=>$( "vt-el-"+k)?.addEventListener("input",vtUpdateElement));
+  $("vt-save-button").addEventListener("click",vtSaveTemplate);
+ }
+ try{
+  const {data,error}=await supabase.from("site_settings").select("setting_value").eq("setting_key","verification_templates").maybeSingle();if(error)throw error;
+  let value=data?.setting_value;if(typeof value==="string"){try{value=JSON.parse(value)}catch{}}
+  verificationTemplates=value&&typeof value==="object"?value:{};
+  const saved=verificationTemplates[vtKey()]||{};vtElements=Array.isArray(saved.elements)?JSON.parse(JSON.stringify(saved.elements)):Object.entries(saved.fields||{}).map(([field,c])=>({id:vtId(),kind:"field",field,label:field,...vtDefaultStyle,...c,width:30,height:5}));
+  vtSelectedId=vtElements[0]?.id||null;vtDraftImage=null;vtDraftMime=saved.mimeType||"";vtDraftName=saved.filename||"";vtDraftPath=saved.path||"";
+  if(vtObjectUrl)URL.revokeObjectURL(vtObjectUrl);vtObjectUrl="";
+  const img=$("vt-preview-image"),empty=$("vt-preview-empty");
+  if(saved.url){img.src=saved.url;img.style.display="block";empty.style.display="none";}else{img.removeAttribute("src");img.style.display="none";empty.style.display="block";}
+  vtFeedback(saved.url?"Saved template loaded: "+(saved.filename||"template image"):"No saved template for this service.");
+  vtLoadElementControls();vtRenderElements();
+ }catch(error){console.error(error);vtFeedback("Could not load template: "+error.message,true);}
+}
+async function vtChooseImage(event){
+ const file=event.target.files?.[0];if(!file)return;
+ if(!["image/png","image/jpeg","image/webp"].includes(file.type)){vtFeedback("Choose PNG, JPG or WebP.",true);return;}
+ if(file.size>5*1024*1024){vtFeedback("Image exceeds the 5 MB upload limit.",true);return;}
+ if(vtObjectUrl)URL.revokeObjectURL(vtObjectUrl);vtDraftImage=file;vtDraftMime=file.type;vtDraftName=file.name;vtObjectUrl=URL.createObjectURL(file);
+ const img=$("vt-preview-image");img.src=vtObjectUrl;img.style.display="block";$("vt-preview-empty").style.display="none";
+ await new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;});vtFeedback(file.name+" · not saved yet");vtRenderElements();
+}
+async function vtSaveTemplate(){
+ const button=$("vt-save-button");if(!vtDraftImage&&!vtDraftPath){vtFeedback("Upload a template image before saving.",true);return;}
+ button.disabled=true;button.textContent="Saving...";let uploadedPath=vtDraftPath;
+ try{
+  if(vtDraftImage){uploadedPath="verification-templates/"+vtKey().toLowerCase()+"/"+Date.now()+"-"+crypto.randomUUID()+"."+({"image/png":"png","image/jpeg":"jpg","image/webp":"webp"}[vtDraftMime]);const {error}=await supabase.storage.from("site-assets").upload(uploadedPath,vtDraftImage,{contentType:vtDraftMime,upsert:false,cacheControl:"3600"});if(error)throw error;}
+  const {data:publicData}=supabase.storage.from("site-assets").getPublicUrl(uploadedPath);
+  const next={...verificationTemplates,[vtKey()]:{path:uploadedPath,url:publicData.publicUrl,filename:vtDraftName,mimeType:vtDraftMime,elements:vtElements,updatedAt:new Date().toISOString(),updatedBy:currentUser.id}};
+  const {error}=await supabase.from("site_settings").upsert({setting_key:"verification_templates",setting_value:next,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});if(error)throw error;
+  verificationTemplates=next;vtDraftImage=null;vtDraftPath=uploadedPath;vtFeedback("Template saved and activated for "+$("vt-service").selectedOptions[0].textContent+".");showNotice("Verification template saved successfully.");
+ }catch(error){console.error(error);if(vtDraftImage&&uploadedPath&&!verificationTemplates[vtKey()]?.path)await supabase.storage.from("site-assets").remove([uploadedPath]);vtFeedback("Save failed: "+error.message,true);showNotice("Could not save verification template: "+error.message,"error");}
+ finally{button.disabled=false;button.textContent="Save and activate template";}
+}
+
 async function initializeAdmin() {
 try {
 const {
@@ -672,6 +777,8 @@ const siteSettingsLink = document.querySelector('[data-section="site-settings"]'
 const siteSettingsSection = $("section-site-settings");
 const staffManagementLink = document.querySelector('[data-section="staff-management"]');
 const staffManagementSection = $("section-staff-management");
+const verificationTemplateLink = document.querySelector('[data-section="verification-templates"]');
+const verificationTemplateSection = $("section-verification-templates");
 if (!isSuperAdmin) {
   document.querySelector('[data-section="audit-log"]')?.remove();
   $("section-audit-log")?.remove();
@@ -679,6 +786,8 @@ if (!isSuperAdmin) {
   siteSettingsSection?.remove();
   staffManagementLink?.remove();
   staffManagementSection?.remove();
+  verificationTemplateLink?.remove();
+  verificationTemplateSection?.remove();
 }
 
 updateAdminIdentity();
@@ -706,7 +815,7 @@ const allowedSections = new Set([
 "broadcast",
 "account-security",
 "partnership",
-...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log"] : [])
+...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log", "verification-templates"] : [])
 ]);
 const sectionToRestore = allowedSections.has(savedSection) ? savedSection : "overview";
 const savedPreviousSection = sessionStorage.getItem("eis_admin_previous_section");
@@ -3062,7 +3171,7 @@ if (currentSection && currentSection !== sectionName && !isRestoringAdminNavigat
         console.warn("Could not save previous Admin section:", error);
     }
 }
-if (["site-settings", "staff-management", "audit-log"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
+if (["site-settings", "staff-management", "audit-log", "verification-templates"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
   showNotice("Only the Super Admin can access this section.", "error");
   return;
 }
@@ -3090,6 +3199,7 @@ if (sectionName === "payments") loadPayments();
 if (sectionName === "reports") loadReports();
 if (sectionName === "customers") loadCustomers();
 if (sectionName === "staff-management") loadManagedAdmins();
+if (sectionName === "verification-templates") loadVerificationTemplateEditor();
 if (sectionName === "audit-log") loadAuditLogs();
 if (sectionName === "account-security") loadAdminSecuritySession();
 
@@ -3111,6 +3221,7 @@ customers: "Customers",
 prices: "Prices Management",
 broadcast: "Broadcast Message",
 "site-settings": "Site Settings",
+"verification-templates": "Verification Template",
 "staff-management": "Staff & Admin Management",
 "account-security": "Account security",
 "audit-log": "Activity Log"

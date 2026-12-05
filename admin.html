@@ -12,7 +12,7 @@
                 const allowed = new Set([
                     "overview", "marketplace", "applications", "payments", "reports",
                     "customers", "customer-care", "prices", "broadcast",
-                    "account-security", "partnership", "site-settings", "staff-management", "audit-log"
+                    "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates"
                 ]);
                 const saved = sessionStorage.getItem("eis_admin_current_section");
                 if (allowed.has(saved)) {
@@ -44,6 +44,7 @@
         html[data-admin-restore-section="account-security"] .admin-page #section-account-security,
         html[data-admin-restore-section="partnership"] .admin-page #section-partnership,
         html[data-admin-restore-section="site-settings"] .admin-page #section-site-settings,
+        html[data-admin-restore-section="verification-templates"] .admin-page #section-verification-templates,
         html[data-admin-restore-section="staff-management"] .admin-page #section-staff-management,
         html[data-admin-restore-section="audit-log"] .admin-page #section-audit-log {
             display: block;
@@ -536,7 +537,25 @@
     <link rel="stylesheet" href="css/admin-layout-spacing.css?v=4">
     <link rel="stylesheet" href="css/admin-section-system.css?v=3">
     <link rel="stylesheet" href="css/footer-layout.css?v=1">
-</head>
+
+<style>
+#section-verification-templates .vt-editor-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20px;align-items:start}
+#section-verification-templates #vt-preview-stage{position:relative;width:100%;min-height:240px;background:#f3f7f6;border:1px dashed #b9cbc6;border-radius:9px;overflow:hidden;display:grid;place-items:center;touch-action:pan-y}
+#section-verification-templates #vt-preview-image{display:none;width:100%;height:auto;pointer-events:none}
+#section-verification-templates #vt-preview-empty{padding:35px;text-align:center;color:#72827e;font-size:13px}
+#section-verification-templates #vt-element-layer{position:absolute;inset:0}
+#section-verification-templates .vt-canvas-element{position:absolute;box-sizing:border-box;min-width:2%;min-height:2%;border:1px dashed #16857a;background:rgba(255,255,255,.65);padding:1px 3px;overflow:visible;align-items:center;justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;cursor:move;touch-action:none;user-select:none}
+#section-verification-templates .vt-canvas-element.selected{outline:2px solid #16857a;background:rgba(255,255,255,.82);z-index:3}
+#section-verification-templates .vt-resize{position:absolute;right:-5px;bottom:-5px;width:12px;height:12px;border-radius:3px;background:#16857a;border:1px solid white;cursor:nwse-resize}
+#section-verification-templates .vt-add-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+#section-verification-templates #vt-properties{display:grid;gap:10px;min-width:0}
+#section-verification-templates #vt-properties label{display:grid;gap:5px;font-size:12px;font-weight:650;color:#34445b}
+#section-verification-templates #vt-properties input:not([type=checkbox]),#section-verification-templates #vt-properties select,#section-verification-templates #vt-properties textarea{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid #dce5e3;border-radius:7px;font:inherit;background:#fff}
+#section-verification-templates #vt-properties input[type=color]{height:38px;padding:3px}
+#section-verification-templates .vt-two-col{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#section-verification-templates .vt-check{display:flex!important;align-items:center;gap:8px}
+@media(max-width:800px){#section-verification-templates .vt-editor-grid{grid-template-columns:1fr}}
+</style></head>
 
 <body class="admin-page">
 
@@ -665,6 +684,10 @@
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V7M4 7h16v13H4z"/><path d="M4 12h16M10 12v2h4v-2"/></svg></span><span>Partnership</span>
             </button>
 
+
+            <button type="button" class="sidebar-link" data-section="verification-templates" id="verification-templates-nav">
+                <span class="sidebar-icon">▧</span><span>Verification Template</span>
+            </button>
             <button type="button" class="sidebar-link" data-section="site-settings">
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.4 2.4-1.5-.6a7.8 7.8 0 0 1-1.6.9l-.3 1.6h-2.8l-.3-1.6a7.8 7.8 0 0 1-1.6-.9l-1.5.6-1.4-2.4 1.2-1a7 7 0 0 1 0-1.8l-1.2-1 1.4-2.4 1.5.6a7.8 7.8 0 0 1 1.6-.9l.3-1.6h2.8l.3 1.6a7.8 7.8 0 0 1 1.6.9l1.5-.6 1.4 2.4-1.2 1a7 7 0 0 1 0 1.7Z"/></svg></span><span>Site Settings</span>
             </button>
@@ -1710,6 +1733,44 @@
     </div>
 </section>
 
+
+<!-- VERIFICATION TEMPLATE EDITOR: Super Admin only -->
+<section class="admin-section" id="section-verification-templates">
+ <button type="button" class="admin-section-back customer-category-back" data-admin-back><span>←</span><span>Back</span></button>
+ <div class="admin-page-heading"><div><h1>Verification Template</h1><p>Design a separate layout for each service. Drag and resize every item directly on your uploaded artwork.</p></div></div>
+ <div class="admin-panel" style="padding:20px;margin-bottom:16px">
+  <h3>Choose service</h3><select id="vt-service" class="admin-form-input" style="width:100%;max-width:520px;padding:12px">
+   <optgroup label="NIN"><option value="NIN-S701">Regular NIN Slip (S701)</option><option value="NIN-S702">Standard NIN Slip (S702)</option><option value="NIN-S703">Premium NIN Slip (S703)</option><option value="NIN-S704">VNIN Slip (S704)</option><option value="NIN-BASIC">NIN Basic Verification</option><option value="NIN-ADVANCED">NIN Advanced Verification</option><option value="NIN-RETRIEVAL">NIN Retrieval</option></optgroup>
+   <optgroup label="BVN"><option value="BVN-S705">BVN Plastic ID (S705)</option><option value="BVN-S706">BVN Standard Slip (S706)</option><option value="BVN-S707">BVN Premium Slip (S707)</option><option value="BVN-S708">BVN VIP Slip (S708)</option><option value="BVN-BASIC">BVN Basic Verification</option><option value="BVN-ADVANCED">BVN Advanced Verification</option><option value="BVN-RETRIEVAL">BVN Retrieval</option></optgroup>
+  </select>
+ </div>
+ <div class="admin-panel" style="padding:20px">
+  <h3>Template artwork</h3><p>Upload a background image (PNG, JPG or WebP, max 5 MB). Add fields, photo, QR or custom text, then drag and resize them on the preview.</p>
+  <input id="vt-image-file" type="file" accept="image/png,image/jpeg,image/webp" style="margin:12px 0">
+  <div id="vt-image-status" role="status" style="font-size:12px;margin-bottom:12px">No template loaded.</div>
+  <div class="vt-editor-grid">
+   <div><div id="vt-preview-stage"><img id="vt-preview-image" alt="Template background"><span id="vt-preview-empty">Upload a template image to start.</span><div id="vt-element-layer"></div></div>
+    <div class="vt-add-actions"><button id="vt-add-field" type="button" class="admin-secondary-button">+ Data field</button><button id="vt-add-photo" type="button" class="admin-secondary-button">+ Customer photo</button><button id="vt-add-qr" type="button" class="admin-secondary-button">+ QR code</button><button id="vt-add-text" type="button" class="admin-secondary-button">+ Custom text</button><button id="vt-delete-element" type="button" class="admin-secondary-button">Delete selected</button></div>
+   </div>
+   <div id="vt-properties">
+    <p id="vt-no-element">Select an item on the template or add a new one to edit its properties.</p>
+    <div id="vt-element-controls" hidden>
+     <label>Element label<input id="vt-el-label" type="text"></label>
+     <label id="vt-el-field-wrap">Data field<select id="vt-el-field"></select></label>
+     <label id="vt-el-text-wrap" hidden>Text content<textarea id="vt-el-text" rows="2"></textarea></label>
+     <label id="vt-el-qr-wrap" hidden>QR content<input id="vt-el-qr" type="text" placeholder="Reference or verification URL"></label>
+     <div class="vt-two-col"><label>Left (%)<input id="vt-el-x" type="number" min="0" max="100" step=".1"></label><label>Top (%)<input id="vt-el-y" type="number" min="0" max="100" step=".1"></label><label>Width (%)<input id="vt-el-width" type="number" min="1" max="100" step=".1"></label><label>Height (%)<input id="vt-el-height" type="number" min="1" max="100" step=".1"></label></div>
+     <label>Font size (pt)<input id="vt-el-fontSize" type="number" min="5" max="100"></label>
+     <label>Text colour<input id="vt-el-color" type="color"></label>
+     <label>Alignment<select id="vt-el-align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+     <label class="vt-check"><input id="vt-el-bold" type="checkbox"> Bold text</label><label class="vt-check"><input id="vt-el-visible" type="checkbox"> Visible in PDF</label>
+    </div>
+    <button type="button" id="vt-save-button" class="admin-primary-button" style="margin-top:16px;width:100%">Save and activate template</button>
+   </div>
+  </div>
+ </div>
+</section>
+
 </main>
 
 <footer class="admin-footer">
@@ -1720,7 +1781,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=47"></script>
+<script type="module" src="js/admin.js?v=49"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
