@@ -351,3 +351,103 @@
   -webkit-appearance:none;
 }
 
+/* Customer dashboard wallet — match the Identity Verification balance card. */
+.dashboard-page .eis-wallet-card{
+  position:relative!important;
+  isolation:isolate!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:20px!important;
+  min-height:154px!important;
+  padding:26px 30px!important;
+  overflow:hidden!important;
+  border:1px solid rgba(22,133,122,.18)!important;
+  border-radius:16px!important;
+  background:linear-gradient(112deg,#14274e 0%,#174b58 54%,#16857a 100%)!important;
+  box-shadow:0 12px 28px rgba(20,55,72,.14)!important;
+}
+.dashboard-page .eis-wallet-card::before{
+  display:block!important;
+  content:""!important;
+  position:absolute!important;
+  z-index:-1!important;
+  right:-38px!important;
+  top:-76px!important;
+  width:230px!important;
+  height:230px!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  border-radius:50%!important;
+  box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 50px rgba(255,255,255,.025)!important;
+  pointer-events:none!important;
+}
+.dashboard-page .eis-wallet-card::after{
+  display:none!important;
+}
+.dashboard-page .eis-wallet-main,
+.dashboard-page .eis-wallet-actions{
+  position:relative!important;
+  z-index:1!important;
+}
+.dashboard-page .eis-wallet-label{
+  color:rgba(255,255,255,.82)!important;
+  font-size:13px!important;
+  font-weight:650!important;
+  letter-spacing:.015em!important;
+}
+.dashboard-page .eis-wallet-mark{
+  width:32px!important;
+  height:32px!important;
+  border:1px solid rgba(255,255,255,.2)!important;
+  border-radius:10px!important;
+  background:rgba(255,255,255,.14)!important;
+  color:#fff!important;
+  font-size:17px!important;
+}
+.dashboard-page .eis-wallet-balance{
+  margin:11px 0 7px!important;
+  color:#fff!important;
+  font-size:clamp(29px,4vw,37px)!important;
+  font-weight:780!important;
+  letter-spacing:-.04em!important;
+  font-variant-numeric:tabular-nums!important;
+}
+.dashboard-page .eis-wallet-caption{
+  color:rgba(255,255,255,.78)!important;
+  font-size:12px!important;
+  line-height:1.55!important;
+}
+.dashboard-page .eis-wallet-actions{
+  align-items:flex-end!important;
+  gap:9px!important;
+}
+.dashboard-page .eis-wallet-add-button{
+  min-width:132px!important;
+  border:1px solid rgba(255,255,255,.78)!important;
+  border-radius:11px!important;
+  background:#fff!important;
+  color:#176e65!important;
+  font-weight:750!important;
+  box-shadow:0 5px 14px rgba(6,50,44,.12)!important;
+}
+.dashboard-page .eis-wallet-add-button:hover{
+  background:#eaf8f5!important;
+  color:#105e57!important;
+}
+.dashboard-page .eis-wallet-status{
+  color:rgba(255,255,255,.82)!important;
+}
+.dashboard-page .eis-wallet-status.error{color:#ffe0dc!important}
+.dashboard-page .eis-wallet-status.success{color:#d9fff0!important}
+@media(max-width:640px){
+  .dashboard-page .eis-wallet-card{
+    min-height:0!important;
+    padding:20px!important;
+    border-radius:14px!important;
+  }
+  .dashboard-page .eis-wallet-balance{font-size:30px!important}
+}
+@media(max-width:420px){
+  .dashboard-page .eis-wallet-card{gap:15px!important}
+  .dashboard-page .eis-wallet-actions{align-items:stretch!important}
+}
