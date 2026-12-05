@@ -624,6 +624,99 @@ async function runArewaSmartCheck(action) {
     }
 }
 
+
+const VT_FIELDS = [
+ ["firstName","First name"],["middleName","Middle name"],["lastName","Last name"],["fullName","Full name"],
+ ["nin","NIN number"],["bvn","BVN number"],["birthDate","Date of birth"],["gender","Gender"],
+ ["phoneNumber","Phone number"],["residentialAddress","Residential address"],["stateOfOrigin","State of origin"],
+ ["lgaOfOrigin","LGA of origin"],["stateOfResidence","State of residence"],["lgaOfResidence","LGA of residence"],
+ ["nationality","Nationality"],["reference","EIS reference"]
+];
+let verificationTemplates = {};
+let vtObjectUrl = "";
+let vtDraftImage = null;
+let vtDraftMime = "";
+let vtDraftName = "";
+let vtDraftPath = "";
+let vtDraftFields = {};
+function vtDefaultField(){return {x:50,y:50,fontSize:10,color:"#14274e",align:"left",visible:true};}
+function vtKey(){return $("vt-service")?.value || "NIN-S701";}
+function vtFeedback(text,isError=false){const n=$("vt-image-status");if(n){n.textContent=text;n.style.color=isError?"#b42318":"#60716d";}}
+async function loadVerificationTemplateEditor(){
+ if(!$("vt-service")||String(currentProfile?.role||"").toLowerCase()!=="super_admin")return;
+ if($("vt-service").dataset.ready!=="true"){
+  $("vt-service").dataset.ready="true";
+  $("vt-field").innerHTML=VT_FIELDS.map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join("");
+  $("vt-service").addEventListener("change",loadVerificationTemplateEditor);
+  $("vt-field").addEventListener("change",vtLoadFieldControls);
+  ["vt-x","vt-y","vt-size","vt-color","vt-align","vt-visible"].forEach(id=>$(id)?.addEventListener("input",vtUpdateField));
+  $("vt-image-file").addEventListener("change",vtChooseImage);
+  $("vt-preview-button").addEventListener("click",vtRenderPreview);
+  $("vt-save-button").addEventListener("click",vtSaveTemplate);
+ }
+ try{
+  const {data,error}=await supabase.from("site_settings").select("setting_value").eq("setting_key","verification_templates").maybeSingle();
+  if(error)throw error;
+  let value=data?.setting_value;if(typeof value==="string"){try{value=JSON.parse(value)}catch{}}
+  verificationTemplates=value&&typeof value==="object"?value:{};
+  const saved=verificationTemplates[vtKey()]||{};
+  vtDraftFields=JSON.parse(JSON.stringify(saved.fields||{}));
+  vtDraftImage=null;vtDraftMime=saved.mimeType||"";vtDraftName=saved.filename||"";vtDraftPath=saved.path||"";
+  if(vtObjectUrl)URL.revokeObjectURL(vtObjectUrl);vtObjectUrl="";
+  const img=$("vt-preview-image"),empty=$("vt-preview-empty");
+  if(saved.url){img.src=saved.url;img.style.display="block";empty.style.display="none";img.onload=()=>vtRenderPreview();}
+  else{img.removeAttribute("src");img.style.display="none";empty.style.display="block";}
+  vtFeedback(saved.url?"Saved template loaded: "+(saved.filename||"template image"):"No saved template for this service.");
+  vtLoadFieldControls();vtRenderPreview();
+ }catch(error){console.error("Template settings load failed",error);vtFeedback("Could not load template settings: "+error.message,true);}
+}
+function vtLoadFieldControls(){
+ const key=$("vt-field")?.value||VT_FIELDS[0][0],f=vtDraftFields[key]||vtDefaultField();
+ $("vt-x").value=f.x;$("vt-y").value=f.y;$("vt-size").value=f.fontSize;$("vt-color").value=f.color;$("vt-align").value=f.align;$("vt-visible").checked=f.visible!==false;vtRenderPreview();
+}
+function vtUpdateField(){
+ const key=$("vt-field").value;
+ vtDraftFields[key]={x:Math.max(0,Math.min(100,Number($("vt-x").value)||0)),y:Math.max(0,Math.min(100,Number($("vt-y").value)||0)),fontSize:Math.max(5,Math.min(36,Number($("vt-size").value)||10)),color:$("vt-color").value,align:$("vt-align").value,visible:$("vt-visible").checked};
+ vtRenderPreview();
+}
+function vtRenderPreview(){
+ const img=$("vt-preview-image"),marker=$("vt-preview-marker");if(!img||!img.src||img.style.display==="none")return;
+ const f=vtDraftFields[$("vt-field")?.value]||vtDefaultField();
+ marker.style.display=f.visible===false?"none":"block";marker.style.left=f.x+"%";marker.style.top=f.y+"%";marker.style.color=f.color;marker.style.fontSize=Math.max(9,Math.min(18,f.fontSize))+"px";marker.textContent=($("vt-field")?.selectedOptions[0]?.textContent||"Field")+" · sample";
+}
+async function vtChooseImage(event){
+ const file=event.target.files?.[0];if(!file)return;
+ if(!["image/png","image/jpeg","image/webp"].includes(file.type)){vtFeedback("Choose a PNG, JPG or WebP image.",true);return;}
+ if(file.size>5*1024*1024){vtFeedback("Image is larger than the 5 MB upload limit.",true);return;}
+ if(vtObjectUrl)URL.revokeObjectURL(vtObjectUrl);
+ vtDraftImage=file;vtDraftMime=file.type;vtDraftName=file.name;vtObjectUrl=URL.createObjectURL(file);
+ const img=$("vt-preview-image");img.src=vtObjectUrl;img.style.display="block";$("vt-preview-empty").style.display="none";
+ await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;}).catch(()=>{});
+ vtFeedback(file.name+" · "+Math.round(file.size/1024)+" KB · not saved yet");vtRenderPreview();
+}
+async function vtSaveTemplate(){
+ const button=$("vt-save-button");if(!vtDraftImage&&!vtDraftPath){vtFeedback("Upload a template image before saving.",true);return;}
+ button.disabled=true;button.textContent="Saving...";
+ let uploadedPath=vtDraftPath;
+ try{
+  if(vtDraftImage){
+   uploadedPath="verification-templates/"+vtKey().toLowerCase()+"/"+Date.now()+"-"+crypto.randomUUID()+"."+({ "image/png":"png","image/jpeg":"jpg","image/webp":"webp"}[vtDraftMime]);
+   const {error}=await supabase.storage.from("site-assets").upload(uploadedPath,vtDraftImage,{contentType:vtDraftMime,upsert:false,cacheControl:"3600"});
+   if(error)throw error;
+  }
+  const {data:publicData}=supabase.storage.from("site-assets").getPublicUrl(uploadedPath);
+  const next={...verificationTemplates,[vtKey()]:{path:uploadedPath,url:publicData.publicUrl,filename:vtDraftName,mimeType:vtDraftMime,fields:vtDraftFields,updatedAt:new Date().toISOString(),updatedBy:currentUser.id}};
+  const {error}=await supabase.from("site_settings").upsert({setting_key:"verification_templates",setting_value:next,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
+  if(error)throw error;
+  verificationTemplates=next;vtDraftImage=null;vtDraftPath=uploadedPath;
+  vtFeedback("Template saved and activated for "+$("vt-service").selectedOptions[0].textContent+".");showNotice("Verification template saved successfully.");
+ }catch(error){
+  console.error("Template save failed",error);
+  if(vtDraftImage&&uploadedPath&&!verificationTemplates[vtKey()]?.path){await supabase.storage.from("site-assets").remove([uploadedPath]).catch(()=>{});}
+  vtFeedback("Save failed: "+error.message,true);showNotice("Could not save verification template: "+error.message,"error");
+ }finally{button.disabled=false;button.textContent="Save and activate template";}
+}
+
 async function initializeAdmin() {
 try {
 const {
@@ -672,6 +765,8 @@ const siteSettingsLink = document.querySelector('[data-section="site-settings"]'
 const siteSettingsSection = $("section-site-settings");
 const staffManagementLink = document.querySelector('[data-section="staff-management"]');
 const staffManagementSection = $("section-staff-management");
+const verificationTemplateLink = document.querySelector('[data-section="verification-templates"]');
+const verificationTemplateSection = $("section-verification-templates");
 if (!isSuperAdmin) {
   document.querySelector('[data-section="audit-log"]')?.remove();
   $("section-audit-log")?.remove();
@@ -679,6 +774,8 @@ if (!isSuperAdmin) {
   siteSettingsSection?.remove();
   staffManagementLink?.remove();
   staffManagementSection?.remove();
+  verificationTemplateLink?.remove();
+  verificationTemplateSection?.remove();
 }
 
 updateAdminIdentity();
@@ -706,7 +803,7 @@ const allowedSections = new Set([
 "broadcast",
 "account-security",
 "partnership",
-...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log"] : [])
+...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log", "verification-templates"] : [])
 ]);
 const sectionToRestore = allowedSections.has(savedSection) ? savedSection : "overview";
 const savedPreviousSection = sessionStorage.getItem("eis_admin_previous_section");
@@ -3062,7 +3159,7 @@ if (currentSection && currentSection !== sectionName && !isRestoringAdminNavigat
         console.warn("Could not save previous Admin section:", error);
     }
 }
-if (["site-settings", "staff-management", "audit-log"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
+if (["site-settings", "staff-management", "audit-log", "verification-templates"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
   showNotice("Only the Super Admin can access this section.", "error");
   return;
 }
@@ -3090,6 +3187,7 @@ if (sectionName === "payments") loadPayments();
 if (sectionName === "reports") loadReports();
 if (sectionName === "customers") loadCustomers();
 if (sectionName === "staff-management") loadManagedAdmins();
+if (sectionName === "verification-templates") loadVerificationTemplateEditor();
 if (sectionName === "audit-log") loadAuditLogs();
 if (sectionName === "account-security") loadAdminSecuritySession();
 
@@ -3111,6 +3209,7 @@ customers: "Customers",
 prices: "Prices Management",
 broadcast: "Broadcast Message",
 "site-settings": "Site Settings",
+"verification-templates": "Verification Template",
 "staff-management": "Staff & Admin Management",
 "account-security": "Account security",
 "audit-log": "Activity Log"
