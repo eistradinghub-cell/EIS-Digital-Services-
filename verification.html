@@ -518,7 +518,7 @@ $("verification-form").addEventListener("submit", async event => {
     }, key);
     if (result.verified && result.data) {
       const displayData = result.data?.eis_generated_slip === true
-        ? { ...result.data, ...result.data.identity_data }
+        ? { ...result.data, ...result.data.identity_data, ...safeDisplayData(result.data.identity_data || {}) }
         : config?.name?.includes("Slip") || config?.name === "VNIN Slip (S704)"
           ? result.data
           : safeDisplayData(result.data);
