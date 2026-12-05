@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f5f7f7">
-<link rel="stylesheet" href="css/shared-navigation.css?v=3">
 <meta name="description" content="Secure NIN and BVN verification through EIS Digital Services.">
 <title>Identity Verification | EIS Digital Services</title>
 <link rel="stylesheet" href="css/eis-typography.css?v=1">
@@ -20,7 +19,7 @@ body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,"Segoe U
 main{width:min(100% - 32px,900px);margin:34px auto 54px}
 .page-heading{margin-bottom:22px}
 .page-heading h1{margin:0 0 8px;font-size:clamp(25px,4vw,32px);letter-spacing:-.6px}
-.page-heading p{margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.7}
+.page-heading p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
 .wallet-strip{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:0 0 22px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .wallet-strip span{color:var(--muted);font-size:12px}
 .wallet-strip strong{display:block;margin-top:4px;font-size:20px}
@@ -57,15 +56,18 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 [hidden]{display:none!important}
 @media(max-width:600px){.topbar{padding:11px 14px}.brand{font-size:14px}.brand-mark{width:34px;height:34px}main{width:calc(100% - 24px);margin:23px auto 40px}.panel{padding:17px 14px}.service-grid{gap:9px}.service-option{padding:13px 11px}.service-option strong{font-size:12px}.service-option span{font-size:15px}.result-grid{grid-template-columns:1fr 1fr}.wallet-strip{padding:13px}.wallet-strip strong{font-size:18px}}
 @media(max-width:350px){.service-grid,.result-grid{grid-template-columns:1fr}}
-
 </style>
 </head>
 <body>
+<header class="topbar">
+  <a class="brand" href="dashboard.html"><span class="brand-mark" id="site-logo-placeholder" aria-hidden="true">E</span><span>EIS<small>Digital Services</small></span></a>
+  
+</header>
 <main>
+  <a class="customer-category-back" href="dashboard.html" aria-label="Back to categories"><svg class="customer-category-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></a>
   <div class="page-heading">
     <h1 id="page-title">Identity Verification</h1>
     <p id="page-copy">Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.</p>
-    <a class="customer-category-back" href="dashboard.html" aria-label="Back to categories"><svg class="customer-category-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></a>
   </div>
 
   <section class="wallet-strip" aria-live="polite">
@@ -139,15 +141,44 @@ let busy = false;
 
 $("year").textContent = String(new Date().getFullYear());
 
-async function ensureVerificationSession() {
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) {
-    window.location.replace("index.html");
-    return false;
+async function applyVerificationPageLogo() {
+  const placeholder = $("site-logo-placeholder");
+  if (!placeholder) return;
+
+  try {
+    const { data, error } = await supabase
+      .from("site_settings")
+      .select("setting_value")
+      .eq("setting_key", "site_logo")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    let setting = data?.setting_value;
+    if (typeof setting === "string") {
+      try { setting = JSON.parse(setting); } catch (_) {}
+    }
+
+    const logoUrl = typeof setting === "string"
+      ? setting
+      : setting?.url || setting?.publicUrl || setting?.public_url || "";
+
+    if (!logoUrl) return;
+
+    const logo = document.createElement("img");
+    logo.src = logoUrl;
+    logo.alt = "EIS Digital Services";
+    logo.width = 38;
+    logo.height = 38;
+    logo.style.cssText = "display:block;width:38px;height:38px;object-fit:contain;border-radius:0;background:transparent";
+    logo.addEventListener("error", () => logo.replaceWith(placeholder), { once: true });
+    placeholder.replaceWith(logo);
+  } catch (error) {
+    console.warn("Website logo could not be loaded on the verification page:", error);
   }
-  return true;
 }
-ensureVerificationSession();
+
+applyVerificationPageLogo();
 $("page-title").textContent = type === "bvn" ? "BVN Verifications" : "NIN Verifications";
 if (type === "nin") $("page-title").style.color = "var(--teal)";
 const pageCopy = $("page-copy");
