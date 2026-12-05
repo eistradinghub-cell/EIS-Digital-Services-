@@ -144,9 +144,8 @@ const pageCopy = $("page-copy");
 if (type === "bvn") {
   pageCopy.textContent = "Choose a BVN verification service. The fee is deducted from your EIS wallet after the provider confirms the request.";
 } else {
-  // Keep the NIN Modifications category clean without changing BVN page copy.
-  pageCopy.textContent = "";
-  pageCopy.hidden = true;
+  pageCopy.textContent = "Fee is deducted from your EIS wallet upon provider confirmation.";
+  pageCopy.hidden = false;
 }
 $("identity-label").textContent = identityLabel + " number";
 $("identity-number").inputMode = "numeric";
