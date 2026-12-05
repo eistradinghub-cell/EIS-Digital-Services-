@@ -1729,15 +1729,19 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
             <span class="eis-wallet-status" id="eis-wallet-status" role="status" aria-live="polite"></span>
 
         </div>
-    <button type="button" class="eis-wallet-history-button" id="eis-wallet-history-button" aria-label="View wallet history" title="Wallet history">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M3.5 11a8.5 8.5 0 1 1 2.1 5.65"/>
-            <path d="M3.5 5.5V11h5.5"/>
-            <path d="M12 7.5V12l3 1.8"/>
-        </svg>
-        <span>History</span>
-    </button>
+
     </section>
+
+    <div class="eis-wallet-history-row">
+        <button type="button" class="eis-wallet-history-button" id="eis-wallet-history-button" aria-label="View wallet history" title="Wallet history">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M3.5 11a8.5 8.5 0 1 1 2.1 5.65"/>
+                <path d="M3.5 5.5V11h5.5"/>
+                <path d="M12 7.5V12l3 1.8"/>
+            </svg>
+            <span>History</span>
+        </button>
+    </div>
 
     <section class="card dashboard-card payment-history-section wallet-transaction-history" aria-label="Recent transactions">
         <details class="payment-history-details">
