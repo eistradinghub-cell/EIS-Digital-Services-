@@ -281,15 +281,16 @@ async function buildEisNinSlip(data) {
   doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text(tier+" COPY  |  "+code,196,16,{align:"right"});
   doc.setFont("helvetica","normal");doc.setFontSize(7);doc.text("IDENTITY VERIFICATION RECORD",196,23,{align:"right"});
   doc.setDrawColor(...line);doc.setLineWidth(.35);doc.roundedRect(12,43,186,224,2,2,"S");
-  doc.setFillColor(...pale);doc.roundedRect(16,47,178,29,1.5,1.5,"F");
+  doc.setFillColor(...pale);doc.roundedRect(16,47,178,38,1.5,1.5,"F");
   doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("FULL NAME",21,55);
-  doc.setTextColor(...navy);doc.setFontSize(13);doc.text(doc.splitTextToSize(fullName||"NAME NOT RETURNED",128).slice(0,2),21,64);
-  const photo=pick("photo","photograph","image");
-  if(photo){try{const imageData=photo.startsWith("data:image/")?photo:"data:image/jpeg;base64,"+photo;const format=/^data:image\/png/i.test(imageData)?"PNG":"JPEG";doc.addImage(imageData,format,158,49,29,25,undefined,"FAST");doc.setDrawColor(...line);doc.rect(158,49,29,25);}catch(_){}}
-  doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("PERSONAL INFORMATION",20,88);
-  doc.setDrawColor(...teal);doc.setLineWidth(.7);doc.line(20,91,190,91);
-  let y=100;const colW=80,rowH=22;
-  fields.forEach(([label,value],i)=>{const col=i%2,row=Math.floor(i/2),x=20+col*88,yy=y+row*rowH;doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.2);doc.text(label,x,yy);doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(doc.splitTextToSize(String(value),colW).slice(0,2),x,yy+6);doc.setDrawColor(...line);doc.setLineWidth(.2);doc.line(x,yy+15,x+colW,yy+15);});
+  doc.setTextColor(...navy);doc.setFontSize(11.5);doc.text(doc.splitTextToSize(fullName||"NAME NOT RETURNED",128).slice(0,2),21,63);
+  doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text("NATIONAL IDENTIFICATION NUMBER",21,74);
+  doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text(pick("nin","NIN")||String(data.nin||"NOT RETURNED"),21,81);
+  const photo=pick("photo","photograph","image","picture","passport_photo");
+  if(photo){try{const imageData=photo.startsWith("data:image/")?photo:"data:image/jpeg;base64,"+photo;const format=imageData.startsWith("data:image/png")?"PNG":"JPEG";doc.addImage(imageData,format,158,49,29,31,undefined,"FAST");doc.setDrawColor(...line);doc.rect(158,49,29,31);}catch(_){}}
+  doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("PERSONAL INFORMATION",20,97);
+  doc.setDrawColor(...teal);doc.setLineWidth(.7);doc.line(20,100,190,100);
+  let y=109;const colW=80,rowH=21;
   const rows=Math.ceil(fields.length/2),refY=Math.min(239,y+rows*rowH+5);
   doc.setFillColor(...pale);doc.roundedRect(18,refY,174,17,1.5,1.5,"F");
   doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6);doc.text("EIS TRANSACTION REFERENCE",22,refY+6);
@@ -403,8 +404,12 @@ function renderResult(data) {
   ].filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== "");
   const container = $("result-fields");
   container.replaceChildren();
+  const isEisNinSlip = data.eis_generated_slip === true && ["S701","S702","S703"].includes(String(data.slip_code || "").toUpperCase());
   const templateKey=templateKeyForResult(data);
-  if(templateKey){
+  if (isEisNinSlip) {
+    // S701-S703 always use the EIS layout, never an uploaded background.
+    addEisSlipDownload(data, container);
+  } else if(templateKey){
     getVerificationTemplate(templateKey).then(template=>{
       if(template?.url){container.querySelectorAll("a.primary").forEach(a=>a.remove());addConfiguredTemplateDownload(data,container,template,templateKey);}
       else if(data.eis_generated_slip===true)addEisSlipDownload(data,container);
@@ -630,7 +635,9 @@ $("verification-form").addEventListener("submit", async event => {
       sessionStorage.setItem("eis_arewa_result_" + currentUser.id + "_" + selectedService.id,
         JSON.stringify({ fingerprint: activeFingerprint, data: displayData }));
       renderResult(displayData);
-      message("Request completed successfully. " + currency(result.charged_amount) + " was deducted from your EIS wallet.", "success");
+      message(result.wallet_charged === false
+        ? "Request completed successfully. Super Admin wallet exemption applied; no wallet charge was made."
+        : "Request completed successfully. " + currency(result.charged_amount) + " was deducted from your EIS wallet.", "success");
       $("check-status-button").hidden = true;
       clearRequestKey();
       await loadBalance();
