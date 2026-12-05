@@ -153,6 +153,7 @@ Deno.serve(async(req:Request)=>{
     const retail=Number(service.price); if(!Number.isFinite(retail)||retail<=0) return reply({error:"The EIS retail price is not configured."},409,origin);
     const value=String(body[config.input]||"").trim();
     const isVnin=config.code==="S704";
+    const isEisGeneratedNinSlip=config.kind==="nin_slip" && ["S701","S702","S703"].includes(config.code);
     if(config.input==="tracking_id" ? !/^[A-Za-z0-9]{8,40}$/.test(value) : isVnin ? !/^[A-Za-z0-9]{16,20}$/.test(value) : !/^\d{11}$/.test(value)) return reply({error:config.input==="tracking_id"?"Enter a valid enrolment tracking ID (at least 8 letters or numbers).":isVnin?"Enter a valid 16–20 character VNIN.":"Enter a valid 11-digit NIN or BVN."},400,origin);
     let reference="";
     let verificationCost=0;
@@ -176,7 +177,8 @@ Deno.serve(async(req:Request)=>{
       if(!reference) return reply({error:"The BVN number must first be successfully verified on this EIS account. No wallet charge was made."},409,origin);
     }
     let providerCost:number;
-    try{providerCost=await getProviderPrice(config,token);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin);}
+    if(isEisGeneratedNinSlip) providerCost=0;
+    else { try{providerCost=await getProviderPrice(config,token);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin);} }
     const totalEstimatedCost=providerCost+verificationCost;
     if(totalEstimatedCost>retail) return reply({error:"This service is temporarily unavailable because its EIS price does not cover the current provider charges. No wallet debit was made."},409,origin);
     const reqHash=await hmac(token,user.id+"|"+serviceId+"|"+config.kind+"|"+value+"|"+reference);
@@ -222,9 +224,16 @@ Deno.serve(async(req:Request)=>{
       verificationPayload=vp;
       providerBody={field_code:config.code,reference,[config.providerInput]:value};
     }
-    try{upstream=config.slip
-      ? await providerSlipFetch(config.endpoint,token,providerBody)
-      : await providerFetch(config.endpoint,token,"POST",providerBody);}
+    try{
+      if(isEisGeneratedNinSlip) {
+        const identity=verificationPayload?.data && typeof verificationPayload.data==="object" ? verificationPayload.data : {};
+        upstream={response:{ok:true,status:200},payload:{status:"success",data:identity,transaction_ref:reference,charge:0}};
+      } else {
+        upstream=config.slip
+          ? await providerSlipFetch(config.endpoint,token,providerBody)
+          : await providerFetch(config.endpoint,token,"POST",providerBody);
+      }
+    }
     catch{await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider response is uncertain. Do not submit this request again."},202,origin);}
     const p=upstream.payload;
     if(!upstream.response.ok||!p||!success(p)) {
@@ -259,19 +268,22 @@ Deno.serve(async(req:Request)=>{
       return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:"Your request is accepted but awaiting final provider confirmation. Do not submit again."},202,origin);
     }
     const slipBase64=typeof p.pdf_base64==="string"?p.pdf_base64:"";
-    if(config.slip && (!slipBase64.startsWith("JVBER")||slipBase64.length<100)) {
+    if(config.slip && !isEisGeneratedNinSlip && (!slipBase64.startsWith("JVBER")||slipBase64.length<100)) {
       await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"provider_did_not_return_pdf"},serviceKey);
       return reply({success:false,refunded:true,status:"failed",error:"Arewa Smart did not return a downloadable PDF. Your wallet charge was reversed."},422,origin);
     }
     const reported=p.charge??d.charge;
-    const slipActual=reported===undefined||reported===null?providerCost:Number(reported);
+    const slipActual=isEisGeneratedNinSlip?0:(reported===undefined||reported===null?providerCost:Number(reported));
     const verifyActual=verificationPayload?Number(verificationPayload.charge??verificationPayload.data?.charge??verificationCost):0;
     const actual=slipActual+verifyActual;
     if(!Number.isFinite(actual)||actual<0||actual>retail){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"Provider charge needs reconciliation. Do not submit again."},202,origin);}
     const ref=String(p.transaction_ref||d.reference||"");
     const settled=await rpc("wallet_complete_arewasmart_verification",{p_request_id:requestId,p_provider_reference:ref,p_provider_cost:actual,p_safe_result:{provider:"Arewa Smart",service_name:service.name,service_type:config.kind}},serviceKey).catch(()=>false);
     if(!settled){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider completed the request, but wallet settlement is under review."},202,origin);}
-    return reply({success:true,verified:true,status:"succeeded",charged_amount:retail,wallet_charged:reservation.wallet_charged!==false,data:config.slip?{pdf_base64:slipBase64,filename:String(p.filename||"EIS-identity-slip.pdf"),slip_name:String(p.slip_name||service.name),transaction_ref:ref}:d},200,origin);
+    const resultData=isEisGeneratedNinSlip
+      ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,transaction_ref:ref||reference}
+      : config.slip?{pdf_base64:slipBase64,filename:String(p.filename||"EIS-identity-slip.pdf"),slip_name:String(p.slip_name||service.name),transaction_ref:ref}:d;
+    return reply({success:true,verified:true,status:"succeeded",charged_amount:retail,wallet_charged:reservation.wallet_charged!==false,data:resultData},200,origin);
   } catch(e) {
     console.error("Arewa Smart identity service error:",e instanceof Error?e.name:"unexpected_error");
     return reply({error:"An unexpected identity service error occurred."},500,origin);
