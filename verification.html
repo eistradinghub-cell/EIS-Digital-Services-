@@ -140,6 +140,7 @@ let busy = false;
 
 $("year").textContent = String(new Date().getFullYear());
 $("page-title").textContent = type === "bvn" ? "BVN Verifications" : "NIN Verifications";
+if (type === "nin") $("page-title").style.color = "var(--teal)";
 const pageCopy = $("page-copy");
 if (type === "bvn") {
   pageCopy.textContent = "Choose a BVN verification service. The fee is deducted from your EIS wallet after the provider confirms the request.";
