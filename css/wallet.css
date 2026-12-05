@@ -451,3 +451,15 @@
   .dashboard-page .eis-wallet-card{gap:15px!important}
   .dashboard-page .eis-wallet-actions{align-items:stretch!important}
 }
+
+
+/* Keep the customer dashboard wallet card exactly as wide as the welcome panel. */
+.dashboard-page main.dashboard-main > .eis-wallet-card{
+  display:flex!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  justify-self:stretch!important;
+  align-self:stretch!important;
+}
