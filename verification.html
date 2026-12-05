@@ -8,6 +8,7 @@
 <title>Identity Verification | EIS Digital Services</title>
 <link rel="stylesheet" href="css/eis-typography.css?v=1">
 <link rel="stylesheet" href="css/shared-navigation.css?v=3">
+<link rel="stylesheet" href="css/dashboard-notifications.css?v=2">
 <style>
 :root{color-scheme:light;--page:#f5f7f7;--surface:#fff;--ink:#1d3038;--muted:#68777d;--line:#e1e8e7;--teal:#16857a;--teal-dark:#116c63;--soft:#eef7f5;--danger:#b42318;--success:#28784f}
 *{box-sizing:border-box}
@@ -24,6 +25,20 @@ body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,"Segoe U
 .dashboard-page .notification-item time{display:block;margin-top:6px;color:#8495ad;font-size:10px}
 .dashboard-page .notification-count{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;display:none;align-items:center;justify-content:center;border-radius:20px;background:#e33145;color:#fff;border:2px solid #fff;font-size:10px;font-weight:bold}
 .customer-category-back{display:inline-flex;align-items:center;gap:7px;margin:0;padding:9px 13px;background:#fff;border:1px solid #d7e3e1;border-radius:7px;color:#28615b;font-size:13px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s}.customer-category-back:hover{background:#f5faf9;border-color:#b9d2ce}.customer-category-back:focus-visible{outline:3px solid rgba(22,132,119,.2);outline-offset:2px}.customer-category-back-icon{flex:0 0 16px}
+
+.dashboard-page .nav-row{grid-template-columns:minmax(0,1fr) auto auto auto!important}
+.dashboard-page .header-actions{display:contents!important}
+.dashboard-page .account-settings-button{grid-column:4!important;grid-row:1!important;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 11px;border:1px solid #c7dcff;border-radius:8px;background:#fff;color:#17365f;text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap}
+.dashboard-page .notification-area{grid-column:2!important;grid-row:1!important}
+.dashboard-page .nav-links{grid-column:3!important;grid-row:1!important}
+@media(max-width:700px){
+ .dashboard-page .nav-row{grid-template-columns:minmax(0,1fr) auto!important}
+ .dashboard-page .header-actions{display:flex!important;grid-column:2!important;grid-row:1!important;align-items:center;gap:8px}
+ .dashboard-page .notification-area,.dashboard-page .account-settings-button{grid-column:auto!important;grid-row:auto!important}
+ .dashboard-page .nav-links{grid-column:1/-1!important;grid-row:2!important;width:100%!important}
+ .dashboard-page .account-settings-button span{display:none}
+}
+
 main{width:min(100% - 32px,900px);margin:34px auto 54px}
 .page-heading{margin-bottom:22px}
 .page-heading h1{margin:0 0 8px;font-size:clamp(25px,4vw,32px);letter-spacing:-.6px}
