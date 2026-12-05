@@ -116,23 +116,23 @@ const identityField = type === "bvn" ? "bvn" : "nin";
 const identityLabel = type === "bvn" ? "BVN" : "NIN";
 const serviceCatalog = type === "bvn"
   ? [
-      { name:"BVN Basic Verification", description:"Standard BVN identity verification.", handler:"legacy", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"BVN Advanced Verification", description:"Enhanced BVN verification with extended identity details.", handler:"legacy", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"BVN Retrieval", description:"Find a BVN using the phone number registered to the BVN. Processing may take up to 24–72 hours.", handler:"extended", inputField:"phone_number", label:"Registered phone number", maxLength:11, pattern:"^\\d{10,11}$", mode:"tel" },
-      { name:"BVN Plastic ID (S705)", description:"Generate a plastic-style BVN identity slip PDF from a previous Arewa Smart verification.", handler:"extended", inputField:"bvn", label:"Previously verified BVN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"BVN Standard Slip (S706)", description:"Download the BVN standard slip PDF from a previous verification.", handler:"extended", inputField:"bvn", label:"Previously verified BVN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"BVN Premium Slip (S707)", description:"Download the BVN premium slip PDF from a previous verification.", handler:"extended", inputField:"bvn", label:"Previously verified BVN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"BVN VIP Slip (S708)", description:"Download the BVN VIP slip PDF from a previous verification.", handler:"extended", inputField:"bvn", label:"Previously verified BVN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" }
+      { name:"BVN Basic Verification", description:"Basic BVN check.", handler:"legacy", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"BVN Advanced Verification", description:"Detailed BVN check.", handler:"legacy", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"BVN Retrieval", description:"Find BVN using registered phone number.", handler:"extended", inputField:"phone_number", label:"Registered phone number", maxLength:11, pattern:"^\\d{10,11}$", mode:"tel" },
+      { name:"BVN Plastic ID (S705)", description:"Generate BVN plastic ID PDF.", handler:"extended", inputField:"bvn", label:"Previously verified BVN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"BVN Standard Slip (S706)", description:"Download BVN standard slip PDF.", handler:"extended", inputField:"bvn", label:"Previously verified BVN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"BVN Premium Slip (S707)", description:"Download BVN premium slip PDF.", handler:"extended", inputField:"bvn", label:"Previously verified BVN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"BVN VIP Slip (S708)", description:"Download BVN VIP slip PDF.", handler:"extended", inputField:"bvn", label:"Previously verified BVN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" }
     ]
   : [
-      { name:"NIN Basic Verification", description:"Standard NIN identity verification.", handler:"legacy", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"NIN Advanced Verification", description:"Enhanced NIN verification with extended identity details.", handler:"legacy", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"NIN Retrieval", description:"Retrieve NIN details using the phone number registered to the NIN.", handler:"extended", inputField:"phone_number", label:"Registered phone number", maxLength:11, pattern:"^\\d{11}$", mode:"tel" },
-      { name:"Regular NIN Slip (S701)", description:"Download the regular NIN slip PDF from a previous verification.", handler:"extended", inputField:"nin", label:"Previously verified NIN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"Standard NIN Slip (S702)", description:"Download the standard NIN slip PDF from a previous verification.", handler:"extended", inputField:"nin", label:"Previously verified NIN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"Premium NIN Slip (S703)", description:"Download the premium NIN slip PDF from a previous verification.", handler:"extended", inputField:"nin", label:"Previously verified NIN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"VNIN Slip (S704)", description:"Download the virtual NIN slip PDF using a verified vNIN.", handler:"extended", inputField:"nin", label:"Previously verified NIN or vNIN", maxLength:32, pattern:"^[A-Za-z0-9]{11,32}$", mode:"text" },
-      { name:"NIN IPE Clearance", description:"Submit an IPE clearance request using your NIMC enrolment tracking ID. Processing status can be checked here.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" }
+      { name:"NIN Basic Verification", description:"Basic NIN check.", handler:"legacy", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"NIN Advanced Verification", description:"Detailed NIN check.", handler:"legacy", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"NIN Retrieval", description:"Find NIN using registered phone number.", handler:"extended", inputField:"phone_number", label:"Registered phone number", maxLength:11, pattern:"^\\d{11}$", mode:"tel" },
+      { name:"Regular NIN Slip (S701)", description:"Download regular NIN slip PDF.", handler:"extended", inputField:"nin", label:"Previously verified NIN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"Standard NIN Slip (S702)", description:"Download standard NIN slip PDF.", handler:"extended", inputField:"nin", label:"Previously verified NIN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"Premium NIN Slip (S703)", description:"Download premium NIN slip PDF.", handler:"extended", inputField:"nin", label:"Previously verified NIN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"VNIN Slip (S704)", description:"Download VNIN slip PDF.", handler:"extended", inputField:"nin", label:"Previously verified NIN or vNIN", maxLength:32, pattern:"^[A-Za-z0-9]{11,32}$", mode:"text" },
+      { name:"NIN IPE Clearance", description:"Request IPE clearance using tracking ID.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" }
     ];
 const names = serviceCatalog.map(service => service.name);
 
