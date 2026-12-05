@@ -330,7 +330,9 @@ async function buildConfiguredTemplatePdf(data,template){
  const response=await fetch(template.url,{mode:"cors",cache:"no-store"});if(!response.ok)throw new Error("Template image could not be loaded.");
  const blob=await response.blob(),sourceUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)});
  const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=sourceUrl});
- const orientation=img.width>=img.height?"landscape":"portrait",doc=new jsPDF({orientation,unit:"mm",format:"a4"});
+ // Preserve the uploaded artwork's exact aspect ratio so field positions match the editor preview.
+ const pageWidth=210,pageHeight=pageWidth*(img.height/img.width);
+ const doc=new jsPDF({orientation:img.width>=img.height?"landscape":"portrait",unit:"mm",format:[pageWidth,pageHeight]});
  const w=doc.internal.pageSize.getWidth(),h=doc.internal.pageSize.getHeight();
  doc.addImage(sourceUrl,blob.type.includes("png")?"PNG":blob.type.includes("webp")?"WEBP":"JPEG",0,0,w,h,undefined,"FAST");
  const raw=data.identity_data&&typeof data.identity_data==="object"?{...data.identity_data,...data}:{...data};
