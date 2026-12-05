@@ -299,7 +299,7 @@ async function buildEisNinSlip(data) {
     // Information grid
     doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(8);doc.text("PERSONAL DETAILS",12,87);
     doc.setDrawColor(...teal);doc.setLineWidth(.6);doc.line(12,90,198,90);
-    const positions=[[12,99],[76,99],[140,99],[12,117],[76,117],[140,117],[12,135]];
+    const positions=[[12,99],[76,99],[140,99],[12,117],[76,117],[140,117],[12,129]];
     personalFields.slice(0,7).forEach(([label,value],i)=>{
       const [x,y]=positions[i];doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(5.5);doc.text(label,x,y);
       doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(7.2);
@@ -308,7 +308,7 @@ async function buildEisNinSlip(data) {
     });
     doc.setDrawColor(...line);doc.line(12,140,198,140);
     doc.setTextColor(150,60,52);doc.setFont("helvetica","bold");doc.setFontSize(5.8);
-    doc.text("EIS-GENERATED INFORMATION COPY — NOT AN OFFICIAL NIMC DOCUMENT",105,145,{align:"center"});
+    doc.text("EIS-GENERATED INFORMATION COPY — NOT AN OFFICIAL NIMC DOCUMENT",105,140,{align:"center"});
     doc.setDrawColor(...teal);doc.setLineWidth(1);doc.roundedRect(5,5,200,138,2,2,"S");
     return doc.output("blob");
   }
