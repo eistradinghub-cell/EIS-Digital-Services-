@@ -210,7 +210,7 @@ Deno.serve(async(req:Request)=>{
       }
       const vd=vp.data&&typeof vp.data==="object"?vp.data:{};
       const returnedNin=String(vd.nin||vd.NIN||"").trim();
-      if(returnedNin && returnedNin!==value) {
+      if(returnedNin && !isVnin && returnedNin!==value) {
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"nin_identity_mismatch"},serviceKey);
         return reply({success:false,refunded:true,status:"failed",error:"The provider returned a different identity number. No slip was generated and your wallet charge was reversed."},422,origin);
       }
