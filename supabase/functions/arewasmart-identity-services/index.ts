@@ -156,11 +156,38 @@ Deno.serve(async(req:Request)=>{
     let reference="";
     if(config.slip) {
       const verificationType=config.kind==="nin_slip"?"nin":"bvn";
-      const refPath="wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+"&service_type=eq."+verificationType+"&status=eq.succeeded&provider_name=eq.Arewa%20Smart&provider_reference=not.is.null&select=provider_reference,created_at&order=created_at.desc&limit=1";
+      // Never use the most recent verification reference blindly. Match the
+      // entered identity number against the HMAC saved for each successful
+      // verification, then use only that exact request's provider reference.
+      const refPath="wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+
+        "&service_type=eq."+verificationType+
+        "&status=eq.succeeded&provider_name=eq.Arewa%20Smart"+
+        "&provider_reference=not.is.null"+
+        "&select=service_id,request_hash,provider_reference,created_at"+
+        "&order=created_at.desc&limit=100";
       const refResponse=await rest(refPath,serviceKey);
       const refRows=await readJson(refResponse);
-      reference=Array.isArray(refRows)?String(refRows[0]?.provider_reference||"").trim():"";
-      if(!refResponse.ok||! /^[A-Za-z0-9_-]{6,80}$/.test(reference)) return reply({error:"Complete a successful "+(verificationType==="nin"?"NIN":"BVN")+" verification on this EIS account before requesting its slip. No wallet charge was made."},409,origin);
+      if(!refResponse.ok||!Array.isArray(refRows)) {
+        return reply({error:"Could not confirm a matching successful "+verificationType.toUpperCase()+" verification. No wallet charge was made."},503,origin);
+      }
+      for(const prior of refRows) {
+        const priorServiceId=String(prior?.service_id||"");
+        const priorHash=String(prior?.request_hash||"");
+        const priorReference=String(prior?.provider_reference||"").trim();
+        if(!/^[0-9a-f-]{36}$/i.test(priorServiceId) ||
+           !/^[A-Za-z0-9_-]{6,80}$/.test(priorReference) ||
+           !/^[a-f0-9]{64}$/i.test(priorHash)) continue;
+        const expectedHash=await hmac(token,user.id+"|"+priorServiceId+"|"+verificationType+"|"+value);
+        if(expectedHash===priorHash) {
+          reference=priorReference;
+          break;
+        }
+      }
+      if(!reference) {
+        return reply({
+          error:"The "+verificationType.toUpperCase()+" number you entered does not match a successful "+verificationType.toUpperCase()+" verification on this EIS account. Verify this exact number first. No wallet charge was made."
+        },409,origin);
+      }
     }
     let providerCost:number;
     try{providerCost=await getProviderPrice(config,token);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin);}
