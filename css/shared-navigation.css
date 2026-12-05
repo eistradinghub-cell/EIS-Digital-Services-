@@ -322,49 +322,61 @@
     }
 }
 
-/* CUSTOMER DASHBOARD CATEGORY VIEWS: keep one shared, stable header. */
-/* Category switching changes dashboard content only; it must never reflow the
-   shared header or its navigation controls. Keep the same desktop geometry
-   used by the normal Android BVN category on every dashboard category. */
-body.dashboard-page:is(.customer-category-home-state,.customer-category-active) .site-header {
+/* CUSTOMER DASHBOARD: one persistent header layout for every category.
+   Category changes only swap the content below the header. The actual markup
+   nests notification + profile controls inside .header-actions, so position
+   that wrapper (not its nested .notification-area) in the header row. */
+body.dashboard-page .site-header {
     position: sticky !important;
     top: 0 !important;
     z-index: 3000 !important;
     width: 100% !important;
 }
 
-body.dashboard-page:is(.customer-category-home-state,.customer-category-active) .nav-row {
+body.dashboard-page .nav-row {
     width: 100% !important;
     max-width: 1200px !important;
     min-height: 0 !important;
     margin: 0 auto !important;
     padding: 10px 20px !important;
-    display: grid !important;
-    grid-template-columns: minmax(0,1fr) auto auto !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
     gap: 10px 14px !important;
 }
 
-body.dashboard-page:is(.customer-category-home-state,.customer-category-active) .brand {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
+body.dashboard-page .brand {
+    order: 0 !important;
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
 }
 
-body.dashboard-page:is(.customer-category-home-state,.customer-category-active) .nav-right {
+body.dashboard-page .nav-right {
     display: contents !important;
 }
 
-body.dashboard-page:is(.customer-category-home-state,.customer-category-active) .notification-area {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    justify-self: end !important;
+body.dashboard-page .header-actions {
+    order: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 9px !important;
+    margin-left: auto !important;
+    flex: 0 0 auto !important;
+}
+
+body.dashboard-page .header-actions .notification-area,
+body.dashboard-page .header-actions .account-settings-button {
+    position: relative !important;
+    order: initial !important;
+    flex: 0 0 auto !important;
     margin: 0 !important;
 }
 
-body.dashboard-page:is(.customer-category-home-state,.customer-category-active) .nav-links {
-    grid-column: 3 !important;
-    grid-row: 1 !important;
+body.dashboard-page .nav-links {
+    order: 2 !important;
     width: auto !important;
+    flex: 0 0 auto !important;
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: nowrap !important;
@@ -376,37 +388,47 @@ body.dashboard-page:is(.customer-category-home-state,.customer-category-active) 
 }
 
 @media (max-width: 700px) {
-    body.dashboard-page:is(.customer-category-home-state,.customer-category-active) .nav-row {
-        grid-template-columns: minmax(0,1fr) auto !important;
+    body.dashboard-page .nav-row {
+        flex-wrap: wrap !important;
         padding: 9px 12px !important;
         gap: 8px 10px !important;
     }
 
-    body.dashboard-page:is(.customer-category-home-state,.customer-category-active) .brand {
-        grid-column: 1 !important;
-        grid-row: 1 !important;
+    body.dashboard-page .brand {
+        order: 0 !important;
     }
 
-    body.dashboard-page:is(.customer-category-home-state,.customer-category-active) .notification-area {
-        grid-column: 2 !important;
-        grid-row: 1 !important;
+    body.dashboard-page .header-actions {
+        order: 1 !important;
+        gap: 7px !important;
+        margin-left: auto !important;
     }
 
-    body.dashboard-page:is(.customer-category-home-state,.customer-category-active) .nav-links {
-        grid-column: 1 / -1 !important;
-        grid-row: 2 !important;
+    body.dashboard-page .nav-links {
+        order: 2 !important;
         width: 100% !important;
+        flex: 0 0 100% !important;
         display: grid !important;
         grid-template-columns: repeat(3,minmax(0,1fr)) !important;
         gap: 7px !important;
         margin: 0 !important;
     }
-}
 
-@media (max-width: 370px) {
-    body.dashboard-page:is(.customer-category-home-state,.customer-category-active) .nav-row {
-        padding-left: 8px !important;
-        padding-right: 8px !important;
+    body.dashboard-page .header-actions .account-settings-button {
+        width: 40px !important;
+        min-width: 40px !important;
+        height: 40px !important;
+        min-height: 40px !important;
+        padding: 0 !important;
     }
 }
 
+@media (max-width: 370px) {
+    body.dashboard-page .nav-row {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+    body.dashboard-page .nav-links {
+        gap: 5px !important;
+    }
+}
