@@ -303,16 +303,103 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
 }
 
 
-/* Header alignment: keep the brand on the left and account controls on the same top row. */
-.dashboard-page .nav-row{display:flex!important;flex-wrap:wrap!important;align-items:center!important}
-.dashboard-page .nav-right{display:contents!important}
-.dashboard-page .header-actions{order:1;display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-left:auto;flex:0 0 auto}
-.dashboard-page .header-actions .notification-area{order:0;margin:0!important;flex:0 0 auto}
-.dashboard-page .header-actions .account-settings-button{order:1;margin:0!important;flex:0 0 auto}
-.dashboard-page .nav-links{order:2;width:100%;flex:0 0 100%;margin-top:4px}
-@media(max-width:520px){.dashboard-page .header-actions{gap:7px}.dashboard-page .header-actions .account-settings-button{width:40px;min-width:40px;height:40px;padding:0;font-size:0}.dashboard-page .header-actions .account-settings-button svg{width:19px;height:19px}}
-
-
+/* Dashboard header: preserve the same desktop row and mobile two-row layout
+   on the category home and every selected category. */
+.dashboard-page .nav-row{
+    display:flex!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    gap:24px!important;
+}
+.dashboard-page .nav-right{
+    display:flex!important;
+    align-items:center!important;
+    gap:14px!important;
+    margin-left:auto!important;
+    flex:0 1 auto!important;
+    min-width:0!important;
+}
+.dashboard-page .nav-links{
+    order:0!important;
+    width:auto!important;
+    flex:0 1 auto!important;
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    gap:5px!important;
+    margin:0!important;
+    min-width:0!important;
+}
+.dashboard-page .header-actions{
+    order:1!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:flex-end!important;
+    gap:9px!important;
+    margin:0!important;
+    flex:0 0 auto!important;
+}
+.dashboard-page .header-actions .notification-area{
+    order:0!important;
+    margin:0!important;
+    flex:0 0 auto!important;
+}
+.dashboard-page .header-actions .account-settings-button{
+    order:1!important;
+    margin:0!important;
+    flex:0 0 auto!important;
+    align-self:center!important;
+}
+@media(max-width:760px){
+    .dashboard-page .nav-row{
+        flex-wrap:wrap!important;
+        gap:10px 12px!important;
+        padding:11px 14px!important;
+    }
+    .dashboard-page .nav-right{
+        display:contents!important;
+    }
+    .dashboard-page .header-actions{
+        order:1!important;
+        gap:7px!important;
+        margin-left:auto!important;
+    }
+    .dashboard-page .header-actions .notification-area{
+        margin:0!important;
+    }
+    .dashboard-page .nav-links{
+        order:2!important;
+        width:100%!important;
+        flex:0 0 100%!important;
+        display:grid!important;
+        grid-template-columns:repeat(3,minmax(0,1fr))!important;
+        gap:7px!important;
+        margin:0!important;
+    }
+    .dashboard-page .nav-links .btn,
+    .dashboard-page .nav-links #nav-logout{
+        min-height:42px!important;
+        padding:8px 5px!important;
+        font-size:12px!important;
+        white-space:normal!important;
+    }
+    .dashboard-page .header-actions .account-settings-button{
+        width:40px!important;
+        min-width:40px!important;
+        height:40px!important;
+        min-height:40px!important;
+        padding:0!important;
+    }
+}
+@media(max-width:370px){
+    .dashboard-page .nav-row{
+        padding-left:8px!important;
+        padding-right:8px!important;
+    }
+    .dashboard-page .nav-links{gap:5px!important}
+}
+ 
 /* Individual profile field editing */
 .dashboard-page .profile-settings-label-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .dashboard-page .profile-settings-label-row label{margin:0}
