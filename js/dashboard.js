@@ -3674,14 +3674,6 @@ supabase.auth.onAuthStateChange(event => {
     }
 });
 
-// Wallet card shortcut: open the existing recent-transactions panel.
-document.getElementById("eis-wallet-history-button")?.addEventListener("click", () => {
-    const historySection = document.querySelector(".wallet-transaction-history");
-    const historyDetails = historySection?.querySelector(".payment-history-details");
-    if (historyDetails) historyDetails.open = true;
-    historySection?.scrollIntoView({ behavior: "smooth", block: "start" });
-});
-
 initializeDashboard();
 
 /* =========================================
