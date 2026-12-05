@@ -140,9 +140,14 @@ let busy = false;
 
 $("year").textContent = String(new Date().getFullYear());
 $("page-title").textContent = type === "bvn" ? "BVN Verifications" : "NIN Verifications";
-$("page-copy").textContent = type === "bvn"
-  ? "Choose a BVN verification service. The fee is deducted from your EIS wallet after the provider confirms the request."
-  : "Choose a NIN verification service. The fee is deducted from your EIS wallet after the provider confirms the request.";
+const pageCopy = $("page-copy");
+if (type === "bvn") {
+  pageCopy.textContent = "Choose a BVN verification service. The fee is deducted from your EIS wallet after the provider confirms the request.";
+} else {
+  // Keep the NIN Modifications category clean without changing BVN page copy.
+  pageCopy.textContent = "";
+  pageCopy.hidden = true;
+}
 $("identity-label").textContent = identityLabel + " number";
 $("identity-number").inputMode = "numeric";
 $("identity-number").setAttribute("aria-label", identityLabel + " number");
