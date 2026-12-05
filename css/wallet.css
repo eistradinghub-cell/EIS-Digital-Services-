@@ -566,6 +566,7 @@
 /* Wallet history sits below the card, aligned to its lower-right edge. */
 .dashboard-page .eis-wallet-card{
   padding-bottom:26px!important;
+  margin-bottom:0!important;
 }
 .dashboard-page .eis-wallet-history-row{
   display:flex!important;
@@ -573,7 +574,7 @@
   justify-content:flex-end!important;
   align-items:center!important;
   box-sizing:border-box!important;
-  margin:2px 0 12px!important;
+  margin:3px 0 12px!important;
   padding:0 2px!important;
 }
 .dashboard-page .eis-wallet-history-button{
@@ -621,7 +622,7 @@
   outline-offset:3px!important;
 }
 @media(max-width:640px){
-  .dashboard-page .eis-wallet-card{padding-bottom:20px!important}
+  .dashboard-page .eis-wallet-card{padding-bottom:20px!important;margin-bottom:0!important}
   .dashboard-page .eis-wallet-history-row{
     margin:2px 0 10px!important;
     padding:0 1px!important;
