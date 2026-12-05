@@ -60,7 +60,7 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="dashboard.html"><span class="brand-mark">E</span><span>EIS<small>Digital Services</small></span></a>
+  <a class="brand" href="dashboard.html"><span class="brand-mark" id="site-logo-placeholder" aria-hidden="true">E</span><span>EIS<small>Digital Services</small></span></a>
   <a class="back-link" href="dashboard.html">← Back to Dashboard</a>
 </header>
 <main>
@@ -139,6 +139,45 @@ let activeFingerprint = null;
 let busy = false;
 
 $("year").textContent = String(new Date().getFullYear());
+
+async function applyVerificationPageLogo() {
+  const placeholder = $("site-logo-placeholder");
+  if (!placeholder) return;
+
+  try {
+    const { data, error } = await supabase
+      .from("site_settings")
+      .select("setting_value")
+      .eq("setting_key", "site_logo")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    let setting = data?.setting_value;
+    if (typeof setting === "string") {
+      try { setting = JSON.parse(setting); } catch (_) {}
+    }
+
+    const logoUrl = typeof setting === "string"
+      ? setting
+      : setting?.url || setting?.publicUrl || setting?.public_url || "";
+
+    if (!logoUrl) return;
+
+    const logo = document.createElement("img");
+    logo.src = logoUrl;
+    logo.alt = "EIS Digital Services";
+    logo.width = 38;
+    logo.height = 38;
+    logo.style.cssText = "display:block;width:38px;height:38px;object-fit:contain;border-radius:0;background:transparent";
+    logo.addEventListener("error", () => logo.replaceWith(placeholder), { once: true });
+    placeholder.replaceWith(logo);
+  } catch (error) {
+    console.warn("Website logo could not be loaded on the verification page:", error);
+  }
+}
+
+applyVerificationPageLogo();
 $("page-title").textContent = type === "bvn" ? "BVN Verifications" : "NIN Verifications";
 if (type === "nin") $("page-title").style.color = "var(--teal)";
 const pageCopy = $("page-copy");
