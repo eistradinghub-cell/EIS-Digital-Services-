@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f5f7f7">
+<link rel="stylesheet" href="css/shared-navigation.css?v=3">
 <meta name="description" content="Secure NIN and BVN verification through EIS Digital Services.">
 <title>Identity Verification | EIS Digital Services</title>
 <link rel="stylesheet" href="css/eis-typography.css?v=1">
@@ -11,6 +12,13 @@
 :root{color-scheme:light;--page:#f5f7f7;--surface:#fff;--ink:#1d3038;--muted:#68777d;--line:#e1e8e7;--teal:#16857a;--teal-dark:#116c63;--soft:#eef7f5;--danger:#b42318;--success:#28784f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif}
+.site-header{position:sticky;top:0;z-index:3000;width:100%;background:rgba(255,255,255,.97);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);box-shadow:0 4px 18px rgba(24,65,125,.07)}
+.nav-row{width:100%;max-width:1200px;min-height:68px;margin:auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{min-width:0}.brand-mark{flex:0 0 38px}.nav-links{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:nowrap}
+.nav-links a,.nav-links button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 10px;border:1px solid #d2def0;border-radius:8px;background:#fff;color:#17365f;font:600 12px/1.2 Arial,Helvetica,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
+.nav-links a.active{background:#2459df;border-color:#2459df;color:#fff}
+@media(max-width:700px){.nav-row{padding:9px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}.nav-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:7px}.nav-links a,.nav-links button{width:100%;min-height:42px;padding:7px 4px;font-size:12px}.brand{font-size:14px}}
+@media(max-width:370px){.nav-row{padding-left:8px;padding-right:8px}.nav-links{gap:5px}.nav-links a,.nav-links button{font-size:11px;padding:6px 2px}}
 .topbar{min-height:68px;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:15px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:800}
 .brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--teal);color:#fff}
@@ -59,9 +67,16 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 </style>
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="dashboard.html"><span class="brand-mark" id="site-logo-placeholder" aria-hidden="true">E</span><span>EIS<small>Digital Services</small></span></a>
-  
+<header class="site-header">
+  <div class="nav-row">
+    <a class="brand" href="dashboard.html"><span class="brand-mark" id="site-logo-placeholder" aria-hidden="true">E</span><span>EIS<small>Digital Services</small></span></a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="marketplace.html">Marketplace</a>
+      <a href="admin.html" id="verification-nav-admin" hidden>Admin Panel</a>
+      <button type="button" id="verification-nav-logout">Log out</button>
+    </nav>
+  </div>
 </header>
 <main>
   <div class="page-heading">
@@ -179,6 +194,41 @@ async function applyVerificationPageLogo() {
 }
 
 applyVerificationPageLogo();
+
+async function setupVerificationNavigation() {
+  const logout = $("verification-nav-logout");
+  logout?.addEventListener("click", async () => {
+    logout.disabled = true;
+    logout.textContent = "Logging out…";
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      logout.disabled = false;
+      logout.textContent = "Log out";
+      console.error("Sign out failed:", error);
+      return;
+    }
+    window.location.replace("index.html");
+  });
+
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    window.location.replace("index.html");
+    return;
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const role = String(profile?.role || "").trim().toLowerCase();
+  if (["admin", "super_admin"].includes(role)) {
+    const adminLink = $("verification-nav-admin");
+    if (adminLink) adminLink.hidden = false;
+  }
+}
+setupVerificationNavigation();
 $("page-title").textContent = type === "bvn" ? "BVN Verifications" : "NIN Verifications";
 if (type === "nin") $("page-title").style.color = "var(--teal)";
 const pageCopy = $("page-copy");
