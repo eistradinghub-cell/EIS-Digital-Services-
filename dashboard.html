@@ -3264,5 +3264,78 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 }
 </style>
 
+
+<style id="eis-category-title-fit-final">
+/* Final category title sizing: fill each card's available width without wrapping. */
+.dashboard-page .customer-category-card-title{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    font-size:24px!important;
+    line-height:1.18!important;
+    font-weight:700!important;
+    letter-spacing:-.45px!important;
+    white-space:nowrap!important;
+    overflow:hidden!important;
+    text-overflow:clip!important;
+    text-align:center!important;
+}
+@media(max-width:760px){
+    .dashboard-page .customer-category-card-title{
+        font-size:clamp(16px,4.8vw,20px)!important;
+        line-height:1.18!important;
+    }
+}
+</style>
+<script id="eis-category-title-fit-script">
+(function(){
+    function fitCategoryTitles(){
+        var cards=document.querySelectorAll('.dashboard-page .customer-category-card');
+        if(!cards.length) return;
+        var canvas=document.createElement('canvas');
+        var ctx=canvas.getContext('2d');
+        cards.forEach(function(card){
+            var title=card.querySelector('.customer-category-card-title');
+            if(!title || !ctx) return;
+            var cs=getComputedStyle(card);
+            var available=card.clientWidth-
+                (parseFloat(cs.paddingLeft)||0)-
+                (parseFloat(cs.paddingRight)||0)-6;
+            if(available<=0) return;
+            var mobile=window.matchMedia('(max-width:760px)').matches;
+            var maxSize=mobile?20:25;
+            var minSize=mobile?12:16;
+            var ts=getComputedStyle(title);
+            var family=ts.fontFamily||'Arial,sans-serif';
+            var weight=ts.fontWeight||'700';
+            var letterSpacing=parseFloat(ts.letterSpacing)||0;
+            ctx.font=weight+' '+maxSize+'px '+family;
+            var measured=ctx.measureText(title.textContent.trim()).width+
+                Math.max(0,title.textContent.trim().length-1)*letterSpacing;
+            var fitted=measured>0?maxSize*Math.min(1,available/measured):maxSize;
+            fitted=Math.max(minSize,Math.min(maxSize,fitted));
+            title.style.setProperty('font-size',fitted.toFixed(2)+'px','important');
+            title.style.setProperty('white-space','nowrap','important');
+        });
+    }
+    var scheduleFit=function(){
+        requestAnimationFrame(fitCategoryTitles);
+    };
+    if(document.readyState==='loading'){
+        document.addEventListener('DOMContentLoaded',scheduleFit,{once:true});
+    }else scheduleFit();
+    window.addEventListener('resize',scheduleFit,{passive:true});
+    if(document.fonts && document.fonts.ready){
+        document.fonts.ready.then(scheduleFit);
+    }
+    if('ResizeObserver' in window){
+        var observer=new ResizeObserver(scheduleFit);
+        document.querySelectorAll('.dashboard-page .customer-category-card').forEach(function(card){
+            observer.observe(card);
+        });
+    }
+})();
+</script>
+
 </body>
 </html>
