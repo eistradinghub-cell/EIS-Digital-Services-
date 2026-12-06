@@ -124,7 +124,7 @@ function openVerificationPage(type, updateHistory = true) {
     Object.entries(verificationPageFrames).forEach(([frameType, frame]) => {
         frame.classList.toggle("is-active", frameType === type);
     });
-    window.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo(0, 0);
 }
 
 function closeVerificationPage(updateHistory = true) {
