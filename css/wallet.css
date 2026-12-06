@@ -1101,3 +1101,67 @@ body.wallet-history-active .dashboard-main > #wallet-history-page{display:block!
   padding:0!important;
   justify-self:auto!important;
 }
+
+
+/* Structural wallet balance layout: amount and eye share one content-sized
+   inline-flex element, so the control cannot drift across the wallet card. */
+.dashboard-page .eis-wallet-balance-row{
+  display:block!important;
+  width:auto!important;
+  max-width:100%!important;
+  margin:8px 0 0!important;
+}
+.dashboard-page .eis-wallet-balance-row > .eis-wallet-balance{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:0!important;
+  width:max-content!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  vertical-align:middle!important;
+  white-space:nowrap!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-balance-stack{
+  display:inline-grid!important;
+  flex:0 0 auto!important;
+  width:max-content!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:0!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle{
+  display:inline-flex!important;
+  flex:0 0 20px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:20px!important;
+  min-width:20px!important;
+  max-width:20px!important;
+  height:28px!important;
+  min-height:28px!important;
+  margin:0 0 0 -2px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#fff!important;
+  line-height:0!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle svg{
+  display:block!important;
+  flex:0 0 20px!important;
+  width:20px!important;
+  min-width:20px!important;
+  height:20px!important;
+  margin:0!important;
+}
+@media(max-width:700px){
+  .dashboard-page .eis-wallet-balance-row{margin-top:7px!important}
+  .dashboard-page .eis-wallet-balance-row > .eis-wallet-balance{max-width:100%!important}
+}

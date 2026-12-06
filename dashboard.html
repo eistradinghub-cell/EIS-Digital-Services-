@@ -1644,7 +1644,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
 
     <link rel="stylesheet" href="css/android-responsive.css?v=1">
     <link rel="stylesheet" href="css/footer-layout.css?v=1">
-    <link rel="stylesheet" href="css/wallet.css?v=13">
+    <link rel="stylesheet" href="css/wallet.css?v=14">
 
 
 
@@ -1791,18 +1791,18 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
                 <span>Wallet balance</span>
             </div>
             <div class="eis-wallet-balance-row">
-                <p class="eis-wallet-balance" id="eis-wallet-balance" aria-label="Wallet balance">
-                <span class="eis-wallet-balance-stack">
-                    <span class="eis-wallet-balance-value">₦0.00</span>
-                    <span class="eis-wallet-balance-mask" aria-hidden="true">******</span>
+                <span class="eis-wallet-balance" id="eis-wallet-balance" aria-label="Wallet balance">
+                    <span class="eis-wallet-balance-stack">
+                        <span class="eis-wallet-balance-value">₦0.00</span>
+                        <span class="eis-wallet-balance-mask" aria-hidden="true">******</span>
+                    </span>
+                    <button type="button" class="eis-wallet-visibility-toggle" id="eis-wallet-visibility-toggle" aria-label="Hide wallet balance" title="Hide wallet balance">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <g class="eis-wallet-eye-open"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></g>
+                            <g class="eis-wallet-eye-closed"><path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3.1 3.6M6.2 6.3C3.8 8 2.5 12 2.5 12s3.4 6 9.5 6c1.4 0 2.6-.3 3.7-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g>
+                        </svg>
+                    </button>
                 </span>
-                </p>
-                <button type="button" class="eis-wallet-visibility-toggle" id="eis-wallet-visibility-toggle" aria-label="Hide wallet balance" title="Hide wallet balance">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                        <g class="eis-wallet-eye-open"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></g>
-                        <g class="eis-wallet-eye-closed"><path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3.1 3.6M6.2 6.3C3.8 8 2.5 12 2.5 12s3.4 6 9.5 6c1.4 0 2.6-.3 3.7-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g>
-                    </svg>
-                </button>
             </div>
             <span class="eis-wallet-visibility-announcement" id="eis-wallet-visibility-announcement" role="status" aria-live="polite" aria-atomic="true"></span>
             <p class="eis-wallet-caption">Use your wallet balance to pay for eligible verification services.</p>
