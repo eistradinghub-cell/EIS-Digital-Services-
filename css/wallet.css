@@ -1067,3 +1067,37 @@ body.wallet-history-active .dashboard-main > #wallet-history-page{display:block!
   height:20px!important;
   margin:0!important;
 }
+
+
+/* The balance paragraph itself was retaining extra layout width while visible.
+   Flatten its box so the amount stack and eye become adjacent flex items. */
+.dashboard-page .eis-wallet-balance-row > .eis-wallet-balance{
+  display:contents!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  flex:none!important;
+  margin:0!important;
+  padding:0!important;
+}
+.dashboard-page .eis-wallet-balance-row > .eis-wallet-balance > .eis-wallet-balance-stack{
+  display:inline-grid!important;
+  grid-template-areas:"balance"!important;
+  width:max-content!important;
+  min-width:0!important;
+  max-width:100%!important;
+  flex:none!important;
+  margin:0!important;
+  padding:0!important;
+}
+.dashboard-page .eis-wallet-balance-row > .eis-wallet-visibility-toggle{
+  position:relative!important;
+  inset:auto!important;
+  flex:0 0 18px!important;
+  width:18px!important;
+  min-width:18px!important;
+  max-width:18px!important;
+  margin:0 0 0 -3px!important;
+  padding:0!important;
+  justify-self:auto!important;
+}
