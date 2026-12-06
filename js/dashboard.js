@@ -3671,6 +3671,14 @@ async function initializeDashboard() {
 
     await loadUserProfile();
     setupWallet();
+
+    // A direct reload of #wallet-history restores the page before wallet
+    // setup runs. Fetch its transactions after authentication and wallet
+    // initialization so the list is populated without needing the Refresh button.
+    if (initialCustomerRoute?.walletHistory) {
+        await loadWalletTransactions();
+    }
+
     populateProfileSettings();
     if (new URLSearchParams(window.location.search).get("open_profile_settings") === "1") {
         const profileDialog = $("profile-settings-dialog");
