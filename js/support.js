@@ -46,10 +46,13 @@ function showNotice(message, type = 'error') {
 function showLoading(message) {
     if (!chatMessages) return;
 
-    chatMessages.replaceChildren();
+    // Do not replace the existing conversation with a loading-only screen.
+    // The page already contains a connection hint on first entry, and any
+    // previously rendered messages must remain visible during background reloads.
+    if (chatMessages.children.length) return;
 
     const paragraph = document.createElement('p');
-
+    paragraph.dataset.supportLoading = 'true';
     paragraph.textContent = message;
     paragraph.style.textAlign = 'center';
     paragraph.style.color = '#777';
@@ -238,7 +241,8 @@ async function loadMessages() {
     if (error) {
         console.error('Messages Loading Error:', error);
 
-        showNotice('Unable to load messages.');
+        // Keep the last conversation visible when a realtime/manual refresh fails.
+        showNotice('Unable to refresh messages. Your current conversation is still available.');
 
         return;
     }

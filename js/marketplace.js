@@ -6,6 +6,7 @@ const searchInput = document.getElementById("marketplace-search");
 const WHATSAPP_NUMBER = "2347044034497";
 
 let allProducts = [];
+const MARKETPLACE_CACHE_KEY = "eis_marketplace_products_cache_v1";
 const sliderTimers = new Map();
 
 let lightboxImages = [];
@@ -620,7 +621,23 @@ function setupProductEvents() {
 /* LOAD PRODUCTS */
 
 async function loadProducts() {
-    showMessage("Loading products...", "loading");
+    // Marketplace listings are public catalogue data, so a short-lived
+    // browser-session cache can paint the page immediately on repeat visits.
+    // The Supabase request still runs every time to keep prices and availability current.
+    let hasCachedProducts = false;
+    try {
+        const cached = sessionStorage.getItem(MARKETPLACE_CACHE_KEY);
+        const parsed = cached ? JSON.parse(cached) : null;
+        if (Array.isArray(parsed)) {
+            allProducts = parsed;
+            hasCachedProducts = true;
+            renderProducts(allProducts);
+        }
+    } catch (cacheError) {
+        console.warn("Marketplace session cache could not be read.", cacheError);
+    }
+
+    if (!hasCachedProducts) showMessage("Loading products...", "loading");
 
     try {
         const { data, error } = await supabase
@@ -632,17 +649,24 @@ async function loadProducts() {
         if (error) throw error;
 
         allProducts = data || [];
-
+        try {
+            sessionStorage.setItem(MARKETPLACE_CACHE_KEY, JSON.stringify(allProducts));
+        } catch (cacheError) {
+            console.warn("Marketplace session cache could not be saved.", cacheError);
+        }
         renderProducts(allProducts);
 
     } catch (error) {
         console.error("Marketplace loading error:", error);
 
-        showMessage(
-            "Unable to load products: " +
-            (error.message || "Please try again."),
-            "error"
-        );
+        // Keep cached listings visible if the network refresh fails.
+        if (!hasCachedProducts) {
+            showMessage(
+                "Unable to load products: " +
+                (error.message || "Please try again."),
+                "error"
+            );
+        }
     }
 }
 
