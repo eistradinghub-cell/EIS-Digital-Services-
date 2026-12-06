@@ -197,7 +197,7 @@ async function loadWalletTransactions() {
             list.appendChild(row);
         });
     } catch (error) {
-        list.textContent = error.message || "Could not load wallet transactions.";
+        if (!walletTransactionsLoaded) list.textContent = error.message || "Could not load wallet transactions.";
     }
 }
 
@@ -2230,7 +2230,7 @@ async function loadNotifications() {
     } catch (error) {
         console.error("Notifications loading error:", error);
 
-        if (list) {
+        if (list && !notificationsLoaded) {
             list.textContent = "Notifications are temporarily unavailable.";
         }
     }
