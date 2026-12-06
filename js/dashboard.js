@@ -3345,6 +3345,7 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
     const category = CUSTOMER_SERVICE_CATEGORIES[categoryKey];
     if (!category) return;
     activeServiceCategory = categoryKey;
+    try { sessionStorage.setItem("eis_customer_active_category", categoryKey); } catch (error) {}
     if (updateHistory) {
         const nextUrl = new URL(window.location.href);
         nextUrl.hash = `category/${categoryKey}`;
@@ -3403,6 +3404,7 @@ function returnToCustomerCategories(updateHistory = true) {
     }
 
     activeServiceCategory = null;
+    try { sessionStorage.removeItem("eis_customer_active_category"); } catch (error) {}
     selectedService = null;
     clearPaymentReference();
     [legacyForm, genericForm].filter(Boolean).forEach(form => {
@@ -3466,6 +3468,17 @@ function closeWalletHistoryPage(updateHistory = true) {
 
 function getCustomerRouteFromHash() {
     const hash = window.location.hash;
+    // Some mobile browsers discard the fragment when switching Desktop site
+    // mode and reloading. Keep the last selected service category as a safe
+    // same-tab fallback so the customer returns to the same category.
+    if (!hash || hash === "#") {
+        try {
+            const savedCategory = sessionStorage.getItem("eis_customer_active_category");
+            if (savedCategory && CUSTOMER_SERVICE_CATEGORIES[savedCategory]) {
+                return { category: savedCategory, serviceId: null };
+            }
+        } catch (error) {}
+    }
     const verificationMatch = hash.match(/^#verification\/(bvn|nin)$/);
     if (verificationMatch) return { verificationType: verificationMatch[1] };
     if (hash === "#wallet-history") return { walletHistory: true };
