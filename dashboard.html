@@ -1678,6 +1678,31 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     object-position:center;
 }
 </style>
+
+<style id="eis-category-card-title-sizing">
+/* Larger category names, scaled to the available card width. */
+.dashboard-page .customer-category-card-title{
+    font-size:clamp(18px,1.8vw,21px)!important;
+    line-height:1.2!important;
+    letter-spacing:-.45px!important;
+    white-space:nowrap!important;
+    max-width:100%!important;
+}
+@media(max-width:760px){
+    .dashboard-page .customer-category-card-title{
+        font-size:clamp(11px,3.8vw,15px)!important;
+        line-height:1.2!important;
+        letter-spacing:-.45px!important;
+        white-space:nowrap!important;
+    }
+}
+@media(max-width:350px){
+    .dashboard-page .customer-category-card-title{
+        font-size:clamp(10.5px,3.8vw,13px)!important;
+        letter-spacing:-.5px!important;
+    }
+}
+</style>
 </head>
 
 <body class="dashboard-page customer-category-home-state">
