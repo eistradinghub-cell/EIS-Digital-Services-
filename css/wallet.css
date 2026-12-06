@@ -1016,3 +1016,54 @@ body.wallet-history-active .dashboard-main > #wallet-history-page{display:block!
     min-height:28px!important;
   }
 }
+
+
+/* Final wallet eye alignment: remove the button's invisible width that
+   creates apparent space after the visible balance digits. */
+.dashboard-page .eis-wallet-balance-row{
+  display:inline-flex!important;
+  width:max-content!important;
+  max-width:100%!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  column-gap:0!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-balance{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  width:auto!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:0!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-balance-stack{
+  display:inline-grid!important;
+  width:max-content!important;
+  flex:0 0 auto!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle{
+  display:inline-flex!important;
+  flex:0 0 18px!important;
+  width:18px!important;
+  min-width:18px!important;
+  max-width:18px!important;
+  height:24px!important;
+  min-height:24px!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  margin:0 0 0 -2px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  line-height:0!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle svg{
+  display:block!important;
+  flex:0 0 20px!important;
+  width:20px!important;
+  min-width:20px!important;
+  height:20px!important;
+  margin:0!important;
+}
