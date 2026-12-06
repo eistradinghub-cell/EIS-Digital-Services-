@@ -22,10 +22,16 @@ main{width:min(100% - 32px,900px);margin:34px auto 54px}
 .page-heading p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
 .wallet-strip{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:15px;min-height:112px;margin:0 0 24px;padding:22px 24px;overflow:hidden;border:1px solid rgba(22,133,122,.18);border-radius:16px;background:linear-gradient(112deg,#14274e 0%,#174b58 54%,#16857a 100%);box-shadow:0 12px 28px rgba(20,55,72,.14)}
 .wallet-strip::after{content:"";position:absolute;z-index:-1;right:-38px;top:-76px;width:230px;height:230px;border:1px solid rgba(255,255,255,.12);border-radius:50%;box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 50px rgba(255,255,255,.025)}
-.wallet-strip>div{position:relative;z-index:1}
-.wallet-strip span{display:block;color:rgba(255,255,255,.78);font-size:12px;font-weight:600;letter-spacing:.035em}
-.wallet-strip strong{display:block;margin-top:8px;color:#fff;font-size:clamp(23px,3vw,29px);font-weight:750;letter-spacing:-.035em;line-height:1.15}
-.wallet-note{color:rgba(255,255,255,.78);font-size:11px;text-align:right}
+.wallet-strip>div{position:relative;z-index:1;min-width:0}
+.wallet-strip .wallet-label{display:block;color:rgba(255,255,255,.78);font-size:12px;font-weight:600;letter-spacing:.035em}
+.wallet-balance-row{display:inline-flex;align-items:center;justify-content:flex-start;gap:2px;max-width:100%;margin-top:8px;vertical-align:middle}
+.wallet-strip strong{display:inline-block;margin:0;color:#fff;font-size:clamp(23px,3vw,29px);font-weight:750;letter-spacing:-.035em;line-height:1.15;white-space:nowrap}
+.wallet-visibility-toggle{display:inline-flex;flex:0 0 28px;align-items:center;justify-content:center;width:28px;height:30px;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:#fff;cursor:pointer}
+.wallet-visibility-toggle svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wallet-visibility-toggle .eye-closed{display:none}
+.wallet-visibility-toggle[aria-pressed="true"] .eye-open{display:none}
+.wallet-visibility-toggle[aria-pressed="true"] .eye-closed{display:block}
+.wallet-visibility-toggle:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:4px}
 .wallet-strip strong:empty::after{content:"—"}
 @media(max-width:600px){.wallet-strip{min-height:100px;padding:19px 18px;border-radius:14px}.wallet-strip strong{font-size:23px}}
 .panel{padding:22px;margin-bottom:18px;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:0 4px 15px rgba(20,39,48,.035)}
@@ -75,7 +81,7 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
   </div>
 
   <section class="wallet-strip" aria-live="polite">
-    <div><span>EIS wallet balance</span><strong id="wallet-balance">Checking…</strong></div>
+    <div><span class="wallet-label">EIS wallet balance</span><div class="wallet-balance-row"><strong id="wallet-balance">Checking…</strong><button type="button" class="wallet-visibility-toggle" id="wallet-balance-visibility" aria-label="Hide wallet balance" title="Hide wallet balance" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g class="eye-open"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></g><g class="eye-closed"><path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3.1 3.6M6.2 6.3C3.8 8 2.5 12 2.5 12s3.4 6 9.5 6c1.4 0 2.6-.3 3.7-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button></div></div>
   </section>
 
   <section class="panel" id="service-panel">
@@ -137,6 +143,8 @@ const serviceCatalog = type === "bvn"
 const names = serviceCatalog.map(service => service.name);
 
 let currentUser = null;
+let walletBalanceValue = "Checking…";
+let walletBalanceVisible = true;
 let selectedService = null;
 let activeIdempotencyKey = null;
 let activeFingerprint = null;
@@ -217,16 +225,50 @@ async function getToken() {
   if (error || !data?.session?.access_token) throw new Error("Please sign in again.");
   return data.session.access_token;
 }
+function walletVisibilityStorageKey() {
+  return "eis_wallet_balance_visible:" + String(currentUser?.id || "guest");
+}
+function renderWalletBalance() {
+  const balance = $("wallet-balance");
+  const toggle = $("wallet-balance-visibility");
+  if (balance) balance.textContent = walletBalanceVisible ? walletBalanceValue : "******";
+  if (toggle) {
+    const label = walletBalanceVisible ? "Hide wallet balance" : "Show wallet balance";
+    toggle.setAttribute("aria-label", label);
+    toggle.setAttribute("title", label);
+    toggle.setAttribute("aria-pressed", String(!walletBalanceVisible));
+  }
+}
+function setupWalletBalanceVisibility() {
+  try {
+    walletBalanceVisible = localStorage.getItem(walletVisibilityStorageKey()) !== "false";
+  } catch {
+    walletBalanceVisible = true;
+  }
+  renderWalletBalance();
+  $("wallet-balance-visibility")?.addEventListener("click", () => {
+    walletBalanceVisible = !walletBalanceVisible;
+    try { localStorage.setItem(walletVisibilityStorageKey(), String(walletBalanceVisible)); } catch {}
+    renderWalletBalance();
+  });
+  window.addEventListener("storage", event => {
+    if (event.key === walletVisibilityStorageKey()) {
+      walletBalanceVisible = event.newValue !== "false";
+      renderWalletBalance();
+    }
+  });
+}
 async function loadBalance() {
   try {
     const token = await getToken();
     const response = await fetch("/api/wallet/balance", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
     const result = await response.json();
     if (!response.ok || !result.success) throw new Error(result.error || "Wallet unavailable");
-    $("wallet-balance").textContent = currency(result.balance);
+    walletBalanceValue = currency(result.balance);
   } catch {
-    $("wallet-balance").textContent = "Unavailable";
+    walletBalanceValue = "Unavailable";
   }
+  renderWalletBalance();
 }
 function safeDisplayData(data) {
   const fields = {
@@ -728,6 +770,7 @@ async function initialize() {
     return;
   }
   currentUser = user;
+  setupWalletBalanceVisibility();
   const { data, error: serviceError } = await supabase
     .from("services")
     .select("id,name,price")
