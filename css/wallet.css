@@ -952,27 +952,35 @@ body.wallet-history-active .dashboard-main > #wallet-history-page{display:block!
 }
 
 
-/* Keep the eye very close to the wallet amount on desktop and Android. */
+/* Size the balance row to its contents so the eye tracks the amount. */
 .dashboard-page .eis-wallet-balance-row{
-  display:flex!important;
+  display:inline-flex!important;
   align-items:center!important;
   justify-content:flex-start!important;
   gap:0!important;
-  width:100%!important;
+  width:max-content!important;
   max-width:100%!important;
+  vertical-align:middle!important;
 }
 .dashboard-page .eis-wallet-balance-row .eis-wallet-balance{
-  flex:0 1 auto!important;
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  width:max-content!important;
+  max-width:100%!important;
   min-width:0!important;
   margin:0!important;
 }
 .dashboard-page .eis-wallet-balance-row .eis-wallet-balance-stack{
+  display:inline-grid!important;
+  width:max-content!important;
   max-width:100%!important;
 }
 .dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle{
-  flex:0 0 28px!important;
-  width:28px!important;
-  min-width:28px!important;
+  display:inline-grid!important;
+  place-items:center!important;
+  flex:0 0 24px!important;
+  width:24px!important;
+  min-width:24px!important;
   height:28px!important;
   min-height:28px!important;
   margin:0!important;
@@ -1000,12 +1008,11 @@ body.wallet-history-active .dashboard-main > #wallet-history-page{display:block!
   border-radius:3px!important;
 }
 @media(max-width:700px){
-  .dashboard-page .eis-wallet-balance-row{gap:0!important}
   .dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle{
-    flex-basis:30px!important;
-    width:30px!important;
-    min-width:30px!important;
-    height:30px!important;
-    min-height:30px!important;
+    flex-basis:24px!important;
+    width:24px!important;
+    min-width:24px!important;
+    height:28px!important;
+    min-height:28px!important;
   }
 }
