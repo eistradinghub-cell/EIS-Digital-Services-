@@ -950,3 +950,58 @@ body.wallet-history-active .dashboard-main > #wallet-history-page{display:block!
     width:20px!important;height:20px!important;
   }
 }
+
+
+/* Keep the eye immediately beside the wallet amount, not at the card edge. */
+.dashboard-page .eis-wallet-balance-row{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:9px!important;
+  width:100%!important;
+  max-width:100%!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-balance{
+  flex:0 1 auto!important;
+  min-width:0!important;
+  margin:0!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-balance-stack{
+  max-width:100%!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle{
+  flex:0 0 36px!important;
+  width:36px!important;
+  min-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#fff!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle:hover,
+.dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle:active{
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle:focus-visible{
+  outline:2px solid rgba(255,255,255,.85)!important;
+  outline-offset:1px!important;
+  border-radius:3px!important;
+}
+@media(max-width:700px){
+  .dashboard-page .eis-wallet-balance-row{gap:6px!important}
+  .dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle{
+    flex-basis:40px!important;
+    width:40px!important;
+    min-width:40px!important;
+    height:40px!important;
+    min-height:40px!important;
+  }
+}
