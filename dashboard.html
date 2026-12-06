@@ -1604,11 +1604,20 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         return;
     }
 
-    var match = window.location.hash.match(/^#(?:category\/(android|bvn|nin)|service\/(android|bvn|nin)\/[a-zA-Z0-9_-]+)$/);
-    if (!match) return;
+    var routeHash = window.location.hash;
+    var match = routeHash.match(/^#(?:category\/(android|bvn|nin)|service\/(android|bvn|nin)\/[a-zA-Z0-9_-]+)$/);
+    var routeMatch = routeHash.match(/^#service\/(android|bvn|nin)\//);
+    var categoryKey = routeMatch ? routeMatch[1] : match ? (match[1] || match[2]) : null;
 
-    var routeMatch = window.location.hash.match(/^#service\/(android|bvn|nin)\//);
-    var categoryKey = routeMatch ? routeMatch[1] : match[1] || match[2];
+    // Android browsers may remove the URL fragment while changing Desktop
+    // site mode. Restore the last category from this tab before first paint.
+    if (!categoryKey && (!routeHash || routeHash === "#")) {
+        try {
+            var savedCategory = sessionStorage.getItem("eis_customer_active_category");
+            if (/^(android|bvn|nin)$/.test(savedCategory || "")) categoryKey = savedCategory;
+        } catch (error) {}
+    }
+    if (!categoryKey) return;
     var categoryInfo = {
         android: {
             title: "Android BVN User",
