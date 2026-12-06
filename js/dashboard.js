@@ -13,6 +13,7 @@ let selectedService = null;
 let pendingApplicationDraft = null;
 let servicesCache = [];
 let notificationsCache = [];
+let notificationsLoaded = false;
 let currentPaymentReference = null;
 let paymentBusy = false;
 let applicationModeActive = false;
@@ -80,6 +81,7 @@ function setWalletTopupMessage(message, type = "") {
 
 let walletTopupLogoLoaded = false;
 let walletTopupLogoLoading = false;
+let walletTransactionsLoaded = false;
 
 async function loadWalletTopupLogo() {
     const logo = $("eis-wallet-site-logo");
@@ -147,7 +149,7 @@ async function loadWalletBalance() {
 async function loadWalletTransactions() {
     const list = $("eis-wallet-transactions-list");
     if (!list || !currentUser) return;
-    list.textContent = "Loading transactions…";
+    if (!walletTransactionsLoaded) list.textContent = "Loading transactions…";
     try {
         const token = await getWalletAccessToken();
         const response = await fetch("/api/wallet/transactions", {
@@ -158,6 +160,7 @@ async function loadWalletTransactions() {
         if (!response.ok || !result.success) throw new Error(result.error || "Could not load wallet transactions.");
 
         const rows = Array.isArray(result.transactions) ? result.transactions : [];
+        walletTransactionsLoaded = true;
         list.replaceChildren();
         if (!rows.length) {
             const empty = document.createElement("p");
@@ -2193,7 +2196,7 @@ async function loadNotifications() {
     const list = $("notifications-list");
     const count = $("notification-count");
 
-    if (list) {
+    if (list && !notificationsLoaded) {
         list.textContent = "Checking for notifications...";
     }
 
@@ -2208,6 +2211,7 @@ async function loadNotifications() {
         if (error) throw error;
 
         notificationsCache = data || [];
+        notificationsLoaded = true;
 
         const unread = notificationsCache.filter(
             item => !item.is_read
