@@ -39,6 +39,106 @@ const CUSTOMER_SERVICE_CATEGORIES = {
     }
 };
 let activeServiceCategory = null;
+let verificationPageOverlay = null;
+const verificationPageFrames = {};
+
+function preloadVerificationPages() {
+    if (verificationPageOverlay) return;
+
+    const overlay = document.createElement("section");
+    overlay.id = "eis-verification-spa-overlay";
+    overlay.setAttribute("aria-label", "Identity verification");
+    overlay.hidden = true;
+    overlay.style.cssText = [
+        "position:fixed",
+        "inset:0",
+        "z-index:3000",
+        "width:100%",
+        "height:100dvh",
+        "background:#f5f7f7",
+        "overflow:hidden"
+    ].join(";");
+
+    const overlayStyle = document.createElement("style");
+    overlayStyle.id = "eis-verification-spa-style";
+    overlayStyle.textContent = [
+        "#eis-verification-spa-overlay[hidden]{display:none!important}",
+        "#eis-verification-spa-overlay iframe{display:none;width:100%;height:100%;height:100dvh;border:0;background:#f5f7f7}",
+        "#eis-verification-spa-overlay iframe.is-active{display:block}",
+        "body.eis-verification-spa-active{overflow:hidden!important}"
+    ].join("\n");
+    document.head.appendChild(overlayStyle);
+
+    ["bvn", "nin"].forEach(type => {
+        const frame = document.createElement("iframe");
+        frame.title = type === "bvn" ? "BVN Verifications" : "NIN Verifications";
+        frame.loading = "eager";
+        frame.src = "verification.html?type=" + type + "&embedded=1";
+        frame.setAttribute("allow", "clipboard-read; clipboard-write");
+        frame.addEventListener("load", () => {
+            try {
+                const frameDocument = frame.contentDocument;
+                if (!frameDocument || frame.dataset.backHandlerReady === "true") return;
+                frame.dataset.backHandlerReady = "true";
+                frameDocument.querySelectorAll("a.customer-category-back, a.brand[href]").forEach(link => {
+                    link.addEventListener("click", event => {
+                        const href = link.getAttribute("href") || "";
+                        if (!link.classList.contains("customer-category-back") && !/dashboard\.html(?:$|[?#])/.test(href)) return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        window.parent.EISDashboard?.closeVerificationPage();
+                    });
+                });
+            } catch (error) {
+                console.warn("Verification page navigation could not be connected to the dashboard.", error);
+            }
+        });
+        verificationPageFrames[type] = frame;
+        overlay.appendChild(frame);
+    });
+
+    document.body.appendChild(overlay);
+    verificationPageOverlay = overlay;
+}
+
+function openVerificationPage(type, updateHistory = true) {
+    if (!["bvn", "nin"].includes(type)) return;
+    preloadVerificationPages();
+
+    if (updateHistory) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.hash = "verification/" + type;
+        window.history.pushState({ customerRoute: "verification", verificationType: type }, "", nextUrl);
+    }
+
+    document.documentElement.classList.remove("eis-restoring-customer-page");
+    document.body.classList.remove(
+        "customer-category-home-state",
+        "customer-category-active",
+        "customer-category-full-page",
+        "customer-category-android-full-page",
+        "wallet-history-active"
+    );
+    document.body.classList.add("eis-verification-spa-active");
+    if (verificationPageOverlay) verificationPageOverlay.hidden = false;
+    Object.entries(verificationPageFrames).forEach(([frameType, frame]) => {
+        frame.classList.toggle("is-active", frameType === type);
+    });
+    window.scrollTo(0, 0);
+}
+
+function closeVerificationPage(updateHistory = true) {
+    if (verificationPageOverlay) verificationPageOverlay.hidden = true;
+    Object.values(verificationPageFrames).forEach(frame => frame.classList.remove("is-active"));
+    document.body.classList.remove("eis-verification-spa-active");
+
+    if (updateHistory) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.hash = "";
+        window.history.replaceState({ customerCategory: null, customerRoute: "home" }, "", nextUrl);
+    }
+    returnToCustomerCategories(false);
+}
 
 const DRAFT_PREFIX = "eis_application_draft_";
 const SESSION_DRAFT_PREFIX = "eis_application_session_draft_";
@@ -3266,6 +3366,7 @@ function returnToCustomerCategories(updateHistory = true) {
 }
 
 function showWalletHistoryPage(updateHistory = true, loadData = true) {
+    closeVerificationPage(false);
     const page = $("wallet-history-page");
     if (!page) return;
 
@@ -3305,6 +3406,8 @@ function closeWalletHistoryPage(updateHistory = true) {
 
 function getCustomerRouteFromHash() {
     const hash = window.location.hash;
+    const verificationMatch = hash.match(/^#verification\/(bvn|nin)$/);
+    if (verificationMatch) return { verificationType: verificationMatch[1] };
     if (hash === "#wallet-history") return { walletHistory: true };
     const serviceMatch = hash.match(/^#service\/(android|bvn|nin)\/([a-zA-Z0-9_-]+)$/);
     if (serviceMatch) {
@@ -3315,11 +3418,17 @@ function getCustomerRouteFromHash() {
 }
 
 async function restoreCustomerRoute(route) {
+    if (route?.verificationType) {
+        openVerificationPage(route.verificationType, false);
+        return;
+    }
     if (route?.walletHistory) {
+        closeVerificationPage(false);
         showWalletHistoryPage(false, true);
         return;
     }
     if (!route) {
+        closeVerificationPage(false);
         returnToCustomerCategories(false);
         return;
     }
@@ -3340,6 +3449,14 @@ async function restoreCustomerRoute(route) {
 function initCustomerServiceCategories() {
     document.querySelectorAll("[data-service-category]").forEach(button => {
         button.addEventListener("click", () => showCustomerServiceCategory(button.dataset.serviceCategory));
+    });
+    document.querySelectorAll(".customer-category-card[href^='verification.html']").forEach(card => {
+        card.addEventListener("click", event => {
+            event.preventDefault();
+            const target = new URL(card.href, window.location.href);
+            const type = target.searchParams.get("type") === "bvn" ? "bvn" : "nin";
+            openVerificationPage(type);
+        });
     });
     $("customer-category-back")?.addEventListener("click", event => {
         event.preventDefault();
@@ -3575,6 +3692,7 @@ async function initializeDashboard() {
     if (!authenticated) return;
 
     const initialCustomerRoute = window.__eisInitialCustomerRoute || null;
+    preloadVerificationPages();
     delete window.__eisInitialCustomerRoute;
     delete window.__eisInitialCustomerCategory;
     const callbackUrl = new URL(window.location.href);
@@ -3590,7 +3708,9 @@ async function initializeDashboard() {
             document.head.appendChild(loadingStyle);
         }
     }
-    if (initialCustomerRoute?.walletHistory && !hasPaymentReturn) {
+    if (initialCustomerRoute?.verificationType && !hasPaymentReturn) {
+        openVerificationPage(initialCustomerRoute.verificationType, false);
+    } else if (initialCustomerRoute?.walletHistory && !hasPaymentReturn) {
         showWalletHistoryPage(false, false);
     } else if (initialCustomerRoute?.category && !hasPaymentReturn) {
         // Restore the category shell before loading data; the selected service
@@ -3770,5 +3890,7 @@ window.EISDashboard = {
     verifyPayment,
     showWalletHistoryPage,
     closeWalletHistoryPage,
-    loadWalletTransactions
+    loadWalletTransactions,
+    openVerificationPage,
+    closeVerificationPage
 };
