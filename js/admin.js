@@ -806,7 +806,9 @@ setupArewaSmartPanel();
 await loadAllDashboardData();
 
 // Restore the exact Admin workspace (section and nested view) after refresh.
-const savedSection = sessionStorage.getItem("eis_admin_current_section");
+const adminHashMatch = window.location.hash.match(/^#admin\/([a-z-]+)$/);
+const hashSection = adminHashMatch ? adminHashMatch[1] : "";
+const savedSection = hashSection || sessionStorage.getItem("eis_admin_current_section");
 const allowedSections = new Set([
 "overview",
 "marketplace",
@@ -3194,6 +3196,20 @@ try {
 sessionStorage.setItem("eis_admin_current_section", sectionName);
 } catch (error) {
 console.warn("Could not save current admin section:", error);
+}
+
+// Keep the selected Admin section in the URL as a durable route. This survives
+// browser viewport-mode reloads (for example Android Chrome's Desktop site toggle).
+try {
+const routeUrl = new URL(window.location.href);
+routeUrl.hash = "admin/" + sectionName;
+window.history.replaceState(
+    { ...(window.history.state || {}), eisAdminSection: sectionName },
+    "",
+    routeUrl
+);
+} catch (error) {
+console.warn("Could not update Admin route:", error);
 }
 
 target.classList.add("active");

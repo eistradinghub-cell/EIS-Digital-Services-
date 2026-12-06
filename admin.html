@@ -14,7 +14,11 @@
                     "customers", "customer-care", "prices", "broadcast",
                     "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates"
                 ]);
-                const saved = sessionStorage.getItem("eis_admin_current_section");
+                const hashMatch = window.location.hash.match(/^#admin\/([a-z-]+)$/);
+                const hashSection = hashMatch ? hashMatch[1] : "";
+                const saved = allowed.has(hashSection)
+                    ? hashSection
+                    : sessionStorage.getItem("eis_admin_current_section");
                 if (allowed.has(saved)) {
                     document.documentElement.setAttribute("data-admin-restore-section", saved);
                 }
