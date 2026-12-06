@@ -385,7 +385,7 @@
 /* Desktop: keep the content column physically to the right of the fixed
    170px sidebar. Apply the same positioning to every section so pages
    added later in the sidebar cannot inherit an accidental horizontal offset. */
-@media screen and (min-width: 769px) {
+@media screen and (min-width: 761px) {
   body.admin-page > .admin-main-wrapper {
     position: relative !important;
     inset-inline: auto !important;
@@ -439,7 +439,7 @@
 
 /* Natural document footer:
    short sections fill the viewport; long sections place the footer after content. */
-@media screen and (min-width: 769px) {
+@media screen and (min-width: 761px) {
   body.admin-page > .admin-main-wrapper {
     display: flex !important;
     flex-direction: column !important;
