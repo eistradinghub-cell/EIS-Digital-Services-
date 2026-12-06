@@ -7,6 +7,8 @@ import { supabase } from "./supabase.js";
 ========================================= */
 
 let currentUser = null;
+let walletBalanceVisible = true;
+let walletBalanceValue = null;
 let currentProfile = null;
 let currentCustomerName = "";
 let selectedService = null;
@@ -172,6 +174,54 @@ function setWalletStatus(message, type = "") {
     status.className = "eis-wallet-status" + (type ? " " + type : "");
 }
 
+function getWalletVisibilityStorageKey() {
+    return "eis_wallet_balance_visible:" + String(currentUser?.id || "guest");
+}
+
+function renderWalletBalance() {
+    const balanceNode = $("eis-wallet-balance");
+    const toggle = $("eis-wallet-visibility-toggle");
+    if (balanceNode) {
+        balanceNode.textContent = walletBalanceVisible
+            ? (walletBalanceValue ?? "—")
+            : "••••••";
+        balanceNode.setAttribute(
+            "aria-label",
+            walletBalanceVisible && walletBalanceValue !== null
+                ? "Wallet balance: " + walletBalanceValue
+                : "Wallet balance hidden"
+        );
+    }
+    if (toggle) {
+        const label = walletBalanceVisible ? "Hide wallet balance" : "Show wallet balance";
+        toggle.setAttribute("aria-label", label);
+        toggle.setAttribute("title", label);
+        toggle.setAttribute("aria-pressed", String(!walletBalanceVisible));
+        toggle.classList.toggle("is-hidden", !walletBalanceVisible);
+    }
+}
+
+function setupWalletBalanceVisibility() {
+    const toggle = $("eis-wallet-visibility-toggle");
+    const storageKey = getWalletVisibilityStorageKey();
+    try {
+        const savedPreference = localStorage.getItem(storageKey);
+        walletBalanceVisible = savedPreference !== "false";
+    } catch (error) {
+        walletBalanceVisible = true;
+    }
+    renderWalletBalance();
+    toggle?.addEventListener("click", () => {
+        walletBalanceVisible = !walletBalanceVisible;
+        try {
+            localStorage.setItem(storageKey, String(walletBalanceVisible));
+        } catch (error) {
+            // Keep the control working for this session if storage is unavailable.
+        }
+        renderWalletBalance();
+    });
+}
+
 function setWalletTopupMessage(message, type = "") {
     const box = $("eis-wallet-topup-message");
     if (!box) return;
@@ -230,7 +280,8 @@ async function loadWalletBalance() {
         });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || "Wallet is not available yet.");
-        balanceNode.textContent = formatCurrency(result.balance);
+        walletBalanceValue = formatCurrency(result.balance);
+        renderWalletBalance();
         const addButton = $("eis-wallet-add-button");
         if (addButton) {
             addButton.disabled = !result.topups_enabled;
@@ -241,7 +292,8 @@ async function loadWalletBalance() {
             ? "No Deposit Fee: ₦0"
             : "Your wallet is connected. Deposits are temporarily unavailable.");
     } catch (error) {
-        balanceNode.textContent = "—";
+        walletBalanceValue = "—";
+        renderWalletBalance();
         setWalletStatus(error.message || "Wallet service is temporarily unavailable.", "error");
     }
 }
@@ -321,6 +373,7 @@ function formatWalletTopupAmount(input) {
 }
 
 function setupWallet() {
+    setupWalletBalanceVisibility();
     const addButton = $("eis-wallet-add-button");
     const dialog = $("eis-wallet-topup-dialog");
     const form = $("eis-wallet-topup-form");

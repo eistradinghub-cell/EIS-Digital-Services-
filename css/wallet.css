@@ -758,3 +758,32 @@ body.wallet-history-active .dashboard-main > #wallet-history-page{display:block!
   .dashboard-page .wallet-history-page .eis-wallet-transaction-amount{font-size:11px}
   .dashboard-page .wallet-history-page .eis-wallet-empty{padding:22px 3px;font-size:12px}
 }
+
+
+/* Customer-controlled wallet balance privacy toggle. */
+.eis-wallet-label{gap:10px}
+.eis-wallet-visibility-toggle{
+  display:inline-grid;place-items:center;flex:0 0 34px;
+  width:34px;height:34px;margin-left:2px;padding:0;
+  border:1px solid rgba(255,255,255,.28);border-radius:9px;
+  background:rgba(255,255,255,.12);color:#fff;cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.eis-wallet-visibility-toggle:hover{
+  background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.55);
+}
+.eis-wallet-visibility-toggle:active{transform:scale(.96)}
+.eis-wallet-visibility-toggle:focus-visible{
+  outline:3px solid rgba(255,255,255,.45);outline-offset:3px;
+}
+.eis-wallet-visibility-toggle svg{
+  display:block;width:18px;height:18px;fill:none;stroke:currentColor;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+}
+.eis-wallet-eye-closed{display:none}
+.eis-wallet-visibility-toggle.is-hidden .eis-wallet-eye-open{display:none}
+.eis-wallet-visibility-toggle.is-hidden .eis-wallet-eye-closed{display:block}
+.eis-wallet-balance{font-variant-numeric:tabular-nums;letter-spacing:.015em}
+@media(max-width:640px){
+  .eis-wallet-visibility-toggle{width:32px;height:32px;flex-basis:32px}
+}
