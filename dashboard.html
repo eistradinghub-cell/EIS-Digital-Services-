@@ -1593,6 +1593,17 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
 <script>
 /* Restore the selected customer category before the page is first painted. */
 (function () {
+    if (window.location.hash === "#wallet-history") {
+        document.documentElement.classList.add("eis-restoring-wallet-history");
+        document.addEventListener("DOMContentLoaded", function () {
+            var walletPage = document.getElementById("wallet-history-page");
+            if (walletPage) walletPage.hidden = false;
+            document.body.classList.remove("customer-category-home-state");
+            document.body.classList.add("wallet-history-active");
+        }, { once: true });
+        return;
+    }
+
     var match = window.location.hash.match(/^#(?:category\/(android|bvn|nin)|service\/(android|bvn|nin)\/[a-zA-Z0-9_-]+)$/);
     if (!match) return;
 
@@ -1633,7 +1644,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
 
     <link rel="stylesheet" href="css/android-responsive.css?v=1">
     <link rel="stylesheet" href="css/footer-layout.css?v=1">
-    <link rel="stylesheet" href="css/wallet.css?v=4">
+    <link rel="stylesheet" href="css/wallet.css?v=5">
 
 
 
@@ -1743,24 +1754,30 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         </button>
     </div>
 
-    <section class="card dashboard-card payment-history-section wallet-transaction-history" aria-label="Recent transactions">
-        <details class="payment-history-details">
-            <summary class="payment-history-toggle">
-                <span>
-                    <strong id="eis-wallet-history-title">Recent transactions</strong>
-                    <small>Your latest wallet activity.</small>
-                </span>
-                <span class="payment-history-action" aria-hidden="true">View</span>
-            </summary>
-            <div class="payment-history-content">
-                <div class="wallet-transactions-toolbar">
-                    <button type="button" id="eis-wallet-refresh-transactions" class="eis-wallet-refresh">Refresh</button>
-                </div>
-                <div id="eis-wallet-transactions-list" class="eis-wallet-transactions-list" aria-live="polite"><p class="eis-wallet-empty">Loading transactions…</p></div>
+    <section class="wallet-history-page" id="wallet-history-page" aria-labelledby="wallet-history-page-title" hidden>
+        <div class="wallet-history-page-heading">
+            <button type="button" class="wallet-history-back" id="eis-wallet-history-back">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17"/></svg>
+                <span>Back</span>
+            </button>
+            <div class="wallet-history-title-group">
+                <span class="wallet-history-eyebrow">EIS WALLET</span>
+                <h1 id="wallet-history-page-title">Wallet history</h1>
+                <p>Review all credits and debits made through your EIS wallet.</p>
             </div>
-        </details>
-    </section>
-
+        </div>
+        <div class="wallet-history-panel">
+            <div class="wallet-history-toolbar">
+                <div>
+                    <h2>All transactions</h2>
+                    <p>Your wallet activity, with the newest transactions first.</p>
+                </div>
+                <button type="button" id="eis-wallet-refresh-transactions" class="eis-wallet-refresh">Refresh</button>
+            </div>
+            <div id="eis-wallet-transactions-list" class="eis-wallet-transactions-list" aria-live="polite">
+                <p class="eis-wallet-empty">Your wallet history will appear here.</p>
+            </div>
+        </div>
     </section>
 
 
@@ -2248,7 +2265,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=102"></script>
+<script type="module" src="js/dashboard.js?v=103"></script>
 
 
 
