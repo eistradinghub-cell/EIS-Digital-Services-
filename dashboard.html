@@ -3341,5 +3341,30 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 })();
 </script>
 
+
+<style id="eis-nin-verifications-logo-match">
+/* Match the NIMC logo size on NIN Verifications to NIN Modifications. */
+.dashboard-page .customer-category-card[href*="verification.html?type=nin"] .customer-category-card-logo{
+    width:auto;
+    max-width:150px;
+    max-height:48px;
+    transform:scale(1.22);
+    transform-origin:left center;
+}
+@media(max-width:700px){
+    .dashboard-page .customer-category-card[href*="verification.html?type=nin"] .customer-category-card-logo{
+        max-width:126px;
+        max-height:40px;
+        transform:scale(1.18);
+    }
+}
+@media(max-width:350px){
+    .dashboard-page .customer-category-card[href*="verification.html?type=nin"] .customer-category-card-logo{
+        max-width:108px;
+        max-height:36px;
+    }
+}
+</style>
+
 </body>
 </html>
