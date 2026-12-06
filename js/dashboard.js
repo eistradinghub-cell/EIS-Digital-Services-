@@ -181,10 +181,11 @@ function getWalletVisibilityStorageKey() {
 function renderWalletBalance() {
     const balanceNode = $("eis-wallet-balance");
     const toggle = $("eis-wallet-visibility-toggle");
-    if (balanceNode) {
-        balanceNode.textContent = walletBalanceVisible
-            ? (walletBalanceValue ?? "—")
-            : "••••••";
+    const valueNode = balanceNode?.querySelector(".eis-wallet-balance-value");
+
+    if (balanceNode && valueNode) {
+        valueNode.textContent = walletBalanceValue ?? "—";
+        balanceNode.classList.toggle("is-hidden", !walletBalanceVisible);
         balanceNode.setAttribute(
             "aria-label",
             walletBalanceVisible && walletBalanceValue !== null
@@ -192,11 +193,11 @@ function renderWalletBalance() {
                 : "Wallet balance hidden"
         );
     }
+
     if (toggle) {
         const label = walletBalanceVisible ? "Hide wallet balance" : "Show wallet balance";
         toggle.setAttribute("aria-label", label);
         toggle.setAttribute("title", label);
-        toggle.setAttribute("aria-pressed", String(!walletBalanceVisible));
         toggle.classList.toggle("is-hidden", !walletBalanceVisible);
     }
 }
@@ -219,6 +220,12 @@ function setupWalletBalanceVisibility() {
             // Keep the control working for this session if storage is unavailable.
         }
         renderWalletBalance();
+        const announcement = $("eis-wallet-visibility-announcement");
+        if (announcement) {
+            announcement.textContent = walletBalanceVisible
+                ? "Wallet balance is visible."
+                : "Wallet balance is hidden.";
+        }
     });
 }
 
