@@ -228,6 +228,8 @@ function setupWallet() {
     amountInput?.addEventListener("input", () => formatWalletTopupAmount(amountInput));
 
     $("eis-wallet-refresh-transactions")?.addEventListener("click", loadWalletTransactions);
+    $("eis-wallet-history-button")?.addEventListener("click", () => showWalletHistoryPage(true, true));
+    $("eis-wallet-history-back")?.addEventListener("click", () => closeWalletHistoryPage(true));
 
     addButton?.addEventListener("click", () => {
         setWalletTopupMessage("");
@@ -272,7 +274,6 @@ function setupWallet() {
     });
 
     loadWalletBalance();
-    loadWalletTransactions();
 }
 
 async function handleWalletTopupReturn() {
@@ -3255,8 +3256,47 @@ function returnToCustomerCategories(updateHistory = true) {
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function showWalletHistoryPage(updateHistory = true, loadData = true) {
+    const page = $("wallet-history-page");
+    if (!page) return;
+
+    if (updateHistory) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.hash = "wallet-history";
+        window.history.pushState({ customerRoute: "wallet-history" }, "", nextUrl);
+    }
+
+    document.documentElement.classList.remove("eis-restoring-customer-page", "eis-restoring-wallet-history");
+    document.body.classList.remove("customer-category-home-state", "customer-category-active", "customer-category-full-page", "customer-category-android-full-page");
+    document.body.classList.add("wallet-history-active");
+    page.hidden = false;
+
+    const workspace = $("service-workspace");
+    if (workspace) { workspace.hidden = true; workspace.replaceChildren(); }
+    if ($("pay-section")) { $("pay-section").hidden = true; $("pay-section").style.display = "none"; }
+    if ($("app-form")) $("app-form").style.display = "none";
+    if ($("generic-service-form")) $("generic-service-form").style.display = "none";
+
+    if (loadData) loadWalletTransactions();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function closeWalletHistoryPage(updateHistory = true) {
+    document.body.classList.remove("wallet-history-active");
+    const page = $("wallet-history-page");
+    if (page) page.hidden = true;
+
+    if (updateHistory) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.hash = "";
+        window.history.replaceState({ customerCategory: null, customerRoute: "home" }, "", nextUrl);
+    }
+    returnToCustomerCategories(false);
+}
+
 function getCustomerRouteFromHash() {
     const hash = window.location.hash;
+    if (hash === "#wallet-history") return { walletHistory: true };
     const serviceMatch = hash.match(/^#service\/(android|bvn|nin)\/([a-zA-Z0-9_-]+)$/);
     if (serviceMatch) {
         return { category: serviceMatch[1], serviceId: serviceMatch[2] };
@@ -3266,6 +3306,10 @@ function getCustomerRouteFromHash() {
 }
 
 async function restoreCustomerRoute(route) {
+    if (route?.walletHistory) {
+        showWalletHistoryPage(false, true);
+        return;
+    }
     if (!route) {
         returnToCustomerCategories(false);
         return;
@@ -3534,7 +3578,9 @@ async function initializeDashboard() {
             document.head.appendChild(loadingStyle);
         }
     }
-    if (initialCustomerRoute && !hasPaymentReturn) {
+    if (initialCustomerRoute?.walletHistory && !hasPaymentReturn) {
+        showWalletHistoryPage(false, false);
+    } else if (initialCustomerRoute?.category && !hasPaymentReturn) {
         // Restore the category shell before loading data; the selected service
         // workspace is restored after the service list has been fetched.
         showCustomerServiceCategory(initialCustomerRoute.category, false, false);
@@ -3693,5 +3739,8 @@ window.EISDashboard = {
     clearApplicationDraft,
     formatCurrency,
     formatDate,
-    verifyPayment
+    verifyPayment,
+    showWalletHistoryPage,
+    closeWalletHistoryPage,
+    loadWalletTransactions
 };
