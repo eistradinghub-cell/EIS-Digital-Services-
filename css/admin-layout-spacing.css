@@ -101,7 +101,7 @@ body.admin-page .admin-section > .admin-section-back {
 /* Keep every sidebar destination inside the same content column.
    The fixed desktop sidebar occupies 170px; the main area must begin
    after it so lower sections cannot slide underneath the navigation. */
-@media (min-width: 769px) {
+@media (min-width: 761px) {
     body.admin-page .admin-main-wrapper {
         width: calc(100% - 170px) !important;
         min-width: 0 !important;
@@ -139,7 +139,7 @@ body.admin-page .admin-section > .admin-report-grid {
    A fixed 170px sidebar is outside the wrapper, so the wrapper's automatic
    width must fill only the space remaining to its right. Avoid percentage
    width + left margin calculations, which can create horizontal overflow. */
-@media screen and (min-width: 769px) {
+@media screen and (min-width: 761px) {
     /* The sidebar is fixed and occupies exactly 170px. Give the main
        column the remaining viewport width explicitly so it cannot sit
        beneath the sidebar on any destination, including lower menu pages. */
