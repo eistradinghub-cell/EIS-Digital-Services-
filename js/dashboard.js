@@ -1968,7 +1968,8 @@ async function loadApplications() {
 
     if (!currentUser || !container) return;
 
-    container.replaceChildren();
+    // Keep the last rendered applications visible while fresh records load.
+    // The result replaces these rows atomically after the query completes.
 
     try {
         // Read the complete row so older submissions remain compatible
@@ -3200,8 +3201,9 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
         clearPaymentReference();
     }
     if (loadData) {
-        loadServices()
-            .then(() => loadApplications())
+        // Services and application records load in parallel. Cached services
+        // are painted synchronously by loadServices before the refresh starts.
+        Promise.all([loadServices(), loadApplications()])
             .catch(error => console.error("Customer category loading error:", error));
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3349,9 +3351,78 @@ function initCustomerServiceCategories() {
     }
 }
 
-async function loadServices() {
+function renderCustomerServices(services) {
     const container = $("services-container");
+    if (!container) return;
 
+    const visibleServices = activeServiceCategory
+        ? services.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
+        : [];
+
+    container.replaceChildren();
+
+    if (!visibleServices.length) {
+        container.textContent = "No services are currently available in this category.";
+        return;
+    }
+
+    visibleServices.forEach(service => {
+        const card = document.createElement("article");
+        card.className = "service-card";
+        card.dataset.serviceId = String(service.id);
+        card.classList.toggle("is-parkway-service", /parkway/i.test(String(service.name || "")));
+
+        const title = document.createElement("h3");
+        title.textContent = String(service.name || "Service").trim();
+        title.style.setProperty("color", "#0f8f83", "important");
+
+        const description = document.createElement("div");
+        description.className = "service-description";
+        description.textContent = getServiceDescription();
+
+        const price = document.createElement("p");
+        price.textContent = formatCurrency(service.price);
+
+        let nibssLogo = null;
+        if (["android", "bvn", "nin"].includes(activeServiceCategory)) {
+            card.classList.add("has-nibss-logo");
+            if (activeServiceCategory === "nin") card.classList.add("has-nimc-logo");
+            nibssLogo = document.createElement("img");
+            nibssLogo.className = "service-nibss-logo";
+            nibssLogo.src = activeServiceCategory === "nin"
+                ? "https://nimc.gov.ng/logo.svg"
+                : "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png";
+            nibssLogo.alt = activeServiceCategory === "nin" ? "NIMC" : "NIBSS";
+            nibssLogo.loading = "lazy";
+            nibssLogo.decoding = "async";
+        }
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "View service";
+
+        card.tabIndex = 0;
+        card.setAttribute("aria-label", `Select ${service.name || "service"}`);
+        card.addEventListener("click", event => {
+            if (event.target.closest("button")) return;
+            openServiceWorkspace(service);
+        });
+        card.addEventListener("keydown", event => {
+            if (event.target !== card || !["Enter", " "].includes(event.key)) return;
+            event.preventDefault();
+            openServiceWorkspace(service);
+        });
+        button.addEventListener("click", () => openServiceWorkspace(service));
+
+        card.append(title, description, price, ...(nibssLogo ? [nibssLogo] : []), button);
+        container.appendChild(card);
+    });
+}
+
+let servicesLoadPromise = null;
+
+async function loadServices({ forceRefresh = false } = {}) {
+    const container = $("services-container");
     if (!container) return;
 
     const servicesHeading = $("available-services-heading");
@@ -3365,112 +3436,46 @@ async function loadServices() {
                     : "Available Services";
     }
 
-    container.textContent = "Loading services...";
-
-    try {
-        const { data, error } = await supabase
-            .from("services")
-            .select("id,name,price,form_schema,form_schema_version")
-            .order("created_at", { ascending: false });
-
-        if (error) throw error;
-
-        const services = data || [];
-        const visibleServices = activeServiceCategory
-            ? services.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
-            : [];
-
-
-        // Keep the loaded services available for payment restoration.
-        servicesCache = services;
+    // Repaint from the in-memory cache immediately when customers switch
+    // between categories. The network request below refreshes prices/details
+    // without making the page wait or showing a loading-only screen.
+    if (servicesCache.length) {
+        renderCustomerServices(servicesCache);
         updateCustomerApplicationServiceFilter();
-
-        container.replaceChildren();
-
-        if (!visibleServices.length) {
-            container.textContent =
-                "No services are currently available in this category.";
-
-            return;
+        if (!forceRefresh) {
+            // Refresh quietly in the background so the visible page is usable
+            // immediately while keeping service information current.
+            if (servicesLoadPromise) return servicesLoadPromise;
         }
-
-        visibleServices.forEach(service => {
-            const card = document.createElement("article");
-
-            card.className = "service-card";
-            card.dataset.serviceId = String(service.id);
-            card.classList.toggle("is-parkway-service", /parkway/i.test(String(service.name || "")));
-
-            const title = document.createElement("h3");
-
-            const rawServiceName = String(service.name || "Service").trim();
-            // Display the configured service name exactly as saved by the admin.
-            // This keeps the customer cards consistent with the Admin service list.
-            title.textContent = rawServiceName;
-            title.style.setProperty("color", "#0f8f83", "important");
-
-            const description = document.createElement("div");
-
-            description.className = "service-description";
-
-            description.textContent = getServiceDescription();
-
-            const price = document.createElement("p");
-
-            price.textContent = formatCurrency(service.price);
-
-            let nibssLogo = null;
-            if (["android", "bvn", "nin"].includes(activeServiceCategory)) {
-                card.classList.add("has-nibss-logo");
-                if (activeServiceCategory === "nin") card.classList.add("has-nimc-logo");
-                nibssLogo = document.createElement("img");
-                nibssLogo.className = "service-nibss-logo";
-                nibssLogo.src = activeServiceCategory === "nin"
-                    ? "https://nimc.gov.ng/logo.svg"
-                    : "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png";
-                nibssLogo.alt = activeServiceCategory === "nin" ? "NIMC" : "NIBSS";
-                nibssLogo.loading = "lazy";
-                nibssLogo.decoding = "async";
-            }
-
-            const button = document.createElement("button");
-
-            button.type = "button";
-            button.textContent = "View service";
-
-            card.tabIndex = 0;
-            card.setAttribute("aria-label", `Select ${service.name || "service"}`);
-            card.addEventListener("click", event => {
-                if (event.target.closest("button")) return;
-                openServiceWorkspace(service);
-            });
-            card.addEventListener("keydown", event => {
-                if (event.target !== card || !["Enter", " "].includes(event.key)) return;
-                event.preventDefault();
-                openServiceWorkspace(service);
-            });
-
-            button.addEventListener("click", () => {
-                openServiceWorkspace(service);
-            });
-
-            card.append(
-                title,
-                description,
-                price,
-                ...(nibssLogo ? [nibssLogo] : []),
-                button
-            );
-
-            container.appendChild(card);
-        });
-
-    } catch (error) {
-        console.error("Services loading error:", error);
-
-        container.textContent =
-            "We could not load the services. Refresh the page to try again.";
+    } else {
+        container.textContent = "Loading services...";
     }
+
+    if (servicesLoadPromise) return servicesLoadPromise;
+
+    servicesLoadPromise = (async () => {
+        try {
+            const { data, error } = await supabase
+                .from("services")
+                .select("id,name,price,form_schema,form_schema_version")
+                .order("created_at", { ascending: false });
+
+            if (error) throw error;
+
+            servicesCache = data || [];
+            updateCustomerApplicationServiceFilter();
+            renderCustomerServices(servicesCache);
+        } catch (error) {
+            console.error("Services loading error:", error);
+            if (!servicesCache.length) {
+                container.textContent = "We could not load the services. Refresh the page to try again.";
+            }
+        } finally {
+            servicesLoadPromise = null;
+        }
+    })();
+
+    return servicesLoadPromise;
 }
 
 function openServiceWorkspace(service, shouldScroll = true, updateHistory = true) {
