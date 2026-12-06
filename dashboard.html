@@ -1644,7 +1644,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
 
     <link rel="stylesheet" href="css/android-responsive.css?v=1">
     <link rel="stylesheet" href="css/footer-layout.css?v=1">
-    <link rel="stylesheet" href="css/wallet.css?v=7">
+    <link rel="stylesheet" href="css/wallet.css?v=8">
 
 
 
@@ -1789,6 +1789,14 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
             <div class="eis-wallet-label">
                 <span class="eis-wallet-mark" aria-hidden="true">₦</span>
                 <span>Wallet balance</span>
+            </div>
+            <div class="eis-wallet-balance-row">
+                <p class="eis-wallet-balance" id="eis-wallet-balance" aria-label="Wallet balance">
+                <span class="eis-wallet-balance-stack">
+                    <span class="eis-wallet-balance-value">₦0.00</span>
+                    <span class="eis-wallet-balance-mask" aria-hidden="true">••••••</span>
+                </span>
+                </p>
                 <button type="button" class="eis-wallet-visibility-toggle" id="eis-wallet-visibility-toggle" aria-label="Hide wallet balance" title="Hide wallet balance">
                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                         <g class="eis-wallet-eye-open"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></g>
@@ -1796,12 +1804,6 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
                     </svg>
                 </button>
             </div>
-            <p class="eis-wallet-balance" id="eis-wallet-balance" aria-label="Wallet balance">
-                <span class="eis-wallet-balance-stack">
-                    <span class="eis-wallet-balance-value">₦0.00</span>
-                    <span class="eis-wallet-balance-mask" aria-hidden="true">••••••</span>
-                </span>
-            </p>
             <span class="eis-wallet-visibility-announcement" id="eis-wallet-visibility-announcement" role="status" aria-live="polite" aria-atomic="true"></span>
             <p class="eis-wallet-caption">Use your wallet balance to pay for eligible verification services.</p>
         </div>
