@@ -1837,15 +1837,17 @@ async function loadPaymentHistory() {
         });
     } catch (error) {
         console.error("Payment history loading error:", error);
-        container.replaceChildren();
-
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-        cell.colSpan = 6;
-        cell.className = "table-message";
-        cell.textContent = "We could not load your payment history. Refresh the page to try again.";
-        row.appendChild(cell);
-        container.appendChild(row);
+        // Do not erase previously displayed payment records when a background
+        // refresh fails. The existing rows remain usable until the next retry.
+        if (!container.children.length) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 6;
+            cell.className = "table-message";
+            cell.textContent = "Payment history is temporarily unavailable. Please try again.";
+            row.appendChild(cell);
+            container.appendChild(row);
+        }
     }
 }
 
@@ -2094,17 +2096,18 @@ async function loadApplications() {
 
     } catch (error) {
         console.error("Applications loading error:", error);
-        container.replaceChildren();
+        // Preserve the last successful application list if a refresh fails.
+        if (!container.children.length) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
 
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
+            cell.colSpan = 6;
+            cell.textContent = "Applications are temporarily unavailable. Please try again.";
+            cell.style.textAlign = "center";
 
-        cell.colSpan = 6;
-        cell.textContent = "We could not load your applications. Refresh the page to try again.";
-        cell.style.textAlign = "center";
-
-        row.appendChild(cell);
-        container.appendChild(row);
+            row.appendChild(cell);
+            container.appendChild(row);
+        }
     }
 }
 
@@ -3678,16 +3681,22 @@ async function initializeDashboard() {
         $("pay-section").style.display = "none";
     }
 
-    await loadUserProfile();
+    // Start independent dashboard data requests together. Previously the
+    // customer waited for the profile query and then the services query before
+    // payment history and notifications even began loading. That serialized
+    // startup made several dashboard sections appear empty for longer than
+    // necessary, even though their data does not depend on the profile.
+    const profileLoad = loadUserProfile();
     setupWallet();
 
-    // A direct reload of #wallet-history restores the page before wallet
-    // setup runs. Fetch its transactions after authentication and wallet
-    // initialization so the list is populated without needing the Refresh button.
-    if (initialCustomerRoute?.walletHistory) {
-        await loadWalletTransactions();
-    }
+    const servicesLoad = loadServices();
+    const paymentHistoryLoad = loadPaymentHistory();
+    const notificationsLoad = loadNotifications();
+    const walletHistoryLoad = initialCustomerRoute?.walletHistory
+        ? loadWalletTransactions()
+        : Promise.resolve();
 
+    await profileLoad;
     populateProfileSettings();
     if (new URLSearchParams(window.location.search).get("open_profile_settings") === "1") {
         const profileDialog = $("profile-settings-dialog");
@@ -3699,9 +3708,10 @@ async function initializeDashboard() {
     $("customer-application-service-filter")?.addEventListener("change", loadApplications);
 
     // Applications Overview depends on the category's service list when a
-    // category URL is opened directly. Load services first to avoid a race
-    // that previously produced empty Overview counts on Android/mobile.
-    await loadServices();
+    // category URL is opened directly. Wait only for services before filtering
+    // applications; payments, notifications and profile have already loaded
+    // concurrently in the background.
+    await servicesLoad;
     if (initialCustomerRoute?.serviceId) {
         const routeService = servicesCache.find(item => String(item.id) === initialCustomerRoute.serviceId);
         if (routeService && CUSTOMER_SERVICE_CATEGORIES[initialCustomerRoute.category]?.matches(String(routeService.name || ""))) {
@@ -3714,8 +3724,9 @@ async function initializeDashboard() {
     }
     await Promise.all([
         loadApplications(),
-        loadPaymentHistory(),
-        loadNotifications()
+        paymentHistoryLoad,
+        notificationsLoad,
+        walletHistoryLoad
     ]);
 
     restoreApplicationDraft();
