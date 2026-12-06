@@ -894,3 +894,59 @@ body.wallet-history-active .dashboard-main > #wallet-history-page{display:block!
 @media(prefers-reduced-motion:reduce){
   .dashboard-page .eis-wallet-visibility-toggle{transition:none!important}
 }
+
+
+/* Place the privacy control beside the amount, flush right, without a button frame. */
+.dashboard-page .eis-wallet-balance-row{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:14px!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:8px 0 0!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-balance{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  margin:0!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle{
+  display:inline-grid!important;
+  place-items:center!important;
+  flex:0 0 44px!important;
+  width:44px!important;
+  min-width:44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle:hover,
+.dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle:active{
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle:focus-visible{
+  outline:2px solid rgba(255,255,255,.85)!important;
+  outline-offset:2px!important;
+  border-radius:4px!important;
+}
+.dashboard-page .eis-wallet-label{gap:8px!important}
+@media(max-width:700px){
+  .dashboard-page .eis-wallet-balance-row{gap:8px!important;margin-top:7px!important}
+  .dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle{
+    flex-basis:44px!important;width:44px!important;min-width:44px!important;
+    height:44px!important;min-height:44px!important;
+  }
+  .dashboard-page .eis-wallet-balance-row .eis-wallet-visibility-toggle svg{
+    width:20px!important;height:20px!important;
+  }
+}
