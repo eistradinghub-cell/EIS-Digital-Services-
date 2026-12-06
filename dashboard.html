@@ -2482,13 +2482,14 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     position:absolute;
     right:18px;
     bottom:17px;
-    display:grid;
-    width:28px;
-    height:28px;
-    place-items:center;
-    border:1px solid #dce9e6;
-    border-radius:50%;
-    background:#f5faf8;
+    display:flex;
+    width:auto;
+    height:auto;
+    align-items:center;
+    justify-content:center;
+    border:0;
+    border-radius:0;
+    background:transparent;
     color:#287b70;
     font-family:Arial,sans-serif;
     font-size:20px;
@@ -2503,8 +2504,8 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     box-shadow:0 8px 20px rgba(24,65,59,.075);
 }
 .dashboard-page .customer-category-card:hover:after{
-    background:#287b70;
-    color:#fff;
+    background:transparent;
+    color:#20665d;
     transform:translateX(2px);
 }
 .dashboard-page .customer-category-card:focus-visible{
@@ -2569,8 +2570,8 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     .dashboard-page .customer-category-card:after{
         right:10px;
         bottom:10px;
-        width:23px;
-        height:23px;
+        width:auto;
+        height:auto;
         font-size:19px;
     }
     .dashboard-page .customer-category-card-title{
