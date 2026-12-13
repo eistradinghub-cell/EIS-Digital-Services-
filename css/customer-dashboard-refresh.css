@@ -783,3 +783,11 @@ body.dashboard-page{background:var(--eis-canvas)!important;color:#253342!importa
     color: var(--eis-teal-dark) !important;
     font-weight: 700 !important;
 }
+
+
+/* Desktop only: show customer category cards three across per row. */
+@media (min-width: 701px) {
+  .dashboard-page .customer-category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
