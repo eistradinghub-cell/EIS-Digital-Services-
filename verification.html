@@ -282,7 +282,7 @@ function safeDisplayData(data) {
     bvn: data.bvn || data.BVN,
     status: data.status,
     comment: data.comment,
-    reference: data.reference,
+    reference: data.reference || data.transaction_ref || data.transactionRef,
     residentialAddress: data.residentialAddress || data.address,
     stateOfOrigin: data.stateOfOrigin || data.state_of_origin,
     lgaOfOrigin: data.lgaOfOrigin || data.lga_of_origin,
