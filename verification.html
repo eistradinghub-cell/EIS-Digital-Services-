@@ -137,7 +137,7 @@ const serviceCatalog = type === "bvn"
       { name:"Regular NIN Slip (S701)", description:"Verify a NIN and generate its EIS PDF copy.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"Standard NIN Slip (S702)", description:"Verify a NIN and generate its EIS PDF copy.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"Premium NIN Slip (S703)", description:"Verify a NIN and generate its EIS PDF copy.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"VNIN Slip (S704)", description:"Download VNIN slip PDF.", handler:"extended", inputField:"nin", label:"Previously verified NIN or vNIN", maxLength:32, pattern:"^[A-Za-z0-9]{11,32}$", mode:"text" },
+      { name:"VNIN Slip (S704)", description:"Enter a valid VNIN to request and download its PDF slip.", handler:"extended", inputField:"nin", label:"VNIN number", maxLength:32, pattern:"^[A-Za-z0-9]{11,32}$", mode:"text" },
       { name:"NIN IPE Clearance", description:"Request IPE clearance using tracking ID.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" }
     ];
 const names = serviceCatalog.map(service => service.name);
@@ -514,7 +514,7 @@ async function buildConfiguredTemplatePdf(data,template){
 }
 function addConfiguredTemplateDownload(data,container,template,key){
  const link=document.createElement("a");link.href="#";link.textContent="Preparing your verification PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.marginTop="12px";container.append(link);
- buildConfiguredTemplatePdf(data,template).then(blob=>{const url=URL.createObjectURL(blob);link.href=url;link.download="EIS-"+key+"-verification.pdf";link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();message("Verification succeeded, but the configured PDF could not be prepared: "+error.message,"error");});
+ buildConfiguredTemplatePdf(data,template).then(blob=>{const url=URL.createObjectURL(blob);link.href=url;link.download="EIS-"+key+"-verification.pdf";link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();addEisIdentityCopyDownload(data,container);message("The saved PDF design could not be loaded, so an EIS verification PDF has been prepared instead.","info");});
 }
 
 function renderResult(data) {
