@@ -125,10 +125,10 @@ const serviceCatalog = type === "bvn"
       { name:"BVN Basic Verification", description:"Basic BVN check.", handler:"legacy", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"BVN Advanced Verification", description:"Detailed BVN check.", handler:"legacy", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"BVN Retrieval", description:"Find BVN using registered phone number.", handler:"extended", inputField:"phone_number", label:"Registered phone number", maxLength:11, pattern:"^\\d{10,11}$", mode:"tel" },
-      { name:"BVN Plastic ID (S705)", description:"Generate BVN plastic ID PDF.", handler:"extended", inputField:"bvn", label:"Previously verified BVN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"BVN Standard Slip (S706)", description:"Download BVN standard slip PDF.", handler:"extended", inputField:"bvn", label:"Previously verified BVN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"BVN Premium Slip (S707)", description:"Download BVN premium slip PDF.", handler:"extended", inputField:"bvn", label:"Previously verified BVN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"BVN VIP Slip (S708)", description:"Download BVN VIP slip PDF.", handler:"extended", inputField:"bvn", label:"Previously verified BVN", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" }
+      { name:"BVN Plastic ID (S705)", description:"Verify any BVN and generate its PDF.", handler:"extended", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"BVN Standard Slip (S706)", description:"Verify any BVN and download its PDF.", handler:"extended", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"BVN Premium Slip (S707)", description:"Verify any BVN and download its PDF.", handler:"extended", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"BVN VIP Slip (S708)", description:"Verify any BVN and download its PDF.", handler:"extended", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" }
     ]
   : [
       { name:"NIN Basic Verification", description:"Basic NIN check.", handler:"legacy", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
@@ -402,6 +402,46 @@ function addEisSlipDownload(data,container){
 }
 
 
+
+async function buildEisIdentityCopyPdf(data){
+ const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
+ const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+ const raw=data&&typeof data.identity_data==="object"?{...data.identity_data,...data}:data||{};
+ const pick=(...keys)=>{for(const k of keys){const v=raw[k];if(v!==undefined&&v!==null&&String(v).trim())return String(v).trim();}return "";};
+ const name=String(selectedService?.name||"");
+ const isBvn=/bvn/i.test(name)||Boolean(pick("bvn","BVN"));
+ const kind=isBvn?"BVN":"NIN", number=pick(isBvn?"bvn":"nin",isBvn?"BVN":"NIN");
+ const fullName=[pick("firstName","firstname","first_name","given_name"),pick("middleName","middlename","middle_name"),pick("lastName","surname","last_name","family_name")].filter(Boolean).join(" ").toUpperCase();
+ const fields=[
+  ["DATE OF BIRTH",pick("birthDate","dateOfBirth","birthdate","date_of_birth","dob")],
+  ["GENDER",pick("gender","sex")],["PHONE NUMBER",pick("phoneNumber","phone_number","phone","telephoneno","mobile")],
+  ["RESIDENTIAL ADDRESS",pick("residentialAddress","residential_address","address")],
+  ["STATE OF ORIGIN",pick("stateOfOrigin","state_of_origin","state")],
+  ["LGA OF ORIGIN",pick("lgaOfOrigin","lga_of_origin")],["NATIONALITY",pick("nationality","country")]
+ ].filter(([,v])=>v);
+ const navy=[20,39,78],teal=[22,133,122],muted=[103,115,128],ink=[34,45,59],pale=[244,247,249];
+ doc.setFillColor(255,255,255);doc.rect(0,0,210,297,"F");doc.setFillColor(...navy);doc.rect(0,0,210,34,"F");doc.setFillColor(...teal);doc.rect(0,34,210,2.2,"F");
+ doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(15);doc.text("EIS DIGITAL SERVICES",16,16);
+ doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("IDENTITY VERIFICATION INFORMATION",16,24);
+ doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text(kind+" VERIFICATION COPY",194,17,{align:"right"});
+ doc.setFont("helvetica","normal");doc.setFontSize(7);doc.text("SUCCESSFULLY VERIFIED",194,25,{align:"right"});
+ doc.setFillColor(...pale);doc.roundedRect(14,46,182,34,2,2,"F");doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("VERIFIED IDENTITY",21,56);
+ doc.setTextColor(...navy);doc.setFontSize(15);doc.text(doc.splitTextToSize(fullName||"IDENTITY HOLDER",165).slice(0,2),21,66);
+ doc.setTextColor(...muted);doc.setFontSize(7);doc.text(kind+" NUMBER",21,75);doc.setTextColor(...navy);doc.setFontSize(11);doc.text(number||"Not supplied",189,75,{align:"right"});
+ doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("VERIFICATION DETAILS",16,96);doc.setDrawColor(...teal);doc.setLineWidth(.6);doc.line(16,100,194,100);
+ let y=112;
+ for(const [label,value] of fields){doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text(label,18,y);doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(9);const lines=doc.splitTextToSize(String(value),166).slice(0,2);doc.text(lines,18,y+6);y+=Math.max(17,7*lines.length+9);if(y>250)break;}
+ doc.setFillColor(...pale);doc.roundedRect(14,258,182,18,2,2,"F");doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text("EIS TRANSACTION REFERENCE",19,265);
+ doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(pick("reference","transaction_ref","transaction_reference")||"Not supplied",19,271);
+ doc.setTextColor(150,60,52);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("EIS-GENERATED INFORMATION COPY — NOT AN OFFICIAL NIMC OR NIBSS DOCUMENT",105,286,{align:"center"});
+ doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.text("Generated "+new Date().toLocaleDateString(),194,292,{align:"right"});
+ return doc.output("blob");
+}
+function addEisIdentityCopyDownload(data,container){
+ const link=document.createElement("a");link.href="#";link.textContent="Preparing your verification PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
+ buildEisIdentityCopyPdf(data).then(blob=>{const url=URL.createObjectURL(blob);const kind=/bvn/i.test(String(selectedService?.name||""))?"BVN":"NIN";link.href=url;link.download="EIS-"+kind+"-verification-information.pdf";link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();message("Verification succeeded, but the PDF could not be prepared: "+(error?.message||"Please try again."),"error");});
+}
+
 const verificationTemplateCache = {};
 async function getVerificationTemplate(key){
  if(!key)return null;
@@ -508,6 +548,7 @@ function renderResult(data) {
     getVerificationTemplate(templateKey).then(template=>{
       if(template?.url){container.querySelectorAll("a.primary").forEach(a=>a.remove());addConfiguredTemplateDownload(data,container,template,templateKey);}
       else if(data.eis_generated_slip===true)addEisSlipDownload(data,container);
+      else if(!/^S70[1-8]$/.test(String(data.slip_code||data.service_code||"").toUpperCase()))addEisIdentityCopyDownload(data,container);
     });
   } else if (data.eis_generated_slip === true) addEisSlipDownload(data, container);
   if (typeof data.pdf_base64 === "string" && data.pdf_base64.startsWith("JVBER")) {
