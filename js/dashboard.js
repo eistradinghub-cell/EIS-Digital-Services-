@@ -67,7 +67,7 @@ function preloadVerificationPages() {
         "#eis-verification-spa-overlay[hidden]{display:none!important}",
         "#eis-verification-spa-overlay iframe{display:none;width:100%;height:100%;height:100dvh;border:0;background:#f5f7f7}",
         "#eis-verification-spa-overlay iframe.is-active{display:block}",
-        "body.eis-verification-spa-active{overflow:hidden!important}"
+        "html.eis-verification-spa-active,body.eis-verification-spa-active{overflow:hidden!important;height:100%!important;overscroll-behavior:none!important}"
     ].join("\n");
     document.head.appendChild(overlayStyle);
 
@@ -121,6 +121,7 @@ function openVerificationPage(type, updateHistory = true) {
         "customer-category-android-full-page",
         "wallet-history-active"
     );
+    document.documentElement.classList.add("eis-verification-spa-active");
     document.body.classList.add("eis-verification-spa-active");
     if (verificationPageOverlay) verificationPageOverlay.hidden = false;
     Object.entries(verificationPageFrames).forEach(([frameType, frame]) => {
@@ -133,6 +134,7 @@ function closeVerificationPage(updateHistory = true) {
     if (verificationPageOverlay) verificationPageOverlay.hidden = true;
     Object.values(verificationPageFrames).forEach(frame => frame.classList.remove("is-active"));
     document.body.classList.remove("eis-verification-spa-active");
+    document.documentElement.classList.remove("eis-verification-spa-active");
 
     if (updateHistory) {
         const nextUrl = new URL(window.location.href);
