@@ -845,12 +845,17 @@ async function initialize() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "service-option";
+    const displayName = config.name.replace(/\s*\(S\d+\)/g, "");
     if (!service) {
       button.disabled = true;
-      button.innerHTML = "<strong>" + config.name + "</strong><small>Not configured in service prices</small>";
+      const title = document.createElement("strong");
+      title.textContent = displayName;
+      const note = document.createElement("small");
+      note.textContent = "Not configured in service prices";
+      button.append(title, note);
     } else {
       const title = document.createElement("strong");
-      title.textContent = config.name;
+      title.textContent = displayName;
       const price = document.createElement("span");
       price.textContent = currency(service.price);
       const note = document.createElement("small");
