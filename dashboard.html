@@ -1732,28 +1732,28 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
 </style>
 
 <style id="eis-customer-care-blue-card">
-/* Compact Customer Care panel using the EIS navy and teal brand palette. */
+/* Low-profile horizontal Customer Care strip in EIS brand colours. */
 .dashboard-page .customer-care-banner{
     display:grid!important;
-    grid-template-columns:64px minmax(0,1fr) auto!important;
-    grid-template-rows:1fr!important;
+    grid-template-columns:46px minmax(0,1fr) auto!important;
+    grid-template-rows:auto!important;
     align-items:center!important;
-    justify-content:initial!important;
-    column-gap:18px!important;
+    column-gap:14px!important;
     row-gap:0!important;
-    min-height:132px!important;
-    margin:24px 0 20px!important;
-    padding:22px 26px!important;
+    min-height:84px!important;
+    margin:18px 0 16px!important;
+    padding:10px 18px!important;
+    box-sizing:border-box!important;
     background:linear-gradient(112deg,#168477 0%,#116B61 100%)!important;
     border:1px solid #116B61!important;
-    border-radius:16px!important;
-    box-shadow:0 5px 16px rgba(17,107,97,.13)!important;
+    border-radius:13px!important;
+    box-shadow:0 3px 10px rgba(17,107,97,.10)!important;
 }
 .dashboard-page .customer-care-icon{
     grid-column:1!important;
     grid-row:1!important;
-    width:58px!important;
-    height:58px!important;
+    width:42px!important;
+    height:42px!important;
     margin:0!important;
     display:flex!important;
     align-items:center!important;
@@ -1761,7 +1761,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     border-radius:50%!important;
     background:rgba(255,255,255,.16)!important;
     border:1px solid rgba(255,255,255,.2)!important;
-    font-size:29px!important;
+    font-size:22px!important;
     line-height:1!important;
 }
 .dashboard-page .customer-care-copy{
@@ -1770,67 +1770,66 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     min-width:0!important;
 }
 .dashboard-page .customer-care-banner h2{
-    margin:0 0 5px!important;
+    margin:0 0 2px!important;
     color:#fff!important;
-    font-size:clamp(20px,2.1vw,26px)!important;
+    font-size:clamp(18px,1.8vw,22px)!important;
     font-weight:750!important;
-    line-height:1.25!important;
+    line-height:1.2!important;
 }
 .dashboard-page .customer-care-banner p{
     margin:0!important;
     color:rgba(255,255,255,.88)!important;
-    font-size:clamp(13px,1.2vw,15px)!important;
-    line-height:1.5!important;
+    font-size:13px!important;
+    line-height:1.3!important;
 }
 .dashboard-page .customer-care-banner a{
     grid-column:3!important;
     grid-row:1!important;
     justify-self:end!important;
-    min-width:142px!important;
-    min-height:46px!important;
-    padding:11px 19px!important;
+    min-width:118px!important;
+    min-height:38px!important;
+    padding:8px 15px!important;
     display:inline-flex!important;
     align-items:center!important;
     justify-content:center!important;
     border:1px solid #fff!important;
-    border-radius:9px!important;
+    border-radius:8px!important;
     background:#fff!important;
     color:#116B61!important;
-    font-size:14px!important;
+    font-size:13px!important;
     font-weight:700!important;
     text-decoration:none!important;
-    box-shadow:0 2px 5px rgba(10,55,50,.08)!important;
-    transition:transform .18s ease,box-shadow .18s ease!important;
+    box-shadow:none!important;
+    transition:background .18s ease,transform .18s ease!important;
 }
 .dashboard-page .customer-care-banner a:hover{
     background:#F1FAF8!important;
     color:#0F5D54!important;
     transform:translateY(-1px)!important;
-    box-shadow:0 5px 12px rgba(10,55,50,.14)!important;
 }
 @media(max-width:760px){
     .dashboard-page .customer-care-banner{
-        grid-template-columns:52px minmax(0,1fr)!important;
+        grid-template-columns:42px minmax(0,1fr)!important;
         grid-template-rows:auto auto!important;
-        column-gap:13px!important;
-        row-gap:15px!important;
+        column-gap:11px!important;
+        row-gap:10px!important;
         min-height:0!important;
-        margin:20px 0!important;
-        padding:18px 16px!important;
-        border-radius:13px!important;
+        margin:16px 0!important;
+        padding:13px 14px!important;
+        border-radius:11px!important;
     }
     .dashboard-page .customer-care-icon{
-        width:48px!important;
-        height:48px!important;
-        font-size:25px!important;
+        width:40px!important;
+        height:40px!important;
+        font-size:21px!important;
     }
     .dashboard-page .customer-care-banner h2{
-        margin-bottom:4px!important;
-        font-size:19px!important;
+        margin-bottom:3px!important;
+        font-size:18px!important;
     }
     .dashboard-page .customer-care-banner p{
-        font-size:13px!important;
-        line-height:1.4!important;
+        font-size:12px!important;
+        line-height:1.35!important;
     }
     .dashboard-page .customer-care-banner a{
         grid-column:1 / -1!important;
@@ -1838,10 +1837,10 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         justify-self:stretch!important;
         width:100%!important;
         min-width:0!important;
-        min-height:43px!important;
-        padding:10px 14px!important;
-        border-radius:9px!important;
-        font-size:14px!important;
+        min-height:38px!important;
+        padding:8px 12px!important;
+        border-radius:8px!important;
+        font-size:13px!important;
     }
 }
 </style>
