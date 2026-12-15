@@ -35,7 +35,7 @@ main{width:min(100% - 32px,900px);margin:34px auto 54px}
 .wallet-strip strong:empty::after{content:"—"}
 @media(max-width:600px){.wallet-strip{min-height:100px;padding:19px 18px;border-radius:14px}.wallet-strip strong{font-size:23px}}
 .panel{padding:22px;margin-bottom:18px;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:0 4px 15px rgba(20,39,48,.035)}
-.panel h2{margin:0 0 7px;font-size:17px}
+.panel h2{margin:0 0 7px;color:var(--teal-dark);font-size:18px;font-weight:750;letter-spacing:-.025em}
 .panel-copy{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.65}
 .service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .service-option{
@@ -690,7 +690,7 @@ function selectService(service) {
     button.setAttribute("aria-pressed", String(button.dataset.serviceId === service.id));
   });
   $("request-panel").hidden = false;
-  $("selected-service-title").textContent = service.name;
+  $("selected-service-title").textContent = service.name.replace(/\s*\(S\d+\)/g, "").trim();
   const config = serviceCatalog.find(item => item.name === service.name);
   $("identity-label").textContent = config?.label || (identityLabel + " number");
   $("identity-number").inputMode = config?.mode || "numeric";
