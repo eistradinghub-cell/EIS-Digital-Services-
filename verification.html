@@ -191,14 +191,11 @@ async function applyVerificationPageLogo() {
 
 applyVerificationPageLogo();
 $("page-title").textContent = type === "bvn" ? "BVN Verifications" : "NIN Verifications";
-if (type === "nin") $("page-title").style.color = "var(--teal)";
+/* Keep BVN and NIN pages visually consistent; only their identity-specific content changes. */
+$("page-title").style.color = "var(--teal)";
 const pageCopy = $("page-copy");
-if (type === "bvn") {
-  pageCopy.textContent = "Choose a BVN verification service. The fee is deducted from your EIS wallet after the provider confirms the request.";
-} else {
-  pageCopy.textContent = "Fee is deducted from your EIS wallet upon provider confirmation.";
-  pageCopy.hidden = false;
-}
+pageCopy.textContent = "Choose a " + identityLabel + " verification service. The fee is deducted from your EIS wallet after the provider confirms the request.";
+pageCopy.hidden = false;
 $("identity-label").textContent = identityLabel + " number";
 $("identity-number").inputMode = "numeric";
 $("identity-number").setAttribute("aria-label", identityLabel + " number");
