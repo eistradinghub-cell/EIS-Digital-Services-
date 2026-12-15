@@ -47,7 +47,7 @@ main{width:min(100% - 32px,900px);margin:34px auto 54px}
 }
 .service-option:hover:not(:disabled){border-color:#8bbdb6;background:#fcfefd;box-shadow:0 6px 16px rgba(20,70,65,.08);transform:translateY(-2px)}
 .service-option:focus-visible{outline:3px solid rgba(22,133,122,.2);outline-offset:2px}
-.service-option strong{grid-area:title;display:block;margin:0;color:var(--ink);font-size:14px;font-weight:700;line-height:1.4;letter-spacing:-.01em}
+.service-option strong{grid-area:title;display:block;margin:0;color:#14274e;font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:15px;font-weight:780;line-height:1.32;letter-spacing:-.035em;text-wrap:balance}
 .service-option small{grid-area:description;display:block;margin:0;color:var(--muted);font-size:11.5px;line-height:1.5}
 .service-option span{grid-area:price;justify-self:start;align-self:end;display:inline-flex;align-items:center;min-height:29px;padding:5px 9px;border-radius:6px;background:#edf6f4;color:var(--teal-dark);font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}
 .service-option[aria-pressed=true]{border-color:var(--teal);background:#f5faf9;box-shadow:0 0 0 2px rgba(22,133,122,.12)}
@@ -58,7 +58,7 @@ main{width:min(100% - 32px,900px);margin:34px auto 54px}
 @media(max-width:600px){
   .service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .service-option{min-height:136px;padding:13px 12px 12px;gap:7px;border-radius:9px}
-  .service-option strong{font-size:12.5px;line-height:1.38}
+  .service-option strong{font-size:13px;line-height:1.34;letter-spacing:-.025em}
   .service-option small{font-size:10.5px;line-height:1.42}
   .service-option span{min-height:27px;padding:4px 7px;font-size:13px}
 }
