@@ -1225,24 +1225,15 @@
 
 .admin-page .admin-table-container {
     width: 100%;
-    max-width: 100%;
-    margin-inline: 0;
-    box-sizing: border-box;
     overflow-x: auto;
 }
 
 .admin-page .admin-table {
     width: 100%;
-    max-width: 100%;
-    border-collapse: collapse;
-    min-width: 0;
-    table-layout: fixed;
-}
 
-.admin-page .admin-table th,
-.admin-page .admin-table td {
-    overflow-wrap: anywhere;
-    word-break: normal;
+    border-collapse: collapse;
+
+    min-width: 550px;
 }
 
 .admin-page .admin-table th {
