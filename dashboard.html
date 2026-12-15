@@ -3188,16 +3188,14 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 
 
 <style id="eis-customer-applications-panel-width">
-/* Fix the actual dashboard width model: 100% content width plus padding was
-   making the main area overflow to the right. Keep the page and card inside
-   the same border-box so both outer gutters are equal. */
-body.dashboard-page > .dashboard-main,
+/* Customer applications: make the panel and its table fit the same available
+   width. The old 650px table minimum caused a wider inner table and a
+   persistent horizontal blank/scroll area on narrow screens. */
 .dashboard-page .dashboard-main{
     box-sizing:border-box!important;
     width:100%!important;
     max-width:1180px!important;
-    margin-left:auto!important;
-    margin-right:auto!important;
+    margin-inline:auto!important;
 }
 .dashboard-page .dashboard-main > .customer-applications-panel{
     box-sizing:border-box!important;
@@ -3212,20 +3210,41 @@ body.dashboard-page > .dashboard-main,
     width:100%!important;
     max-width:100%!important;
     min-width:0!important;
-    margin-left:0!important;
-    margin-right:0!important;
-    overflow-x:auto!important;
+    margin:18px 0 0!important;
+    overflow-x:hidden!important;
 }
 .dashboard-page .customer-applications-panel .customer-applications-table{
+    box-sizing:border-box!important;
+    display:table!important;
     width:100%!important;
-    min-width:650px;
+    max-width:100%!important;
+    min-width:0!important;
+    table-layout:fixed!important;
+    border-collapse:collapse!important;
 }
+.dashboard-page .customer-applications-panel .customer-applications-table th,
+.dashboard-page .customer-applications-panel .customer-applications-table td{
+    box-sizing:border-box!important;
+    min-width:0!important;
+    padding:12px 8px!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+    word-break:normal!important;
+}
+.dashboard-page .customer-applications-panel .customer-applications-table th:nth-child(1),
+.dashboard-page .customer-applications-panel .customer-applications-table td:nth-child(1){width:18%}
+.dashboard-page .customer-applications-panel .customer-applications-table th:nth-child(2),
+.dashboard-page .customer-applications-panel .customer-applications-table td:nth-child(2){width:25%}
+.dashboard-page .customer-applications-panel .customer-applications-table th:nth-child(3),
+.dashboard-page .customer-applications-panel .customer-applications-table td:nth-child(3){width:17%}
+.dashboard-page .customer-applications-panel .customer-applications-table th:nth-child(4),
+.dashboard-page .customer-applications-panel .customer-applications-table td:nth-child(4){width:19%}
+.dashboard-page .customer-applications-panel .customer-applications-table th:nth-child(5),
+.dashboard-page .customer-applications-panel .customer-applications-table td:nth-child(5){width:15%}
+.dashboard-page .customer-applications-panel .customer-applications-table th:nth-child(6),
+.dashboard-page .customer-applications-panel .customer-applications-table td:nth-child(6){width:6%;padding-left:3px!important;padding-right:3px!important}
 @media(max-width:700px){
-    body.dashboard-page > .dashboard-main,
     .dashboard-page .dashboard-main{
-        box-sizing:border-box!important;
-        width:100%!important;
-        max-width:100%!important;
         padding-left:12px!important;
         padding-right:12px!important;
     }
@@ -3234,12 +3253,19 @@ body.dashboard-page > .dashboard-main,
         max-width:100%!important;
         margin-left:0!important;
         margin-right:0!important;
-        padding:18px 14px!important;
+        padding:18px 12px!important;
+    }
+    .dashboard-page .customer-applications-panel .customer-applications-table th,
+    .dashboard-page .customer-applications-panel .customer-applications-table td{
+        padding:10px 5px!important;
+        font-size:11px!important;
     }
 }
-@media(max-width:360px){
-    .dashboard-page .dashboard-main > .customer-applications-panel{
-        padding:15px 11px!important;
+@media(max-width:380px){
+    .dashboard-page .customer-applications-panel .customer-applications-table th,
+    .dashboard-page .customer-applications-panel .customer-applications-table td{
+        padding:9px 3px!important;
+        font-size:10px!important;
     }
 }
 </style>
