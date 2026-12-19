@@ -1531,7 +1531,7 @@ function renderGenericServiceForm(service, formData = {}, includeSensitive = fal
             ? fieldLabel
             : fieldLabel + (field.required ? " *" : "");
         let input;
-                const isLgaField = /\\blga\\b|local[\\s_-]*(?:government|govt)/i.test(fieldKey + " " + fieldLabel);
+        const isLgaField = /\blga\b|local[\s_-]*(?:government|govt)/i.test(fieldKey + " " + fieldLabel);
         if (isLgaField) {
             input = document.createElement("select");
             const placeholder = document.createElement("option");
