@@ -1531,7 +1531,7 @@ function renderGenericServiceForm(service, formData = {}, includeSensitive = fal
             ? fieldLabel
             : fieldLabel + (field.required ? " *" : "");
         let input;
-        const isLgaField = /\blga\b|local[\s_-]*(?:government|govt)/i.test(fieldKey + " " + fieldLabel);
+        // Treat every common LGA field naming convention as a directory selection,\n        // including keys such as lga_of_origin / lgaOfResidence where underscores\n        // prevent the older word-boundary expression from matching.\n        const lgaFieldIdentity = (fieldKey + " " + fieldLabel).toLowerCase().replace(/[^a-z]/g, "");\n        const isLgaField = lgaFieldIdentity.startsWith("lga") ||\n            lgaFieldIdentity.includes("localgovernment") ||\n            lgaFieldIdentity.includes("localgovt");
         if (isLgaField) {
             input = document.createElement("select");
             const placeholder = document.createElement("option");
