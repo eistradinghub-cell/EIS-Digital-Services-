@@ -1411,55 +1411,45 @@ async function loadNigeriaLgas() {
     return nigeriaLgasPromise;
 }
 
-async function populateLgaSelect(select, selectedValue = "") {
+async function populateLgaSelect(select, selectedValue = "", selectedState = "") {
     if (!select) return;
     const previousValue = String(selectedValue || select.value || "");
+    const stateName = String(selectedState || "").trim();
     select.replaceChildren();
     const placeholder = document.createElement("option");
     placeholder.value = "";
-    placeholder.textContent = "Loading local governments…";
+    placeholder.textContent = stateName ? "Loading local governments…" : "Select state first";
     select.appendChild(placeholder);
     select.disabled = true;
+    if (!stateName) return;
     try {
         const records = await loadNigeriaLgas();
-        const byState = new Map();
-        records.forEach(record => {
-            if (!record?.name || !record?.state) return;
-            if (!byState.has(record.state)) byState.set(record.state, []);
-            byState.get(record.state).push(record);
-        });
+        const matches = records.filter(record =>
+            record?.name && record?.state &&
+            record.state.toLowerCase() === stateName.toLowerCase()
+        );
         select.replaceChildren();
         const prompt = document.createElement("option");
         prompt.value = "";
         prompt.textContent = "Select local government";
         select.appendChild(prompt);
-        [...byState.keys()].sort((a, b) => a.localeCompare(b)).forEach(stateName => {
-            const group = document.createElement("optgroup");
-            group.label = stateName;
-            byState.get(stateName).forEach(record => {
-                const option = document.createElement("option");
-                option.value = record.name;
-                option.textContent = record.name;
-                option.dataset.state = stateName;
-                group.appendChild(option);
-            });
-            select.appendChild(group);
+        matches.sort((a, b) => a.name.localeCompare(b.name)).forEach(record => {
+            select.add(new Option(record.name, record.name));
         });
-        select.value = previousValue;
-        select.disabled = false;
+        select.value = matches.some(record => record.name === previousValue) ? previousValue : "";
+        select.disabled = matches.length === 0;
     } catch (error) {
         console.error("Nigeria LGA directory could not be loaded:", error);
-        select.replaceChildren();
-        const option = document.createElement("option");
-        option.value = "";
-        option.textContent = "Local government list unavailable — refresh and try again";
-        select.appendChild(option);
+        select.replaceChildren(new Option("Local government list unavailable — refresh and try again", ""));
         select.disabled = true;
     }
 }
 
 async function populateLegacyLgaSelect() {
-    await populateLgaSelect($("f-local-govt"), $("f-local-govt")?.value || "");
+    const lgaSelect = $("f-local-govt");
+    const stateSelect = $("f-residence-state") || $("f-state") || $("f-state-of-origin") || $("f-state-of-residence");
+    await populateLgaSelect(lgaSelect, lgaSelect?.value || "", stateSelect?.value || "");
+    stateSelect?.addEventListener("change", () => populateLgaSelect(lgaSelect, "", stateSelect.value));
 }
 
 function renderGenericServiceForm(service, formData = {}, includeSensitive = false) {
@@ -1498,6 +1488,8 @@ function renderGenericServiceForm(service, formData = {}, includeSensitive = fal
         title.insertAdjacentElement("afterend", intro);
     }
     let activeGroup = "";
+    const stateFieldSelects = [];
+    const lgaFieldSelects = [];
     schema.forEach((field, index) => {
         const fieldKey = String(field?.key || field?.name || "").trim();
         const isBvnModificationForm = isBvnModificationService(serviceName);
@@ -1531,13 +1523,24 @@ function renderGenericServiceForm(service, formData = {}, includeSensitive = fal
             ? fieldLabel
             : fieldLabel + (field.required ? " *" : "");
         let input;
-        // Treat every common LGA field naming convention as a directory selection,\n        // including keys such as lga_of_origin / lgaOfResidence where underscores\n        // prevent the older word-boundary expression from matching.\n        const lgaFieldIdentity = (fieldKey + " " + fieldLabel).toLowerCase().replace(/[^a-z]/g, "");\n        const isLgaField = lgaFieldIdentity.startsWith("lga") ||\n            lgaFieldIdentity.includes("localgovernment") ||\n            lgaFieldIdentity.includes("localgovt");
-        if (isLgaField) {
+        const normalizedFieldIdentity = (fieldKey + " " + fieldLabel).toLowerCase().replace(/[^a-z]/g, "");
+        const isLgaField = normalizedFieldIdentity.startsWith("lga") ||
+            normalizedFieldIdentity.includes("localgovernment") ||
+            normalizedFieldIdentity.includes("localgovt");
+        const isStateField = !isLgaField && (
+            normalizedFieldIdentity === "state" ||
+            normalizedFieldIdentity.startsWith("stateof") ||
+            normalizedFieldIdentity.includes("stateoforigin") ||
+            normalizedFieldIdentity.includes("stateofresidence")
+        );
+        if (isLgaField || isStateField) {
             input = document.createElement("select");
             const placeholder = document.createElement("option");
             placeholder.value = "";
-            placeholder.textContent = "Loading local governments…";
+            placeholder.textContent = isStateField ? "Loading states…" : "Select state first";
             input.appendChild(placeholder);
+            if (isStateField) stateFieldSelects.push({ key: fieldKey, select: input });
+            if (isLgaField) lgaFieldSelects.push({ key: fieldKey, select: input, savedValue: formData[fieldKey] || "" });
         } else if (field.type === "select") {
             input = document.createElement("select");
             const placeholder = document.createElement("option");
@@ -1562,8 +1565,8 @@ function renderGenericServiceForm(service, formData = {}, includeSensitive = fal
         input.required = Boolean(field.required);
         input.autocomplete = "off";
         if (field.placeholder) input.placeholder = String(field.placeholder);
-        if (!isLgaField && formData[fieldKey] !== undefined && (includeSensitive || !/(bvn|nin|otp|password|passcode|account|card|pin|secret|token)/i.test(fieldKey))) input.value = String(formData[fieldKey]);
-        if (isLgaField) populateLgaSelect(input, formData[fieldKey] || "");
+        if (!isLgaField && !isStateField && formData[fieldKey] !== undefined && (includeSensitive || !/(bvn|nin|otp|password|passcode|account|card|pin|secret|token)/i.test(fieldKey))) input.value = String(formData[fieldKey]);
+        if (isStateField && formData[fieldKey] !== undefined) input.dataset.savedState = String(formData[fieldKey]);
         wrap.append(label, input);
         if (isIdentityModificationForm && /date\s*of\s*birth|^dob$/i.test(fieldLabel)) {
             const isOldRecord = /^old records?$/i.test(group);
@@ -1580,6 +1583,32 @@ function renderGenericServiceForm(service, formData = {}, includeSensitive = fal
         }
         grid.appendChild(wrap);
     });
+    if (stateFieldSelects.length) {
+        loadNigeriaLgas().then(records => {
+            const states = [...new Set(records.map(record => record?.state).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b));
+            stateFieldSelects.forEach(({ select }) => {
+                const savedState = select.dataset.savedState || "";
+                select.replaceChildren(new Option("Select state", ""));
+                states.forEach(stateName => select.add(new Option(stateName, stateName)));
+                select.value = states.find(name => name.toLowerCase() === savedState.toLowerCase()) || "";
+                select.disabled = false;
+            });
+            lgaFieldSelects.forEach(({ select, savedValue }) => {
+                const stateControl = stateFieldSelects[0]?.select;
+                populateLgaSelect(select, savedValue, stateControl?.value || "");
+                stateControl?.addEventListener("change", () => populateLgaSelect(select, "", stateControl.value));
+            });
+        }).catch(error => {
+            console.error("Nigeria state directory could not be loaded:", error);
+            stateFieldSelects.forEach(({ select }) => {
+                select.replaceChildren(new Option("State list unavailable — refresh and try again", ""));
+                select.disabled = true;
+            });
+        });
+    } else if (lgaFieldSelects.length) {
+        lgaFieldSelects.forEach(({ select }) => populateLgaSelect(select, "", ""));
+    }
     const isBvnModificationForm = isBvnModificationService(serviceName);
     const isNinModificationForm = isNinModificationService(serviceName);
     form.querySelector(".application-processing-note")?.remove();
