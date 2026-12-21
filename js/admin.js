@@ -1679,7 +1679,7 @@ container.innerHTML = names.length ? names.map(name => {
     const providerLogo = /\bbvn\b/i.test(serviceName)
         ? { src: "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png", alt: "NIBSS" }
         : /\bnin\b/i.test(serviceName)
-            ? { src: "/assets/nimc-national-identity-logo.webp", alt: "NIMC" }
+            ? { src: "https://nimc.gov.ng/logo.svg", alt: "NIMC" }
             : null;
     const logoMarkup = providerLogo
         ? '<img class="admin-service-provider-logo" src="' + providerLogo.src + '" alt="' + providerLogo.alt + '" loading="lazy" decoding="async" onerror="this.hidden=true">'
