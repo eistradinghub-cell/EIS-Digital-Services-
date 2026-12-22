@@ -1682,7 +1682,9 @@ container.innerHTML = names.length ? names.map(name => {
             ? { src: "/assets/nimc-national-identity-logo.webp", alt: "NIMC" }
             : null;
     const logoMarkup = providerLogo
-        ? '<img class="admin-service-provider-logo" src="' + providerLogo.src + '" alt="' + providerLogo.alt + '" loading="lazy" decoding="async" onerror="this.hidden=true">'
+        ? (providerLogo.alt === "NIMC"
+            ? '<span class="admin-service-provider-logo-wrap admin-service-provider-logo-wrap--nimc"><img class="admin-service-provider-logo admin-service-provider-logo--nimc" src="' + providerLogo.src + '" alt="' + providerLogo.alt + '" loading="lazy" decoding="async" onerror="this.hidden=true"></span>'
+            : '<img class="admin-service-provider-logo" src="' + providerLogo.src + '" alt="' + providerLogo.alt + '" loading="lazy" decoding="async" onerror="this.hidden=true">')
         : '';
     return '<button type="button" class="admin-application-service-tab" data-application-service-tab="' + escapeHTML(name) + '">' +
         '<span class="admin-service-tab-name"><span class="admin-service-tab-title">' + escapeHTML(name) + '</span>' + logoMarkup + '</span>' +
