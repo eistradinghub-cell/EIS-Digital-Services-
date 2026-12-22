@@ -3724,7 +3724,11 @@ function renderCustomerServices(services) {
         });
         button.addEventListener("click", () => openServiceWorkspace(service));
 
-        card.append(title, description, price, ...(nibssLogo ? [nibssLogo] : []), button);
+        if (activeServiceCategory === "nin" && nibssLogo) {
+            card.append(title, description, nibssLogo, price, button);
+        } else {
+            card.append(title, description, price, ...(nibssLogo ? [nibssLogo] : []), button);
+        }
         container.appendChild(card);
     });
 }
