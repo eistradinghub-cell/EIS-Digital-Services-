@@ -3776,5 +3776,65 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 }
 </style>
 
+
+<style id="eis-compact-customer-category-cards">
+/* Reduce category-card height while preserving the NIBSS/NIMC logo balance. */
+.dashboard-page .customer-category-card{
+    min-height:0!important;
+    padding:14px 16px!important;
+    gap:6px!important;
+}
+.dashboard-page .customer-category-card-logo-wrap{
+    height:66px!important;
+    min-height:66px!important;
+    flex:0 0 66px!important;
+    margin:3px 0!important;
+    overflow:hidden!important;
+}
+.dashboard-page .customer-category-card-logo{
+    max-height:62px!important;
+    max-width:min(100%,280px)!important;
+    object-fit:contain!important;
+    object-position:center!important;
+}
+.dashboard-page .customer-category-card-copy{
+    line-height:1.4!important;
+}
+@media(max-width:700px){
+    .dashboard-page .customer-category-card{
+        min-height:0!important;
+        padding:11px 10px 12px 13px!important;
+        gap:5px!important;
+    }
+    .dashboard-page .customer-category-card-logo-wrap{
+        height:54px!important;
+        min-height:54px!important;
+        flex-basis:54px!important;
+        margin:2px 0!important;
+    }
+    .dashboard-page .customer-category-card-logo{
+        max-height:50px!important;
+        max-width:min(100%,220px)!important;
+    }
+    .dashboard-page .customer-category-card-copy{
+        font-size:10.5px!important;
+        line-height:1.35!important;
+    }
+}
+@media(max-width:360px){
+    .dashboard-page .customer-category-card{
+        padding:10px 8px 11px 11px!important;
+    }
+    .dashboard-page .customer-category-card-logo-wrap{
+        height:48px!important;
+        min-height:48px!important;
+        flex-basis:48px!important;
+    }
+    .dashboard-page .customer-category-card-logo{
+        max-height:44px!important;
+    }
+}
+</style>
+
 </body>
 </html>
