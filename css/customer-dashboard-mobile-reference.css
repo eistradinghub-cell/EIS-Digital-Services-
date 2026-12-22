@@ -343,7 +343,7 @@
    The two provider cards retain their existing two-column layout. */
 @media (max-width: 380px) {
   .dashboard-page #services-container .service-card.has-provider-logo h3 {
-    font-size: clamp(12px, 3.55vw, 13.5px) !important;
+    font-size: 17px !important;
     line-height: 1.25 !important;
     letter-spacing: -.2px !important;
     white-space: nowrap !important;
