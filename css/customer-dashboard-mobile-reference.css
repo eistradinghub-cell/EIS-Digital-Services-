@@ -338,3 +338,16 @@
 
 
 /* Parkway titles now use the same responsive font size as every other service. */
+
+/* Keep long provider names fully visible on narrow Android screens.
+   The two provider cards retain their existing two-column layout. */
+@media (max-width: 380px) {
+  .dashboard-page #services-container .service-card.has-provider-logo h3 {
+    font-size: clamp(12px, 3.55vw, 13.5px) !important;
+    line-height: 1.25 !important;
+    letter-spacing: -.2px !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+}
