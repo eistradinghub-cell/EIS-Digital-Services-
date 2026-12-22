@@ -3700,7 +3700,7 @@ function renderCustomerServices(services) {
             providerLogo = document.createElement("img");
             providerLogo.className = "service-provider-logo";
             providerLogo.src = isParkwayService
-                ? "https://miro.medium.com/v2/resize%3Afit%3A700/0%2AYtWIxEphFED9O7jI"
+                ? "https://cdn.jsdelivr.net/gh/Nigerian-Bank-Logos/ng-bank-logos@main/logos/ngn/svg/mobile-money/ParkWay-ReadyCash.svg"
                 : "https://cdn.jsdelivr.net/gh/Nigerian-Bank-Logos/ng-bank-logos@main/logos/ngn/svg/mobile-money/Kegow.svg";
             providerLogo.alt = isParkwayService ? "Parkway logo" : "Kegow logo";
             providerLogo.loading = "lazy";
