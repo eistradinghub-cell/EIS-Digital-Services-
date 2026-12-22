@@ -3736,7 +3736,10 @@ function renderCustomerServices(services) {
         });
         button.addEventListener("click", () => openServiceWorkspace(service));
 
-        if (activeServiceCategory === "nin" && providerLogo) {
+        if (providerLogo && activeServiceCategory === "android") {
+            // Keep Kegow and Parkway pricing directly below their provider logos.
+            card.append(title, description, providerLogo, price, button);
+        } else if (activeServiceCategory === "nin" && providerLogo) {
             card.append(title, description, providerLogo, price, button);
         } else {
             card.append(title, description, price, ...(providerLogo ? [providerLogo] : []), button);
