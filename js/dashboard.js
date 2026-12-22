@@ -3693,18 +3693,30 @@ function renderCustomerServices(services) {
         const price = document.createElement("p");
         price.textContent = formatCurrency(service.price);
 
-        let nibssLogo = null;
-        if (["android", "bvn", "nin"].includes(activeServiceCategory)) {
+        let providerLogo = null;
+        if (activeServiceCategory === "android") {
+            const isParkwayService = /parkway/i.test(String(service.name || ""));
+            card.classList.add("has-provider-logo");
+            providerLogo = document.createElement("img");
+            providerLogo.className = "service-provider-logo";
+            providerLogo.src = isParkwayService
+                ? "https://miro.medium.com/v2/resize%3Afit%3A700/0%2AYtWIxEphFED9O7jI"
+                : "https://cdn.jsdelivr.net/gh/Nigerian-Bank-Logos/ng-bank-logos@main/logos/ngn/svg/mobile-money/Kegow.svg";
+            providerLogo.alt = isParkwayService ? "Parkway logo" : "Kegow logo";
+            providerLogo.loading = "lazy";
+            providerLogo.decoding = "async";
+            providerLogo.referrerPolicy = "no-referrer";
+        } else if (["bvn", "nin"].includes(activeServiceCategory)) {
             card.classList.add("has-nibss-logo");
             if (activeServiceCategory === "nin") card.classList.add("has-nimc-logo");
-            nibssLogo = document.createElement("img");
-            nibssLogo.className = "service-nibss-logo";
-            nibssLogo.src = activeServiceCategory === "nin"
+            providerLogo = document.createElement("img");
+            providerLogo.className = "service-nibss-logo";
+            providerLogo.src = activeServiceCategory === "nin"
                 ? "/assets/nimc-national-identity-logo.webp"
                 : "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png";
-            nibssLogo.alt = activeServiceCategory === "nin" ? "NIMC" : "NIBSS";
-            nibssLogo.loading = "lazy";
-            nibssLogo.decoding = "async";
+            providerLogo.alt = activeServiceCategory === "nin" ? "NIMC" : "NIBSS";
+            providerLogo.loading = "lazy";
+            providerLogo.decoding = "async";
         }
 
         const button = document.createElement("button");
@@ -3724,10 +3736,10 @@ function renderCustomerServices(services) {
         });
         button.addEventListener("click", () => openServiceWorkspace(service));
 
-        if (activeServiceCategory === "nin" && nibssLogo) {
-            card.append(title, description, nibssLogo, price, button);
+        if (activeServiceCategory === "nin" && providerLogo) {
+            card.append(title, description, providerLogo, price, button);
         } else {
-            card.append(title, description, price, ...(nibssLogo ? [nibssLogo] : []), button);
+            card.append(title, description, price, ...(providerLogo ? [providerLogo] : []), button);
         }
         container.appendChild(card);
     });
