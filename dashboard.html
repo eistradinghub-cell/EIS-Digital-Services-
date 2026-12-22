@@ -3570,6 +3570,94 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     flex-basis:120px!important;width:120px!important;height:120px!important;margin:-24px 0!important;
  }
 }
+
+<style id="eis-nin-service-card-layout-v3">
+/* NIN service cards: keep title, description, logo, price and action in one
+   predictable vertical rhythm on desktop and Android. */
+.dashboard-page #services-container .service-card.has-nimc-logo{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    gap:0!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+    padding:18px!important;
+}
+.dashboard-page #services-container .service-card.has-nimc-logo h3{
+    width:100%!important;
+    min-height:0!important;
+    margin:0 0 8px!important;
+    text-align:center!important;
+    align-self:stretch!important;
+}
+.dashboard-page #services-container .service-card.has-nimc-logo .service-description{
+    width:100%!important;
+    min-height:0!important;
+    margin:0 0 8px!important;
+    text-align:center!important;
+}
+.dashboard-page #services-container .service-card.has-nimc-logo .service-nibss-logo{
+    display:block!important;
+    flex:0 0 112px!important;
+    width:100%!important;
+    max-width:176px!important;
+    height:112px!important;
+    max-height:112px!important;
+    box-sizing:border-box!important;
+    object-fit:contain!important;
+    object-position:center center!important;
+    align-self:center!important;
+    margin:0 auto 4px!important;
+    transform:none!important;
+}
+.dashboard-page #services-container .service-card.has-nimc-logo p{
+    width:100%!important;
+    margin:0 0 14px!important;
+    text-align:center!important;
+    align-self:stretch!important;
+    line-height:1.35!important;
+}
+.dashboard-page #services-container .service-card.has-nimc-logo button{
+    width:100%!important;
+    margin-top:auto!important;
+}
+@media(min-width:701px){
+ .dashboard-page #services-container .service-card.has-nimc-logo{
+    min-height:330px!important;
+ }
+}
+@media(max-width:700px){
+ .dashboard-page #services-container .service-card.has-nimc-logo{
+    min-height:0!important;
+    padding:16px!important;
+ }
+ .dashboard-page #services-container .service-card.has-nimc-logo .service-nibss-logo{
+    flex-basis:100px!important;
+    width:100%!important;
+    max-width:156px!important;
+    height:100px!important;
+    max-height:100px!important;
+    margin:0 auto 3px!important;
+ }
+ .dashboard-page #services-container .service-card.has-nimc-logo p{
+    margin-bottom:12px!important;
+    font-size:17px!important;
+ }
+}
+@media(max-width:360px){
+ .dashboard-page #services-container .service-card.has-nimc-logo{
+    padding:14px!important;
+ }
+ .dashboard-page #services-container .service-card.has-nimc-logo .service-nibss-logo{
+    flex-basis:92px!important;
+    max-width:144px!important;
+    height:92px!important;
+    max-height:92px!important;
+ }
+}
+</style>
+
 </style>
 </body>
 </html>
