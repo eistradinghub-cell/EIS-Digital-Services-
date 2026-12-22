@@ -1518,7 +1518,7 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 </style>
 
 
-    <link rel="stylesheet" href="css/customer-dashboard-mobile-reference.css?v=9">
+    <link rel="stylesheet" href="css/customer-dashboard-mobile-reference.css?v=10">
 
 <style id="eis-service-provider-label">
 .dashboard-page #services-container .service-provider-label{
@@ -3910,6 +3910,37 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 }
 .dashboard-page #services-container .service-card.has-provider-logo button{
     margin-top:0!important;
+}
+</style>
+
+
+ 
+<style id="eis-parkway-title-no-clipping">
+/* Give Parkway BVN User its own full-width row on Android so the full service name fits naturally. */
+@media (max-width:700px){
+  html.android-device .dashboard-page #services-container .service-card.is-parkway-service{
+    grid-column:1 / -1!important;
+    justify-self:stretch!important;
+    width:100%!important;
+    min-width:0!important;
+    margin-left:0!important;
+    margin-right:0!important;
+    box-sizing:border-box!important;
+    overflow:visible!important;
+  }
+  html.android-device .dashboard-page #services-container .service-card.is-parkway-service h3{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+    white-space:nowrap!important;
+    overflow:visible!important;
+    overflow-wrap:normal!important;
+    word-break:normal!important;
+    text-overflow:clip!important;
+    text-align:center!important;
+  }
 }
 </style>
 
