@@ -3693,16 +3693,6 @@ function renderCustomerServices(services) {
         const price = document.createElement("p");
         price.textContent = formatCurrency(service.price);
 
-        const priceBlock = document.createElement("div");
-        priceBlock.className = "service-price-block";
-        const priceLabel = document.createElement("span");
-        priceLabel.className = "service-price-label";
-        priceLabel.textContent = "Service price";
-        const priceValue = document.createElement("strong");
-        priceValue.className = "service-price-value";
-        priceValue.textContent = formatCurrency(service.price);
-        priceBlock.append(priceLabel, priceValue);
-
         let providerLogo = null;
         if (activeServiceCategory === "android") {
             const isParkwayService = /parkway/i.test(String(service.name || ""));
@@ -3746,10 +3736,7 @@ function renderCustomerServices(services) {
         });
         button.addEventListener("click", () => openServiceWorkspace(service));
 
-        if (activeServiceCategory === "android" && providerLogo) {
-            card.classList.add("has-android-provider-layout");
-            card.append(title, description, providerLogo, priceBlock, button);
-        } else if (activeServiceCategory === "nin" && providerLogo) {
+        if (activeServiceCategory === "nin" && providerLogo) {
             card.append(title, description, providerLogo, price, button);
         } else {
             card.append(title, description, price, ...(providerLogo ? [providerLogo] : []), button);
