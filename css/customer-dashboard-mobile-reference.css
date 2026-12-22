@@ -351,3 +351,13 @@
     text-overflow: clip !important;
   }
 }
+
+/* Android only: slightly reduce the Parkway title's left inset without
+   changing the card position, title size, or Kegow card. */
+@media (max-width: 700px) {
+  html.android-device .dashboard-page #services-container .service-card.is-parkway-service h3 {
+    margin-left: -4px !important;
+    width: calc(100% + 4px) !important;
+    max-width: none !important;
+  }
+}
