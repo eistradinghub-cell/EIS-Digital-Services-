@@ -150,23 +150,28 @@
   .dashboard-page #services-container .service-card h3 {
     display: block !important;
     width: 100% !important;
-    max-width: 100% !important;
+    max-width: none !important;
     min-width: 0 !important;
     box-sizing: border-box !important;
     margin: 0 !important;
-    padding: 0 3px !important;
+    padding: 0 !important;
     color: var(--eis-navy, #142d4e) !important;
     font-size: clamp(12px, 3.8vw, 15px) !important;
     font-weight: 750 !important;
     line-height: 1.25 !important;
     letter-spacing: 0 !important;
     text-align: center !important;
-    /* Preserve font size while allowing long names to wrap instead of clipping. */
-    white-space: normal !important;
-    overflow-wrap: anywhere !important;
+    /* Keep the title on one line at its existing size; never clip its text. */
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
     word-break: normal !important;
     overflow: visible !important;
-    text-overflow: unset !important;
+    text-overflow: clip !important;
+  }
+
+  /* The provider logo must not cause the one-line service title to be clipped. */
+  .dashboard-page #services-container .service-card.has-provider-logo {
+    overflow: visible !important;
   }
 
   .dashboard-page #services-container .service-card .service-description {
