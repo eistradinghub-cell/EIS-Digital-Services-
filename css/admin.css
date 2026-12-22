@@ -6452,3 +6452,22 @@
     white-space:nowrap;
     box-shadow:0 0 0 2px #fff;
 }
+
+/* NIMC mark uses a centered crop window; NIBSS provider logo styling remains unchanged. */
+.admin-page #section-applications .admin-service-provider-logo-wrap--nimc{
+    display:block;flex:0 0 88px;width:150px;height:88px;overflow:hidden;
+    align-self:flex-start;margin:0;
+}
+.admin-page #section-applications .admin-service-provider-logo--nimc{
+    display:block;width:150px!important;height:150px!important;max-width:none!important;
+    max-height:none!important;object-fit:contain!important;object-position:center!important;
+    margin:-31px 0!important;
+}
+@media(max-width:760px){
+ .admin-page #section-applications .admin-service-provider-logo-wrap--nimc{
+    flex-basis:78px;width:132px;height:78px;
+ }
+ .admin-page #section-applications .admin-service-provider-logo--nimc{
+    width:132px!important;height:132px!important;margin:-27px 0!important;
+ }
+}
