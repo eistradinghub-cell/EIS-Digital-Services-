@@ -161,11 +161,12 @@
     line-height: 1.25 !important;
     letter-spacing: 0 !important;
     text-align: center !important;
-    white-space: nowrap !important;
-    overflow-wrap: normal !important;
-    word-break: keep-all !important;
-    overflow: hidden !important;
-    text-overflow: clip !important;
+    /* Preserve font size while allowing long names to wrap instead of clipping. */
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
   }
 
   .dashboard-page #services-container .service-card .service-description {
@@ -327,19 +328,4 @@
 }
 
 
-/* Android only: slightly reduce Parkway title size to keep it within the card. */
-@media (max-width: 380px) {
-  html.android-device .dashboard-page #services-container .service-card.is-parkway-service h3 {
-    font-size: clamp(13px, 4.4vw, 16px) !important;
-    line-height: 1.2 !important;
-    overflow-wrap: anywhere !important;
-  }
-}
-
-@media (min-width: 381px) and (max-width: 700px) {
-  html.android-device .dashboard-page #services-container .service-card.is-parkway-service h3 {
-    font-size: clamp(11px, 3.6vw, 14px) !important;
-    line-height: 1.2 !important;
-    overflow-wrap: anywhere !important;
-  }
-}
+/* Parkway titles now use the same responsive font size as every other service. */
