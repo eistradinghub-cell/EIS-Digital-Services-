@@ -3700,7 +3700,7 @@ function renderCustomerServices(services) {
             nibssLogo = document.createElement("img");
             nibssLogo.className = "service-nibss-logo";
             nibssLogo.src = activeServiceCategory === "nin"
-                ? "https://nimc.gov.ng/logo.svg"
+                ? "/assets/nimc-national-identity-logo.webp"
                 : "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png";
             nibssLogo.alt = activeServiceCategory === "nin" ? "NIMC" : "NIBSS";
             nibssLogo.loading = "lazy";
