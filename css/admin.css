@@ -6471,3 +6471,31 @@
     width:132px!important;height:132px!important;margin:-27px 0!important;
  }
 }
+
+
+/* Responsive NIMC logo alignment for every Admin service tab. */
+.admin-page #section-applications .admin-service-provider-logo-wrap--nimc{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 1 auto!important;width:100%!important;max-width:190px!important;height:58px!important;
+ min-height:58px!important;overflow:hidden!important;margin:5px auto 0!important;
+ box-sizing:border-box!important;
+}
+.admin-page #section-applications .admin-service-provider-logo--nimc{
+ display:block!important;flex:0 1 auto!important;width:auto!important;height:auto!important;
+ max-width:100%!important;max-height:56px!important;object-fit:contain!important;
+ object-position:center!important;transform:none!important;margin:0 auto!important;
+}
+@media(max-width:760px){
+ .admin-page #section-applications .admin-service-provider-logo-wrap--nimc{
+  max-width:158px!important;height:50px!important;min-height:50px!important;margin:4px auto 0!important;
+ }
+ .admin-page #section-applications .admin-service-provider-logo--nimc{
+  max-width:100%!important;max-height:48px!important;
+ }
+}
+@media(max-width:360px){
+ .admin-page #section-applications .admin-service-provider-logo-wrap--nimc{
+  max-width:138px!important;height:44px!important;min-height:44px!important;
+ }
+ .admin-page #section-applications .admin-service-provider-logo--nimc{max-height:42px!important;}
+}
