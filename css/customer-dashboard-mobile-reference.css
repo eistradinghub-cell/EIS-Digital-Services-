@@ -327,7 +327,7 @@
 /* Android only: shift the Parkway card slightly left so its right edge stays inside the viewport. */
 @media (max-width: 700px) {
   html.android-device .dashboard-page #services-container .service-card.is-parkway-service {
-    margin-left: 0 !important;
+    margin-left: -3px !important;
   }
 
   html.android-device .dashboard-page #services-container .service-card.is-parkway-service h3 {
