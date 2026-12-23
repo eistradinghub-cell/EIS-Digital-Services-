@@ -166,7 +166,8 @@ const identityField = type === "bvn" ? "bvn" : type === "cac" ? "cac_number" : t
 const identityLabel = type === "bvn" ? "BVN" : type === "cac" ? "CAC Registration Number or TIN" : type === "tin" ? "Tax Identification Number (TIN)" : "NIN";
 const serviceCatalog = type === "tin"
   ? [
-      { name:"TIN Individual Verification", description:"Verify an individual taxpayer’s 10-digit TIN with the Joint Tax Board and FIRS.", handler:"extended", inputField:"tin", label:"10-digit Tax Identification Number (TIN)", maxLength:10, pattern:"^\\d{10}$", mode:"numeric" }
+      { name:"TIN Individual Verification", description:"Verify an individual taxpayer’s 10-digit TIN with Arewa Smart.", handler:"extended", inputField:"tin", label:"Individual 10-digit Tax Identification Number (TIN)", maxLength:10, pattern:"^\\d{10}$", mode:"numeric" },
+      { name:"TIN Corporate Verification", description:"Verify a registered company's 10-digit corporate TIN with Arewa Smart.", handler:"extended", inputField:"tin", label:"Corporate 10-digit Tax Identification Number (TIN)", maxLength:10, pattern:"^\\d{10}$", mode:"numeric" }
     ]
   : type === "cac"
   ? [
@@ -194,7 +195,7 @@ const serviceCatalog = type === "tin"
     ];
 const names = serviceCatalog.map(service => service.name);
 $("page-title").textContent = type === "tin" ? "TIN Verification" : type === "cac" ? "CAC Verification" : type === "bvn" ? "BVN Verifications" : "NIN Verifications";
-$("page-copy").textContent = type === "tin" ? "Verify an individual’s 10-digit Tax Identification Number (TIN) using Arewa Smart. The service fee is taken from your EIS wallet." : type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
+$("page-copy").textContent = type === "tin" ? "Verify an individual or corporate 10-digit Tax Identification Number (TIN) using Arewa Smart. The service fee is taken from your EIS wallet." : type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
 
 let currentUser = null;
 let walletBalanceValue = "Checking…";
