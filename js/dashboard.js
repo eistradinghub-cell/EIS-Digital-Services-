@@ -38,6 +38,11 @@ const CUSTOMER_SERVICE_CATEGORIES = {
         title: "NIN Modifications",
         description: "Select the NIN detail you want to update.",
         matches: name => isNinModificationService(name)
+    },
+    cac: {
+        title: "CAC Verification",
+        description: "Verify registered companies and business names with CAC.",
+        matches: name => isCacVerificationService(name)
     }
 };
 let activeServiceCategory = null;
@@ -3454,6 +3459,10 @@ function isNinModificationService(name = "") {
     return /^nin\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
 }
 
+function isCacVerificationService(name = "") {
+    return /\bCAC\b/i.test(String(name || ""));
+}
+
 function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData = true) {
     const category = CUSTOMER_SERVICE_CATEGORIES[categoryKey];
     if (!category) return;
@@ -3595,11 +3604,11 @@ function getCustomerRouteFromHash() {
     const verificationMatch = hash.match(/^#verification\/(bvn|nin)$/);
     if (verificationMatch) return { verificationType: verificationMatch[1] };
     if (hash === "#wallet-history") return { walletHistory: true };
-    const serviceMatch = hash.match(/^#service\/(android|bvn|nin)\/([a-zA-Z0-9_-]+)$/);
+    const serviceMatch = hash.match(/^#service\/(android|bvn|nin|cac)\/([a-zA-Z0-9_-]+)$/);
     if (serviceMatch) {
         return { category: serviceMatch[1], serviceId: serviceMatch[2] };
     }
-    const categoryMatch = hash.match(/^#category\/(android|bvn|nin)$/);
+    const categoryMatch = hash.match(/^#category\/(android|bvn|nin|cac)$/);
     return categoryMatch ? { category: categoryMatch[1], serviceId: null } : null;
 }
 

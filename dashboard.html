@@ -1623,8 +1623,8 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     }
 
     var routeHash = window.location.hash;
-    var match = routeHash.match(/^#(?:category\/(android|bvn|nin)|service\/(android|bvn|nin)\/[a-zA-Z0-9_-]+)$/);
-    var routeMatch = routeHash.match(/^#service\/(android|bvn|nin)\//);
+    var match = routeHash.match(/^#(?:category\/(android|bvn|nin|cac)|service\/(android|bvn|nin|cac)\/[a-zA-Z0-9_-]+)$/);
+    var routeMatch = routeHash.match(/^#service\/(android|bvn|nin|cac)\//);
     var categoryKey = routeMatch ? routeMatch[1] : match ? (match[1] || match[2]) : null;
 
     // Android browsers may remove the URL fragment while changing Desktop
@@ -1632,7 +1632,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     if (!categoryKey && (!routeHash || routeHash === "#")) {
         try {
             var savedCategory = sessionStorage.getItem("eis_customer_active_category");
-            if (/^(android|bvn|nin)$/.test(savedCategory || "")) categoryKey = savedCategory;
+            if (/^(android|bvn|nin|cac)$/.test(savedCategory || "")) categoryKey = savedCategory;
         } catch (error) {}
     }
     if (!categoryKey) return;
@@ -1648,6 +1648,10 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         nin: {
             title: "NIN Modifications",
             description: "Choose the NIN record you want to modify."
+        },
+        cac: {
+            title: "CAC Verification",
+            description: "Verify registered companies and business names with CAC."
         }
     }[categoryKey];
 
@@ -2041,6 +2045,11 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
             <span class="customer-category-card-title">NIN Modifications</span>
             <span class="customer-category-card-logo-wrap"><img class="customer-category-card-logo" src="/assets/nimc-national-identity-logo.webp" alt="NIMC logo" loading="lazy" decoding="async"></span>
             <span class="customer-category-card-copy">Name and date of birth modifications</span>
+        </button>
+        <button type="button" class="customer-category-card" data-service-category="cac">
+            <span class="customer-category-card-title">CAC Verification</span>
+            <span class="customer-category-card-logo-wrap"><img class="customer-category-card-logo" src="https://cac.gov.ng/logo.svg" alt="Corporate Affairs Commission logo" loading="lazy" decoding="async"></span>
+            <span class="customer-category-card-copy">Company and business name verification</span>
         </button>
         <a class="customer-category-card customer-category-card-link" href="verification.html?type=bvn">
             <span class="customer-category-card-title">BVN Verifications</span>
