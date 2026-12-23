@@ -194,7 +194,7 @@ const serviceCatalog = type === "tin"
     ];
 const names = serviceCatalog.map(service => service.name);
 $("page-title").textContent = type === "tin" ? "TIN Verification" : type === "cac" ? "CAC Verification" : type === "bvn" ? "BVN Verifications" : "NIN Verifications";
-$("page-copy").textContent = type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
+$("page-copy").textContent = type === "tin" ? "Verify an individual’s 10-digit Tax Identification Number (TIN) using Arewa Smart. The service fee is taken from your EIS wallet." : type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
 
 let currentUser = null;
 let walletBalanceValue = "Checking…";
