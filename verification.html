@@ -191,7 +191,8 @@ const serviceCatalog = type === "tin"
       { name:"Standard NIN Slip (S702)", description:"Verify a NIN and generate its EIS PDF copy.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"Premium NIN Slip (S703)", description:"Verify a NIN and generate its EIS PDF copy.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"VNIN Slip (S704)", description:"Enter a valid VNIN to request and download its PDF slip.", handler:"extended", inputField:"nin", label:"VNIN number", maxLength:32, pattern:"^[A-Za-z0-9]{11,32}$", mode:"text" },
-      { name:"NIN IPE Clearance", description:"Request IPE clearance using tracking ID.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" }
+      { name:"NIN IPE Clearance", description:"Request IPE clearance using tracking ID.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" },
+      { name:"NIN Personalisation", description:"Retrieve your NIN and demographic record using the NIMC Enrolment Tracking ID. Processing may take 24–72 hours.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" }
     ];
 const names = serviceCatalog.map(service => service.name);
 $("page-title").textContent = type === "tin" ? "TIN Verification" : type === "cac" ? "CAC Verification" : type === "bvn" ? "BVN Verifications" : "NIN Verifications";
@@ -615,6 +616,20 @@ function renderResult(data) {
       else if(!/^S70[1-8]$/.test(String(data.slip_code||data.service_code||"").toUpperCase()))addEisIdentityCopyDownload(data,container);
     });
   } else if (data.eis_generated_slip === true) addEisSlipDownload(data, container);
+  const personalisationPdf = String(data.file_url || data.nin_slip_url || "").trim();
+  if (personalisationPdf && /^https:\/\//i.test(personalisationPdf)) {
+    const download = document.createElement("a");
+    download.href = personalisationPdf;
+    download.target = "_blank";
+    download.rel = "noopener noreferrer";
+    download.textContent = "Download NIN Personalisation PDF";
+    download.className = "primary";
+    download.style.display = "block";
+    download.style.textAlign = "center";
+    download.style.textDecoration = "none";
+    download.style.marginTop = "12px";
+    container.append(download);
+  }
   if (typeof data.pdf_base64 === "string" && data.pdf_base64.startsWith("JVBER")) {
     const download = document.createElement("a");
     download.href = "data:application/pdf;base64," + data.pdf_base64;
