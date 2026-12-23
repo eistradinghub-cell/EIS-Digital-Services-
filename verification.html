@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f5f7f7">
-<meta name="description" content="Secure NIN and BVN verification through EIS Digital Services.">
+<meta name="description" content="Secure NIN, BVN and CAC corporate verification through EIS Digital Services.">
 <title>Identity Verification | EIS Digital Services</title>
 <link rel="stylesheet" href="css/eis-typography.css?v=1">
 <style>
@@ -161,10 +161,14 @@ import { supabase } from "./js/supabase.js";
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const type = params.get("type") === "bvn" ? "bvn" : "nin";
-const identityField = type === "bvn" ? "bvn" : "nin";
-const identityLabel = type === "bvn" ? "BVN" : "NIN";
-const serviceCatalog = type === "bvn"
+const type = ["bvn", "nin", "cac"].includes(params.get("type")) ? params.get("type") : "nin";
+const identityField = type === "bvn" ? "bvn" : type === "cac" ? "cac_number" : "nin";
+const identityLabel = type === "bvn" ? "BVN" : type === "cac" ? "CAC Registration Number or TIN" : "NIN";
+const serviceCatalog = type === "cac"
+  ? [
+      { name:"CAC Corporate Verification", description:"Verify a company or business registration using its CAC number or TIN.", handler:"extended", inputField:"cac_number", label:"CAC Registration Number or TIN", maxLength:20, pattern:"^(?:[A-Za-z]{2,3}[0-9]{5,12}|[0-9]{5,12})$", mode:"text" }
+    ]
+  : type === "bvn"
   ? [
       { name:"BVN Basic Verification", description:"Basic BVN check.", handler:"legacy", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"BVN Advanced Verification", description:"Detailed BVN check.", handler:"legacy", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
@@ -234,16 +238,16 @@ async function applyVerificationPageLogo() {
 }
 
 applyVerificationPageLogo();
-$("page-title").textContent = type === "bvn" ? "BVN Verifications" : "NIN Verifications";
+$("page-title").textContent = type === "bvn" ? "BVN Verifications" : type === "cac" ? "CAC Verification" : "NIN Verifications";
 /* Keep BVN and NIN pages visually consistent; only their identity-specific content changes. */
 $("page-title").style.color = "var(--teal)";
 const pageCopy = $("page-copy");
-pageCopy.textContent = "Choose a " + identityLabel + " verification service. The fee is deducted from your EIS wallet after the provider confirms the request.";
+pageCopy.textContent = type === "cac" ? "Verify a registered company or business name using its CAC Registration Number or Tax Identification Number (TIN). The fee is deducted from your EIS wallet only after the provider confirms the result." : "Choose a " + identityLabel + " verification service. The fee is deducted from your EIS wallet after the provider confirms the request.";
 pageCopy.hidden = false;
 $("identity-label").textContent = identityLabel + " number";
-$("identity-number").inputMode = "numeric";
-$("identity-number").setAttribute("aria-label", identityLabel + " number");
-$("identity-number").placeholder = "Enter 11-digit " + identityLabel;
+$("identity-number").inputMode = type === "cac" ? "text" : "numeric";
+$("identity-number").setAttribute("aria-label", identityLabel);
+$("identity-number").placeholder = type === "cac" ? "e.g. RC123456 or TIN" : "Enter 11-digit " + identityLabel;
 $("identity-number").maxLength = 40;
 
 function currency(value) {
@@ -329,7 +333,13 @@ function safeDisplayData(data) {
     lgaOfOrigin: data.lgaOfOrigin || data.lga_of_origin,
     stateOfResidence: data.stateOfResidence || data.state_of_residence,
     lgaOfResidence: data.lgaOfResidence || data.lga_of_residence,
-    nationality: data.nationality
+    nationality: data.nationality,
+    companyName: data.name || data.company_name || data.companyName,
+    registrationNumber: data.registration_number || data.registrationNumber || data.rc_number,
+    tin: data.tin || data.TIN,
+    email: data.email,
+    phone: data.phone || data.phone_number,
+    taxOffice: data.tax_office || data.taxOffice
   };
   return Object.fromEntries(Object.entries(fields).filter(([, value]) =>
     value !== undefined && value !== null && String(value).trim() !== ""
