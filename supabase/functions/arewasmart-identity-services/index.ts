@@ -9,6 +9,7 @@ const SERVICES: Record<string, any> = {
   "TIN Corporate Verification": { kind:"tin_corporate", code:"801", endpoint:"/tin/verify", input:"tin", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
   "BVN Retrieval": { kind:"bvn_retrieval", code:"45", endpoint:"/bvn/phone-search", input:"phone_number", providerInput:"phone_number", priceGroup:"all", fieldCode:true, async:true, statusEndpoint:"/bvn/phone-search" },
   "NIN IPE Clearance": { kind:"nin_ipe", code:"002", endpoint:"/nin/ipe", input:"tracking_id", providerInput:"tracking_id", priceGroup:"ipe", fieldCode:true, async:true, statusEndpoint:"/nin/ipe" },
+  "NIN Personalisation": { kind:"nin_personalisation", code:"005", endpoint:"/nin/personalisation", input:"tracking_id", providerInput:"tracking_id", priceGroup:"verifications", fieldCode:true, async:true, statusEndpoint:"/nin/personalisation" },
   "Regular NIN Slip (S701)": { kind:"nin_slip", code:"S701", endpoint:"/slips/download", input:"nin", providerInput:"nin", slip:true },
   "Standard NIN Slip (S702)": { kind:"nin_slip", code:"S702", endpoint:"/slips/download", input:"nin", providerInput:"nin", slip:true },
   "Premium NIN Slip (S703)": { kind:"nin_slip", code:"S703", endpoint:"/slips/download", input:"nin", providerInput:"nin", slip:true },
@@ -126,7 +127,7 @@ Deno.serve(async(req:Request)=>{
       const serviceRows=await readJson(serviceLookup); const service=Array.isArray(serviceRows)?serviceRows[0]:null;
       const config=service?SERVICES[String(service.name)]:null;
       if(!config?.async||!row.provider_reference) return reply({success:true,pending:true,status:"unknown",message:"Your request is still being processed. Do not submit it again."},202,origin);
-      const query=config.kind==="nin_ipe"?"?tracking_id=":"?reference=";
+      const query=["nin_ipe","nin_personalisation"].includes(config.kind)?"?tracking_id=":"?reference=";
       const url=config.statusEndpoint+query+encodeURIComponent(String(row.provider_reference));
       let checked:any;
       try { checked=await providerFetch(url,token); }
@@ -291,7 +292,7 @@ Deno.serve(async(req:Request)=>{
     }
     const d=p.data&&typeof p.data==="object"?p.data:{};
     if(config.async && ["pending","processing","queued","in_progress"].includes(String(d.status||"").toLowerCase())) {
-      const providerRef=String(config.kind==="nin_ipe"?(d.tracking_id||value):(d.reference||p.transaction_ref||""));
+      const providerRef=String(["nin_ipe","nin_personalisation"].includes(config.kind)?(d.tracking_id||value):(d.reference||p.transaction_ref||""));
       if(!providerRef){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider accepted the request but did not return a tracking reference. Do not submit again."},202,origin);}
       await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{provider_reference:providerRef,provider_name:"Arewa Smart"}).catch(()=>null);
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
