@@ -38,6 +38,11 @@ const CUSTOMER_SERVICE_CATEGORIES = {
         title: "NIN Modifications",
         description: "Select the NIN detail you want to update.",
         matches: name => isNinModificationService(name)
+    },
+    cac: {
+        title: "CAC Verification",
+        description: "Verify registered companies and business names with CAC.",
+        matches: name => isCacVerificationService(name)
     }
 };
 let activeServiceCategory = null;
@@ -3452,6 +3457,10 @@ function isBvnModificationService(name = "") {
 
 function isNinModificationService(name = "") {
     return /^nin\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
+}
+
+function isCacVerificationService(name = "") {
+    return /\bCAC\b/i.test(String(name || "")) && /verif|search|lookup|check/i.test(String(name || ""));
 }
 
 function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData = true) {
