@@ -39,7 +39,7 @@ main{width:min(100% - 32px,900px);margin:34px auto 54px}
 .panel-copy{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.65}
 .service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .service-option{
-  position:relative;display:grid;grid-template-rows:auto 1fr auto;grid-template-areas:"title" "description" "price";
+  position:relative;display:grid;grid-template-rows:92px auto 1fr auto;grid-template-areas:"image" "title" "description" "price";
   align-content:start;align-items:start;gap:8px;min-width:0;min-height:142px;padding:17px 17px 15px;
   border:1px solid #dce6e4;border-radius:11px;background:#fff;text-align:left;cursor:pointer;
   box-shadow:0 2px 7px rgba(20,39,48,.025);
@@ -54,7 +54,7 @@ main{width:min(100% - 32px,900px);margin:34px auto 54px}
 @media(hover:hover) and (pointer:fine){.service-option{transition:border-color .22s ease,box-shadow .22s ease,transform .22s cubic-bezier(.2,.75,.25,1),background .22s ease}}
 @media(prefers-reduced-motion:reduce){.service-option,.service-option::before{transition:none!important}.service-option:hover:not(:disabled){transform:none}}
 .service-option:focus-visible{outline:3px solid rgba(22,133,122,.2);outline-offset:2px}
-.service-option strong{grid-area:title;display:block;width:fit-content;max-width:100%;margin:0;padding:0 0 6px;color:var(--teal-dark);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:16px;font-weight:650;line-height:1.27;letter-spacing:-.04em;text-wrap:balance;background:none}
+.service-option .service-art{grid-area:image;display:block;width:100%;height:88px;object-fit:contain;align-self:center;border-radius:7px;background:#edf4f3}.service-option strong{grid-area:title;display:block;width:fit-content;max-width:100%;margin:0;padding:0 0 6px;color:var(--teal-dark);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:16px;font-weight:650;line-height:1.27;letter-spacing:-.04em;text-wrap:balance;background:none}
 .service-option small{grid-area:description;display:block;margin:0;color:var(--muted);font-size:11.5px;line-height:1.5}
 .service-option span{grid-area:price;justify-self:start;align-self:end;display:inline-flex;align-items:center;min-height:29px;padding:5px 0;border-radius:0;background:transparent;color:var(--ink);font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}
 .service-option[aria-pressed=true]{border-color:var(--teal);background:#f5faf9;box-shadow:0 0 0 2px rgba(22,133,122,.12)}
@@ -74,14 +74,14 @@ main{width:min(100% - 32px,900px);margin:34px auto 54px}
   .panel h2{font-size:24px;margin-bottom:11px}
   .panel-copy{font-size:16px;margin-bottom:24px;line-height:1.75}
   .service-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-  .service-option{min-height:140px;padding:15px 22px 13px;gap:7px;border-radius:13px}
+  .service-option{min-height:230px;padding:14px 18px 13px;gap:7px;border-radius:13px}.service-option .service-art{height:92px}
   .service-option strong{font-size:21px;font-weight:700;line-height:1.25;letter-spacing:-.035em;padding-bottom:1px}
   .service-option small{font-size:15px;line-height:1.45}
   .service-option span{min-height:28px;padding:3px 0;font-size:19px;font-weight:800}
 }
 @media(max-width:600px){
   .service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .service-option{min-height:136px;padding:13px 12px 12px;gap:7px;border-radius:9px}
+  .service-option{min-height:202px;padding:11px 10px 10px;gap:6px;border-radius:9px}.service-option .service-art{height:78px}
   .service-option strong{font-size:13.5px;line-height:1.3;letter-spacing:-.03em;padding-bottom:5px}
   .service-option small{font-size:10.5px;line-height:1.42}
   .service-option span{min-height:27px;padding:4px 0;font-size:13px}
@@ -108,7 +108,7 @@ input:focus{outline:3px solid rgba(22,133,122,.13);border-color:var(--teal)}
 .privacy{margin-top:15px;color:#758187;font-size:11px;line-height:1.65}
 footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 [hidden]{display:none!important}
-@media(max-width:600px){.topbar{padding:11px 14px}.brand{font-size:14px}.brand-mark{width:34px;height:34px}main{width:calc(100% - 24px);margin:23px auto 40px}.panel{padding:17px 14px}.service-grid{gap:9px}.service-option{padding:13px 11px}.service-option strong{font-size:13.5px;line-height:1.3;letter-spacing:-.03em;padding-bottom:5px}.service-option span{font-size:15px}.result-grid{grid-template-columns:1fr 1fr}.wallet-strip{padding:13px}.wallet-strip strong{font-size:18px}}
+@media(max-width:600px){.topbar{padding:11px 14px}.brand{font-size:14px}.brand-mark{width:34px;height:34px}main{width:calc(100% - 24px);margin:23px auto 40px}.panel{padding:17px 14px}.service-grid{gap:9px}.service-option{padding:11px 9px}.service-option .service-art{height:72px}.service-option strong{font-size:13.5px;line-height:1.3;letter-spacing:-.03em;padding-bottom:5px}.service-option span{font-size:15px}.result-grid{grid-template-columns:1fr 1fr}.wallet-strip{padding:13px}.wallet-strip strong{font-size:18px}}
 @media(max-width:350px){.service-grid,.result-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -576,6 +576,33 @@ function addConfiguredTemplateDownload(data,container,template,key){
  buildConfiguredTemplatePdf(data,template).then(blob=>{const url=URL.createObjectURL(blob);link.href=url;link.download="EIS-"+key+"-verification.pdf";link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();addEisIdentityCopyDownload(data,container);message("The saved PDF design could not be loaded, so an EIS verification PDF has been prepared instead.","info");});
 }
 
+function serviceCardArtwork(name) {
+  const key = String(name || "").toLowerCase();
+  const isPremium = key.includes("premium");
+  const isStandard = key.includes("standard");
+  const isRegular = key.includes("regular");
+  const isVnin = key.includes("v nin") || key.includes("v-nin") || key.includes("vNIN".toLowerCase());
+  const isRetrieval = key.includes("retrieval");
+  const isIpe = key.includes("ipe");
+  const isPersonalisation = key.includes("personalisation");
+  const isBasic = key.includes("basic");
+  const isAdvanced = key.includes("advanced");
+  const title = isPremium ? "PREMIUM ID SLIP" : isStandard ? "STANDARD ID SLIP" : isRegular ? "REGULAR ID SLIP" : isVnin ? "VIRTUAL NIN" : isRetrieval ? "NIN RETRIEVAL" : isIpe ? "IPE CLEARANCE" : isPersonalisation ? "NIN PERSONALISATION" : isAdvanced ? "ADVANCED VERIFICATION" : isBasic ? "BASIC VERIFICATION" : "IDENTITY SERVICE";
+  const accent = isPremium ? "#d3a84d" : isStandard ? "#16857a" : isRegular ? "#4f8790" : isVnin ? "#3686a0" : isIpe ? "#4d8b73" : "#16857a";
+  const isPhone = isRetrieval;
+  const isCard = isPremium || isPersonalisation;
+  const svg = isPhone
+    ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150"><rect width="320" height="150" rx="12" fill="#edf4f3"/><rect x="111" y="5" width="98" height="140" rx="16" fill="#14274e"/><rect x="117" y="13" width="86" height="124" rx="11" fill="#fff"/><rect x="145" y="21" width="30" height="4" rx="2" fill="#d8e3e1"/><circle cx="160" cy="59" r="17" fill="'+accent+'"/><path d="M151 59l6 6 12-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><text x="160" y="91" text-anchor="middle" font-family="Arial" font-size="10" font-weight="700" fill="#14274e">NIN RETRIEVAL</text><rect x="131" y="101" width="58" height="15" rx="7" fill="'+accent+'"/><text x="160" y="111" text-anchor="middle" font-family="Arial" font-size="7" fill="#fff">CHECK DETAILS</text><text x="160" y="130" text-anchor="middle" font-family="Arial" font-size="6" fill="#68777d">SAMPLE UI</text></svg>'
+    : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e7f0ef"/></linearGradient></defs><rect width="320" height="150" rx="12" fill="#edf4f3"/><g transform="translate(25 13)"><rect width="270" height="124" rx="10" fill="url(#g)" stroke="#c8d9d6" stroke-width="1.5"/><path d="M0 10Q0 0 10 0H260Q270 0 270 10V31H0Z" fill="'+accent+'"/><text x="13" y="20" font-family="Arial" font-size="10" font-weight="700" fill="#fff">'+title+'</text>'+ (isCard ? '<rect x="13" y="43" width="62" height="63" rx="5" fill="#d7e5e3"/><circle cx="44" cy="63" r="13" fill="#7d9c99"/><path d="M22 99q22-35 44 0" fill="#7d9c99"/>' : '<circle cx="40" cy="68" r="22" fill="'+accent+'" opacity=".13"/><path d="M29 68l8 8 16-19" fill="none" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/>')+'<text x="'+(isCard ? 88 : 76)+'" y="52" font-family="Arial" font-size="8" fill="#68777d">NAME</text><text x="'+(isCard ? 88 : 76)+'" y="65" font-family="Arial" font-size="11" font-weight="700" fill="#14274e">SAMPLE USER</text><text x="'+(isCard ? 88 : 76)+'" y="83" font-family="Arial" font-size="8" fill="#68777d">IDENTIFICATION NO.</text><text x="'+(isCard ? 88 : 76)+'" y="96" font-family="Arial" font-size="10" font-weight="700" fill="#14274e">0000 0000 0000</text><text x="135" y="116" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="#8b999d" opacity=".65">SAMPLE • NOT VALID</text></g></svg>';
+  const img = document.createElement("img");
+  img.className = "service-art";
+  img.alt = title + " sample illustration";
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  return img;
+}
+
 function renderResult(data) {
   const rows = [
     ["First name", data.firstName || data.first_name],
@@ -922,7 +949,7 @@ async function initialize() {
       price.textContent = currency(service.price);
       const note = document.createElement("small");
       note.textContent = config.description;
-      button.append(title, price, note);
+      button.append(serviceCardArtwork(config.name), title, note, price);
       button.dataset.serviceId = service.id;
       button.setAttribute("aria-pressed", "false");
       button.addEventListener("click", () => selectService({ ...service, handler: config.handler }));
