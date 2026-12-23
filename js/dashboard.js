@@ -677,7 +677,7 @@ async function loadServices() {
                 .toLowerCase()
                 .replace(/\s+/g, " ");
 
-            if (name.includes("bvn")) return -1;
+            if (name.includes("bvn")) return ninSlipPriority.length;
 
             const index = ninSlipPriority.findIndex(pattern => pattern.test(name));
             return index === -1 ? ninSlipPriority.length : index;
