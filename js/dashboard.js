@@ -3460,11 +3460,11 @@ function isNinModificationService(name = "") {
 
     // NIN slip products belong in this category even when their labels omit
     // the word "Modification". Never pull BVN slips into the NIN category.
-    if (/\\bbvn\\b/i.test(serviceName)) return false;
+    if (/\bbvn\b/i.test(serviceName)) return false;
 
-    return /^nin\\b.*(?:modification|\\bmod\\.?\\s*$)/i.test(serviceName)
-        || /\\b(?:premium|regular|standard)\\s+(?:nin\\s+)?slip\\b/i.test(serviceName)
-        || /^nin\\b.*\\bslip\\b/i.test(serviceName);
+    return /^nin\b.*(?:modification|\bmod\.?\s*$)/i.test(serviceName)
+        || /\b(?:premium|regular|standard)\s+(?:nin\s+)?slip\b/i.test(serviceName)
+        || /^nin\b.*\bslip\b/i.test(serviceName);
 }
 
 function isCacVerificationService(name = "") {
@@ -3690,10 +3690,10 @@ function renderCustomerServices(services) {
     if (activeServiceCategory === "nin") {
         const slipPriority = service => {
             const name = String(service?.name || "").trim().toLowerCase();
-            if (/\\bbvn\\b/.test(name) || !/\\bslip\\b/.test(name)) return 3;
-            if (/\\bpremium\\b/.test(name)) return 0;
-            if (/\\bregular\\b/.test(name)) return 1;
-            if (/\\bstandard\\b/.test(name)) return 2;
+            if (/\bbvn\b/.test(name) || !/\bslip\b/.test(name)) return 3;
+            if (/\bpremium\b/.test(name)) return 0;
+            if (/\bregular\b/.test(name)) return 1;
+            if (/\bstandard\b/.test(name)) return 2;
             return 3;
         };
 
