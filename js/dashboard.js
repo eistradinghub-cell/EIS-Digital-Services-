@@ -3460,7 +3460,7 @@ function isNinModificationService(name = "") {
 }
 
 function isCacVerificationService(name = "") {
-    return /\bCAC\b/i.test(String(name || "")) && /verif|search|lookup|check/i.test(String(name || ""));
+    return /\bCAC\b/i.test(String(name || ""));
 }
 
 function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData = true) {
@@ -3604,11 +3604,11 @@ function getCustomerRouteFromHash() {
     const verificationMatch = hash.match(/^#verification\/(bvn|nin)$/);
     if (verificationMatch) return { verificationType: verificationMatch[1] };
     if (hash === "#wallet-history") return { walletHistory: true };
-    const serviceMatch = hash.match(/^#service\/(android|bvn|nin)\/([a-zA-Z0-9_-]+)$/);
+    const serviceMatch = hash.match(/^#service\/(android|bvn|nin|cac)\/([a-zA-Z0-9_-]+)$/);
     if (serviceMatch) {
         return { category: serviceMatch[1], serviceId: serviceMatch[2] };
     }
-    const categoryMatch = hash.match(/^#category\/(android|bvn|nin)$/);
+    const categoryMatch = hash.match(/^#category\/(android|bvn|nin|cac)$/);
     return categoryMatch ? { category: categoryMatch[1], serviceId: null } : null;
 }
 
