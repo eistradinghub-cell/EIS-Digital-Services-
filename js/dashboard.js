@@ -76,9 +76,9 @@ function preloadVerificationPages() {
     ].join("\n");
     document.head.appendChild(overlayStyle);
 
-    ["bvn", "nin", "cac"].forEach(type => {
+    ["bvn", "nin", "cac", "tin"].forEach(type => {
         const frame = document.createElement("iframe");
-        frame.title = type === "bvn" ? "BVN Verifications" : type === "cac" ? "CAC Verification" : "NIN Verifications";
+        frame.title = type === "bvn" ? "BVN Verifications" : type === "cac" ? "CAC Verification" : type === "tin" ? "TIN Verification" : "NIN Verifications";
         frame.loading = "eager";
         frame.src = "verification.html?type=" + type + "&embedded=1";
         frame.setAttribute("allow", "clipboard-read; clipboard-write");
@@ -109,7 +109,7 @@ function preloadVerificationPages() {
 }
 
 function openVerificationPage(type, updateHistory = true) {
-    if (!["bvn", "nin", "cac"].includes(type)) return;
+    if (!["bvn", "nin", "cac", "tin"].includes(type)) return;
     preloadVerificationPages();
 
     if (updateHistory) {
@@ -3601,7 +3601,7 @@ function getCustomerRouteFromHash() {
             }
         } catch (error) {}
     }
-    const verificationMatch = hash.match(/^#verification\/(bvn|nin|cac)$/);
+    const verificationMatch = hash.match(/^#verification\/(bvn|nin|cac|tin)$/);
     if (verificationMatch) return { verificationType: verificationMatch[1] };
     if (hash === "#wallet-history") return { walletHistory: true };
     const serviceMatch = hash.match(/^#service\/(android|bvn|nin|cac)\/([a-zA-Z0-9_-]+)$/);
@@ -3650,7 +3650,7 @@ function initCustomerServiceCategories() {
             event.preventDefault();
             const target = new URL(card.href, window.location.href);
             const requestedType = target.searchParams.get("type");
-            const type = ["bvn", "nin", "cac"].includes(requestedType) ? requestedType : "nin";
+            const type = ["bvn", "nin", "cac", "tin"].includes(requestedType) ? requestedType : "nin";
             openVerificationPage(type);
         });
     });
