@@ -1816,15 +1816,21 @@ container.innerHTML = names.length ? names.map(name => {
         getServiceCardDisplayName(rawName).toLowerCase() === name.toLowerCase() ? total + Number(count || 0) : total, 0);
     const serviceName = name.toLocaleLowerCase();
     const providerLogo = /\bbvn\b/i.test(serviceName)
-        ? { src: "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png", alt: "NIBSS" }
-        : /\bnin\b/i.test(serviceName)
-            ? { src: "/assets/nimc-national-identity-logo.webp", alt: "NIMC" }
-            : null;
-    const logoMarkup = providerLogo
-        ? (providerLogo.alt === "NIMC"
+        ? { src: "https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png", alt: "NIBSS", kind: "image" }
+        : /\b(?:nin|vnin)\b/i.test(serviceName)
+            ? { src: "/assets/nimc-national-identity-logo.webp", alt: "NIMC", kind: "nimc" }
+            : /\bcac\b/i.test(serviceName)
+                ? { src: "https://cac.gov.ng/logo.svg", alt: "Corporate Affairs Commission", kind: "cac" }
+                : /\btin\b/i.test(serviceName)
+                    ? { alt: "Joint Revenue Board", kind: "jrb" }
+                    : null;
+    const logoMarkup = !providerLogo ? "" : providerLogo.kind === "jrb"
+        ? '<span class="admin-service-provider-logo-wrap admin-service-provider-logo-wrap--jrb" role="img" aria-label="Joint Revenue Board logo"><strong>JRB</strong><small>JOINT REVENUE BOARD</small></span>'
+        : providerLogo.kind === "nimc"
             ? '<span class="admin-service-provider-logo-wrap admin-service-provider-logo-wrap--nimc"><img class="admin-service-provider-logo admin-service-provider-logo--nimc" src="' + providerLogo.src + '" alt="' + providerLogo.alt + '" loading="lazy" decoding="async" onerror="this.hidden=true"></span>'
-            : '<img class="admin-service-provider-logo" src="' + providerLogo.src + '" alt="' + providerLogo.alt + '" loading="lazy" decoding="async" onerror="this.hidden=true">')
-        : '';
+            : providerLogo.kind === "cac"
+                ? '<span class="admin-service-provider-logo-wrap admin-service-provider-logo-wrap--cac"><img class="admin-service-provider-logo admin-service-provider-logo--cac" src="' + providerLogo.src + '" alt="' + providerLogo.alt + '" loading="lazy" decoding="async" onerror="this.hidden=true"></span>'
+                : '<img class="admin-service-provider-logo" src="' + providerLogo.src + '" alt="' + providerLogo.alt + '" loading="lazy" decoding="async" onerror="this.hidden=true">';
     return '<button type="button" class="admin-application-service-tab" data-application-service-tab="' + escapeHTML(name) + '">' +
         '<span class="admin-service-tab-name"><span class="admin-service-tab-title">' + escapeHTML(name) + '</span>' + logoMarkup + '</span>' +
         '<span class="admin-service-tab-meta"><strong>' + (counts.get(name) || 0).toLocaleString() + '</strong>' +
