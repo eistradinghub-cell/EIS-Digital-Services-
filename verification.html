@@ -161,10 +161,14 @@ import { supabase } from "./js/supabase.js";
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const type = ["bvn", "nin", "cac"].includes(params.get("type")) ? params.get("type") : "nin";
-const identityField = type === "bvn" ? "bvn" : type === "cac" ? "cac_number" : "nin";
-const identityLabel = type === "bvn" ? "BVN" : type === "cac" ? "CAC Registration Number or TIN" : "NIN";
-const serviceCatalog = type === "cac"
+const type = ["bvn", "nin", "cac", "tin"].includes(params.get("type")) ? params.get("type") : "nin";
+const identityField = type === "bvn" ? "bvn" : type === "cac" ? "cac_number" : type === "tin" ? "tin" : "nin";
+const identityLabel = type === "bvn" ? "BVN" : type === "cac" ? "CAC Registration Number or TIN" : type === "tin" ? "Tax Identification Number (TIN)" : "NIN";
+const serviceCatalog = type === "tin"
+  ? [
+      { name:"TIN Individual Verification", description:"Verify an individual taxpayer’s 10-digit TIN with the Joint Tax Board and FIRS.", handler:"extended", inputField:"tin", label:"10-digit Tax Identification Number (TIN)", maxLength:10, pattern:"^\\d{10}$", mode:"numeric" }
+    ]
+  : type === "cac"
   ? [
       { name:"CAC Corporate Verification", description:"Verify a company or business registration using its CAC number or TIN.", handler:"extended", inputField:"cac_number", label:"CAC Registration Number or TIN", maxLength:20, pattern:"^(?:[A-Za-z]{2,3}[0-9]{5,12}|[0-9]{5,12})$", mode:"text" }
     ]
@@ -189,8 +193,8 @@ const serviceCatalog = type === "cac"
       { name:"NIN IPE Clearance", description:"Request IPE clearance using tracking ID.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" }
     ];
 const names = serviceCatalog.map(service => service.name);
-$("page-title").textContent = type === "cac" ? "CAC Verification" : type === "bvn" ? "BVN Verifications" : "NIN Verifications";
-$("page-copy").textContent = type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
+$("page-title").textContent = type === "tin" ? "TIN Verification" : type === "cac" ? "CAC Verification" : type === "bvn" ? "BVN Verifications" : "NIN Verifications";
+$("page-copy").textContent = type === "tin" ? "Verify an individual’s 10-digit Tax Identification Number (TIN) using Arewa Smart. The service fee is taken from your EIS wallet." : type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
 
 let currentUser = null;
 let walletBalanceValue = "Checking…";
@@ -240,7 +244,7 @@ async function applyVerificationPageLogo() {
 }
 
 applyVerificationPageLogo();
-$("page-title").textContent = type === "bvn" ? "BVN Verifications" : type === "cac" ? "CAC Verification" : "NIN Verifications";
+$("page-title").textContent = type === "tin" ? "TIN Verification" : type === "bvn" ? "BVN Verifications" : type === "cac" ? "CAC Verification" : "NIN Verifications";
 /* Keep BVN and NIN pages visually consistent; only their identity-specific content changes. */
 $("page-title").style.color = "var(--teal)";
 const pageCopy = $("page-copy");
