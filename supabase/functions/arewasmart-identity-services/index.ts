@@ -121,7 +121,18 @@ Deno.serve(async(req:Request)=>{
       const lookup=await rest("wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+"&idempotency_key=eq."+encodeURIComponent(idem)+"&select=id,status,service_type,charged_amount,wallet_charged,provider_reference,service_id,created_at",serviceKey);
       const rows=await readJson(lookup); const row=Array.isArray(rows)?rows[0]:null;
       if(!lookup.ok||!row) return reply({error:"Request status could not be found."},404,origin);
-      if(row.status==="succeeded") return reply({success:true,verified:true,status:"succeeded",wallet_charged:row.wallet_charged!==false},200,origin);
+      if(row.status==="succeeded") {
+        if(row.service_type==="nin_personalisation" && row.provider_reference) {
+          try {
+            const checked=await providerFetch("/nin/personalisation?tracking_id="+encodeURIComponent(String(row.provider_reference)),token);
+            const payload=checked.payload; const data=payload?.data&&typeof payload.data==="object"?payload.data:{};
+            if(checked.response.ok && success(payload) && ["completed","success","successful","approved","resolved"].includes(String(data.status||"").toLowerCase())) {
+              return reply({success:true,verified:true,status:"succeeded",wallet_charged:row.wallet_charged!==false,data},200,origin);
+            }
+          } catch { /* Keep the settled request successful; the customer can retry status retrieval later. */ }
+        }
+        return reply({success:true,verified:true,status:"succeeded",wallet_charged:row.wallet_charged!==false},200,origin);
+      }
       if(row.status==="failed") return reply({success:false,refunded:true,status:"failed",wallet_charged:row.wallet_charged!==false},200,origin);
       const serviceLookup=await rest("services?id=eq."+encodeURIComponent(row.service_id)+"&select=name,price",serviceKey);
       const serviceRows=await readJson(serviceLookup); const service=Array.isArray(serviceRows)?serviceRows[0]:null;
