@@ -733,6 +733,140 @@ async function vtSaveTemplate(){
  finally{button.disabled=false;button.textContent="Save and activate template";}
 }
 
+
+// Service card image manager. Uploads are stored in the existing site-assets bucket;
+// site_settings stores only the public URL and object path for each service ID.
+let serviceCardImageSettings = {};
+let serviceImageServices = [];
+let serviceImageDraft = null;
+let serviceImagePreviewUrl = "";
+let serviceImageCurrentServiceId = "";
+function serviceImageFeedback(text, isError=false) {
+ const node=$("service-image-status");
+ if(node){node.textContent=text;node.style.color=isError?"#b42318":"#60716d";}
+}
+function serviceImageShowPreview(url, alt="Service card image preview") {
+ const img=$("service-image-preview-img"),empty=$("service-image-empty");
+ if(url){img.src=url;img.alt=alt;img.hidden=false;empty.hidden=true;}
+ else{img.removeAttribute("src");img.hidden=true;empty.hidden=false;}
+}
+function serviceImageSelectedService(){
+ return serviceImageServices.find(item=>item.id===$("service-image-service")?.value)||null;
+}
+function renderServiceImageLibrary(){
+ const root=$("service-image-library");if(!root)return;
+ const assigned=serviceImageServices.filter(item=>serviceCardImageSettings[item.id]?.url);
+ if(!assigned.length){root.innerHTML="<p>No service images have been uploaded yet.</p>";return;}
+ root.replaceChildren();
+ assigned.forEach(item=>{
+  const saved=serviceCardImageSettings[item.id];
+  const card=document.createElement("div");card.className="service-image-library-item";
+  const img=document.createElement("img");img.src=saved.url;img.alt=item.name+" service image";img.loading="lazy";
+  const name=document.createElement("strong");name.textContent=item.name;
+  const meta=document.createElement("small");meta.textContent="Updated "+(saved.updatedAt?new Date(saved.updatedAt).toLocaleDateString():"");
+  card.append(img,name,meta);
+  card.addEventListener("click",()=>{$("service-image-service").value=item.id;loadSelectedServiceImage();});
+  card.style.cursor="pointer";root.append(card);
+ });
+}
+function loadSelectedServiceImage(){
+ const service=serviceImageSelectedService();if(!service)return;
+ serviceImageCurrentServiceId=service.id;serviceImageDraft=null;$("service-image-file").value="";
+ if(serviceImagePreviewUrl){URL.revokeObjectURL(serviceImagePreviewUrl);serviceImagePreviewUrl="";}
+ const saved=serviceCardImageSettings[service.id];
+ serviceImageShowPreview(saved?.url||"");
+ $("service-image-current").textContent=saved?.filename?"Current image: "+saved.filename:"No image is currently assigned to this service.";
+ $("service-image-save").disabled=true;$("service-image-remove").disabled=!saved?.path;
+ serviceImageFeedback(saved?.url?"Current image loaded. Choose another image to replace it.":"No image uploaded for this service.");
+}
+async function loadServiceImageManager(){
+ if(!$("service-image-service")||String(currentProfile?.role||"").toLowerCase()!=="super_admin")return;
+ try{
+  const [serviceResult,settingsResult]=await Promise.all([
+   supabase.from("services").select("id,name").order("name"),
+   supabase.from("site_settings").select("setting_value").eq("setting_key","service_card_images").maybeSingle()
+  ]);
+  if(serviceResult.error)throw serviceResult.error;
+  if(settingsResult.error)throw settingsResult.error;
+  serviceImageServices=Array.isArray(serviceResult.data)?serviceResult.data:[];
+  let value=settingsResult.data?.setting_value;
+  if(typeof value==="string"){try{value=JSON.parse(value)}catch{value={}}}
+  serviceCardImageSettings=value&&typeof value==="object"&&!Array.isArray(value)?value:{};
+  const select=$("service-image-service"),previous=select.value;
+  select.replaceChildren(new Option("Select a service",""));
+  serviceImageServices.forEach(item=>select.add(new Option(item.name,item.id)));
+  if(previous&&serviceImageServices.some(item=>item.id===previous))select.value=previous;
+  else if(serviceImageServices.length)select.selectedIndex=1;
+  renderServiceImageLibrary();
+  if(select.value)loadSelectedServiceImage();
+  else serviceImageFeedback("No services are available to manage.",true);
+ }catch(error){console.error(error);serviceImageFeedback("Could not load services or saved images: "+error.message,true);}
+}
+function setupServiceImageManager(){
+ const select=$("service-image-service");if(!select||select.dataset.ready==="true")return;
+ select.dataset.ready="true";
+ select.addEventListener("change",loadSelectedServiceImage);
+ $("service-image-file").addEventListener("change",event=>{
+  const file=event.target.files?.[0];if(!file)return;
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type)){event.target.value="";serviceImageFeedback("Choose a PNG, JPG or WebP image.",true);return;}
+  if(file.size>5*1024*1024){event.target.value="";serviceImageFeedback("The image is larger than the 5 MB limit.",true);return;}
+  serviceImageDraft=file;
+  if(serviceImagePreviewUrl)URL.revokeObjectURL(serviceImagePreviewUrl);
+  serviceImagePreviewUrl=URL.createObjectURL(file);
+  serviceImageShowPreview(serviceImagePreviewUrl,file.name);
+  $("service-image-save").disabled=false;
+  serviceImageFeedback(file.name+" · preview only. Tap Upload and save image to publish it.");
+ });
+ $("service-image-save").addEventListener("click",saveServiceCardImage);
+ $("service-image-remove").addEventListener("click",removeServiceCardImage);
+}
+async function saveServiceCardImage(){
+ const service=serviceImageSelectedService(),file=serviceImageDraft,button=$("service-image-save");
+ if(!service||!file){serviceImageFeedback("Choose a service and an image first.",true);return;}
+ button.disabled=true;button.textContent="Uploading…";
+ let uploadedPath="";
+ try{
+  const ext={"image/png":"png","image/jpeg":"jpg","image/webp":"webp"}[file.type];
+  uploadedPath="service-card-images/"+service.id+"/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;
+  const {error:uploadError}=await supabase.storage.from("site-assets").upload(uploadedPath,file,{contentType:file.type,upsert:false,cacheControl:"3600"});
+  if(uploadError)throw uploadError;
+  const {data:publicData}=supabase.storage.from("site-assets").getPublicUrl(uploadedPath);
+  if(!publicData?.publicUrl)throw new Error("Supabase did not return a public image URL.");
+  const previous=serviceCardImageSettings[service.id];
+  const next={...serviceCardImageSettings,[service.id]:{path:uploadedPath,url:publicData.publicUrl,filename:file.name,mimeType:file.type,updatedAt:new Date().toISOString(),updatedBy:currentUser.id}};
+  const {error:saveError}=await supabase.from("site_settings").upsert({setting_key:"service_card_images",setting_value:next,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
+  if(saveError)throw saveError;
+  serviceCardImageSettings=next;serviceImageDraft=null;
+  if(previous?.path)await supabase.storage.from("site-assets").remove([previous.path]);
+  if(serviceImagePreviewUrl){URL.revokeObjectURL(serviceImagePreviewUrl);serviceImagePreviewUrl="";}
+  serviceImageShowPreview(publicData.publicUrl,service.name+" image");
+  $("service-image-file").value="";$("service-image-current").textContent="Current image: "+file.name;
+  $("service-image-remove").disabled=false;renderServiceImageLibrary();
+  serviceImageFeedback("Image saved successfully for "+service.name+". It is now available on the customer service card.");
+ }catch(error){
+  console.error(error);
+  if(uploadedPath)await supabase.storage.from("site-assets").remove([uploadedPath]);
+  serviceImageFeedback("Image could not be saved: "+error.message,true);
+ }finally{button.disabled=!serviceImageDraft;button.textContent="Upload and save image";}
+}
+async function removeServiceCardImage(){
+ const service=serviceImageSelectedService(),button=$("service-image-remove");if(!service)return;
+ const saved=serviceCardImageSettings[service.id];if(!saved?.path)return;
+ if(!window.confirm("Remove the image assigned to "+service.name+"?"))return;
+ button.disabled=true;button.textContent="Removing…";
+ try{
+  const next={...serviceCardImageSettings};delete next[service.id];
+  const {error}=await supabase.from("site_settings").upsert({setting_key:"service_card_images",setting_value:next,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
+  if(error)throw error;
+  serviceCardImageSettings=next;
+  const {error:removeError}=await supabase.storage.from("site-assets").remove([saved.path]);
+  serviceImageShowPreview("");$("service-image-current").textContent="No image is currently assigned to this service.";
+  $("service-image-remove").disabled=true;renderServiceImageLibrary();
+  serviceImageFeedback(removeError?"Image assignment removed. The old storage file could not be deleted: "+removeError.message:"Image removed successfully from "+service.name+".");
+ }catch(error){console.error(error);serviceImageFeedback("Could not remove image: "+error.message,true);}
+ finally{button.disabled=!serviceCardImageSettings[service.id]?.path;button.textContent="Remove image";}
+}
+
 async function initializeAdmin() {
 try {
 const {
@@ -792,12 +926,15 @@ if (!isSuperAdmin) {
   staffManagementSection?.remove();
   verificationTemplateLink?.remove();
   verificationTemplateSection?.remove();
+  serviceImagesLink?.remove();
+  serviceImagesSection?.remove();
 }
 
 updateAdminIdentity();
 setupAdminPanelDisclosures();
 updateDate();
 setupNavigation();
+setupServiceImageManager();
 setupSidebar();
 setupEventListeners();
 setupGoogleFormSettings();
@@ -821,7 +958,7 @@ const allowedSections = new Set([
 "broadcast",
 "account-security",
 "partnership",
-...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log", "verification-templates"] : [])
+...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log", "verification-templates", "service-images"] : [])
 ]);
 const sectionToRestore = allowedSections.has(savedSection) ? savedSection : "overview";
 const savedPreviousSection = sessionStorage.getItem("eis_admin_previous_section");
@@ -3179,7 +3316,7 @@ if (currentSection && currentSection !== sectionName && !isRestoringAdminNavigat
         console.warn("Could not save previous Admin section:", error);
     }
 }
-if (["site-settings", "staff-management", "audit-log", "verification-templates"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
+if (["site-settings", "staff-management", "audit-log", "verification-templates", "service-images"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
   showNotice("Only the Super Admin can access this section.", "error");
   return;
 }
@@ -3222,6 +3359,7 @@ if (sectionName === "reports") loadReports();
 if (sectionName === "customers") loadCustomers();
 if (sectionName === "staff-management") loadManagedAdmins();
 if (sectionName === "verification-templates") loadVerificationTemplateEditor();
+if (sectionName === "service-images") loadServiceImageManager();
 if (sectionName === "audit-log") loadAuditLogs();
 if (sectionName === "account-security") loadAdminSecuritySession();
 
@@ -3244,6 +3382,7 @@ prices: "Prices Management",
 broadcast: "Broadcast Message",
 "site-settings": "Site Settings",
 "verification-templates": "Verification Template",
+"service-images": "Service Images",
 "staff-management": "Staff & Admin Management",
 "account-security": "Account security",
 "audit-log": "Activity Log"

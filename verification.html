@@ -199,6 +199,7 @@ $("page-title").textContent = type === "tin" ? "TIN Verification" : type === "ca
 $("page-copy").textContent = type === "tin" ? "Verify an individual or corporate 10-digit Tax Identification Number (TIN) using Arewa Smart. The service fee is taken from your EIS wallet." : type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
 
 let currentUser = null;
+let serviceCardImageSettings = {};
 let walletBalanceValue = "Checking…";
 let walletBalanceVisible = true;
 let selectedService = null;
@@ -576,26 +577,33 @@ function addConfiguredTemplateDownload(data,container,template,key){
  buildConfiguredTemplatePdf(data,template).then(blob=>{const url=URL.createObjectURL(blob);link.href=url;link.download="EIS-"+key+"-verification.pdf";link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();addEisIdentityCopyDownload(data,container);message("The saved PDF design could not be loaded, so an EIS verification PDF has been prepared instead.","info");});
 }
 
-function serviceCardArtwork(name) {
-  // Use only image assets published on NIMC's official website.
-  // NIMC does not publish distinct official S701/S702/S703 preview artwork;
-  // these slip cards therefore share the official NIN slip reference image.
+function serviceCardArtwork(name, serviceId) {
+  const custom = serviceId ? serviceCardImageSettings[serviceId] : null;
   const key = String(name || "").toLowerCase();
-  let src = "https://nimc.gov.ng/assets/mdi-02-CZP-4uWs.png";
-  let alt = "Official NIMC reference showing the NIN Slip, Improved NIN Slip, National e-ID Card and Mobile ID";
-  if (key.includes("slip") && !key.includes("vnin")) {
-    src = "https://nimc.gov.ng/assets/NINSlip-BGZnEx2m.jpeg";
-    alt = "NIMC official NIN Slip download information with a sample of the official slip";
-  } else if (key.includes("retrieval")) {
-    src = "https://nimc.gov.ng/assets/sms-01-BtS7urpc.png";
-    alt = "NIMC official USSD NIN retrieval information";
-  } else if (key.includes("vnin")) {
-    src = "https://nimc.gov.ng/assets/mdi-04-o28Dn6V2.png";
-    alt = "NIMC Mobile ID official reference showing the digital ID and verification QR code";
-  } else if (key.includes("personalisation") || key.includes("ipe")) {
-    src = "https://nimc.gov.ng/assets/NINSlip-BGZnEx2m.jpeg";
-    alt = "Official NIMC NIN Slip reference; not a preview of the provider's personalised or IPE output";
+  let src = "";
+  let alt = String(name || "Service") + " service image";
+  if (custom?.url) {
+    src = custom.url;
+    alt = String(name || "Service") + " uploaded service card image";
+  } else if (type === "nin") {
+    if (key.includes("slip") && !key.includes("vnin")) {
+      src = "https://nimc.gov.ng/assets/NINSlip-BGZnEx2m.jpeg";
+      alt = "NIMC official NIN slip reference";
+    } else if (key.includes("retrieval")) {
+      src = "https://nimc.gov.ng/assets/sms-01-BtS7urpc.png";
+      alt = "NIMC official NIN retrieval reference";
+    } else if (key.includes("vnin")) {
+      src = "https://nimc.gov.ng/assets/mdi-04-o28Dn6V2.png";
+      alt = "NIMC Mobile ID official reference";
+    } else if (key.includes("personalisation") || key.includes("ipe")) {
+      src = "https://nimc.gov.ng/assets/NINSlip-BGZnEx2m.jpeg";
+      alt = "Official NIMC NIN slip reference";
+    } else {
+      src = "https://nimc.gov.ng/assets/mdi-02-CZP-4uWs.png";
+      alt = "Official NIMC identity service reference";
+    }
   }
+  if (!src) return null;
   const img = document.createElement("img");
   img.className = "service-art";
   img.alt = alt;
@@ -603,9 +611,7 @@ function serviceCardArtwork(name) {
   img.decoding = "async";
   img.referrerPolicy = "no-referrer";
   img.src = src;
-  img.addEventListener("error", () => {
-    img.remove();
-  }, { once: true });
+  img.addEventListener("error", () => { img.remove(); }, { once: true });
   return img;
 }
 
@@ -924,6 +930,17 @@ async function initialize() {
   }
   currentUser = user;
   setupWalletBalanceVisibility();
+  try {
+    const { data: imageSettings, error: imageSettingsError } = await supabase
+      .from("site_settings").select("setting_value")
+      .eq("setting_key", "service_card_images").maybeSingle();
+    if (imageSettingsError) throw imageSettingsError;
+    const imageValue = imageSettings?.setting_value;
+    serviceCardImageSettings = imageValue && typeof imageValue === "object" && !Array.isArray(imageValue) ? imageValue : {};
+  } catch (imageError) {
+    console.warn("Service card images could not be loaded; using existing artwork:", imageError);
+    serviceCardImageSettings = {};
+  }
   const { data, error: serviceError } = await supabase
     .from("services")
     .select("id,name,price")
@@ -947,7 +964,7 @@ async function initialize() {
       title.textContent = displayName;
       const note = document.createElement("small");
       note.textContent = "Not configured in service prices";
-      if (type === "nin") { button.classList.add("has-service-art"); button.append(serviceCardArtwork(config.name)); }
+      const artwork = serviceCardArtwork(config.name, null); if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
       button.append(title, note);
     } else {
       const title = document.createElement("strong");
@@ -956,7 +973,7 @@ async function initialize() {
       price.textContent = currency(service.price);
       const note = document.createElement("small");
       note.textContent = config.description;
-      if (type === "nin") { button.classList.add("has-service-art"); button.append(serviceCardArtwork(config.name)); }
+      const artwork = serviceCardArtwork(config.name, service.id); if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
       button.append(title, note, price);
       button.dataset.serviceId = service.id;
       button.setAttribute("aria-pressed", "false");
