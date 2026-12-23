@@ -6499,3 +6499,27 @@
  }
  .admin-page #section-applications .admin-service-provider-logo--nimc{max-height:42px!important;}
 }
+
+/* Provider marks for CAC and Tax ID application cards. */
+.admin-page #section-applications .admin-service-provider-logo-wrap--cac{
+ display:flex;align-items:center;justify-content:center;width:100%;max-width:190px;height:58px;margin:5px auto 0;
+}
+.admin-page #section-applications .admin-service-provider-logo--cac{
+ display:block;width:auto;height:auto;max-width:100%;max-height:56px;object-fit:contain;
+}
+.admin-page #section-applications .admin-service-provider-logo-wrap--jrb{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+ width:100%;max-width:190px;min-height:48px;margin:5px auto 0;color:#167447;text-align:center;
+}
+.admin-page #section-applications .admin-service-provider-logo-wrap--jrb strong{
+ display:block;font-size:27px;font-weight:850;line-height:1;letter-spacing:-1.5px;
+}
+.admin-page #section-applications .admin-service-provider-logo-wrap--jrb small{
+ display:block;font-size:8px;font-weight:800;line-height:1.2;letter-spacing:.55px;
+}
+@media(max-width:760px){
+ .admin-page #section-applications .admin-service-provider-logo-wrap--cac{height:50px;max-width:158px}
+ .admin-page #section-applications .admin-service-provider-logo--cac{max-height:48px}
+ .admin-page #section-applications .admin-service-provider-logo-wrap--jrb{min-height:43px;max-width:158px}
+ .admin-page #section-applications .admin-service-provider-logo-wrap--jrb strong{font-size:24px}
+}
