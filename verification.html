@@ -189,6 +189,8 @@ const serviceCatalog = type === "cac"
       { name:"NIN IPE Clearance", description:"Request IPE clearance using tracking ID.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" }
     ];
 const names = serviceCatalog.map(service => service.name);
+$("page-title").textContent = type === "cac" ? "CAC Verification" : type === "bvn" ? "BVN Verifications" : "NIN Verifications";
+$("page-copy").textContent = type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
 
 let currentUser = null;
 let walletBalanceValue = "Checking…";
@@ -584,6 +586,12 @@ function renderResult(data) {
     ["State of residence", data.stateOfResidence || data.state_of_residence],
     ["LGA of residence", data.lgaOfResidence || data.lga_of_residence],
     ["Nationality", data.nationality],
+    ["Company name", data.name || data.company_name || data.companyName],
+    ["CAC registration number", data.registration_number || data.registrationNumber || data.rc_number],
+    ["Tax Identification Number (TIN)", data.tin || data.TIN],
+    ["Email", data.email],
+    ["Phone number", data.phone || data.phone_number],
+    ["Tax office", data.tax_office || data.taxOffice],
     ["Request status", data.status],
     ["Provider note", data.comment],
     ["Reference", data.reference]
