@@ -3456,7 +3456,15 @@ function isBvnModificationService(name = "") {
 }
 
 function isNinModificationService(name = "") {
-    return /^nin\b.*(?:modification|\bmod\.?\s*$)/i.test(String(name).trim());
+    const serviceName = String(name || "").trim();
+
+    // NIN slip products belong in this category even when their labels omit
+    // the word "Modification". Never pull BVN slips into the NIN category.
+    if (/\\bbvn\\b/i.test(serviceName)) return false;
+
+    return /^nin\\b.*(?:modification|\\bmod\\.?\\s*$)/i.test(serviceName)
+        || /\\b(?:premium|regular|standard)\\s+(?:nin\\s+)?slip\\b/i.test(serviceName)
+        || /^nin\\b.*\\bslip\\b/i.test(serviceName);
 }
 
 function isCacVerificationService(name = "") {
@@ -3678,6 +3686,20 @@ function renderCustomerServices(services) {
     const visibleServices = activeServiceCategory
         ? services.filter(service => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(service.name || "")))
         : [];
+
+    if (activeServiceCategory === "nin") {
+        const slipPriority = service => {
+            const name = String(service?.name || "").trim().toLowerCase();
+            if (/\\bbvn\\b/.test(name) || !/\\bslip\\b/.test(name)) return 3;
+            if (/\\bpremium\\b/.test(name)) return 0;
+            if (/\\bregular\\b/.test(name)) return 1;
+            if (/\\bstandard\\b/.test(name)) return 2;
+            return 3;
+        };
+
+        // Sort the rendered NIN list only; preserve the shared service cache.
+        visibleServices.sort((a, b) => slipPriority(a) - slipPriority(b));
+    }
 
     container.replaceChildren();
 
