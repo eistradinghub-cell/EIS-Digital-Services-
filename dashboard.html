@@ -2063,7 +2063,12 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         </a>
         <a class="customer-category-card customer-category-card-link" href="verification.html?type=tin">
             <span class="customer-category-card-title">TIN Verification</span>
-            <span class="customer-category-card-logo-wrap"><img class="customer-category-card-logo" src="https://taxid.jrb.gov.ng/assets/jrb-footer-m7Q7pbJN.svg" alt="Joint Revenue Board official logo" loading="lazy" decoding="async"></span>
+            <span class="customer-category-card-logo-wrap tin-category-logo-wrap" aria-label="Taxpayer Identification Number">
+                <span class="tin-category-logo" role="img" aria-label="TIN — Taxpayer Identification Number">
+                    <img class="tin-category-coat" src="https://commons.wikimedia.org/wiki/Special:FilePath/Coat_of_arms_of_Nigeria.svg" alt="Nigerian Coat of Arms" loading="lazy" decoding="async">
+                    <span class="tin-category-wordmark"><strong>TIN</strong><small>TAXPAYER IDENTIFICATION NUMBER</small></span>
+                </span>
+            </span>
             <span class="customer-category-card-copy">Verify an individual’s 10-digit Tax Identification Number</span>
         </a>
     </div>
@@ -3926,5 +3931,48 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     margin-top:0!important;
 }
 </style>
+
+<style id="eis-tin-category-banner-logo">
+/* TIN category branding follows the green JTB TIN banner shown in its official 2025 publication. */
+.dashboard-page .tin-category-logo-wrap{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:100%!important;height:66px!important;min-height:66px!important;flex:0 0 66px!important;
+    margin:3px 0!important;overflow:hidden!important;
+}
+.dashboard-page .tin-category-logo{
+    display:flex;align-items:center;justify-content:center;gap:9px;
+    width:min(100%,290px);height:58px;padding:5px 11px;
+    border-radius:5px 5px 5px 5px;background:#168044;color:#fff;
+    box-sizing:border-box;overflow:hidden;
+}
+.dashboard-page .tin-category-coat{
+    display:block;width:43px;height:46px;flex:0 0 43px;object-fit:contain;
+}
+.dashboard-page .tin-category-wordmark{
+    display:flex;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;
+    line-height:1;color:#fff;text-align:left;
+}
+.dashboard-page .tin-category-wordmark strong{
+    color:#fff;font-size:32px;font-weight:800;letter-spacing:1px;line-height:.95;
+}
+.dashboard-page .tin-category-wordmark small{
+    display:block;margin-top:4px;color:#fff;font-size:7px;font-weight:700;
+    letter-spacing:.35px;line-height:1.15;white-space:nowrap;
+}
+@media(max-width:700px){
+ .dashboard-page .tin-category-logo-wrap{height:54px!important;min-height:54px!important;flex-basis:54px!important}
+ .dashboard-page .tin-category-logo{width:min(100%,240px);height:48px;padding:4px 8px;gap:7px}
+ .dashboard-page .tin-category-coat{width:35px;height:39px;flex-basis:35px}
+ .dashboard-page .tin-category-wordmark strong{font-size:27px}
+ .dashboard-page .tin-category-wordmark small{font-size:6px;letter-spacing:.2px}
+}
+@media(max-width:360px){
+ .dashboard-page .tin-category-logo{gap:5px;padding:4px 6px}
+ .dashboard-page .tin-category-coat{width:30px;height:36px;flex-basis:30px}
+ .dashboard-page .tin-category-wordmark strong{font-size:24px}
+ .dashboard-page .tin-category-wordmark small{font-size:5.3px}
+}
+</style>
+
 </body>
 </html>
