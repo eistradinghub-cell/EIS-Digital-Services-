@@ -184,12 +184,12 @@ const serviceCatalog = type === "tin"
       { name:"BVN VIP Slip (S708)", description:"Verify any BVN and download its PDF.", handler:"extended", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" }
     ]
   : [
+      { name:"Premium NIN Slip (S703)", description:"Verify a NIN and generate its EIS PDF copy.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"Regular NIN Slip (S701)", description:"Verify a NIN and generate its EIS PDF copy.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
+      { name:"Standard NIN Slip (S702)", description:"Verify a NIN and generate its EIS PDF copy.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"NIN Basic Verification", description:"Basic NIN check.", handler:"legacy", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"NIN Advanced Verification", description:"Detailed NIN check.", handler:"legacy", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"NIN Retrieval", description:"Find NIN using registered phone number.", handler:"extended", inputField:"phone_number", label:"Registered phone number", maxLength:11, pattern:"^\\d{11}$", mode:"tel" },
-      { name:"Regular NIN Slip (S701)", description:"Verify a NIN and generate its EIS PDF copy.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"Standard NIN Slip (S702)", description:"Verify a NIN and generate its EIS PDF copy.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"Premium NIN Slip (S703)", description:"Verify a NIN and generate its EIS PDF copy.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"VNIN Slip (S704)", description:"Enter a valid VNIN to request and download its PDF slip.", handler:"extended", inputField:"nin", label:"VNIN number", maxLength:32, pattern:"^[A-Za-z0-9]{11,32}$", mode:"text" },
       { name:"NIN IPE Clearance", description:"Request IPE clearance using tracking ID.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" },
       { name:"NIN Personalisation", description:"Retrieve NIN details using your NIMC Tracking ID.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" }
