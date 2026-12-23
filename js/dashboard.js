@@ -664,6 +664,27 @@ async function loadServices() {
 
         const services = data || [];
 
+        // Keep the NIN Modifications slip cards in the requested order.
+        // All other services retain their existing database order.
+        const ninSlipPriority = [
+            /^(?:nin\\s+)?premium(?:\\s+nin)?\\s+slip$/,
+            /^(?:nin\\s+)?regular(?:\\s+nin)?\\s+slip$/,
+            /^(?:nin\\s+)?standard(?:\\s+nin)?\\s+slip$/
+        ];
+        const getNinSlipPriority = service => {
+            const name = String(service?.name || "")
+                .trim()
+                .toLowerCase()
+                .replace(/\\s+/g, " ");
+
+            if (name.includes("bvn")) return -1;
+
+            const index = ninSlipPriority.findIndex(pattern => pattern.test(name));
+            return index === -1 ? ninSlipPriority.length : index;
+        };
+
+        services.sort((a, b) => getNinSlipPriority(a) - getNinSlipPriority(b));
+
         // Keep the loaded services available for payment restoration.
         servicesCache = services;
 
