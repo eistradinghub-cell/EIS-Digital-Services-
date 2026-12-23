@@ -947,7 +947,8 @@ async function initialize() {
       title.textContent = displayName;
       const note = document.createElement("small");
       note.textContent = "Not configured in service prices";
-      if (type === "nin") { button.classList.add("has-service-art"); button.append(serviceCardArtwork(config.name)); }\n      button.append(title, note);
+      if (type === "nin") { button.classList.add("has-service-art"); button.append(serviceCardArtwork(config.name)); }
+      button.append(title, note);
     } else {
       const title = document.createElement("strong");
       title.textContent = displayName;
@@ -955,7 +956,8 @@ async function initialize() {
       price.textContent = currency(service.price);
       const note = document.createElement("small");
       note.textContent = config.description;
-      if (type === "nin") { button.classList.add("has-service-art"); button.append(serviceCardArtwork(config.name)); }\n      button.append(title, note, price);
+      if (type === "nin") { button.classList.add("has-service-art"); button.append(serviceCardArtwork(config.name)); }
+      button.append(title, note, price);
       button.dataset.serviceId = service.id;
       button.setAttribute("aria-pressed", "false");
       button.addEventListener("click", () => selectService({ ...service, handler: config.handler }));
