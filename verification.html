@@ -54,7 +54,7 @@ main{width:min(100% - 32px,900px);margin:34px auto 54px}
 @media(hover:hover) and (pointer:fine){.service-option{transition:border-color .22s ease,box-shadow .22s ease,transform .22s cubic-bezier(.2,.75,.25,1),background .22s ease}}
 @media(prefers-reduced-motion:reduce){.service-option,.service-option::before{transition:none!important}.service-option:hover:not(:disabled){transform:none}}
 .service-option:focus-visible{outline:3px solid rgba(22,133,122,.2);outline-offset:2px}
-.service-option strong{grid-area:title;display:block;width:fit-content;max-width:100%;margin:0;padding:0 0 6px;color:var(--teal-dark);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:16px;font-weight:650;line-height:1.27;letter-spacing:-.04em;text-wrap:balance;background:none}
+.service-option.has-service-art{grid-template-rows:92px auto 1fr auto;grid-template-areas:"image" "title" "description" "price";min-height:230px}.service-option .service-art{grid-area:image;display:block;width:100%;height:88px;object-fit:contain;align-self:center;border-radius:7px;background:#edf4f3}.service-option strong{grid-area:title;display:block;width:fit-content;max-width:100%;margin:0;padding:0 0 6px;color:var(--teal-dark);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:16px;font-weight:650;line-height:1.27;letter-spacing:-.04em;text-wrap:balance;background:none}
 .service-option small{grid-area:description;display:block;margin:0;color:var(--muted);font-size:11.5px;line-height:1.5}
 .service-option span{grid-area:price;justify-self:start;align-self:end;display:inline-flex;align-items:center;min-height:29px;padding:5px 0;border-radius:0;background:transparent;color:var(--ink);font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}
 .service-option[aria-pressed=true]{border-color:var(--teal);background:#f5faf9;box-shadow:0 0 0 2px rgba(22,133,122,.12)}
@@ -74,14 +74,14 @@ main{width:min(100% - 32px,900px);margin:34px auto 54px}
   .panel h2{font-size:24px;margin-bottom:11px}
   .panel-copy{font-size:16px;margin-bottom:24px;line-height:1.75}
   .service-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-  .service-option{min-height:140px;padding:15px 22px 13px;gap:7px;border-radius:13px}
+  .service-option{min-height:140px;padding:15px 22px 13px;gap:7px;border-radius:13px}.service-option.has-service-art{min-height:230px}.service-option .service-art{height:92px}
   .service-option strong{font-size:21px;font-weight:700;line-height:1.25;letter-spacing:-.035em;padding-bottom:1px}
   .service-option small{font-size:15px;line-height:1.45}
   .service-option span{min-height:28px;padding:3px 0;font-size:19px;font-weight:800}
 }
 @media(max-width:600px){
   .service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .service-option{min-height:136px;padding:13px 12px 12px;gap:7px;border-radius:9px}
+  .service-option{min-height:136px;padding:13px 12px 12px;gap:7px;border-radius:9px}.service-option.has-service-art{min-height:202px}.service-option .service-art{height:78px}
   .service-option strong{font-size:13.5px;line-height:1.3;letter-spacing:-.03em;padding-bottom:5px}
   .service-option small{font-size:10.5px;line-height:1.42}
   .service-option span{min-height:27px;padding:4px 0;font-size:13px}
@@ -108,7 +108,7 @@ input:focus{outline:3px solid rgba(22,133,122,.13);border-color:var(--teal)}
 .privacy{margin-top:15px;color:#758187;font-size:11px;line-height:1.65}
 footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 [hidden]{display:none!important}
-@media(max-width:600px){.topbar{padding:11px 14px}.brand{font-size:14px}.brand-mark{width:34px;height:34px}main{width:calc(100% - 24px);margin:23px auto 40px}.panel{padding:17px 14px}.service-grid{gap:9px}.service-option{padding:13px 11px}.service-option strong{font-size:13.5px;line-height:1.3;letter-spacing:-.03em;padding-bottom:5px}.service-option span{font-size:15px}.result-grid{grid-template-columns:1fr 1fr}.wallet-strip{padding:13px}.wallet-strip strong{font-size:18px}}
+@media(max-width:600px){.topbar{padding:11px 14px}.brand{font-size:14px}.brand-mark{width:34px;height:34px}main{width:calc(100% - 24px);margin:23px auto 40px}.panel{padding:17px 14px}.service-grid{gap:9px}.service-option{padding:13px 11px}.service-option .service-art{height:72px}.service-option strong{font-size:13.5px;line-height:1.3;letter-spacing:-.03em;padding-bottom:5px}.service-option span{font-size:15px}.result-grid{grid-template-columns:1fr 1fr}.wallet-strip{padding:13px}.wallet-strip strong{font-size:18px}}
 @media(max-width:350px){.service-grid,.result-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -576,6 +576,39 @@ function addConfiguredTemplateDownload(data,container,template,key){
  buildConfiguredTemplatePdf(data,template).then(blob=>{const url=URL.createObjectURL(blob);link.href=url;link.download="EIS-"+key+"-verification.pdf";link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();addEisIdentityCopyDownload(data,container);message("The saved PDF design could not be loaded, so an EIS verification PDF has been prepared instead.","info");});
 }
 
+function serviceCardArtwork(name) {
+  // Use only image assets published on NIMC's official website.
+  // NIMC does not publish distinct official S701/S702/S703 preview artwork;
+  // these slip cards therefore share the official NIN slip reference image.
+  const key = String(name || "").toLowerCase();
+  let src = "https://nimc.gov.ng/assets/mdi-02-CZP-4uWs.png";
+  let alt = "Official NIMC reference showing the NIN Slip, Improved NIN Slip, National e-ID Card and Mobile ID";
+  if (key.includes("slip") && !key.includes("vnin")) {
+    src = "https://nimc.gov.ng/assets/NINSlip-BGZnEx2m.jpeg";
+    alt = "NIMC official NIN Slip download information with a sample of the official slip";
+  } else if (key.includes("retrieval")) {
+    src = "https://nimc.gov.ng/assets/sms-01-BtS7urpc.png";
+    alt = "NIMC official USSD NIN retrieval information";
+  } else if (key.includes("vnin")) {
+    src = "https://nimc.gov.ng/assets/mdi-04-o28Dn6V2.png";
+    alt = "NIMC Mobile ID official reference showing the digital ID and verification QR code";
+  } else if (key.includes("personalisation") || key.includes("ipe")) {
+    src = "https://nimc.gov.ng/assets/NINSlip-BGZnEx2m.jpeg";
+    alt = "Official NIMC NIN Slip reference; not a preview of the provider's personalised or IPE output";
+  }
+  const img = document.createElement("img");
+  img.className = "service-art";
+  img.alt = alt;
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.referrerPolicy = "no-referrer";
+  img.src = src;
+  img.addEventListener("error", () => {
+    img.remove();
+  }, { once: true });
+  return img;
+}
+
 function renderResult(data) {
   const rows = [
     ["First name", data.firstName || data.first_name],
@@ -914,6 +947,7 @@ async function initialize() {
       title.textContent = displayName;
       const note = document.createElement("small");
       note.textContent = "Not configured in service prices";
+      if (type === "nin") { button.classList.add("has-service-art"); button.append(serviceCardArtwork(config.name)); }
       button.append(title, note);
     } else {
       const title = document.createElement("strong");
@@ -922,7 +956,8 @@ async function initialize() {
       price.textContent = currency(service.price);
       const note = document.createElement("small");
       note.textContent = config.description;
-      button.append(title, price, note);
+      if (type === "nin") { button.classList.add("has-service-art"); button.append(serviceCardArtwork(config.name)); }
+      button.append(title, note, price);
       button.dataset.serviceId = service.id;
       button.setAttribute("aria-pressed", "false");
       button.addEventListener("click", () => selectService({ ...service, handler: config.handler }));
