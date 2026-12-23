@@ -915,6 +915,8 @@ const siteSettingsLink = document.querySelector('[data-section="site-settings"]'
 const siteSettingsSection = $("section-site-settings");
 const staffManagementLink = document.querySelector('[data-section="staff-management"]');
 const staffManagementSection = $("section-staff-management");
+const serviceImagesLink = document.querySelector('[data-section="service-images"]');
+const serviceImagesSection = $("section-service-images");
 const verificationTemplateLink = document.querySelector('[data-section="verification-templates"]');
 const verificationTemplateSection = $("section-verification-templates");
 if (!isSuperAdmin) {
