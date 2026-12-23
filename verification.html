@@ -110,6 +110,12 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 [hidden]{display:none!important}
 @media(max-width:600px){.topbar{padding:11px 14px}.brand{font-size:14px}.brand-mark{width:34px;height:34px}main{width:calc(100% - 24px);margin:23px auto 40px}.panel{padding:17px 14px}.service-grid{gap:9px}.service-option{padding:13px 11px}.service-option .service-art{height:72px}.service-option strong{font-size:13.5px;line-height:1.3;letter-spacing:-.03em;padding-bottom:5px}.service-option span{font-size:15px}.result-grid{grid-template-columns:1fr 1fr}.wallet-strip{padding:13px}.wallet-strip strong{font-size:18px}}
 @media(max-width:350px){.service-grid,.result-grid{grid-template-columns:1fr}}
+/* Keep the single CAC service card compact without changing other service pages. */
+.cac-verification-page .service-option{min-height:108px;padding:12px 16px 10px;gap:5px}
+.cac-verification-page .service-option strong{padding-bottom:0}
+.cac-verification-page .service-option small{line-height:1.35}
+@media(max-width:600px){.cac-verification-page .service-option{min-height:98px;padding:10px 11px 9px;gap:5px}.cac-verification-page .service-option strong{font-size:13.5px}.cac-verification-page .service-option small{font-size:10.5px;line-height:1.35}.cac-verification-page .service-option span{min-height:23px;padding:2px 0}}
+@media(min-width:821px){.cac-verification-page .service-option{min-height:108px;padding:12px 18px 10px;gap:5px}.cac-verification-page .service-option strong{font-size:19px}.cac-verification-page .service-option small{font-size:14px;line-height:1.35}.cac-verification-page .service-option span{min-height:24px;padding:2px 0;font-size:18px}}
 </style>
 </head>
 <body>
@@ -162,6 +168,7 @@ import { supabase } from "./js/supabase.js";
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const type = ["bvn", "nin", "cac", "tin"].includes(params.get("type")) ? params.get("type") : "nin";
+if (type === "cac") document.body.classList.add("cac-verification-page");
 const identityField = type === "bvn" ? "bvn" : type === "cac" ? "cac_number" : type === "tin" ? "tin" : "nin";
 const identityLabel = type === "bvn" ? "BVN" : type === "cac" ? "CAC Registration Number or TIN" : type === "tin" ? "Tax Identification Number (TIN)" : "NIN";
 const serviceCatalog = type === "tin"
