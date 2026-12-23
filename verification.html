@@ -166,12 +166,12 @@ const identityField = type === "bvn" ? "bvn" : type === "cac" ? "cac_number" : t
 const identityLabel = type === "bvn" ? "BVN" : type === "cac" ? "CAC Registration Number or TIN" : type === "tin" ? "Tax Identification Number (TIN)" : "NIN";
 const serviceCatalog = type === "tin"
   ? [
-      { name:"TIN Individual Verification", description:"Verify an individual taxpayer’s 10-digit TIN with Arewa Smart.", handler:"extended", inputField:"tin", label:"Individual 10-digit Tax Identification Number (TIN)", maxLength:10, pattern:"^\\d{10}$", mode:"numeric" },
-      { name:"TIN Corporate Verification", description:"Verify a registered company's 10-digit corporate TIN with Arewa Smart.", handler:"extended", inputField:"tin", label:"Corporate 10-digit Tax Identification Number (TIN)", maxLength:10, pattern:"^\\d{10}$", mode:"numeric" }
+      { name:"TIN Individual Verification", description:"Verify an individual TIN.", handler:"extended", inputField:"tin", label:"Individual 10-digit Tax Identification Number (TIN)", maxLength:10, pattern:"^\\d{10}$", mode:"numeric" },
+      { name:"TIN Corporate Verification", description:"Verify a company TIN.", handler:"extended", inputField:"tin", label:"Corporate 10-digit Tax Identification Number (TIN)", maxLength:10, pattern:"^\\d{10}$", mode:"numeric" }
     ]
   : type === "cac"
   ? [
-      { name:"CAC Corporate Verification", description:"Verify a company or business registration using its CAC number or TIN.", handler:"extended", inputField:"cac_number", label:"CAC Registration Number or TIN", maxLength:20, pattern:"^(?:[A-Za-z]{2,3}[0-9]{5,12}|[0-9]{5,12})$", mode:"text" }
+      { name:"CAC Corporate Verification", description:"Check a company or business name with CAC.", handler:"extended", inputField:"cac_number", label:"CAC Registration Number or TIN", maxLength:20, pattern:"^(?:[A-Za-z]{2,3}[0-9]{5,12}|[0-9]{5,12})$", mode:"text" }
     ]
   : type === "bvn"
   ? [
