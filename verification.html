@@ -941,7 +941,7 @@ async function initialize() {
       title.textContent = displayName;
       const note = document.createElement("small");
       note.textContent = "Not configured in service prices";
-      button.append(title, note);
+      button.append(serviceCardArtwork(config.name), title, note);
     } else {
       const title = document.createElement("strong");
       title.textContent = displayName;
