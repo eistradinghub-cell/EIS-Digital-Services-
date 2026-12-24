@@ -77,34 +77,40 @@ async function loadCustomerCategoryImages(){
                 if(!logoWrap)return;
                 // Resize the actual logo slot, not just a transform. This avoids
                 // fixed-height/max-size CSS rules cancelling the visible growth.
-                const baseHeight=key==="tin"?66:66;
-                const slotHeight=Math.round(baseHeight*scale);
+                const compact=window.matchMedia("(max-width:700px)").matches;
+                const tiny=window.matchMedia("(max-width:360px)").matches;
+                const slotBase= tiny?48:(compact?54:66);
+                const slotHeight=Math.round(slotBase*scale);
                 logoWrap.style.setProperty("height",slotHeight+"px","important");
                 logoWrap.style.setProperty("min-height",slotHeight+"px","important");
                 logoWrap.style.setProperty("flex-basis",slotHeight+"px","important");
                 logoWrap.style.setProperty("overflow","visible","important");
                 card.querySelectorAll(".customer-category-card-logo").forEach(logo=>{
+                    const maxWidth=tiny?82:(compact?94:112);
+                    const maxHeight=tiny?27:(compact?30:36);
                     logo.style.setProperty("width","auto","important");
                     logo.style.setProperty("height","auto","important");
-                    logo.style.setProperty("max-width","100%","important");
-                    logo.style.setProperty("max-height",Math.round(54*scale)+"px","important");
+                    logo.style.setProperty("max-width","min(100%, "+Math.round(maxWidth*scale)+"px)","important");
+                    logo.style.setProperty("max-height",Math.round(maxHeight*scale)+"px","important");
                     logo.style.setProperty("object-fit","contain","important");
                     logo.style.setProperty("transform","none","important");
                 });
                 const tinLogo=card.querySelector(".tin-category-logo");
                 if(tinLogo){
-                    tinLogo.style.setProperty("width","min(100%, "+Math.round(290*scale)+"px)","important");
-                    tinLogo.style.setProperty("height",Math.round(58*scale)+"px","important");
+                    tinLogo.style.setProperty("width","min(100%, "+Math.round((compact?240:290)*scale)+"px)","important");
+                    tinLogo.style.setProperty("height",Math.round((compact?48:58)*scale)+"px","important");
                     tinLogo.style.setProperty("max-height","none","important");
                     tinLogo.style.setProperty("transform","none","important");
                     const coat=card.querySelector(".tin-category-coat");
                     if(coat){
-                        coat.style.setProperty("width",Math.round(43*scale)+"px","important");
-                        coat.style.setProperty("height",Math.round(46*scale)+"px","important");
-                        coat.style.setProperty("flex-basis",Math.round(43*scale)+"px","important");
+                        const coatWidth=tiny?30:(compact?35:43);
+                        const coatHeight=tiny?36:(compact?39:46);
+                        coat.style.setProperty("width",Math.round(coatWidth*scale)+"px","important");
+                        coat.style.setProperty("height",Math.round(coatHeight*scale)+"px","important");
+                        coat.style.setProperty("flex-basis",Math.round(coatWidth*scale)+"px","important");
                     }
                     const wordmark=card.querySelector(".tin-category-wordmark strong");
-                    if(wordmark)wordmark.style.setProperty("font-size",Math.round(32*scale)+"px","important");
+                    if(wordmark)wordmark.style.setProperty("font-size",Math.round((tiny?24:(compact?27:32))*scale)+"px","important");
                 }
             };
             const saved=settings[key];
