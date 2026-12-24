@@ -74,10 +74,12 @@ async function loadCustomerCategoryImages(){
             const scale=Math.max(50,Math.min(150,Number(sizes[key]||100)))/100;
             const logoWrap=card.querySelector(".customer-category-card-logo-wrap");
             if(logoWrap)logoWrap.style.overflow="visible";
-            card.querySelectorAll(".customer-category-card-logo,.tin-category-logo").forEach(logo=>{
-                logo.style.transform="scale("+scale+")";
-                logo.style.transformOrigin="center center";
-            });
+            const applyLogoScale=()=>{
+                card.querySelectorAll(".customer-category-card-logo,.tin-category-logo").forEach(logo=>{
+                    logo.style.transform="scale("+scale+")";
+                    logo.style.transformOrigin="center center";
+                });
+            };
             const saved=settings[key];
             const wrap=card.querySelector(".customer-category-card-logo-wrap");
             const fallback=customerCategoryDefaultLogoMarkup.get(key);
@@ -85,6 +87,7 @@ async function loadCustomerCategoryImages(){
             if(!saved?.url){
                 wrap.className=fallback.className;
                 wrap.innerHTML=fallback.html;
+                applyLogoScale();
                 return;
             }
             wrap.classList.remove("tin-category-logo-wrap");
@@ -97,8 +100,10 @@ async function loadCustomerCategoryImages(){
             img.addEventListener("error",()=>{
                 wrap.className=fallback.className;
                 wrap.innerHTML=fallback.html;
+                applyLogoScale();
             },{once:true});
             wrap.replaceChildren(img);
+            applyLogoScale();
         });
     }catch(error){
         console.warn("Could not load custom customer category images; default logos remain active.",error);
