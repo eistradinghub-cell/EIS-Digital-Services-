@@ -1269,6 +1269,34 @@ body.lightbox-active{
 </style>
 
 <style id="eis-current-header-logo">.brand-mark{display:block;object-fit:contain;object-position:center;background:transparent!important;border:0!important;box-shadow:none!important}</style>
+
+
+<style id="eis-marketplace-mobile-notification-centering">
+/* Keep the notification panel centered on Android, matching the Dashboard overlay. */
+@media (max-width:700px){
+  .marketplace-page .notification-area{position:static!important}
+  .marketplace-page .notification-dropdown{
+    position:fixed!important;
+    top:76px!important;
+    left:50%!important;
+    right:auto!important;
+    width:min(340px,calc(100vw - 24px))!important;
+    max-width:calc(100vw - 24px)!important;
+    max-height:min(420px,calc(100dvh - 92px))!important;
+    margin:0!important;
+    transform:translateX(-50%)!important;
+    z-index:5000!important;
+  }
+}
+@media (max-width:370px){
+  .marketplace-page .notification-dropdown{
+    top:72px!important;
+    width:calc(100vw - 20px)!important;
+    max-width:calc(100vw - 20px)!important;
+  }
+}
+</style>
+
 </head>
 
 <body class="marketplace-page">
