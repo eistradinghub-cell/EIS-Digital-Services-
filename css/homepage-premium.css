@@ -586,12 +586,16 @@ body:has(#view-home) .site-header nav#nav-auth > .btn::after {
 #view-signup .auth-card { max-width: 570px !important; }
 #view-login .auth-card::before,
 #view-signup .auth-card::before {
-  content: "EIS DIGITAL SERVICES  /  SECURE ACCESS";
+  content: "EIS Digital Services";
   display: block !important;
-  margin: 0 0 15px !important;
-  color: #16857a !important;
-  font: 700 10px/1.4 Inter, "Segoe UI", Arial, sans-serif !important;
-  letter-spacing: .13em !important;
+  width: fit-content !important;
+  margin: 0 0 17px !important;
+  padding: 2px 0 2px 10px !important;
+  border-left: 2px solid #16857a !important;
+  color: #52636b !important;
+  font: 600 11px/1.35 Inter, "Segoe UI", Arial, sans-serif !important;
+  letter-spacing: .015em !important;
+  text-transform: none !important;
 }
 #view-login .auth-card h2,
 #view-signup .auth-card h2 {
