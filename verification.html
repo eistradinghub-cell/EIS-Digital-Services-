@@ -394,6 +394,52 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
  #identity-number,#verify-button{transition:none!important}
  #verify-button:hover:not(:disabled){transform:none}
 }
+
+/* Selected service label — restrained editorial treatment */
+#request-panel .selected-service-heading{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:7px;
+  margin:0 0 9px;
+}
+#request-panel .selected-service-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin:0;
+  color:#16857a;
+  font-size:10px;
+  font-weight:750;
+  line-height:1.2;
+  letter-spacing:.105em;
+  text-transform:uppercase;
+}
+#request-panel .selected-service-kicker::before{
+  content:"";
+  display:block;
+  width:17px;
+  height:2px;
+  border-radius:2px;
+  background:#16857a;
+}
+#request-panel .selected-service-heading h2#selected-service-title{
+  margin:0;
+  padding:0;
+  color:#14274e;
+  font-size:clamp(21px,2.6vw,27px);
+  font-weight:750;
+  line-height:1.2;
+  letter-spacing:-.035em;
+}
+#request-panel .selected-service-heading h2#selected-service-title::before{display:none;content:none}
+@media(max-width:600px){
+  #request-panel .selected-service-heading{gap:6px;margin-bottom:8px}
+  #request-panel .selected-service-kicker{font-size:9px;letter-spacing:.09em}
+  #request-panel .selected-service-heading h2#selected-service-title{font-size:20px}
+}
+
 </style>
 </head>
 <body>
@@ -431,7 +477,10 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
   </section>
 
   <section class="panel" id="request-panel" hidden>
-    <h2 id="selected-service-title">Verification details</h2>
+    <div class="selected-service-heading">
+      <span class="selected-service-kicker">Selected service</span>
+      <h2 id="selected-service-title">Verification details</h2>
+    </div>
     <p class="panel-copy" id="selected-service-copy">Enter the number carefully. Your information is processed securely by EIS Digital Services for this request.</p>
     <form id="verification-form" class="form-grid">
       <div>
