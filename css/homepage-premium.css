@@ -805,3 +805,142 @@ body:has(#view-home) .site-header nav#nav-auth > .btn::after {
     font-size: 11px !important;
   }
 }
+
+
+/* Password assistance screens: restrained, consistent account-page styling. */
+#view-forgot-password,
+#view-password-recovery {
+  position: relative !important;
+  width: 100vw !important;
+  max-width: none !important;
+  margin-left: calc(50% - 50vw) !important;
+  box-sizing: border-box !important;
+  min-height: 56vh !important;
+  padding: clamp(30px, 6vw, 64px) 16px clamp(42px, 7vw, 72px) !important;
+  background: #f4f7f6 !important;
+}
+#view-forgot-password .auth-card,
+#view-password-recovery .auth-card {
+  width: 100% !important;
+  max-width: 460px !important;
+  margin: 0 auto !important;
+  padding: clamp(25px, 4vw, 36px) !important;
+  box-sizing: border-box !important;
+  border: 1px solid #e0e8e5 !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  box-shadow: 0 8px 26px rgba(20,39,78,.055) !important;
+}
+#view-forgot-password .auth-card::before,
+#view-password-recovery .auth-card::before {
+  content: "EIS Digital Services";
+  display: block !important;
+  width: fit-content !important;
+  margin: 0 0 19px !important;
+  padding: 2px 0 2px 10px !important;
+  border-left: 2px solid #16857a !important;
+  color: #52636b !important;
+  font: 600 11px/1.4 Inter, "Segoe UI", Arial, sans-serif !important;
+  letter-spacing: .01em !important;
+}
+#view-forgot-password .auth-card h2,
+#view-password-recovery .auth-card h2 {
+  margin: 0 !important;
+  color: #14274e !important;
+  font: 650 clamp(24px, 4vw, 29px)/1.2 Inter, "Segoe UI", Arial, sans-serif !important;
+  letter-spacing: -.55px !important;
+}
+#view-forgot-password .auth-card > p:first-of-type,
+#view-password-recovery .auth-card > p:first-of-type {
+  margin: 10px 0 25px !important;
+  color: #718078 !important;
+  font: 400 13px/1.75 Inter, "Segoe UI", Arial, sans-serif !important;
+}
+#view-forgot-password .auth-card label,
+#view-password-recovery .auth-card label {
+  display: block !important;
+  margin: 17px 0 7px !important;
+  color: #263b50 !important;
+  font: 600 12px/1.4 Inter, "Segoe UI", Arial, sans-serif !important;
+}
+#view-forgot-password .auth-card input,
+#view-password-recovery .auth-card input {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 47px !important;
+  padding: 11px 13px !important;
+  box-sizing: border-box !important;
+  border: 1px solid #dce5e2 !important;
+  border-radius: 7px !important;
+  background: #fbfcfc !important;
+  color: #243746 !important;
+  font: 400 13px/1.4 Inter, "Segoe UI", Arial, sans-serif !important;
+  box-shadow: none !important;
+}
+#view-forgot-password .auth-card input:focus,
+#view-password-recovery .auth-card input:focus {
+  border-color: #16857a !important;
+  outline: none !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 3px rgba(22,133,122,.1) !important;
+}
+#view-forgot-password .auth-card .btn-primary,
+#view-password-recovery .auth-card .btn-primary {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-height: 48px !important;
+  margin: 22px 0 0 !important;
+  border: 1px solid #16857a !important;
+  border-radius: 7px !important;
+  background: #16857a !important;
+  color: #fff !important;
+  font: 600 13px/1 Inter, "Segoe UI", Arial, sans-serif !important;
+  box-shadow: none !important;
+}
+#view-forgot-password .auth-card .btn-primary:hover,
+#view-password-recovery .auth-card .btn-primary:hover {
+  border-color: #116b61 !important;
+  background: #116b61 !important;
+}
+#view-forgot-password #forgot-password-message,
+#view-password-recovery #recovery-error {
+  margin: 12px 0 0 !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+}
+#view-forgot-password #forgot-password-message.ok {
+  padding: 11px 12px !important;
+  border: 1px solid #dcece4 !important;
+  border-radius: 6px !important;
+  background: #f4faf6 !important;
+  color: #286b50 !important;
+}
+#view-forgot-password .auth-card #link-back-to-login {
+  color: #16766c !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+#view-forgot-password .auth-card #link-back-to-login:hover {
+  text-decoration: underline !important;
+}
+@media (max-width: 520px) {
+  #view-forgot-password,
+  #view-password-recovery {
+    min-height: 52vh !important;
+    padding: 25px 13px 42px !important;
+  }
+  #view-forgot-password .auth-card,
+  #view-password-recovery .auth-card {
+    padding: 24px 19px !important;
+    border-radius: 10px !important;
+    box-shadow: 0 6px 20px rgba(20,39,78,.045) !important;
+  }
+  #view-forgot-password .auth-card input,
+  #view-password-recovery .auth-card input {
+    min-height: 45px !important;
+  }
+}
