@@ -116,6 +116,24 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 .cac-verification-page .service-option small{line-height:1.35}
 @media(max-width:600px){.cac-verification-page .service-option{min-height:98px;padding:10px 11px 9px;gap:5px}.cac-verification-page .service-option strong{font-size:13.5px}.cac-verification-page .service-option small{font-size:10.5px;line-height:1.35}.cac-verification-page .service-option span{min-height:23px;padding:2px 0}}
 @media(min-width:821px){.cac-verification-page .service-option{min-height:108px;padding:12px 18px 10px;gap:5px}.cac-verification-page .service-option strong{font-size:19px}.cac-verification-page .service-option small{font-size:14px;line-height:1.35}.cac-verification-page .service-option span{min-height:24px;padding:2px 0;font-size:18px}}
+
+.request-history{margin:0 0 20px}
+.request-list{display:grid;gap:10px}
+.request-card{padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.request-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.request-card-title{min-width:0;font-size:14px;font-weight:750;color:var(--ink);overflow-wrap:anywhere}
+.request-status{flex:0 0 auto;padding:5px 9px;border-radius:30px;background:#eef3f3;color:#52636a;font-size:11px;font-weight:750}
+.request-status[data-status=succeeded]{background:#eaf7ef;color:#28784f}
+.request-status[data-status=failed]{background:#fff0ef;color:#b42318}
+.request-status[data-status=processing],.request-status[data-status=unknown]{background:#fff7e8;color:#946200}
+.request-progress{margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
+.request-meta{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:9px;color:#78868b;font-size:10px}
+.request-actions{display:flex;gap:8px;margin-top:12px}
+.request-download{min-height:36px;padding:8px 12px;border:1px solid #bcd5d0;border-radius:7px;background:#f5faf9;color:#116c63;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.request-download:disabled{opacity:.6;cursor:wait}
+.request-empty{padding:14px;border:1px dashed #d6e2e0;border-radius:9px;color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:480px){.request-card{padding:12px}.request-card-head{gap:8px}.request-card-title{font-size:13px}.request-status{font-size:10px;padding:5px 7px}.request-actions{flex-direction:column}.request-download{width:100%}}
+
 </style>
 </head>
 <body>
@@ -132,6 +150,12 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 
   <section class="wallet-strip" aria-live="polite">
     <div><span class="wallet-label">EIS wallet balance</span><div class="wallet-balance-row"><strong id="wallet-balance">Checking…</strong><button type="button" class="wallet-visibility-toggle" id="wallet-balance-visibility" aria-label="Hide wallet balance" title="Hide wallet balance" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g class="eye-open"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></g><g class="eye-closed"><path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3.1 3.6M6.2 6.3C3.8 8 2.5 12 2.5 12s3.4 6 9.5 6c1.4 0 2.6-.3 3.7-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button></div></div>
+  </section>
+
+  <section class="panel request-history" id="request-history-panel" aria-labelledby="request-history-title">
+    <h2 id="request-history-title">Your verification requests</h2>
+    <p class="panel-copy">Track every submitted request here. This list stays connected to your EIS account, even if you change device or sign in again.</p>
+    <div class="request-list" id="request-history-list" aria-live="polite"><div class="request-empty">Loading your verification history…</div></div>
   </section>
 
   <section class="panel" id="service-panel">
@@ -929,6 +953,135 @@ $("verification-form").addEventListener("submit", async event => {
   }
 });
 
+
+const REQUEST_STATUS_LABELS = {
+  processing: "Processing",
+  unknown: "Awaiting provider",
+  succeeded: "Ready",
+  failed: "Not completed"
+};
+function requestDate(value) {
+  if (!value) return "Date unavailable";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
+}
+function requestServiceName(row) {
+  const fallback = serviceCatalog.find(item => item.name && item.name.toLowerCase().replace(/[^a-z0-9]/g,"") === String(row.service_type||"").toLowerCase().replace(/[^a-z0-9]/g,""))?.name;
+  return String(row.service_name || fallback || row.service_type || "Verification service").replace(/\s*\(S\d+\)/g,"").trim();
+}
+function renderRequestHistory(rows) {
+  const list = $("request-history-list");
+  if (!list) return;
+  list.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement("div");
+    empty.className = "request-empty";
+    empty.textContent = "You have not submitted any verification requests yet. Your future requests will appear here automatically.";
+    list.append(empty);
+    return;
+  }
+  rows.forEach(row => {
+    const card = document.createElement("article");
+    card.className = "request-card";
+    const head = document.createElement("div");
+    head.className = "request-card-head";
+    const title = document.createElement("div");
+    title.className = "request-card-title";
+    title.textContent = requestServiceName(row);
+    const status = document.createElement("span");
+    status.className = "request-status";
+    status.dataset.status = String(row.status || "unknown");
+    status.textContent = REQUEST_STATUS_LABELS[row.status] || "In progress";
+    head.append(title,status);
+    const progress = document.createElement("p");
+    progress.className = "request-progress";
+    progress.textContent = row.progress_message || (row.status === "succeeded" ? "Your result is ready." : "Your request is being processed.");
+    const meta = document.createElement("div");
+    meta.className = "request-meta";
+    const ref = document.createElement("span");
+    ref.textContent = "Reference: EIS-" + String(row.id || "").slice(0,8).toUpperCase();
+    const date = document.createElement("span");
+    date.textContent = requestDate(row.created_at);
+    const amount = document.createElement("span");
+    amount.textContent = row.wallet_charged === false ? "Super Admin exemption" : "₦" + Number(row.charged_amount || 0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+    meta.append(ref,date,amount);
+    card.append(head,progress,meta);
+    if (row.status === "succeeded" && (row.result_storage_path || row.result_data_path)) {
+      const actions = document.createElement("div");
+      actions.className = "request-actions";
+      if (row.result_storage_path) {
+        const download = document.createElement("button");
+        download.type = "button";
+        download.className = "request-download";
+        download.textContent = "Download PDF";
+        download.addEventListener("click", async () => {
+          download.disabled = true;
+          download.textContent = "Preparing secure PDF…";
+          try {
+            const { data, error } = await supabase.storage.from("verification-results").createSignedUrl(row.result_storage_path, 60);
+            if (error || !data?.signedUrl) throw error || new Error("The PDF is not available yet.");
+            const link = document.createElement("a");
+            link.href = data.signedUrl;
+            link.download = row.result_filename || "EIS-verification-result.pdf";
+            link.rel = "noopener";
+            document.body.append(link);
+            link.click();
+            link.remove();
+            download.textContent = "Download PDF";
+          } catch (error) {
+            download.textContent = "Try PDF download again";
+            message(error?.message || "The PDF could not be opened. Please try again.", "error");
+          } finally { download.disabled = false; }
+        });
+        actions.append(download);
+      }
+      if (!row.result_storage_path) {
+        const ready = document.createElement("span");
+        ready.className = "request-progress";
+        ready.textContent = "Your verification result is ready. Contact support if you need a document copy.";
+        actions.append(ready);
+      }
+      card.append(actions);
+    }
+    list.append(card);
+  });
+}
+async function loadRequestHistory() {
+  if (!currentUser) return;
+  const { data, error } = await supabase
+    .from("wallet_verification_requests")
+    .select("id,service_id,service_type,status,progress_message,created_at,updated_at,completed_at,charged_amount,wallet_charged,result_storage_path,result_data_path,result_filename,result_mime_type")
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) {
+    const list = $("request-history-list");
+    if (list) list.textContent = "Your verification history could not be loaded right now. Refresh this page to try again.";
+    console.warn("Verification request history unavailable:", error.message);
+    return;
+  }
+  const rows = Array.isArray(data) ? data : [];
+  const serviceIds = [...new Set(rows.map(row => row.service_id).filter(Boolean))];
+  let names = {};
+  if (serviceIds.length) {
+    const { data: services } = await supabase.from("services").select("id,name").in("id",serviceIds);
+    (services || []).forEach(service => { names[service.id] = service.name; });
+  }
+  rows.forEach(row => { row.service_name = names[row.service_id] || ""; });
+  renderRequestHistory(rows);
+}
+function subscribeRequestHistory() {
+  if (!currentUser) return;
+  supabase.channel("eis-verification-history-" + currentUser.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"wallet_verification_requests",filter:"user_id=eq."+currentUser.id},() => {
+      loadRequestHistory().catch(() => {});
+    })
+    .subscribe();
+  window.setInterval(() => {
+    if (document.visibilityState === "visible") loadRequestHistory().catch(() => {});
+  }, 20000);
+}
+
 async function initialize() {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) {
@@ -938,6 +1091,8 @@ async function initialize() {
   }
   currentUser = user;
   setupWalletBalanceVisibility();
+  await loadRequestHistory();
+  subscribeRequestHistory();
   try {
     const { data: imageSettings, error: imageSettingsError } = await supabase
       .from("site_settings").select("setting_value")
