@@ -1864,17 +1864,40 @@
 <section class="admin-section" id="section-service-names">
  <button type="button" class="admin-section-back customer-category-back" data-admin-back><span>←</span><span>Back</span></button>
  <div class="admin-page-heading"><div><h1>Service Names</h1><p>Edit customer-facing names without changing service IDs or API mappings.</p></div><button type="button" class="admin-secondary-button" id="refresh-service-names">Refresh</button></div>
- <div class="admin-panel" style="padding:18px;margin-bottom:16px"><div class="admin-panel-header"><div><h3>NIN Services</h3><p>All NIN-related services.</p></div></div><div id="service-names-nin" class="service-name-list">Loading…</div></div>
- <div class="admin-panel" style="padding:18px;margin-bottom:16px"><div class="admin-panel-header"><div><h3>BVN Services</h3><p>All BVN-related services, including Android BVN services.</p></div></div><div id="service-names-bvn" class="service-name-list">Loading…</div></div>
- <div class="admin-panel" style="padding:18px;margin-bottom:16px"><div class="admin-panel-header"><div><h3>Other Services</h3><p>CAC, TIN and every other service.</p></div></div><div id="service-names-other" class="service-name-list">Loading…</div></div>
+ <div class="service-name-category-grid" role="group" aria-label="Choose service category">
+  <button type="button" class="service-name-category-card" data-service-name-group="nin" aria-expanded="false"><span class="service-name-category-mark">NIN</span><span class="service-name-category-copy"><strong>NIN Services</strong><small>Manage all NIN service names</small></span><span class="service-name-category-arrow">›</span></button>
+  <button type="button" class="service-name-category-card" data-service-name-group="bvn" aria-expanded="false"><span class="service-name-category-mark">BVN</span><span class="service-name-category-copy"><strong>BVN Services</strong><small>Manage all BVN service names</small></span><span class="service-name-category-arrow">›</span></button>
+  <button type="button" class="service-name-category-card" data-service-name-group="other" aria-expanded="false"><span class="service-name-category-mark service-name-category-mark--other">＋</span><span class="service-name-category-copy"><strong>Other Services</strong><small>CAC, TIN and other services</small></span><span class="service-name-category-arrow">›</span></button>
+ </div>
+ <div id="service-names-editor" class="admin-panel service-name-editor" hidden>
+  <div class="admin-panel-header"><div><h3 id="service-names-editor-title">Select a category</h3><p id="service-names-editor-description">Choose a category above to edit its service names.</p></div><button type="button" class="admin-secondary-button" id="service-names-close">Close</button></div>
+  <div id="service-names-nin" class="service-name-list" hidden>Loading…</div>
+  <div id="service-names-bvn" class="service-name-list" hidden>Loading…</div>
+  <div id="service-names-other" class="service-name-list" hidden>Loading…</div>
+ </div>
  <div class="admin-panel" style="padding:16px"><p style="margin:0 0 12px;color:#64748b;font-size:13px">Enter the original name shown at the left to restore it.</p><button type="button" class="admin-primary-button" id="save-service-names">Save Service Names</button><p id="service-names-feedback" role="status" aria-live="polite" style="margin:12px 0 0"></p></div>
 </section>
 <style id="service-name-manager-styles">
+#section-service-names .service-name-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+#section-service-names .service-name-category-card{display:flex;align-items:center;gap:13px;min-width:0;min-height:104px;padding:17px;border:1px solid #e0e9e7;border-radius:13px;background:#fff;color:#243b40;text-align:left;cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s,transform .18s}
+#section-service-names .service-name-category-card:hover{border-color:#9fc9c1;background:#f8fbfa;transform:translateY(-1px)}
+#section-service-names .service-name-category-card.active{border-color:#16857a;background:#f1f8f6;box-shadow:0 0 0 2px rgba(22,133,122,.08)}
+#section-service-names .service-name-category-mark{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:11px;background:#e8f3f0;color:#167b70;font-size:13px;font-weight:800;letter-spacing:.2px}
+#section-service-names .service-name-category-mark--other{font-size:24px}
+#section-service-names .service-name-category-copy{display:grid;gap:5px;min-width:0}
+#section-service-names .service-name-category-copy strong{font-size:14px;font-weight:700;color:#263d40}
+#section-service-names .service-name-category-copy small{font-size:11px;line-height:1.4;color:#74837f}
+#section-service-names .service-name-category-arrow{margin-left:auto;color:#82928d;font-size:25px;line-height:1}
+#section-service-names .service-name-category-card.active .service-name-category-arrow{color:#16857a;transform:rotate(90deg)}
+#section-service-names .service-name-editor{padding:18px;margin:0 0 16px}
+#section-service-names .service-name-editor[hidden],#section-service-names .service-name-list[hidden]{display:none!important}
 #section-service-names .service-name-list{display:grid;gap:10px}
 #section-service-names .service-name-row{display:grid;grid-template-columns:minmax(130px,.8fr) minmax(0,1.2fr);gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #edf1f2}
+#section-service-names .service-name-row:last-child{border-bottom:0}
 #section-service-names .service-name-row label{font-size:13px;font-weight:650;color:#30434a;overflow-wrap:anywhere}
 #section-service-names .service-name-row input{box-sizing:border-box;width:100%;min-width:0;padding:11px 12px;border:1px solid #d7e2df;border-radius:9px;font:inherit;color:#20343a;background:#fff}
 #section-service-names .service-name-row input:focus{outline:2px solid rgba(22,133,122,.16);border-color:#16857a}
+@media(max-width:700px){#section-service-names .service-name-category-grid{grid-template-columns:1fr;gap:9px}#section-service-names .service-name-category-card{min-height:78px;padding:12px}#section-service-names .service-name-category-mark{flex-basis:42px;width:42px;height:42px}#section-service-names .service-name-editor{padding:14px}}
 @media(max-width:600px){#section-service-names .service-name-row{grid-template-columns:1fr;gap:6px}}
 </style>
 
