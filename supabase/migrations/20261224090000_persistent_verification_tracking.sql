@@ -279,7 +279,8 @@ begin
   if coalesce((select auth.jwt()->>'role'),'') <> 'service_role' then
     raise exception 'Service role required' using errcode='42501';
   end if;
-  if p_user_id is null or p_service_id is null
+  if p_user_id is null or p_service_id is null or p_service_type is null
+    or p_request_hash is null
     or p_service_type not in (
       'nin','bvn','nin_retrieval','bvn_retrieval','nin_ipe',
       'nin_personalisation','nin_slip','bvn_slip','cac','tin','tin_corporate'
@@ -431,12 +432,6 @@ $function$;
 
 revoke all on function public.get_eis_verification_poller_secret() from public, anon, authenticated;
 grant execute on function public.get_eis_verification_poller_secret() to service_role;
-
-create table if not exists public.eis_verification_poller_secret_seed (
-  id boolean primary key default true check (id),
-  created_at timestamptz not null default now()
-);
-revoke all on public.eis_verification_poller_secret_seed from public, anon, authenticated;
 
 do $$
 begin
