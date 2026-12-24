@@ -85,7 +85,8 @@ async function rpc(name: string, args: Record<string, unknown>, serviceRoleKey: 
 }
 
 async function saveVerificationResult(userId: string, requestId: string, data: unknown, serviceRoleKey: string) {
-  const url = String(Deno.env.get("SUPABASE_URL") || "").replace(/\\/+$/, "");
+  const rawUrl = String(Deno.env.get("SUPABASE_URL") || "");
+  const url = rawUrl.endsWith("/") ? rawUrl.slice(0, -1) : rawUrl;
   const path = userId + "/" + requestId + "/result.json";
   const bytes = new TextEncoder().encode(JSON.stringify(data ?? {}));
   if (bytes.byteLength > 8 * 1024 * 1024) throw new Error("Verification result is too large to store.");
@@ -113,7 +114,8 @@ async function saveVerificationResult(userId: string, requestId: string, data: u
 }
 
 async function loadVerificationResult(path: string, serviceRoleKey: string) {
-  const url = String(Deno.env.get("SUPABASE_URL") || "").replace(/\\/+$/, "");
+  const rawUrl = String(Deno.env.get("SUPABASE_URL") || "");
+  const url = rawUrl.endsWith("/") ? rawUrl.slice(0, -1) : rawUrl;
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   const response = await fetch(url + "/storage/v1/object/verification-results/" + encoded, {
     headers: { apikey: serviceRoleKey, Authorization: "Bearer " + serviceRoleKey },
