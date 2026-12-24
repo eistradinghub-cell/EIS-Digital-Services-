@@ -1222,6 +1222,38 @@ body.lightbox-active{
 }
 </style>
 
+
+<style id="eis-marketplace-description-refinement">
+/* Product descriptions: readable, consistent alignment and spacing */
+.marketplace-page .marketplace-card-content{
+  align-items:stretch;
+}
+.marketplace-page .marketplace-description{
+  display:block;
+  width:100%;
+  min-width:0;
+  text-align:left!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  hyphens:auto;
+  color:#596873;
+  font-size:13px;
+  line-height:1.6;
+  letter-spacing:0;
+}
+.marketplace-page .marketplace-zoom-hint{
+  display:none!important;
+}
+@media(max-width:700px){
+  .marketplace-page .marketplace-description{
+    font-size:12px;
+    line-height:1.55;
+    margin-bottom:13px;
+  }
+}
+</style>
+
 </head>
 
 <body class="marketplace-page">
