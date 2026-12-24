@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { jsPDF } from "npm:jspdf@2.5.2";
 
 const BASE = "https://api.arewasmart.com.ng/api/v1";
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -63,91 +64,105 @@ async function uploadVerificationObject(path:string,bytes:Uint8Array,mime:string
   if(!response.ok) throw new Error("Could not securely save the verification result.");
 }
 
-function pdfSafeText(value:unknown,max=96):string {
-  return String(value??"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x20-\x7E]/g," ").replace(/\s+/g," ").trim().slice(0,max);
-}
-function pdfEscape(value:unknown):string {
-  return pdfSafeText(value,110).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
-}
-function pdfText(x:number,y:number,size:number,value:unknown,font="F1",color="0.13 0.19 0.25"):string {
-  return color+" rg BT /"+font+" "+size+" Tf "+x+" "+y+" Td ("+pdfEscape(value)+") Tj ET";
-}
-function bytesToBase64(bytes:Uint8Array):string {
-  let binary="";
-  for(let i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
-  return btoa(binary);
-}
+
 function generateEisNinSlipPdf(data:any):string {
-  const identity=data?.identity_data&&typeof data.identity_data==="object"?data.identity_data:{};
-  const get=(keys:string[])=>{
-    for(const key of keys){
-      const value=identity?.[key]??data?.[key];
-      if(value!==undefined&&value!==null&&String(value).trim()!=="") return pdfSafeText(value,100);
-    }
+  const raw=data?.identity_data&&typeof data.identity_data==="object"?data.identity_data:{};
+  const pick=(...keys:string[])=>{
+    for(const key of keys){const value=raw[key];if(value!==undefined&&value!==null&&String(value).trim())return String(value).trim();}
     return "";
   };
-  const nin=get(["nin","NIN"]);
+  const code=String(data.slip_code||"S701").toUpperCase();
+  const tier=code==="S703"?"PREMIUM":code==="S702"?"STANDARD":"REGULAR";
+  const navy=[20,39,78],teal=[22,133,122],pale=[244,247,249],ink=[34,45,59],muted=[103,115,128],line=[214,222,229];
+  const surname=pick("surname","last_name","lastName");
+  const firstName=pick("firstname","first_name","firstName","given_name");
+  const middleName=pick("middlename","middle_name","middleName");
+  const fullName=[surname,firstName,middleName].filter(Boolean).join(" ").toUpperCase()||"NAME NOT RETURNED";
+  const nin=pick("nin","NIN")||String(data.nin||"NOT RETURNED");
   if(!/^\d{11}$/.test(nin)) throw new Error("Verified NIN is missing from the provider result.");
-  const fullName=get(["full_name","fullName","name","fullname"]) ||
-    [get(["firstName","firstname","first_name"]),get(["middleName","middlename","middle_name"]),get(["surname","lastName","lastname","last_name"])].filter(Boolean).join(" ");
-  if(!fullName) throw new Error("Verified name is missing from the provider result.");
-  const fields=[
-    ["DATE OF BIRTH",get(["dateOfBirth","date_of_birth","birthdate","dob"])],
-    ["GENDER",get(["gender","sex"])],
-    ["STATE OF ORIGIN",get(["stateOfOrigin","state_of_origin","state"])],
-    ["LGA OF ORIGIN",get(["lgaOfOrigin","lga_of_origin","lga"])],
-    ["PHONE NUMBER",get(["phoneNumber","phone_number","phone"])],
-    ["ISSUED BY","EIS Digital Services"]
-  ].filter((item)=>item[1]);
-  const reference=pdfSafeText(data?.eis_reference||data?.reference||data?.transaction_ref||"EIS customer copy",70);
-  const content=[
-    "q",
-    "0.07 0.16 0.24 rg 0 760 595 82 re f",
-    pdfText(42,808,17,"EIS DIGITAL SERVICES","F2","1 1 1"),
-    pdfText(42,784,10,"IDENTITY VERIFICATION SERVICES","F1","0.82 0.91 0.91"),
-    "0.09 0.52 0.47 rg 0 753 595 7 re f",
-    pdfText(42,716,18,"NIN VERIFICATION SLIP","F2","0.08 0.17 0.25"),
-    pdfText(42,695,9,"EIS-generated customer verification copy","F1","0.36 0.43 0.48"),
-    "0.94 0.97 0.97 rg 34 578 527 88 re f",
-    "0.09 0.52 0.47 rg 34 578 5 88 re f",
-    pdfText(54,640,8,"NATIONAL IDENTIFICATION NUMBER","F2","0.30 0.39 0.43"),
-    pdfText(54,605,23,nin,"F2","0.07 0.16 0.24"),
-    pdfText(42,548,8,"FULL NAME","F2","0.36 0.43 0.48"),
-    pdfText(42,525,15,fullName,"F2","0.10 0.18 0.24"),
-    "0.82 0.87 0.88 RG 42 510 m 553 510 l S",
-    ...fields.map((item,index)=>{
-      const col=index%2, row=Math.floor(index/2), x=42+col*270, y=470-row*62;
-      return pdfText(x,y,8,item[0],"F2","0.38 0.45 0.49")+"\n"+pdfText(x,y-20,11,item[1],"F2","0.12 0.19 0.25");
-    }),
-    "0.88 0.92 0.92 rg 34 112 527 76 re f",
-    pdfText(46,166,8,"IMPORTANT","F2","0.09 0.35 0.32"),
-    pdfText(46,148,8,"This document is an EIS-generated verification copy based on a successful identity check.","F1","0.25 0.32 0.36"),
-    pdfText(46,133,8,"It is not an official NIMC-issued identity card or government-issued NIN slip.","F1","0.25 0.32 0.36"),
-    pdfText(42,84,8,"EIS REFERENCE: "+reference,"F2","0.28 0.36 0.40"),
-    pdfText(42,66,8,"Generated: "+new Date().toISOString().slice(0,10),"F1","0.42 0.48 0.51"),
-    pdfText(42,36,7,"Keep this copy secure. It contains personal identity information.","F1","0.48 0.53 0.56"),
-    "Q"
-  ].join("\n");
-  const encoder=new TextEncoder(), streamLength=encoder.encode(content).length;
-  const objects=[
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>",
-    "<< /Length "+streamLength+" >>\nstream\n"+content+"\nendstream",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"
-  ];
-  let pdf="%PDF-1.4\n";
-  const offsets=[0];
-  for(let i=0;i<objects.length;i++){
-    offsets.push(encoder.encode(pdf).length);
-    pdf+=(i+1)+" 0 obj\n"+objects[i]+"\nendobj\n";
+  const photo=pick("photo","photograph","image","picture","passport_photo");
+  const photoData=photo?(photo.startsWith("data:image/")?photo:"data:image/jpeg;base64,"+photo):"";
+  const personalFields=[
+    ["DATE OF BIRTH",pick("birthdate","date_of_birth","dateOfBirth","dob","birthDate")],
+    ["GENDER",pick("gender")],
+    ["PHONE NUMBER",pick("telephoneno","phone_number","phoneNumber","phone")],
+    ["STATE OF ORIGIN",pick("state_of_origin","stateOfOrigin","state")],
+    ["LGA OF ORIGIN",pick("lga_of_origin","lgaOfOrigin")],
+    ["RESIDENTIAL ADDRESS",pick("residential_address","address","residentialAddress")],
+    ["NATIONALITY",pick("nationality")]
+  ].filter(([,value])=>value);
+  if(!fullName||fullName==="NAME NOT RETURNED") throw new Error("Verified name is missing from the provider result.");
+  if(code==="S703"){
+    const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a5"});
+    const W=210;
+    doc.setFillColor(255,255,255);doc.rect(0,0,W,148,"F");
+    doc.setFillColor(...navy);doc.rect(0,0,W,29,"F");
+    doc.setFillColor(...teal);doc.rect(0,29,W,2.2,"F");
+    doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text("EIS DIGITAL SERVICES",12,13);
+    doc.setFont("helvetica","normal");doc.setFontSize(7);doc.text("NATIONAL IDENTITY INFORMATION",12,20);
+    doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("PREMIUM INFORMATION COPY",198,13,{align:"right"});
+    doc.setFont("helvetica","normal");doc.setFontSize(7);doc.text("SERVICE CODE  S703",198,20,{align:"right"});
+    doc.setFillColor(...pale);doc.roundedRect(9,37,192,39,2,2,"F");
+    doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text("FULL NAME",48,46);
+    doc.setTextColor(...navy);doc.setFontSize(13);doc.text(doc.splitTextToSize(fullName,143).slice(0,2),48,54);
+    doc.setTextColor(...muted);doc.setFontSize(6.5);doc.text("NATIONAL IDENTIFICATION NUMBER",48,66);
+    doc.setTextColor(...navy);doc.setFontSize(16);doc.text(nin,48,73);
+    doc.setFillColor(255,255,255);doc.setDrawColor(...line);doc.roundedRect(15,40,25,31,1.5,1.5,"FD");
+    if(photoData){try{doc.addImage(photoData,photoData.startsWith("data:image/png")?"PNG":"JPEG",16,41,23,29,undefined,"FAST");}catch(_){}}
+    else{doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(5.5);doc.text("PHOTO NOT",27.5,55,{align:"center"});doc.text("PROVIDED",27.5,60,{align:"center"});}
+    doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(8);doc.text("PERSONAL DETAILS",12,87);
+    doc.setDrawColor(...teal);doc.setLineWidth(.6);doc.line(12,90,198,90);
+    const positions=[[12,99],[76,99],[140,99],[12,117],[76,117],[140,117],[12,129]];
+    personalFields.slice(0,7).forEach(([label,value],i)=>{
+      const [x,y]=positions[i];doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(5.5);doc.text(label,x,y);
+      doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(7.2);
+      doc.text(doc.splitTextToSize(String(value),58).slice(0,2),x,y+5);
+    });
+    doc.setDrawColor(...line);doc.line(12,140,198,140);
+    doc.setTextColor(150,60,52);doc.setFont("helvetica","bold");doc.setFontSize(5.8);
+    doc.text("EIS-GENERATED INFORMATION COPY — NOT AN OFFICIAL NIMC DOCUMENT",105,140,{align:"center"});
+    doc.setDrawColor(...teal);doc.setLineWidth(1);doc.roundedRect(5,5,200,138,2,2,"S");
+    return bytesToBase64(new Uint8Array(doc.output("arraybuffer") as ArrayBuffer));
   }
-  const xrefOffset=encoder.encode(pdf).length;
-  pdf+="xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";
-  for(const offset of offsets.slice(1)) pdf+=String(offset).padStart(10,"0")+" 00000 n \n";
-  pdf+="trailer\n<< /Size "+(objects.length+1)+" /Root 1 0 R >>\nstartxref\n"+xrefOffset+"\n%%EOF";
-  return bytesToBase64(encoder.encode(pdf));
+  const fields=[
+    ["NATIONAL IDENTIFICATION NUMBER",nin],["SURNAME",surname],["FIRST NAME",firstName],
+    ["MIDDLE NAME",middleName],["DATE OF BIRTH",pick("birthdate","date_of_birth","dateOfBirth","dob","birthDate")],
+    ["GENDER",pick("gender")],["TELEPHONE NUMBER",pick("telephoneno","phone_number","phoneNumber","phone")],
+    ["STATE OF ORIGIN",pick("state_of_origin","stateOfOrigin","state")],["LGA OF ORIGIN",pick("lga_of_origin","lgaOfOrigin")],
+    ["RESIDENTIAL ADDRESS",pick("residential_address","address","residentialAddress")],["NATIONALITY",pick("nationality")]
+  ].filter(([,value])=>value);
+  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  doc.setFillColor(255,255,255);doc.rect(0,0,210,297,"F");
+  doc.setFillColor(...navy);doc.rect(0,0,210,34,"F");doc.setFillColor(...teal);doc.rect(0,34,210,2,"F");
+  doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(15);doc.text("EIS DIGITAL SERVICES",14,15);
+  doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("NATIONAL IDENTITY INFORMATION",14,22);
+  doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text(tier+" COPY  |  "+code,196,16,{align:"right"});
+  doc.setFont("helvetica","normal");doc.setFontSize(7);doc.text("IDENTITY VERIFICATION RECORD",196,23,{align:"right"});
+  doc.setDrawColor(...line);doc.setLineWidth(.35);doc.roundedRect(12,43,186,224,2,2,"S");
+  doc.setFillColor(...pale);doc.roundedRect(16,47,178,38,1.5,1.5,"F");
+  doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("FULL NAME",21,55);
+  doc.setTextColor(...navy);doc.setFontSize(11.5);doc.text(doc.splitTextToSize(fullName,128).slice(0,2),21,63);
+  doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text("NATIONAL IDENTIFICATION NUMBER",21,74);
+  doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text(nin,21,81);
+  if(photoData){try{doc.addImage(photoData,photoData.startsWith("data:image/png")?"PNG":"JPEG",158,49,29,31,undefined,"FAST");doc.setDrawColor(...line);doc.rect(158,49,29,31);}catch(_){}}
+  doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("PERSONAL INFORMATION",20,97);
+  doc.setDrawColor(...teal);doc.setLineWidth(.7);doc.line(20,100,190,100);
+  const gridY=109,cellW=83,cellH=25;
+  fields.forEach(([label,value],i)=>{
+    const col=i%2,row=Math.floor(i/2),x=20+col*86,y=gridY+row*cellH;
+    if(y>226)return;
+    doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6);doc.text(label,x,y);
+    doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(8);
+    doc.text(doc.splitTextToSize(String(value),cellW).slice(0,2),x,y+6);
+  });
+  doc.setFillColor(...pale);doc.roundedRect(18,244,174,15,1.5,1.5,"F");
+  doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6);doc.text("EIS TRANSACTION REFERENCE",22,250);
+  doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(String(data.reference||data.transaction_ref||"Not supplied").slice(0,70),22,256);
+  doc.setTextColor(155,65,55);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("EIS-GENERATED COPY — NOT AN OFFICIAL NIMC DOCUMENT",105,269,{align:"center"});
+  doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.text("For an official NIN slip, use NIMC-authorised channels.",105,275,{align:"center"});
+  doc.setDrawColor(...line);doc.line(14,280,196,280);doc.setFontSize(7);doc.text("EIS Digital Services",14,286);doc.text("Generated: "+new Date().toLocaleDateString(),196,286,{align:"right"});
+  if(code==="S702"){doc.setDrawColor(...teal);doc.setLineWidth(.5);doc.rect(10,10,190,277);}
+  return bytesToBase64(new Uint8Array(doc.output("arraybuffer") as ArrayBuffer));
 }
 
 async function saveResultFiles(userId:string,requestId:string,data:any,token:string,key:string) {
@@ -525,7 +540,7 @@ Deno.serve(async(req:Request)=>{
     if(!Number.isFinite(actual)||actual<0||actual>retail){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"Provider charge needs reconciliation. Do not submit again."},202,origin);}
     const ref=String(p.transaction_ref||d.reference||reference||"");
     const resultData=isEisGeneratedNinSlip
-      ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,eis_reference:"EIS-"+requestId,transaction_ref:ref||reference}
+      ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,eis_reference:"EIS-"+requestId,request_id:requestId,transaction_ref:ref||reference}
       : config.slip?{pdf_base64:slipBase64,filename:String(p.filename||"EIS-identity-slip.pdf"),slip_name:String(p.slip_name||service.name),transaction_ref:ref}:d;
     if(isEisGeneratedNinSlip) {
       resultData.filename="EIS-"+config.code+"-NIN-verification-slip.pdf";
