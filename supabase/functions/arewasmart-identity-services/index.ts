@@ -188,7 +188,7 @@ Deno.serve(async(req:Request)=>{
       if(row.status==="succeeded") {
         const savedData=row.result_data_path?await loadStoredResult(String(row.result_data_path),serviceKey):null;
         return reply({
-          success:true,verified:true,status:"succeeded",wallet_charged:row.wallet_charged!==false,
+          success:true,verified:true,status:"succeeded",request_id:row.id,wallet_charged:row.wallet_charged!==false,
           progress_message:row.progress_message||"Your verification is ready.",
           result_data_path:row.result_data_path||null,
           result_storage_path:row.result_storage_path||null,
