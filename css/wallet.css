@@ -1446,3 +1446,22 @@ body.wallet-history-active .dashboard-main > #wallet-history-page{display:block!
   .dashboard-page .eis-wallet-add-button,
   .dashboard-page .eis-wallet-history-button{transition:none!important}
 }
+
+
+/* Slightly reduce wallet card height on narrow Android screens only. */
+@media(max-width:420px){
+  .dashboard-page .eis-wallet-card{
+    gap:12px!important;
+    padding:15px 16px!important;
+  }
+  .dashboard-page .eis-wallet-mark{
+    width:28px!important;
+    height:28px!important;
+  }
+  .dashboard-page .eis-wallet-balance-row{margin-top:7px!important}
+  .dashboard-page .eis-wallet-caption{margin-top:5px!important;line-height:1.4!important}
+  .dashboard-page .eis-wallet-add-button{
+    min-height:39px!important;
+    padding:9px 14px!important;
+  }
+}
