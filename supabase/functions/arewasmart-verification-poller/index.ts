@@ -1,0 +1,313 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const BASE = "https://api.arewasmart.com.ng/api/v1";
+const SUPABASE_URL = "https://mbihyrbfeatcynspzune.supabase.co";
+const BUCKET = "verification-results";
+
+const CONFIGS: Record<string, { code: string; endpoint: string; query: string }> = {
+  bvn_retrieval: { code: "45", endpoint: "/bvn/phone-search", query: "reference" },
+  nin_ipe: { code: "002", endpoint: "/nin/ipe", query: "tracking_id" },
+  nin_personalisation: { code: "005", endpoint: "/nin/personalisation", query: "tracking_id" }
+};
+
+function json(data: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+  });
+}
+
+async function readJson(response: Response): Promise<any> {
+  try { return await response.json(); } catch { return null; }
+}
+
+async function rest(path: string, serviceKey: string, method = "GET", body?: unknown) {
+  return fetch(SUPABASE_URL + "/rest/v1/" + path, {
+    method,
+    headers: {
+      apikey: serviceKey,
+      Authorization: "Bearer " + serviceKey,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(12000)
+  });
+}
+
+async function rpc(name: string, args: Record<string, unknown>, serviceKey: string) {
+  const response = await rest("rpc/" + name, serviceKey, "POST", args);
+  const payload = await readJson(response);
+  if (!response.ok) throw new Error(String(payload?.message || payload?.details || name + " failed"));
+  return payload;
+}
+
+function providerSuccess(payload: any) {
+  return payload?.status === "success" || payload?.status === true || payload?.success === true;
+}
+
+function flattenRows(value: any): any[] {
+  if (Array.isArray(value)) return value.flatMap(x => [x, ...flattenRows(x)]);
+  if (value && typeof value === "object") {
+    return Object.entries(value).flatMap(([, v]) => Array.isArray(v) ? v.flatMap(x => [x, ...flattenRows(x)]) : []);
+  }
+  return [];
+}
+
+async function providerFetch(path: string, token: string) {
+  const response = await fetch(BASE + path, {
+    headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+    signal: AbortSignal.timeout(18000)
+  });
+  return { response, payload: await readJson(response) };
+}
+
+async function providerPrice(code: string, token: string): Promise<number> {
+  const { response, payload } = await providerFetch("/prices", token);
+  if (!response.ok || !providerSuccess(payload)) throw new Error("Provider price is temporarily unavailable.");
+  const row = flattenRows(payload?.data ?? payload).find(item =>
+    String(item?.code ?? item?.field_code ?? "") === code &&
+    (item?.is_active === true || /available|active/i.test(String(item?.status || "")))
+  );
+  const price = Number(row?.price);
+  if (!row || !Number.isFinite(price) || price < 0) throw new Error("No active provider price was returned.");
+  return price;
+}
+
+function base64Bytes(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+async function uploadObject(path: string, bytes: Uint8Array, mime: string, serviceKey: string) {
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(SUPABASE_URL + "/storage/v1/object/" + BUCKET + "/" + encodedPath, {
+    method: "POST",
+    headers: {
+      apikey: serviceKey,
+      Authorization: "Bearer " + serviceKey,
+      "Content-Type": mime,
+      "x-upsert": "true"
+    },
+    body: bytes,
+    signal: AbortSignal.timeout(25000)
+  });
+  if (!response.ok) {
+    const payload = await readJson(response);
+    throw new Error(String(payload?.message || payload?.error || "Could not securely save the verification result."));
+  }
+}
+
+async function saveProviderResult(row: any, data: any, token: string, serviceKey: string) {
+  const root = String(row.user_id) + "/" + String(row.request_id);
+  const jsonPath = root + "/result.json";
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(data ?? {}));
+  if (jsonBytes.byteLength > 8 * 1024 * 1024) throw new Error("Provider result is too large to store safely.");
+  await uploadObject(jsonPath, jsonBytes, "application/json", serviceKey);
+
+  let pdfPath: string | null = null;
+  let filename = "EIS-verification-result.pdf";
+  const encodedPdf = typeof data?.pdf_base64 === "string" && data.pdf_base64.startsWith("JVBER")
+    ? data.pdf_base64
+    : "";
+  if (encodedPdf) {
+    const bytes = base64Bytes(encodedPdf);
+    if (bytes.byteLength > 14 * 1024 * 1024) throw new Error("Provider PDF exceeds the allowed file size.");
+    pdfPath = root + "/result.pdf";
+    await uploadObject(pdfPath, bytes, "application/pdf", serviceKey);
+    filename = String(data?.filename || filename).replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 120);
+  } else {
+    const remote = String(data?.file_url || data?.nin_slip_url || "").trim();
+    if (remote) {
+      const url = new URL(remote);
+      if (!["api.arewasmart.com.ng", "arewasmart.com.ng"].includes(url.hostname)) {
+        throw new Error("Provider returned an unsupported document host.");
+      }
+      const response = await fetch(url, {
+        headers: { Authorization: "Bearer " + token, Accept: "application/pdf" },
+        signal: AbortSignal.timeout(20000)
+      });
+      if (!response.ok) throw new Error("Provider document is not available yet.");
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.length < 5 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46 || bytes[4] !== 0x2d) {
+        throw new Error("Provider document is not a valid PDF.");
+      }
+      if (bytes.byteLength > 14 * 1024 * 1024) throw new Error("Provider PDF exceeds the allowed file size.");
+      pdfPath = root + "/result.pdf";
+      await uploadObject(pdfPath, bytes, "application/pdf", serviceKey);
+      filename = "EIS-verification-result.pdf";
+    }
+  }
+
+  const patch: Record<string, unknown> = {
+    result_data_path: jsonPath,
+    progress_message: pdfPath ? "Your verification and PDF are ready." : "The provider has completed your verification. Your result is ready."
+  };
+  if (pdfPath) {
+    patch.result_storage_path = pdfPath;
+    patch.result_filename = filename;
+    patch.result_mime_type = "application/pdf";
+  }
+  const update = await rest(
+    "wallet_verification_requests?id=eq." + encodeURIComponent(String(row.request_id)),
+    serviceKey,
+    "PATCH",
+    patch
+  );
+  if (!update.ok) throw new Error("Could not attach the saved result to the verification request.");
+  return { jsonPath, pdfPath, filename };
+}
+
+async function updatePending(row: any, message: string, providerStatus: string, serviceKey: string) {
+  const attempts = Math.max(1, Number(row.provider_check_attempts) || 1);
+  const delay = Math.min(300, 15 * (2 ** Math.min(attempts, 4)));
+  const patch = {
+    last_provider_status: providerStatus.slice(0, 80),
+    progress_message: message.slice(0, 300),
+    next_provider_check_at: new Date(Date.now() + delay * 1000).toISOString()
+  };
+  const response = await rest(
+    "wallet_verification_requests?id=eq." + encodeURIComponent(String(row.request_id)),
+    serviceKey,
+    "PATCH",
+    patch
+  );
+  if (!response.ok) throw new Error("Could not update the next provider check time.");
+}
+
+async function processRequest(row: any, token: string, serviceKey: string) {
+  const config = CONFIGS[String(row.service_type)];
+  if (!config) {
+    await updatePending(row, "This request is waiting for an EIS team review. Your request and wallet record are safe.", "manual_review", serviceKey);
+    return "manual";
+  }
+
+  const query = config.query + "=" + encodeURIComponent(String(row.provider_reference));
+  let checked: any;
+  try {
+    checked = await providerFetch(config.endpoint + "?" + query, token);
+  } catch {
+    await updatePending(row, "Arewa Smart is temporarily unreachable. EIS will automatically check again; do not resubmit.", "provider_unreachable", serviceKey);
+    return "pending";
+  }
+
+  const payload = checked.payload;
+  const data = payload?.data && typeof payload.data === "object" ? payload.data : {};
+  const state = String(data.status ?? payload?.status ?? payload?.success ?? "").toLowerCase();
+
+  if (!checked.response.ok || !payload || !providerSuccess(payload)) {
+    if (["failed", "rejected", "error", "cancelled", "declined"].includes(state) || payload?.success === false || payload?.status === false) {
+      await rpc("wallet_refund_verification", {
+        p_request_id: row.request_id,
+        p_failure_code: "arewasmart_async_" + state.replace(/[^a-z0-9_-]/g, "").slice(0, 40)
+      }, serviceKey);
+      return "failed";
+    }
+    await updatePending(row, "Arewa Smart has not confirmed a final result yet. EIS will check again automatically.", state || "unconfirmed", serviceKey);
+    return "pending";
+  }
+
+  if (["pending", "processing", "queued", "in_progress", "initiated", "submitted", "awaiting"].includes(state)) {
+    await updatePending(row, String(data.comment || payload.message || "Arewa Smart is still processing your request. EIS will check again automatically."), state, serviceKey);
+    return "pending";
+  }
+
+  if (["failed", "rejected", "error", "cancelled", "declined"].includes(state)) {
+    await rpc("wallet_refund_verification", {
+      p_request_id: row.request_id,
+      p_failure_code: "arewasmart_async_" + state
+    }, serviceKey);
+    return "failed";
+  }
+
+  if (!["completed", "success", "successful", "approved", "resolved", "true"].includes(state)) {
+    await updatePending(row, "The provider returned a non-final status. EIS will continue checking; do not submit again.", state || "non_final", serviceKey);
+    return "pending";
+  }
+
+  const serviceResponse = await rest(
+    "services?id=eq." + encodeURIComponent(String(row.service_id)) + "&select=name",
+    serviceKey
+  );
+  const serviceRows = await readJson(serviceResponse);
+  const serviceName = Array.isArray(serviceRows) ? String(serviceRows[0]?.name || "") : "";
+  let cost: number;
+  try {
+    cost = await providerPrice(config.code, token);
+  } catch {
+    await updatePending(row, "Arewa Smart has completed the request. EIS is reconciling the provider charge before releasing the result.", "completed_reconciling", serviceKey);
+    return "pending";
+  }
+
+  let stored: { jsonPath: string; pdfPath: string | null; filename: string };
+  try {
+    stored = await saveProviderResult(row, data, token, serviceKey);
+  } catch {
+    await updatePending(row, "Arewa Smart has completed the request. EIS is securely saving your result before marking it ready.", "completed_saving_result", serviceKey);
+    return "pending";
+  }
+
+  await rpc("wallet_complete_arewasmart_verification", {
+    p_request_id: row.request_id,
+    p_provider_reference: String(data.reference || data.transaction_ref || row.provider_reference),
+    p_provider_cost: cost,
+    p_safe_result: {
+      provider: "Arewa Smart",
+      service_name: serviceName,
+      status: "completed",
+      result_saved: true,
+      has_pdf: Boolean(stored.pdfPath)
+    }
+  }, serviceKey);
+  return "completed";
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const token = Deno.env.get("AREWASMART_API_TOKEN");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!token || !serviceKey) return json({ error: "Verification poller is not configured." }, 503);
+
+  try {
+    const supplied = request.headers.get("x-eis-poller-token") || "";
+    const expected = await rpc("get_eis_verification_poller_secret", {}, serviceKey);
+    if (!supplied || typeof expected !== "string" || supplied !== expected) {
+      return json({ error: "Unauthorized." }, 401);
+    }
+
+    const claimed = await rpc("wallet_claim_verification_poll_batch", { p_limit: 5 }, serviceKey);
+    const rows = Array.isArray(claimed) ? claimed : [];
+    const totals = { checked: rows.length, completed: 0, pending: 0, failed: 0, manual_review: 0 };
+
+    const results = await Promise.all(rows.map(async row => {
+      try {
+        const result = await processRequest(row, token, serviceKey);
+        if (result === "completed") totals.completed++;
+        else if (result === "failed") totals.failed++;
+        else if (result === "manual") totals.manual_review++;
+        else totals.pending++;
+      } catch (error) {
+        const attempts = Math.max(1, Number(row.provider_check_attempts) || 1);
+        const delay = Math.min(300, 30 * (2 ** Math.min(attempts, 3)));
+        await rest(
+          "wallet_verification_requests?id=eq." + encodeURIComponent(String(row.request_id)),
+          serviceKey,
+          "PATCH",
+          {
+            progress_message: "EIS encountered a temporary status-check issue. Your request is محفوظ and will be checked again.",
+            next_provider_check_at: new Date(Date.now() + delay * 1000).toISOString()
+          }
+        ).catch(() => null);
+        totals.pending++;
+        console.error("Verification poll failed:", error instanceof Error ? error.name : "unexpected_error");
+      }
+    }));
+
+    return json({ success: true, ...totals });
+  } catch (error) {
+    console.error("Verification poller failed:", error instanceof Error ? error.name : "unexpected_error");
+    return json({ error: "The verification poller could not complete this cycle." }, 500);
+  }
+});
