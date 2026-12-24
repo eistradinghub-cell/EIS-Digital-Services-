@@ -307,7 +307,7 @@ Deno.serve(async(req:Request)=>{
       const serviceLookup=await rest("services?id=eq."+encodeURIComponent(row.service_id)+"&select=name,price",serviceKey);
       const serviceRows=await readJson(serviceLookup); const service=Array.isArray(serviceRows)?serviceRows[0]:null;
       const config=service?SERVICES[String(service.name)]:null;
-      const isLocalNinSlip=config?.kind==="nin_slip" && ["S701","S702","S703"].includes(config.code) && String(row.provider_reference||"").startsWith("EISLOCAL-");
+      const isLocalNinSlip=config?.kind==="nin_slip" && ["S701","S702","S703"].includes(config.code);
       if(isLocalNinSlip && row.result_data_path && row.result_storage_path) {
         const savedData=await loadStoredResult(String(row.result_data_path),serviceKey);
         if(savedData?.eis_generated_slip===true) {
