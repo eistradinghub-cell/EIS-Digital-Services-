@@ -734,6 +734,140 @@ async function vtSaveTemplate(){
 }
 
 
+
+/* Customer category card image manager. Uses the same protected site-assets bucket
+   and site_settings storage pattern as Service Images. */
+const CUSTOMER_CATEGORY_IMAGE_ITEMS = [
+ {key:"android",name:"Android BVN User"},
+ {key:"bvn",name:"BVN Modifications"},
+ {key:"nin",name:"NIN Modifications"},
+ {key:"nin-verification",name:"NIN Verifications"},
+ {key:"bvn-verification",name:"BVN Verifications"},
+ {key:"cac",name:"CAC Verification"},
+ {key:"tin",name:"TIN Verification"}
+];
+let categoryCardImageSettings = {};
+let categoryImageDraft = null;
+let categoryImagePreviewUrl = "";
+function categoryImageFeedback(message,isError=false){
+ const node=$("category-image-status");
+ if(node){node.textContent=message;node.style.color=isError?"#b42318":"#60716d";}
+}
+function categoryImageSelectedItem(){
+ return CUSTOMER_CATEGORY_IMAGE_ITEMS.find(item=>item.key===$("category-image-category")?.value)||null;
+}
+function categoryImageShowPreview(url,alt="Category image preview"){
+ const img=$("category-image-preview-img"),empty=$("category-image-empty");
+ if(url){img.src=url;img.alt=alt;img.hidden=false;empty.hidden=true;}
+ else{img.removeAttribute("src");img.hidden=true;empty.hidden=false;}
+}
+function renderCategoryImageLibrary(){
+ const root=$("category-image-library");if(!root)return;
+ const assigned=CUSTOMER_CATEGORY_IMAGE_ITEMS.filter(item=>categoryCardImageSettings[item.key]?.url);
+ if(!assigned.length){root.innerHTML="<p>No custom category images uploaded yet.</p>";return;}
+ root.replaceChildren();
+ assigned.forEach(item=>{
+  const saved=categoryCardImageSettings[item.key];
+  const card=document.createElement("div");card.className="service-image-library-item";
+  const img=document.createElement("img");img.src=saved.url;img.alt=item.name+" image";img.loading="lazy";
+  const name=document.createElement("strong");name.textContent=item.name;
+  const meta=document.createElement("small");meta.textContent="Updated "+(saved.updatedAt?new Date(saved.updatedAt).toLocaleDateString():"");
+  card.append(img,name,meta);
+  card.addEventListener("click",()=>{$("category-image-category").value=item.key;loadSelectedCategoryImage();});
+  card.style.cursor="pointer";root.append(card);
+ });
+}
+function loadSelectedCategoryImage(){
+ const item=categoryImageSelectedItem();if(!item)return;
+ categoryImageDraft=null;$("category-image-file").value="";
+ if(categoryImagePreviewUrl){URL.revokeObjectURL(categoryImagePreviewUrl);categoryImagePreviewUrl="";}
+ const saved=categoryCardImageSettings[item.key];
+ categoryImageShowPreview(saved?.url||"",item.name+" image");
+ $("category-image-current").textContent=saved?.filename?"Current image: "+saved.filename:"No custom image assigned. The customer dashboard will use its default logo.";
+ $("category-image-save").disabled=true;$("category-image-remove").disabled=!saved?.path;
+ categoryImageFeedback(saved?.url?"Current image loaded. Choose another image to replace it.":"Default category logo is active.");
+}
+async function loadCategoryImageManager(){
+ if(!$("category-image-category")||String(currentProfile?.role||"").toLowerCase()!=="super_admin")return;
+ try{
+  const {data,error}=await supabase.from("site_settings").select("setting_value").eq("setting_key","category_card_images").maybeSingle();
+  if(error)throw error;
+  let value=data?.setting_value;
+  if(typeof value==="string"){try{value=JSON.parse(value)}catch{value={}}}
+  categoryCardImageSettings=value&&typeof value==="object"&&!Array.isArray(value)?value:{};
+  const select=$("category-image-category"),previous=select.value;
+  select.replaceChildren(new Option("Select a category",""));
+  CUSTOMER_CATEGORY_IMAGE_ITEMS.forEach(item=>select.add(new Option(item.name,item.key)));
+  if(previous&&CUSTOMER_CATEGORY_IMAGE_ITEMS.some(item=>item.key===previous))select.value=previous;
+  else if(CUSTOMER_CATEGORY_IMAGE_ITEMS.length)select.selectedIndex=1;
+  renderCategoryImageLibrary();
+  if(select.value)loadSelectedCategoryImage();
+ }catch(error){console.error(error);categoryImageFeedback("Could not load category images: "+error.message,true);}
+}
+function setupCategoryImageManager(){
+ const select=$("category-image-category");if(!select||select.dataset.ready==="true")return;
+ select.dataset.ready="true";
+ select.addEventListener("change",loadSelectedCategoryImage);
+ $("category-image-file").addEventListener("change",event=>{
+  const file=event.target.files?.[0];if(!file)return;
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type)){event.target.value="";categoryImageFeedback("Choose a PNG, JPG or WebP image.",true);return;}
+  if(file.size>5*1024*1024){event.target.value="";categoryImageFeedback("The image is larger than the 5 MB limit.",true);return;}
+  categoryImageDraft=file;
+  if(categoryImagePreviewUrl)URL.revokeObjectURL(categoryImagePreviewUrl);
+  categoryImagePreviewUrl=URL.createObjectURL(file);
+  categoryImageShowPreview(categoryImagePreviewUrl,file.name);
+  $("category-image-save").disabled=false;
+  categoryImageFeedback(file.name+" · preview only. Tap Upload and save image to publish it.");
+ });
+ $("category-image-save").addEventListener("click",saveCategoryCardImage);
+ $("category-image-remove").addEventListener("click",removeCategoryCardImage);
+}
+async function saveCategoryCardImage(){
+ const item=categoryImageSelectedItem(),file=categoryImageDraft,button=$("category-image-save");
+ if(!item||!file){categoryImageFeedback("Choose a category and an image first.",true);return;}
+ button.disabled=true;button.textContent="Uploading…";
+ let uploadedPath="";
+ try{
+  const ext={"image/png":"png","image/jpeg":"jpg","image/webp":"webp"}[file.type];
+  uploadedPath="category-card-images/"+item.key+"/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;
+  const {error:uploadError}=await supabase.storage.from("site-assets").upload(uploadedPath,file,{contentType:file.type,upsert:false,cacheControl:"3600"});
+  if(uploadError)throw uploadError;
+  const {data:publicData}=supabase.storage.from("site-assets").getPublicUrl(uploadedPath);
+  if(!publicData?.publicUrl)throw new Error("Supabase did not return a public image URL.");
+  const previous=categoryCardImageSettings[item.key];
+  const next={...categoryCardImageSettings,[item.key]:{path:uploadedPath,url:publicData.publicUrl,filename:file.name,mimeType:file.type,updatedAt:new Date().toISOString(),updatedBy:currentUser.id}};
+  const {error:saveError}=await supabase.from("site_settings").upsert({setting_key:"category_card_images",setting_value:next,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
+  if(saveError)throw saveError;
+  categoryCardImageSettings=next;categoryImageDraft=null;
+  if(previous?.path)await supabase.storage.from("site-assets").remove([previous.path]);
+  if(categoryImagePreviewUrl){URL.revokeObjectURL(categoryImagePreviewUrl);categoryImagePreviewUrl="";}
+  categoryImageShowPreview(publicData.publicUrl,item.name+" image");
+  $("category-image-file").value="";$("category-image-current").textContent="Current image: "+file.name;
+  $("category-image-remove").disabled=false;renderCategoryImageLibrary();
+  categoryImageFeedback("Image saved for "+item.name+". It will appear on the customer dashboard category card.");
+ }catch(error){
+  console.error(error);if(uploadedPath)await supabase.storage.from("site-assets").remove([uploadedPath]);
+  categoryImageFeedback("Image could not be saved: "+error.message,true);
+ }finally{button.disabled=!categoryImageDraft;button.textContent="Upload and save image";}
+}
+async function removeCategoryCardImage(){
+ const item=categoryImageSelectedItem(),button=$("category-image-remove");if(!item)return;
+ const saved=categoryCardImageSettings[item.key];if(!saved?.path)return;
+ if(!window.confirm("Restore the default logo for "+item.name+"?"))return;
+ button.disabled=true;button.textContent="Restoring…";
+ try{
+  const next={...categoryCardImageSettings};delete next[item.key];
+  const {error}=await supabase.from("site_settings").upsert({setting_key:"category_card_images",setting_value:next,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
+  if(error)throw error;
+  categoryCardImageSettings=next;
+  const {error:removeError}=await supabase.storage.from("site-assets").remove([saved.path]);
+  categoryImageShowPreview("");$("category-image-current").textContent="No custom image assigned. The default category logo is active.";
+  $("category-image-remove").disabled=true;renderCategoryImageLibrary();
+  categoryImageFeedback(removeError?"Default logo restored. The previous storage file could not be deleted: "+removeError.message:"Default logo restored for "+item.name+".");
+ }catch(error){console.error(error);categoryImageFeedback("Could not restore the default logo: "+error.message,true);}
+ finally{button.disabled=!categoryCardImageSettings[item.key]?.path;button.textContent="Restore default logo";}
+}
+
 // Service card image manager. Uploads are stored in the existing site-assets bucket;
 // site_settings stores only the public URL and object path for each service ID.
 let serviceCardImageSettings = {};
@@ -917,6 +1051,8 @@ const staffManagementLink = document.querySelector('[data-section="staff-managem
 const staffManagementSection = $("section-staff-management");
 const serviceImagesLink = document.querySelector('[data-section="service-images"]');
 const serviceImagesSection = $("section-service-images");
+const categoryImagesLink = document.querySelector('[data-section="category-images"]');
+const categoryImagesSection = $("section-category-images");
 const verificationTemplateLink = document.querySelector('[data-section="verification-templates"]');
 const verificationTemplateSection = $("section-verification-templates");
 if (!isSuperAdmin) {
@@ -930,6 +1066,8 @@ if (!isSuperAdmin) {
   verificationTemplateSection?.remove();
   serviceImagesLink?.remove();
   serviceImagesSection?.remove();
+  categoryImagesLink?.remove();
+  categoryImagesSection?.remove();
 }
 
 updateAdminIdentity();
@@ -937,6 +1075,7 @@ setupAdminPanelDisclosures();
 updateDate();
 setupNavigation();
 setupServiceImageManager();
+setupCategoryImageManager();
 setupSidebar();
 setupEventListeners();
 setupGoogleFormSettings();
@@ -960,7 +1099,7 @@ const allowedSections = new Set([
 "broadcast",
 "account-security",
 "partnership",
-...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log", "verification-templates", "service-images"] : [])
+...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log", "verification-templates", "service-images", "category-images"] : [])
 ]);
 const sectionToRestore = allowedSections.has(savedSection) ? savedSection : "overview";
 const savedPreviousSection = sessionStorage.getItem("eis_admin_previous_section");
@@ -3324,7 +3463,7 @@ if (currentSection && currentSection !== sectionName && !isRestoringAdminNavigat
         console.warn("Could not save previous Admin section:", error);
     }
 }
-if (["site-settings", "staff-management", "audit-log", "verification-templates", "service-images"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
+if (["site-settings", "staff-management", "audit-log", "verification-templates", "service-images", "category-images"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
   showNotice("Only the Super Admin can access this section.", "error");
   return;
 }
@@ -3368,6 +3507,7 @@ if (sectionName === "customers") loadCustomers();
 if (sectionName === "staff-management") loadManagedAdmins();
 if (sectionName === "verification-templates") loadVerificationTemplateEditor();
 if (sectionName === "service-images") loadServiceImageManager();
+if (sectionName === "category-images") loadCategoryImageManager();
 if (sectionName === "audit-log") loadAuditLogs();
 if (sectionName === "account-security") loadAdminSecuritySession();
 
@@ -3391,6 +3531,7 @@ broadcast: "Broadcast Message",
 "site-settings": "Site Settings",
 "verification-templates": "Verification Template",
 "service-images": "Service Images",
+"category-images": "Category Images",
 "staff-management": "Staff & Admin Management",
 "account-security": "Account security",
 "audit-log": "Activity Log"
