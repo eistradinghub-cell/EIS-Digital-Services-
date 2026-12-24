@@ -291,6 +291,27 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Unauthorized." }, 401);
     }
 
+    const body = await request.json().catch(() => ({}));
+    if (body?.action === "health") {
+      const checked = await providerFetch("/prices", token);
+      if (!checked.response.ok || !checked.payload || !providerSuccess(checked.payload)) {
+        return json({ success: false, provider: "Arewa Smart", prices_endpoint: "unavailable", provider_http_status: checked.response.status }, 502);
+      }
+      const priceRows = flattenRows(checked.payload?.data ?? checked.payload);
+      const activeCodes = new Set(priceRows.filter(item =>
+        item?.is_active === true || /available|active/i.test(String(item?.status || ""))
+      ).map(item => String(item?.code ?? item?.field_code ?? "")).filter(Boolean));
+      const requiredCodes = ["V105","801","800","45","002","005","S701","S702","S703","S704","S705","S706","S707","S708","610","V606","600","V600"];
+      const serviceAvailability = Object.fromEntries(requiredCodes.map(code => [code, activeCodes.has(code)]));
+      return json({
+        success: true,
+        provider: "Arewa Smart",
+        prices_endpoint: "reachable",
+        active_price_count: activeCodes.size,
+        service_availability: serviceAvailability
+      });
+    }
+
     const claimed = await rpc("wallet_claim_verification_poll_batch", { p_limit: 5 }, serviceKey);
     const rows = Array.isArray(claimed) ? claimed : [];
     const totals = { checked: rows.length, completed: 0, pending: 0, failed: 0, manual_review: 0 };
