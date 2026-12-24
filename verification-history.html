@@ -213,7 +213,7 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
 </header>
 <main>
   <div class="heading">
-    <div><h1>My Verifications</h1><p>Track your requests and access completed verification results and PDF documents.</p></div>
+    <div><h1 id="page-title">My Verifications</h1><p>Track your requests and access completed verification results and PDF documents.</p></div>
     <button class="refresh" id="refresh" type="button">Refresh</button>
   </div>
   <section class="summary" aria-label="Verification summary">
@@ -245,6 +245,17 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
 import { supabase } from "./js/supabase.js";
 
 const $ = id => document.getElementById(id);
+const requestedCategory = new URLSearchParams(window.location.search).get("type");
+const selectedCategory = ["nin", "bvn", "cac", "tin"].includes(requestedCategory) ? requestedCategory : null;
+const categoryTitles = { nin: "NIN", bvn: "BVN", cac: "CAC", tin: "TIN" };
+if (selectedCategory) {
+  const categoryName = categoryTitles[selectedCategory];
+  $("page-title")?.replaceChildren(document.createTextNode(categoryName + " Verification History"));
+  const description = document.querySelector(".heading p");
+  if (description) description.textContent = "Track only your " + categoryName + " verification requests and access completed results and PDF documents.";
+  const panelTitle = document.querySelector(".toolbar h2");
+  if (panelTitle) panelTitle.textContent = categoryName + " verification history";
+}
 
 async function applyVerificationPageLogo() {
   const placeholder = document.getElementById("site-logo-placeholder");
@@ -348,6 +359,7 @@ function filteredRows() {
   const rawQuery = $("reference-search")?.value?.trim().toUpperCase() || "";
   const query = rawQuery.replace(/^EIS[-\s]*/, "");
   return requests.filter(row => {
+    if (selectedCategory && typeForRequest(row) !== selectedCategory) return false;
     const ref = String(row.id || "").replace(/-/g,"").slice(0,12).toUpperCase();
     const matchesReference = !query || ref.includes(query.replace(/-/g,"").replace(/\s/g,""));
     const status = displayStatus(row);
@@ -500,9 +512,12 @@ async function loadRequests() {
     .order("created_at",{ascending:false}).limit(100);
   if (error) throw error;
   requests = Array.isArray(data) ? data : [];
-  $("count-progress").textContent = requests.filter(r => ["processing","unknown"].includes(displayStatus(r))).length;
-  $("count-completed").textContent = requests.filter(r => displayStatus(r) === "succeeded").length;
-  $("count-attention").textContent = requests.filter(r => displayStatus(r) === "failed").length;
+  const categoryRequests = selectedCategory
+    ? requests.filter(row => typeForRequest(row) === selectedCategory)
+    : requests;
+  $("count-progress").textContent = categoryRequests.filter(r => ["processing","unknown"].includes(displayStatus(r))).length;
+  $("count-completed").textContent = categoryRequests.filter(r => displayStatus(r) === "succeeded").length;
+  $("count-attention").textContent = categoryRequests.filter(r => displayStatus(r) === "failed").length;
   const ids = [...new Set(requests.map(r => r.service_id).filter(Boolean))];
   if (ids.length) {
     const {data:services,error:serviceError} = await supabase.from("services").select("id,name").in("id",ids);
