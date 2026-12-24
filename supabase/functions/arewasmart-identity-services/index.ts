@@ -62,6 +62,94 @@ async function uploadVerificationObject(path:string,bytes:Uint8Array,mime:string
   });
   if(!response.ok) throw new Error("Could not securely save the verification result.");
 }
+
+function pdfSafeText(value:unknown,max=96):string {
+  return String(value??"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x20-\x7E]/g," ").replace(/\s+/g," ").trim().slice(0,max);
+}
+function pdfEscape(value:unknown):string {
+  return pdfSafeText(value,110).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+}
+function pdfText(x:number,y:number,size:number,value:unknown,font="F1",color="0.13 0.19 0.25"):string {
+  return color+" rg BT /"+font+" "+size+" Tf "+x+" "+y+" Td ("+pdfEscape(value)+") Tj ET";
+}
+function bytesToBase64(bytes:Uint8Array):string {
+  let binary="";
+  for(let i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
+  return btoa(binary);
+}
+function generateEisNinSlipPdf(data:any):string {
+  const identity=data?.identity_data&&typeof data.identity_data==="object"?data.identity_data:{};
+  const get=(keys:string[])=>{
+    for(const key of keys){
+      const value=identity?.[key]??data?.[key];
+      if(value!==undefined&&value!==null&&String(value).trim()!=="") return pdfSafeText(value,100);
+    }
+    return "";
+  };
+  const nin=get(["nin","NIN"]);
+  if(!/^\d{11}$/.test(nin)) throw new Error("Verified NIN is missing from the provider result.");
+  const fullName=get(["full_name","fullName","name","fullname"]) ||
+    [get(["firstName","firstname","first_name"]),get(["middleName","middlename","middle_name"]),get(["surname","lastName","lastname","last_name"])].filter(Boolean).join(" ");
+  if(!fullName) throw new Error("Verified name is missing from the provider result.");
+  const fields=[
+    ["DATE OF BIRTH",get(["dateOfBirth","date_of_birth","birthdate","dob"])],
+    ["GENDER",get(["gender","sex"])],
+    ["STATE OF ORIGIN",get(["stateOfOrigin","state_of_origin","state"])],
+    ["LGA OF ORIGIN",get(["lgaOfOrigin","lga_of_origin","lga"])],
+    ["PHONE NUMBER",get(["phoneNumber","phone_number","phone"])],
+    ["ISSUED BY","EIS Digital Services"]
+  ].filter((item)=>item[1]);
+  const reference=pdfSafeText(data?.eis_reference||data?.reference||data?.transaction_ref||"EIS customer copy",70);
+  const content=[
+    "q",
+    "0.07 0.16 0.24 rg 0 760 595 82 re f",
+    pdfText(42,808,17,"EIS DIGITAL SERVICES","F2","1 1 1"),
+    pdfText(42,784,10,"IDENTITY VERIFICATION SERVICES","F1","0.82 0.91 0.91"),
+    "0.09 0.52 0.47 rg 0 753 595 7 re f",
+    pdfText(42,716,18,"NIN VERIFICATION SLIP","F2","0.08 0.17 0.25"),
+    pdfText(42,695,9,"EIS-generated customer verification copy","F1","0.36 0.43 0.48"),
+    "0.94 0.97 0.97 rg 34 578 527 88 re f",
+    "0.09 0.52 0.47 rg 34 578 5 88 re f",
+    pdfText(54,640,8,"NATIONAL IDENTIFICATION NUMBER","F2","0.30 0.39 0.43"),
+    pdfText(54,605,23,nin,"F2","0.07 0.16 0.24"),
+    pdfText(42,548,8,"FULL NAME","F2","0.36 0.43 0.48"),
+    pdfText(42,525,15,fullName,"F2","0.10 0.18 0.24"),
+    "0.82 0.87 0.88 RG 42 510 m 553 510 l S",
+    ...fields.map((item,index)=>{
+      const col=index%2, row=Math.floor(index/2), x=42+col*270, y=470-row*62;
+      return pdfText(x,y,8,item[0],"F2","0.38 0.45 0.49")+"\n"+pdfText(x,y-20,11,item[1],"F2","0.12 0.19 0.25");
+    }),
+    "0.88 0.92 0.92 rg 34 112 527 76 re f",
+    pdfText(46,166,8,"IMPORTANT","F2","0.09 0.35 0.32"),
+    pdfText(46,148,8,"This document is an EIS-generated verification copy based on a successful identity check.","F1","0.25 0.32 0.36"),
+    pdfText(46,133,8,"It is not an official NIMC-issued identity card or government-issued NIN slip.","F1","0.25 0.32 0.36"),
+    pdfText(42,84,8,"EIS REFERENCE: "+reference,"F2","0.28 0.36 0.40"),
+    pdfText(42,66,8,"Generated: "+new Date().toISOString().slice(0,10),"F1","0.42 0.48 0.51"),
+    pdfText(42,36,7,"Keep this copy secure. It contains personal identity information.","F1","0.48 0.53 0.56"),
+    "Q"
+  ].join("\n");
+  const encoder=new TextEncoder(), streamLength=encoder.encode(content).length;
+  const objects=[
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>",
+    "<< /Length "+streamLength+" >>\nstream\n"+content+"\nendstream",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"
+  ];
+  let pdf="%PDF-1.4\n";
+  const offsets=[0];
+  for(let i=0;i<objects.length;i++){
+    offsets.push(encoder.encode(pdf).length);
+    pdf+=(i+1)+" 0 obj\n"+objects[i]+"\nendobj\n";
+  }
+  const xrefOffset=encoder.encode(pdf).length;
+  pdf+="xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";
+  for(const offset of offsets.slice(1)) pdf+=String(offset).padStart(10,"0")+" 00000 n \n";
+  pdf+="trailer\n<< /Size "+(objects.length+1)+" /Root 1 0 R >>\nstartxref\n"+xrefOffset+"\n%%EOF";
+  return bytesToBase64(encoder.encode(pdf));
+}
+
 async function saveResultFiles(userId:string,requestId:string,data:any,token:string,key:string) {
   const root=userId+"/"+requestId;
   const cleanData=data&&typeof data==="object"?{...data}:{result:data};
@@ -219,6 +307,23 @@ Deno.serve(async(req:Request)=>{
       const serviceLookup=await rest("services?id=eq."+encodeURIComponent(row.service_id)+"&select=name,price",serviceKey);
       const serviceRows=await readJson(serviceLookup); const service=Array.isArray(serviceRows)?serviceRows[0]:null;
       const config=service?SERVICES[String(service.name)]:null;
+      const isLocalNinSlip=config?.kind==="nin_slip" && ["S701","S702","S703"].includes(config.code) && String(row.provider_reference||"").startsWith("EISLOCAL-");
+      if(isLocalNinSlip && row.result_data_path && row.result_storage_path) {
+        const savedData=await loadStoredResult(String(row.result_data_path),serviceKey);
+        if(savedData?.eis_generated_slip===true) {
+          try {
+            const providerCost=await getProviderPrice({code:"610"},token);
+            const settled=await rpc("wallet_complete_arewasmart_verification",{
+              p_request_id:row.id,
+              p_provider_reference:String(row.provider_reference),
+              p_provider_cost:providerCost,
+              p_safe_result:{provider:"Arewa Smart",service_name:service.name,status:"completed",result_data_path:row.result_data_path,has_pdf:true,slip_generated_by:"EIS"}
+            },serviceKey);
+            if(settled) return reply({success:true,verified:true,status:"succeeded",request_id:row.id,wallet_charged:row.wallet_charged!==false,progress_message:"Your NIN verification and PDF are ready.",result_data_path:row.result_data_path,result_storage_path:row.result_storage_path,result_filename:row.result_filename||"EIS-NIN-verification-slip.pdf",result_mime_type:"application/pdf",data:savedData},200,origin);
+          } catch { /* Keep the request pending; the customer can safely check again. */ }
+        }
+        return reply({success:true,pending:true,status:"unknown",message:"Your verified NIN slip is saved. EIS is reconciling the final wallet status; check again shortly."},202,origin);
+      }
       if(!config?.async||!row.provider_reference) return reply({success:true,pending:true,status:"unknown",message:"Your request is still being processed. Do not submit it again."},202,origin);
       const query=["nin_ipe","nin_personalisation"].includes(config.kind)?"?tracking_id=":"?reference=";
       const url=config.statusEndpoint+query+encodeURIComponent(String(row.provider_reference));
@@ -420,11 +525,24 @@ Deno.serve(async(req:Request)=>{
     if(!Number.isFinite(actual)||actual<0||actual>retail){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"Provider charge needs reconciliation. Do not submit again."},202,origin);}
     const ref=String(p.transaction_ref||d.reference||reference||"");
     const resultData=isEisGeneratedNinSlip
-      ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,transaction_ref:ref||reference}
+      ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,eis_reference:"EIS-"+requestId,transaction_ref:ref||reference}
       : config.slip?{pdf_base64:slipBase64,filename:String(p.filename||"EIS-identity-slip.pdf"),slip_name:String(p.slip_name||service.name),transaction_ref:ref}:d;
+    if(isEisGeneratedNinSlip) {
+      resultData.filename="EIS-"+config.code+"-NIN-verification-slip.pdf";
+      resultData.pdf_base64=generateEisNinSlipPdf(resultData);
+    }
     let stored:any;
     try { stored=await saveResultFiles(user.id,requestId,resultData,token,serviceKey); }
     catch {
+      if(isEisGeneratedNinSlip) {
+        try {
+          await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"eis_nin_slip_pdf_generation_or_storage_failed"},serviceKey);
+          return reply({success:false,refunded:true,status:"failed",error:"EIS could not create or securely save the NIN slip PDF. Your EIS wallet charge has been reversed."},422,origin);
+        } catch {
+          await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+          return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"The NIN verification succeeded, but PDF storage and wallet reconciliation need EIS support. Do not submit again."},202,origin);
+        }
+      }
       await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{provider_reference:ref||reference||null,provider_name:"Arewa Smart",progress_message:"Arewa Smart completed the request. EIS is saving the result securely before releasing it."}).catch(()=>null);
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
       return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:"Your provider result is ready. EIS is saving it securely; do not submit again."},202,origin);
