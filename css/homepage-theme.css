@@ -79,6 +79,70 @@ h1, h2, h3, h4, h5, h6 {
     border-color: var(--eis-teal-dark) !important;
 }
 
+/* Login / Sign up navigation — compact segmented selector */
+#nav-auth {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px;
+    border: 1px solid #e4ebeb;
+    border-radius: 10px;
+    background: #f3f6f6;
+}
+
+.site-header .nav-links #nav-auth .btn,
+.site-header .nav-links #nav-auth #btn-show-signup {
+    min-height: 36px !important;
+    padding: 0 15px !important;
+    border: 1px solid transparent !important;
+    border-radius: 7px !important;
+    background: transparent !important;
+    color: #586873 !important;
+    box-shadow: none !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    transition: background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease !important;
+}
+
+.site-header .nav-links #nav-auth .btn:hover {
+    background: #e8efee !important;
+    color: #174f4a !important;
+}
+
+.site-header .nav-links #nav-auth .btn.active,
+.site-header .nav-links #nav-auth #btn-show-signup.active {
+    border-color: #d7e7e3 !important;
+    background: #ffffff !important;
+    color: #116b61 !important;
+    box-shadow: 0 1px 3px rgba(20, 45, 78, .09) !important;
+}
+
+#nav-auth .btn::after {
+    content: none !important;
+    display: none !important;
+}
+
+#nav-auth .btn:focus-visible {
+    outline: 3px solid rgba(22, 133, 122, .2) !important;
+    outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+    #nav-auth {
+        gap: 2px;
+        padding: 3px;
+        border-radius: 9px;
+    }
+
+    .site-header .nav-links #nav-auth .btn,
+    .site-header .nav-links #nav-auth #btn-show-signup {
+        min-height: 34px !important;
+        padding: 0 11px !important;
+        font-size: 12px !important;
+    }
+}
+
 /* Hero section */
 #view-home .hero {
     background: var(--eis-page) !important;
