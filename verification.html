@@ -134,6 +134,13 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 .request-empty{padding:14px;border:1px dashed #d6e2e0;border-radius:9px;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:480px){.request-card{padding:12px}.request-card-head{gap:8px}.request-card-title{font-size:13px}.request-status{font-size:10px;padding:5px 7px}.request-actions{flex-direction:column}.request-download{width:100%}}
 
+.requests-access{display:flex;align-items:center;justify-content:space-between;gap:22px;margin:28px 0 8px;padding:22px 24px;border:1px solid #dce7e4;border-radius:12px;background:#fff;box-shadow:0 3px 12px rgba(20,39,48,.035)}
+.requests-access-copy{min-width:0}.requests-access-kicker{display:block;margin-bottom:7px;color:#16857a;font-size:10px;font-weight:800;letter-spacing:.09em}
+.requests-access h2{margin:0 0 6px;color:#14274e;font-size:18px;font-weight:750;letter-spacing:-.02em}
+.requests-access p{max-width:620px;margin:0;color:#71808a;font-size:12px;line-height:1.65}
+.requests-access-link{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:10px;min-height:42px;padding:10px 15px;border:1px solid #16857a;border-radius:7px;background:#16857a;color:#fff;text-decoration:none;font-size:12px;font-weight:750;transition:background .16s,border-color .16s}
+.requests-access-link:hover{background:#116d65;border-color:#116d65}.requests-access-link svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:600px){.requests-access{align-items:stretch;flex-direction:column;gap:14px;margin-top:22px;padding:17px 15px}.requests-access h2{font-size:16px}.requests-access p{font-size:11px}.requests-access-link{width:100%;min-height:44px}}
 </style>
 </head>
 <body>
@@ -152,10 +159,16 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
     <div><span class="wallet-label">EIS wallet balance</span><div class="wallet-balance-row"><strong id="wallet-balance">Checking…</strong><button type="button" class="wallet-visibility-toggle" id="wallet-balance-visibility" aria-label="Hide wallet balance" title="Hide wallet balance" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g class="eye-open"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></g><g class="eye-closed"><path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3.1 3.6M6.2 6.3C3.8 8 2.5 12 2.5 12s3.4 6 9.5 6c1.4 0 2.6-.3 3.7-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button></div></div>
   </section>
 
-  <section class="panel request-history" id="request-history-panel" aria-labelledby="request-history-title">
-    <h2 id="request-history-title">Your verification requests</h2>
-    <p class="panel-copy">Track every submitted request here. This list stays connected to your EIS account, even if you change device or sign in again.</p>
-    <div class="request-list" id="request-history-list" aria-live="polite"><div class="request-empty">Loading your verification history…</div></div>
+  <section class="requests-access" aria-labelledby="requests-access-title">
+    <div class="requests-access-copy">
+      <span class="requests-access-kicker">YOUR ACCOUNT</span>
+      <h2 id="requests-access-title">Your verification requests</h2>
+      <p>View every request you have submitted, follow progress updates and access completed results in one place.</p>
+    </div>
+    <a class="requests-access-link" href="verification-history.html">
+      <span>View your requests</span>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4l6 6-6 6"/></svg>
+    </a>
   </section>
 
   <section class="panel" id="service-panel">
@@ -1196,8 +1209,6 @@ async function initialize() {
   }
   currentUser = user;
   setupWalletBalanceVisibility();
-  await loadRequestHistory();
-  subscribeRequestHistory();
   try {
     const { data: imageSettings, error: imageSettingsError } = await supabase
       .from("site_settings").select("setting_value")
