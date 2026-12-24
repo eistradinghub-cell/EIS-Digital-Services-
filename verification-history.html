@@ -154,10 +154,17 @@ function resultHref(row) {
   return "verification.html?type=" + encodeURIComponent(typeForRequest(row)) +
     "&request_id=" + encodeURIComponent(row.id);
 }
-async function pdfHref(path) {
-  const {data,error} = await supabase.storage.from("verification-results").createSignedUrl(path,600);
-  if (error) throw error;
-  return data?.signedUrl || data?.signedURL || "";
+async function downloadPrivatePdf(path,filename) {
+  const {data:file,error} = await supabase.storage.from("verification-results").download(path);
+  if (error || !file) throw error || new Error("PDF is not available.");
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename || "EIS-verification-result.pdf";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url),60000);
 }
 async function loadEvents(requestId) {
   const {data,error} = await supabase.from("wallet_verification_request_events")
@@ -178,7 +185,7 @@ async function render() {
     const ref = "EIS-" + String(row.id).replace(/-/g,"").slice(0,12).toUpperCase();
     const isOpen = expanded.has(row.id);
     const resultActions = row.status === "succeeded"
-      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" href="#" rel="noopener">View / Download PDF</a>' : '') +
+      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(row.result_filename || "EIS-verification-result.pdf") + '" href="#">Download PDF</a>' : '') +
         (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
       : "";
     const resultPanel = expandedResults.has(row.id)
@@ -309,8 +316,7 @@ $("requests-list").addEventListener("click", async event => {
   if (pdf) {
     event.preventDefault();
     try {
-      const url = await pdfHref(pdf.dataset.pdf);
-      if (url) window.open(url,"_blank","noopener");
+      await downloadPrivatePdf(pdf.dataset.pdf,pdf.dataset.filename);
     } catch {
       alert("The PDF could not be opened right now. Please refresh and try again.");
     }
