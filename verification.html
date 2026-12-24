@@ -825,7 +825,7 @@ async function persistGeneratedVerificationPdf(blob,data,filename) {
 }
 
 function addStoredVerificationPdfDownload(data,container){
-  const link=document.createElement("a");link.href="#";link.textContent="Download EIS PDF";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";
+  const link=document.createElement("a");link.href="#";link.textContent="Download PDF slip";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";
   link.addEventListener("click",async event=>{
     if(link.dataset.ready==="true")return;
     event.preventDefault();link.textContent="Preparing secure PDF…";
@@ -833,7 +833,7 @@ function addStoredVerificationPdfDownload(data,container){
       const {data:file,error}=await supabase.storage.from("verification-results").download(String(data.result_storage_path||""));
       if(error||!file)throw error||new Error("PDF file is not available.");
       const url=URL.createObjectURL(file);
-      link.href=url;link.download=customerSafeText(data.result_filename||"EIS-NIN-verification-slip.pdf");link.dataset.ready="true";link.textContent="Download EIS PDF";
+      link.href=url;link.download=customerSafeText(data.result_filename||"EIS-NIN-verification-slip.pdf");link.dataset.ready="true";link.textContent="Download PDF slip";
       link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch(error){
       link.textContent="Try PDF download again";
@@ -845,7 +845,7 @@ function addStoredVerificationPdfDownload(data,container){
 
 function addEisSlipDownload(data,container){
   const link=document.createElement("a");link.href="#";link.textContent="Preparing your EIS PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
-  buildEisNinSlip(data).then(async blob=>{const filename="EIS-"+String(data.slip_code||"S701")+"-NIN-information-copy.pdf";try{await persistGeneratedVerificationPdf(blob,data,filename);}catch(error){console.warn("Generated EIS PDF could not be saved to request history:",error?.message||"storage_error");}const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download EIS PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(()=>{link.remove();message("Your verification succeeded, but the PDF could not be prepared. Please refresh and try downloading again.","error");});
+  buildEisNinSlip(data).then(async blob=>{const filename="EIS-"+String(data.slip_code||"S701")+"-NIN-information-copy.pdf";try{await persistGeneratedVerificationPdf(blob,data,filename);}catch(error){console.warn("Generated EIS PDF could not be saved to request history:",error?.message||"storage_error");}const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download PDF slip";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(()=>{link.remove();message("Your verification succeeded, but the PDF could not be prepared. Please refresh and try downloading again.","error");});
 }
 
 
@@ -1032,11 +1032,12 @@ function renderResult(data) {
   container.replaceChildren();
   const isEisNinSlip = data.eis_generated_slip === true && ["S701","S702","S703"].includes(String(data.slip_code || "").toUpperCase());
   const templateKey=templateKeyForResult(data);
-  if (isEisNinSlip) {
-    // Prefer the PDF already generated and stored securely by the server.
-    // Keep the browser generator only as a compatibility fallback for older requests.
-    if(data.result_storage_path) addStoredVerificationPdfDownload(data,container);
-    else addEisSlipDownload(data, container);
+  if (data.result_storage_path) {
+    // Prefer the original provider PDF stored securely by the server.
+    addStoredVerificationPdfDownload(data,container);
+  } else if (isEisNinSlip) {
+    // Compatibility fallback for older EIS-generated requests only.
+    addEisSlipDownload(data, container);
   } else if(templateKey){
     getVerificationTemplate(templateKey).then(template=>{
       if(template?.url){container.querySelectorAll("a.primary").forEach(a=>a.remove());addConfiguredTemplateDownload(data,container,template,templateKey);}
