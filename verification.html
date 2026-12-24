@@ -836,8 +836,8 @@ function selectService(service) {
 }
 async function invoke(action, body, key) {
   const functionName = selectedService?.handler === "extended"
-    ? "arewasmart-identity-services"
-    : "arewasmart-verification";
+    ? "eis-identity-services"
+    : "eis-verification";
   const { data, error } = await supabase.functions.invoke(functionName, {
     body: { action, ...body, idempotency_key: key },
     headers: { "Idempotency-Key": key }
@@ -955,9 +955,9 @@ $("verification-form").addEventListener("submit", async event => {
       clearRequestKey();
       await loadBalance();
     } else if (result.refunded || result.status === "failed") {
-      // A refunded provider failure is terminal. Do not automatically prepare
+      // A refunded request failure is terminal. Do not automatically prepare
       // another paid attempt: the customer must not be encouraged to retry
-      // while the upstream service is failing.
+      // while the service is unavailable.
       clearRequestKey();
       message("We could not complete this request. Any applicable EIS wallet charge has been reversed. Please contact EIS Support if you need help.", "error");
       await loadBalance();
@@ -1075,7 +1075,7 @@ function renderRequestHistory(rows) {
             if (!detailPanel.childElementCount) {
               const emptyResult = document.createElement("p");
               emptyResult.className = "request-progress";
-              emptyResult.textContent = "The provider confirmed completion, but did not return displayable identity fields.";
+              emptyResult.textContent = "Your request is complete, but there are no additional result details to display.";
               detailPanel.append(emptyResult);
             }
             card.append(detailPanel);
@@ -1184,13 +1184,13 @@ async function initialize() {
     console.warn("Service card images could not be loaded; using existing artwork:", imageError);
     serviceCardImageSettings = {};
   }
-  const [{ data, error: serviceError }, { data: nameSetting, error: nameError }, providerCatalog] = await Promise.all([
+  const [{ data, error: serviceError }, { data: nameSetting, error: nameError }, serviceCatalogResponse] = await Promise.all([
     supabase.from("services").select("id,name,price").in("name", names),
     supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle(),
-    supabase.functions.invoke("arewasmart-identity-services", { body: { action: "catalog" } }).catch(() => ({ data: null, error: true }))
+    supabase.functions.invoke("eis-identity-services", { body: { action: "catalog" } }).catch(() => ({ data: null, error: true }))
   ]);
-  const providerAvailability = providerCatalog?.data?.success === true && providerCatalog.data.availability && typeof providerCatalog.data.availability === "object"
-    ? providerCatalog.data.availability
+  const serviceAvailability = serviceCatalogResponse?.data?.success === true && serviceCatalogResponse.data.availability && typeof serviceCatalogResponse.data.availability === "object"
+    ? serviceCatalogResponse.data.availability
     : null;
   if(nameError)console.warn("Verification display names unavailable:",nameError);
   let nameValue=nameSetting?.setting_value;if(typeof nameValue==="string"){try{nameValue=JSON.parse(nameValue)}catch(_){nameValue={}}}
@@ -1222,13 +1222,13 @@ async function initialize() {
       const price = document.createElement("span");
       price.textContent = currency(service.price);
       const note = document.createElement("small");
-      const providerUnavailable = Boolean(providerAvailability && providerAvailability[config.name] === false);
-      note.textContent = providerUnavailable ? "Temporarily unavailable from provider" : config.description;
+      const serviceUnavailable = Boolean(serviceAvailability && serviceAvailability[config.name] === false);
+      note.textContent = serviceUnavailable ? "This service is temporarily unavailable. Please try again later." : config.description;
       const artwork = serviceCardArtwork(config.name, service.id); if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
       button.append(title, note, price);
-      if (providerUnavailable) {
+      if (serviceUnavailable) {
         button.disabled = true;
-        button.title = "Arewa Smart has not marked this service as available.";
+        button.title = "This service is temporarily unavailable.";
       } else {
         button.dataset.serviceId = service.id;
         button.setAttribute("aria-pressed", "false");
