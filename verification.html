@@ -533,8 +533,8 @@ const serviceCatalog = type === "tin"
       { name:"Standard NIN Slip (S702)", description:"Verify a NIN and generate its EIS PDF copy.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"NIN Basic Verification", description:"Basic NIN check.", handler:"legacy", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
       { name:"NIN Advanced Verification", description:"Detailed NIN check.", handler:"legacy", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"NIN Retrieval", description:"Find NIN using registered phone number.", handler:"extended", inputField:"phone_number", label:"Registered phone number", maxLength:11, pattern:"^\\d{11}$", mode:"tel" },
-      { name:"VNIN Slip (S704)", description:"Enter a valid VNIN to request and download its PDF slip.", handler:"extended", inputField:"nin", label:"VNIN number", maxLength:32, pattern:"^[A-Za-z0-9]{11,32}$", mode:"text" },
+      { name:"NIN Retrieval", description:"Find NIN using registered phone number.", handler:"extended", inputField:"phone_number", label:"Registered phone number", maxLength:11, pattern:"^\\d{10,11}$", mode:"tel" },
+      { name:"VNIN Slip (S704)", description:"Enter a valid VNIN to request and download its PDF slip.", handler:"extended", inputField:"nin", label:"VNIN number", maxLength:20, pattern:"^[A-Za-z0-9]{16,20}$", mode:"text" },
       { name:"NIN IPE Clearance", description:"Request IPE clearance using tracking ID.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" },
       { name:"NIN Personalisation", description:"Retrieve NIN details using your NIMC Tracking ID.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" }
     ];
@@ -1527,7 +1527,10 @@ async function initialize() {
   ]);
   const providerAvailability = providerCatalog?.data?.success === true && providerCatalog.data.availability && typeof providerCatalog.data.availability === "object"
     ? providerCatalog.data.availability
-    : null;
+    : Object.fromEntries(serviceCatalog.map(item => [item.name, false]));
+  const providerAvailabilityReasons = providerCatalog?.data?.availability_reasons && typeof providerCatalog.data.availability_reasons === "object"
+    ? providerCatalog.data.availability_reasons
+    : {};
   if(nameError)console.warn("Verification display names unavailable:",nameError);
   let nameValue=nameSetting?.setting_value;if(typeof nameValue==="string"){try{nameValue=JSON.parse(nameValue)}catch(_){nameValue={}}}
   serviceDisplayNames=nameValue&&typeof nameValue==="object"&&!Array.isArray(nameValue)?nameValue:{};
@@ -1559,7 +1562,7 @@ async function initialize() {
       price.textContent = currency(service.price);
       const note = document.createElement("small");
       const providerUnavailable = Boolean(providerAvailability && providerAvailability[config.name] === false);
-      note.textContent = providerUnavailable ? "Temporarily unavailable" : config.description;
+      note.textContent = providerUnavailable ? (providerAvailabilityReasons[config.name] || (providerCatalog?.data?.success === true ? "Temporarily unavailable" : "Provider availability could not be confirmed. Try again shortly.")) : config.description;
       const artwork = serviceCardArtwork(config.name, service.id); if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
       button.append(title, note, price);
       if (providerUnavailable) {
