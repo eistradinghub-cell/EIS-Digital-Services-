@@ -466,3 +466,16 @@ body:has(#view-home)>.site-header{
 @media(max-width:700px){
   #view-home .home-visual-logo-cac{flex-basis:36px!important;width:36px!important;height:36px!important}
 }
+
+
+/* Homepage preview: crisp, consistent outline icons for Marketplace and Support. */
+#view-home .home-visual-line-icon{
+  display:block!important;
+  width:18px!important;
+  height:18px!important;
+  flex:0 0 18px!important;
+  stroke:currentColor!important;
+}
+@media(max-width:600px){
+  #view-home .home-visual-line-icon{width:16px!important;height:16px!important;flex-basis:16px!important}
+}
