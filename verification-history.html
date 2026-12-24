@@ -186,7 +186,8 @@ async function render() {
     const isOpen = expanded.has(row.id);
     const resultActions = row.status === "succeeded"
       ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(row.result_filename || "EIS-verification-result.pdf") + '" href="#">Download PDF</a>' : '') +
-        (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
+        (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '') +
+        (!row.result_storage_path && !row.result_data_path ? '<span class="action" aria-disabled="true" style="color:#95620a;border-color:#ead8ad">Result unavailable · Contact support</span>' : '')
       : "";
     const resultPanel = expandedResults.has(row.id)
       ? '<div class="result-fields" data-result-panel="' + escapeHtml(row.id) + '"><div class="loading">Loading saved result…</div></div>'
