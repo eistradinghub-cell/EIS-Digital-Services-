@@ -51,6 +51,12 @@
             border-color: #d3e8e2;
         }
 
+        /* Never show a selection mark on an inactive auth option. */
+        #nav-auth .btn:not(.active)::after {
+            content: none !important;
+            display: none !important;
+        }
+
         #nav-auth .btn.active::after {
             content: "";
             position: absolute;
