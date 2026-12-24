@@ -306,14 +306,11 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
   pointer-events:none;
 }
 #request-panel>h2:first-child{
-  position:relative;margin:0 0 9px;padding-top:17px;
+  position:relative;margin:0 0 9px;padding-top:0;
   color:#14274e;font-size:clamp(20px,2.5vw,25px);
   font-weight:760;letter-spacing:-.045em;line-height:1.22;
 }
-#request-panel>h2:first-child::before{
-  content:"SELECTED SERVICE";display:block;margin-bottom:8px;
-  color:#16857a;font-size:10px;font-weight:800;letter-spacing:.14em;
-}
+#request-panel>h2:first-child::before{content:none;display:none}
 #request-panel>.panel-copy{
   position:relative;max-width:760px;margin:0 0 24px;
   color:#64747a;font-size:13px;line-height:1.7;
@@ -385,7 +382,7 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 }
 @media(max-width:600px){
  #request-panel{margin-top:15px;padding:17px 14px 18px;border-radius:15px}
- #request-panel>h2:first-child{padding-top:12px;font-size:19px}
+ #request-panel>h2:first-child{padding-top:0;font-size:19px}
  #request-panel>.panel-copy{margin-bottom:18px;font-size:12px;line-height:1.6}
  #verification-form{gap:13px}
  #verification-form>div:first-child{padding:13px;border-radius:11px}
