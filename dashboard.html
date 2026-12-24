@@ -2041,7 +2041,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
             <span class="customer-category-card-logo-wrap"><img class="customer-category-card-logo" src="https://nibss-plc.com.ng/wp-content/uploads/2023/08/NIBSS-logo.png" alt="NIBSS logo" loading="lazy" decoding="async"></span>
             <span class="customer-category-card-copy">Name and date of birth modifications</span>
         </button>
-        <button type="button" class="customer-category-card" data-service-category="nin">
+        <button type="button" class="customer-category-card" data-service-category="nin" data-category-image-key="nin">
             <span class="customer-category-card-title">NIN Modifications</span>
             <span class="customer-category-card-logo-wrap"><img class="customer-category-card-logo" src="/assets/nimc-national-identity-logo.webp" alt="NIMC logo" loading="lazy" decoding="async"></span>
             <span class="customer-category-card-copy">Name and date of birth modifications</span>
@@ -3811,8 +3811,10 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     overflow:hidden!important;
 }
 .dashboard-page .customer-category-card-logo{
-    max-height:62px!important;
-    max-width:min(100%,280px)!important;
+    width:100%!important;
+    height:100%!important;
+    max-height:100%!important;
+    max-width:100%!important;
     object-fit:contain!important;
     object-position:center!important;
 }
@@ -3832,8 +3834,12 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
         margin:2px 0!important;
     }
     .dashboard-page .customer-category-card-logo{
-        max-height:50px!important;
-        max-width:min(100%,220px)!important;
+        width:100%!important;
+        height:100%!important;
+        max-height:100%!important;
+        max-width:100%!important;
+        object-fit:contain!important;
+        object-position:center!important;
     }
     .dashboard-page .customer-category-card-copy{
         font-size:10.5px!important;
@@ -3850,7 +3856,10 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
         flex-basis:48px!important;
     }
     .dashboard-page .customer-category-card-logo{
-        max-height:44px!important;
+        width:100%!important;
+        height:100%!important;
+        max-height:100%!important;
+        max-width:100%!important;
     }
 }
 </style>
