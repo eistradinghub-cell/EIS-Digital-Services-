@@ -1183,10 +1183,14 @@ async function initialize() {
     console.warn("Service card images could not be loaded; using existing artwork:", imageError);
     serviceCardImageSettings = {};
   }
-  const [{ data, error: serviceError }, { data: nameSetting, error: nameError }] = await Promise.all([
+  const [{ data, error: serviceError }, { data: nameSetting, error: nameError }, providerCatalog] = await Promise.all([
     supabase.from("services").select("id,name,price").in("name", names),
-    supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle()
+    supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle(),
+    supabase.functions.invoke("arewasmart-identity-services", { body: { action: "catalog" } }).catch(() => ({ data: null, error: true }))
   ]);
+  const providerAvailability = providerCatalog?.data?.success === true && providerCatalog.data.availability && typeof providerCatalog.data.availability === "object"
+    ? providerCatalog.data.availability
+    : null;
   if(nameError)console.warn("Verification display names unavailable:",nameError);
   let nameValue=nameSetting?.setting_value;if(typeof nameValue==="string"){try{nameValue=JSON.parse(nameValue)}catch(_){nameValue={}}}
   serviceDisplayNames=nameValue&&typeof nameValue==="object"&&!Array.isArray(nameValue)?nameValue:{};
@@ -1217,12 +1221,18 @@ async function initialize() {
       const price = document.createElement("span");
       price.textContent = currency(service.price);
       const note = document.createElement("small");
-      note.textContent = config.description;
+      const providerUnavailable = Boolean(providerAvailability && providerAvailability[config.name] === false);
+      note.textContent = providerUnavailable ? "Temporarily unavailable from provider" : config.description;
       const artwork = serviceCardArtwork(config.name, service.id); if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
       button.append(title, note, price);
-      button.dataset.serviceId = service.id;
-      button.setAttribute("aria-pressed", "false");
-      button.addEventListener("click", () => selectService({ ...service, handler: config.handler }));
+      if (providerUnavailable) {
+        button.disabled = true;
+        button.title = "Arewa Smart has not marked this service as available.";
+      } else {
+        button.dataset.serviceId = service.id;
+        button.setAttribute("aria-pressed", "false");
+        button.addEventListener("click", () => selectService({ ...service, handler: config.handler }));
+      }
     }
     container.append(button);
   });

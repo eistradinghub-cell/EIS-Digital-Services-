@@ -179,6 +179,23 @@ Deno.serve(async(req:Request)=>{
     const user=auth.user;
     let body:any; try{body=await req.json();}catch{return reply({error:"Invalid request body."},400,origin);}
     const action=String(body.action||"submit");
+    if(action==="catalog") {
+      const checked=await providerFetch("/prices",token);
+      if(!checked.response.ok||!success(checked.payload)) return reply({error:"Arewa Smart service availability could not be confirmed."},503,origin);
+      const rows=flattenRows(checked.payload?.data ?? checked.payload);
+      const activeCodes=new Set(rows.filter(x=>x?.is_active===true||/available|active/i.test(String(x?.status||""))).map(x=>String(x?.code??x?.field_code??"")).filter(Boolean));
+      const availability=Object.fromEntries(Object.entries(SERVICES).map(([name,config])=>{
+        const required=config.code==="S701"||config.code==="S702"||config.code==="S703"
+          ? ["610"]
+          : config.code==="S704"
+            ? ["S704","V606"]
+            : config.kind==="bvn_slip"
+              ? [config.code,"600"]
+              : [config.code];
+        return [name,required.every(code=>activeCodes.has(code))];
+      }));
+      return reply({success:true,availability,active_price_count:activeCodes.size},200,origin);
+    }
     const idem=String(req.headers.get("Idempotency-Key")||body.idempotency_key||"");
     if(!/^[A-Za-z0-9._:-]{16,128}$/.test(idem)) return reply({error:"A valid request reference is required."},400,origin);
 
