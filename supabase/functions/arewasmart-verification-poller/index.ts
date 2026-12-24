@@ -43,9 +43,12 @@ async function rpc(name: string, args: Record<string, unknown>, serviceKey: stri
 }
 
 function providerSuccess(payload: any) {
-  const status = String(payload?.status ?? "").toLowerCase();
-  return ["success", "completed", "successful", "approved", "resolved", "true"].includes(status) ||
-    payload?.status === true || payload?.success === true;
+  const nested = payload?.data && typeof payload.data === "object" && !Array.isArray(payload.data)
+    ? payload.data
+    : null;
+  const statuses = [payload?.status, nested?.status].map(value => String(value ?? "").toLowerCase());
+  return statuses.some(status => ["success", "completed", "successful", "approved", "resolved", "true"].includes(status)) ||
+    payload?.status === true || nested?.status === true || payload?.success === true;
 }
 
 function flattenRows(value: any): any[] {
@@ -106,10 +109,16 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
   const root = String(row.user_id) + "/" + String(row.request_id);
   const jsonPath = root + "/result.json";
   const safeData = data && typeof data === "object" ? { ...data } : { result: data ?? null };
-  const encodedPdf = typeof safeData.pdf_base64 === "string" && safeData.pdf_base64.startsWith("JVBER")
-    ? safeData.pdf_base64
-    : "";
+  const nestedData = safeData.data && typeof safeData.data === "object" ? { ...safeData.data } : null;
+  const encodedPdf = [
+    safeData.pdf_base64,
+    nestedData?.pdf_base64
+  ].find(value => typeof value === "string" && value.startsWith("JVBER")) || "";
   delete safeData.pdf_base64;
+  if (nestedData) {
+    delete nestedData.pdf_base64;
+    safeData.data = nestedData;
+  }
   const jsonBytes = new TextEncoder().encode(JSON.stringify(safeData));
   if (jsonBytes.byteLength > 8 * 1024 * 1024) throw new Error("Provider result is too large to store safely.");
   await uploadObject(jsonPath, jsonBytes, "application/json", serviceKey);
@@ -123,7 +132,7 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
     await uploadObject(pdfPath, bytes, "application/pdf", serviceKey);
     filename = String(data?.filename || filename).replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 120);
   } else {
-    const remote = String(data?.file_url || data?.nin_slip_url || "").trim();
+    const remote = String(data?.file_url || data?.nin_slip_url || data?.pdf_url || data?.document_url || data?.download_url || "").trim();
     if (remote) {
       const url = new URL(remote);
       const allowedHosts = new Set([
@@ -155,7 +164,11 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
 
   const patch: Record<string, unknown> = {
     result_data_path: jsonPath,
-    progress_message: pdfPath ? "Your verification and PDF are ready." : "The provider has completed your verification. Your result is ready."
+    last_provider_status: "completed",
+    last_provider_check_at: new Date().toISOString(),
+    next_provider_check_at: null,
+    updated_at: new Date().toISOString(),
+    progress_message: pdfPath ? "Arewa Smart has completed your request. Your PDF result is ready to view and download." : "Arewa Smart has completed your request. Your information result is ready to view."
   };
   if (pdfPath) {
     patch.result_storage_path = pdfPath;
@@ -178,7 +191,9 @@ async function updatePending(row: any, message: string, providerStatus: string, 
   const patch = {
     last_provider_status: providerStatus.slice(0, 80),
     progress_message: message.slice(0, 300),
-    next_provider_check_at: new Date(Date.now() + delay * 1000).toISOString()
+    last_provider_check_at: new Date().toISOString(),
+    next_provider_check_at: new Date(Date.now() + delay * 1000).toISOString(),
+    updated_at: new Date().toISOString()
   };
   const response = await rest(
     "wallet_verification_requests?id=eq." + encodeURIComponent(String(row.request_id)),
@@ -209,6 +224,11 @@ async function processRequest(row: any, token: string, serviceKey: string) {
   // Some Arewa status endpoints wrap the result in data; NIN IPE may return
   // its status fields at the top level. Preserve either response shape.
   const data = payload?.data && typeof payload.data === "object" ? payload.data : payload;
+  // Preserve the full provider envelope as well as nested result fields. Different
+  // Arewa services return status/comment at the top level and documents under data.
+  const resultEnvelope = payload?.data && typeof payload.data === "object"
+    ? { ...payload, ...payload.data, data: payload.data }
+    : payload;
   const state = String(data?.status ?? payload?.status ?? payload?.success ?? "").toLowerCase();
 
   if (!checked.response.ok || !payload || !providerSuccess(payload)) {
@@ -257,7 +277,7 @@ async function processRequest(row: any, token: string, serviceKey: string) {
 
   let stored: { jsonPath: string; pdfPath: string | null; filename: string };
   try {
-    stored = await saveProviderResult(row, data, token, serviceKey);
+    stored = await saveProviderResult(row, resultEnvelope, token, serviceKey);
   } catch {
     await updatePending(row, "Arewa Smart has completed the request. EIS is securely saving your result before marking it ready.", "completed_saving_result", serviceKey);
     return "pending";
@@ -265,7 +285,7 @@ async function processRequest(row: any, token: string, serviceKey: string) {
 
   await rpc("wallet_complete_arewasmart_verification", {
     p_request_id: row.request_id,
-    p_provider_reference: String(data.reference || data.transaction_ref || row.provider_reference),
+    p_provider_reference: String(resultEnvelope.reference || resultEnvelope.trx_ref || resultEnvelope.transaction_ref || row.provider_reference),
     p_provider_cost: cost,
     p_safe_result: {
       provider: "Arewa Smart",
@@ -303,12 +323,22 @@ Deno.serve(async (request: Request) => {
       ).map(item => String(item?.code ?? item?.field_code ?? "")).filter(Boolean));
       const requiredCodes = ["V105","801","800","45","002","005","S701","S702","S703","S704","S705","S706","S707","S708","610","V606","600","V600"];
       const serviceAvailability = Object.fromEntries(requiredCodes.map(code => [code, activeCodes.has(code)]));
+      const trackedPrices = priceRows
+        .filter(item => ["45","002","005"].includes(String(item?.code ?? item?.field_code ?? "")))
+        .map(item => ({
+          code: String(item.code ?? item.field_code),
+          name: String(item.name ?? item.service ?? ""),
+          price: Number(item.price),
+          currency: String(item.currency ?? "NGN"),
+          active: Boolean(item.is_active === true || /available|active/i.test(String(item.status || "")))
+        }));
       return json({
         success: true,
         provider: "Arewa Smart",
         prices_endpoint: "reachable",
         active_price_count: activeCodes.size,
-        service_availability: serviceAvailability
+        service_availability: serviceAvailability,
+        tracked_service_prices: trackedPrices
       });
     }
 

@@ -120,9 +120,12 @@ Deno.serve(async (request: Request) => {
 
     const providerType = normalizeServiceType(data.service_type || data.service_name || data.service);
     const supportedType = MATCHABLE_TYPES.has(providerType) ? providerType : "";
-    const filters = refs.map(value => "provider_reference.eq." + value).join(",");
+    const filters = refs.flatMap(value => [
+      "provider_reference.eq." + value,
+      "provider_transaction_ref.eq." + value
+    ]).join(",");
     const query = new URLSearchParams({
-      select: "id,service_type,provider_reference,status",
+      select: "id,service_type,provider_reference,provider_transaction_ref,status",
       or: "(" + filters + ")",
       status: "in.(processing,unknown)",
       order: "created_at.desc",
@@ -160,6 +163,8 @@ Deno.serve(async (request: Request) => {
       {
         last_provider_status: providerStatus,
         progress_message: message,
+        ...(reference ? { provider_transaction_ref: reference } : {}),
+        ...(trackingId && !row.provider_reference ? { provider_reference: trackingId } : {}),
         next_provider_check_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       }
