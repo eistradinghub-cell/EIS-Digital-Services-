@@ -843,7 +843,7 @@ async function invoke(action, body, key) {
     headers: { "Idempotency-Key": key }
   });
   if (error) {
-    if (selectedService?.handler === "extended") throw new Error("We could not process this request right now. Please contact EIS Support if the issue continues.");
+    throw new Error("We could not process this request right now. Please contact EIS Support if the issue continues.");
     let detail = null;
     try { detail = await error.context?.json(); } catch {}
     throw new Error(detail?.error || detail?.message || error.message || "Verification request failed.");
@@ -890,7 +890,7 @@ async function checkStatus() {
       message("Your request is still being processed. Do not submit it again. Check the status again later.", "info");
     }
   } catch (error) {
-    message(selectedService?.handler === "extended" ? "We could not refresh your request status right now. Please try again later." : (error.message || "Could not check the request status."), "error");
+    message("We could not refresh your request status right now. Please try again later.", "error");
   } finally {
     busy = false;
     $("check-status-button").disabled = false;
@@ -969,7 +969,7 @@ $("verification-form").addEventListener("submit", async event => {
       throw new Error(selectedService?.handler === "extended" ? "We could not complete this request. Please contact EIS Support if the issue continues." : (result.error || "The verification could not be completed."));
     }
   } catch (error) {
-    message(selectedService?.handler === "extended" ? "We could not complete this request right now. Please contact EIS Support if the issue continues." : (error.message || "Verification could not be completed."), "error");
+    message("We could not complete this request right now. Please contact EIS Support if the issue continues.", "error");
     // Keep the idempotency key when the outcome is uncertain so a retry cannot debit twice.
     $("check-status-button").hidden = Boolean(!activeIdempotencyKey);
   } finally {
