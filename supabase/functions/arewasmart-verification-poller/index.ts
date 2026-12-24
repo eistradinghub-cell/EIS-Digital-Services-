@@ -151,6 +151,7 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
       }
       const response = await fetch(url, {
         headers: { Authorization: "Bearer " + token, Accept: "application/pdf" },
+        redirect: "error",
         signal: AbortSignal.timeout(20000)
       });
       if (!response.ok) throw new Error("Provider document is not available yet.");
