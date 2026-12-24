@@ -224,7 +224,7 @@ async function saveResultFiles(userId:string,requestId:string,data:any,token:str
   await uploadVerificationObject(dataPath,jsonBytes,"application/json",key);
 
   let pdfPath:string|null=null;
-  let filename="EIS-verification-result.pdf";
+  let filename=String(data?.filename||data?.file_name||"EIS-verification-result.pdf").replace(/[^a-zA-Z0-9._-]/g,"-").slice(0,120);
   if(encodedPdf) {
     const bytes=base64Bytes(encodedPdf);
     if(bytes.byteLength>14*1024*1024) throw new Error("Provider PDF exceeds the allowed file size.");
@@ -713,7 +713,7 @@ Deno.serve(async(req:Request)=>{
     const actual=slipActual+verifyActual;
     if(!Number.isFinite(actual)||actual<0||actual>retail){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"Provider charge needs reconciliation. Do not submit again."},202,origin);}
     const ref=String(p.transaction_ref||d.reference||reference||"");
-    const providerPdf=extractProviderPdf(p);
+    providerPdf=extractProviderPdf(p);
     const resultData=isEisGeneratedNinSlip
       ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,eis_reference:"EIS-"+requestId,request_id:requestId,transaction_ref:ref||reference}
       : config.slip?{...d,...p,pdf_base64:providerPdf.encoded,file_url:providerPdf.remote,filename:String(p.filename||d.filename||"ArewaSmart-identity-slip.pdf"),slip_name:String(p.slip_name||d.slip_name||service.name),transaction_ref:ref}:d;
