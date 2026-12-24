@@ -166,7 +166,7 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 
   <section class="panel" id="request-panel" hidden>
     <h2 id="selected-service-title">Verification details</h2>
-    <p class="panel-copy" id="selected-service-copy">Enter the number carefully. Your identity number is sent securely to Arewa Smart for this request only.</p>
+    <p class="panel-copy" id="selected-service-copy">Enter the number carefully. Your information is submitted securely through EIS for this request.</p>
     <form id="verification-form" class="form-grid">
       <div>
         <label id="identity-label" for="identity-number">Identity number</label>
@@ -227,7 +227,7 @@ const serviceCatalog = type === "tin"
     ];
 const names = serviceCatalog.map(service => service.name);
 $("page-title").textContent = type === "tin" ? "TIN Verification" : type === "cac" ? "CAC Verification" : type === "bvn" ? "BVN Verifications" : "NIN Verifications";
-$("page-copy").textContent = type === "tin" ? "Verify an individual or corporate 10-digit Tax Identification Number (TIN) using Arewa Smart. The service fee is taken from your EIS wallet." : type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
+$("page-copy").textContent = type === "tin" ? "Verify an individual or corporate 10-digit Tax Identification Number (TIN). The service fee is taken from your EIS wallet." : type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
 
 let currentUser = null;
 let serviceCardImageSettings = {};
@@ -284,7 +284,7 @@ $("page-title").textContent = type === "tin" ? "TIN Verification" : type === "bv
 /* Keep BVN and NIN pages visually consistent; only their identity-specific content changes. */
 $("page-title").style.color = "var(--teal)";
 const pageCopy = $("page-copy");
-pageCopy.textContent = type === "cac" ? "Verify a registered company or business name using its CAC Registration Number or Tax Identification Number (TIN). The fee is deducted from your EIS wallet only after the provider confirms the result." : "Choose a " + identityLabel + " verification service. The fee is deducted from your EIS wallet after the provider confirms the request.";
+pageCopy.textContent = type === "cac" ? "Verify a registered company or business name using its CAC Registration Number or Tax Identification Number (TIN). The fee is deducted from your EIS wallet after EIS confirms the result." : "Choose a " + identityLabel + " verification service. The fee is deducted from your EIS wallet after EIS confirms the request.";
 pageCopy.hidden = false;
 $("identity-label").textContent = identityLabel + " number";
 $("identity-number").inputMode = type === "cac" ? "text" : "numeric";
@@ -367,9 +367,6 @@ function safeDisplayData(data) {
     phoneNumber: data.phoneNumber || data.phone_number || data.phone,
     nin: data.nin || data.NIN,
     bvn: data.bvn || data.BVN,
-    status: data.status,
-    comment: data.comment,
-    reference: data.reference || data.transaction_ref || data.transactionRef,
     residentialAddress: data.residentialAddress || data.address,
     stateOfOrigin: data.stateOfOrigin || data.state_of_origin,
     lgaOfOrigin: data.lgaOfOrigin || data.lga_of_origin,
@@ -381,7 +378,10 @@ function safeDisplayData(data) {
     tin: data.tin || data.TIN,
     email: data.email,
     phone: data.phone || data.phone_number,
-    taxOffice: data.tax_office || data.taxOffice
+    taxOffice: data.tax_office || data.taxOffice,
+    result_storage_path: data.result_storage_path,
+    result_data_path: data.result_data_path,
+    result_filename: data.result_storage_path ? "EIS-verification-result.pdf" : undefined
   };
   return Object.fromEntries(Object.entries(fields).filter(([, value]) =>
     value !== undefined && value !== null && String(value).trim() !== ""
@@ -514,7 +514,7 @@ function addStoredVerificationPdfDownload(data,container){
       const {data:file,error}=await supabase.storage.from("verification-results").download(String(data.result_storage_path||""));
       if(error||!file)throw error||new Error("PDF file is not available.");
       const url=URL.createObjectURL(file);
-      link.href=url;link.download=String(data.result_filename||"EIS-NIN-verification-slip.pdf");link.dataset.ready="true";link.textContent="Download EIS PDF";
+      link.href=url;link.download="EIS-verification-result.pdf";link.dataset.ready="true";link.textContent="Download EIS PDF";
       link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch(error){
       link.textContent="Try PDF download again";
@@ -607,15 +607,14 @@ async function buildConfiguredTemplatePdf(data,template){
  residentialAddress:["residentialAddress","residential_address","address","full_address"],stateOfOrigin:["stateOfOrigin","state_of_origin"],
  lgaOfOrigin:["lgaOfOrigin","lga_of_origin"],stateOfResidence:["stateOfResidence","state_of_residence"],lgaOfResidence:["lgaOfResidence","lga_of_residence"],
  nationality:["nationality","country"],photo:["photo","photograph","image","picture","passport_photo","photo_url","passport"],
- reference:["reference","transaction_ref","transaction_reference","request_id"],providerReference:["providerReference","provider_reference","provider_ref"],
- status:["status","verification_status"],issueDate:["issueDate","issue_date","date_issued"],trackingId:["trackingId","tracking_id","document_number","slip_number"]
+ status:["status","verification_status"],issueDate:["issueDate","issue_date","date_issued"]
 };
  const pathValue=(obj,path)=>String(path||"").split(".").reduce((v,k)=>v&&typeof v==="object"?v[k]:undefined,obj);
  const pick=(keys)=>{for(const k of keys||[]){let v=pathValue(raw,k);if(v===undefined||v===null||v==="")v=pathValue(data,k);if(v!==undefined&&v!==null&&typeof v!=="object"&&String(v).trim())return String(v).trim();}return "";};
  const pickPhoto=()=>{for(const k of aliases.photo){const value=pathValue(raw,k)??pathValue(data,k);if(typeof value==="string"&&value.trim())return value.trim();}return "";};
  let elements=Array.isArray(template.elements)?template.elements:[];
  if(!elements.length)elements=Object.entries(template.fields||{}).map(([field,c])=>({kind:"field",field,...c,width:30,height:5}));
- const valueFor=e=>e.kind==="field"?(e.field==="custom"?pick([e.customField]):pick(aliases[e.field]||[e.field])):"";
+ const valueFor=e=>e.kind==="field"?(e.field==="custom"?( /(provider|arewa|api|vendor|tracking|transaction.?ref|request.?id)/i.test(String(e.customField||"")) ? "" : pick([e.customField])):pick(aliases[e.field]||[e.field])):"";
  const addRemoteImage=async(src,x,y,ww,hh)=>{let dataUrl=src;if(/^https?:/i.test(src)){const r=await fetch(src,{mode:"cors"});if(!r.ok)throw new Error("Customer photo could not be loaded.");const b=await r.blob();dataUrl=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b);});}const fmt=String(dataUrl).startsWith("data:image/png")?"PNG":String(dataUrl).startsWith("data:image/webp")?"WEBP":"JPEG";doc.addImage(dataUrl,fmt,x,y,ww,hh,undefined,"FAST");};
  for(const el of elements){
   if(el.visible===false)continue;
@@ -705,9 +704,6 @@ function renderResult(data) {
     ["Email", data.email],
     ["Phone number", data.phone || data.phone_number],
     ["Tax office", data.tax_office || data.taxOffice],
-    ["Request status", data.status],
-    ["Provider note", data.comment],
-    ["Reference", data.reference]
   ].filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== "");
   const container = $("result-fields");
   container.replaceChildren();
@@ -725,24 +721,11 @@ function renderResult(data) {
       else if(!/^S70[1-8]$/.test(String(data.slip_code||data.service_code||"").toUpperCase()))addEisIdentityCopyDownload(data,container);
     });
   } else if (data.eis_generated_slip === true) addEisSlipDownload(data, container);
-  const personalisationPdf = String(data.file_url || data.nin_slip_url || "").trim();
-  if (personalisationPdf && /^https:\/\//i.test(personalisationPdf)) {
-    const download = document.createElement("a");
-    download.href = personalisationPdf;
-    download.target = "_blank";
-    download.rel = "noopener noreferrer";
-    download.textContent = "Download NIN Personalisation PDF";
-    download.className = "primary";
-    download.style.display = "block";
-    download.style.textAlign = "center";
-    download.style.textDecoration = "none";
-    download.style.marginTop = "12px";
-    container.append(download);
-  }
+  if (data.result_storage_path && !data.eis_generated_slip) addStoredVerificationPdfDownload(data, container);
   if (typeof data.pdf_base64 === "string" && data.pdf_base64.startsWith("JVBER")) {
     const download = document.createElement("a");
     download.href = "data:application/pdf;base64," + data.pdf_base64;
-    download.download = String(data.filename || "EIS-identity-slip.pdf");
+    download.download = "EIS-verification-result.pdf";
     download.textContent = "Download PDF slip";
     download.className = "primary";
     download.style.display = "block";
@@ -856,13 +839,14 @@ function selectService(service) {
 }
 async function invoke(action, body, key) {
   const functionName = selectedService?.handler === "extended"
-    ? "arewasmart-identity-services"
-    : "arewasmart-verification";
+    ? "eis-identity-services"
+    : "eis-verification";
   const { data, error } = await supabase.functions.invoke(functionName, {
     body: { action, ...body, idempotency_key: key },
     headers: { "Idempotency-Key": key }
   });
   if (error) {
+    throw new Error("We could not process this request right now. Please contact EIS Support if the issue continues.");
     let detail = null;
     try { detail = await error.context?.json(); } catch {}
     throw new Error(detail?.error || detail?.message || error.message || "Verification request failed.");
@@ -880,7 +864,7 @@ async function checkStatus() {
     if (result.status === "succeeded" || (result.verified && result.data)) {
       const hasSavedResult = Boolean(result.data || result.result_data_path || result.result_storage_path);
       if (!hasSavedResult) {
-        message("The provider marked this request complete, but EIS has no saved result file. Please contact EIS support; do not submit or pay for the same request again.", "error");
+        message("Your request is still being prepared. Please contact EIS Support if the result remains unavailable. Do not submit or pay for the same request again.", "error");
         $("check-status-button").hidden = false;
         return;
       }
@@ -888,7 +872,7 @@ async function checkStatus() {
       const savedKey = "eis_arewa_result_" + currentUser.id + "_" + selectedService.id;
       let saved = null;
       try { saved = JSON.parse(sessionStorage.getItem(savedKey) || "null"); } catch {}
-      const finalData = result.data ? { ...result.data, request_id: activeVerificationRequestId } : saved?.data;
+      const finalData = result.data ? { ...result.data, request_id: activeVerificationRequestId, result_storage_path: result.result_storage_path || result.data.result_storage_path, result_data_path: result.result_data_path || result.data.result_data_path, result_filename: "EIS-verification-result.pdf" } : saved?.data;
       if (finalData) {
         renderResult(finalData);
         sessionStorage.setItem(savedKey, JSON.stringify({ fingerprint: activeFingerprint || saved?.fingerprint || "restored", data: finalData }));
@@ -906,10 +890,10 @@ async function checkStatus() {
       clearRequestKey();
       await loadBalance();
     } else {
-      message("Your request is still being reconciled. Do not submit it again. Check the status again later.", "info");
+      message("Your request is still being processed. Do not submit it again. Check the status again later.", "info");
     }
   } catch (error) {
-    message(error.message || "Could not check the request status.", "error");
+    message("We could not refresh your request status right now. Please try again later.", "error");
   } finally {
     busy = false;
     $("check-status-button").disabled = false;
@@ -959,11 +943,12 @@ $("verification-form").addEventListener("submit", async event => {
     }, key);
     if (result.verified && result.data) {
       activeVerificationRequestId = String(result.request_id || result.data?.request_id || activeVerificationRequestId || "");
-      const displayData = result.data?.eis_generated_slip === true
-        ? { ...result.data, request_id: activeVerificationRequestId, ...result.data.identity_data, ...safeDisplayData(result.data.identity_data || {}) }
+      const responseData = { ...result.data, result_storage_path: result.result_storage_path || result.data.result_storage_path, result_data_path: result.result_data_path || result.data.result_data_path, result_filename: "EIS-verification-result.pdf" };
+      const displayData = responseData.eis_generated_slip === true
+        ? { ...responseData, request_id: activeVerificationRequestId, ...responseData.identity_data, ...safeDisplayData(responseData.identity_data || {}) }
         : config?.name?.includes("Slip") || config?.name === "VNIN Slip (S704)"
-          ? result.data
-          : safeDisplayData(result.data);
+          ? responseData
+          : safeDisplayData(responseData);
       sessionStorage.setItem("eis_arewa_result_" + currentUser.id + "_" + selectedService.id,
         JSON.stringify({ fingerprint: activeFingerprint, data: displayData }));
       renderResult(displayData);
@@ -974,22 +959,21 @@ $("verification-form").addEventListener("submit", async event => {
       clearRequestKey();
       await loadBalance();
     } else if (result.refunded || result.status === "failed") {
-      // A refunded provider failure is terminal. Do not automatically prepare
+      // A refunded request failure is terminal. Do not automatically prepare
       // another paid attempt: the customer must not be encouraged to retry
-      // while the upstream service is failing.
+      // while the service is unavailable.
       clearRequestKey();
-      const providerMessage = String(result.error || result.message || "The provider could not complete this request.");
-      message(providerMessage + " Your EIS wallet charge has been reversed. Please do not retry this service until it is available again.", "error");
+      message("We could not complete this request. Any applicable EIS wallet charge has been reversed. Please contact EIS Support if you need help.", "error");
       await loadBalance();
     } else if (result.pending || result.status === "unknown" || result.existing) {
-      message(result.message || "Your request is being processed. Do not submit it again.", "info");
+      message("Your request is being processed. Do not submit it again. EIS will update you when the result is ready.", "info");
       $("check-status-button").hidden = false;
       await loadBalance();
     } else {
-      throw new Error(result.error || "The verification could not be completed.");
+      throw new Error(selectedService?.handler === "extended" ? "We could not complete this request. Please contact EIS Support if the issue continues." : (result.error || "The verification could not be completed."));
     }
   } catch (error) {
-    message(error.message || "Verification could not be completed.", "error");
+    message("We could not complete this request right now. Please contact EIS Support if the issue continues.", "error");
     // Keep the idempotency key when the outcome is uncertain so a retry cannot debit twice.
     $("check-status-button").hidden = Boolean(!activeIdempotencyKey);
   } finally {
@@ -1002,7 +986,7 @@ $("verification-form").addEventListener("submit", async event => {
 
 const REQUEST_STATUS_LABELS = {
   processing: "Processing",
-  unknown: "Awaiting provider",
+  unknown: "Processing",
   succeeded: "Ready",
   failed: "Not completed"
 };
@@ -1044,8 +1028,8 @@ function renderRequestHistory(rows) {
     const progress = document.createElement("p");
     progress.className = "request-progress";
     progress.textContent = row.status === "succeeded" && !hasSavedResult
-      ? "The provider previously marked this request complete, but EIS has no saved result file for it. Please contact EIS support before paying for another request."
-      : (row.progress_message || (row.status === "succeeded" ? "Your result is ready." : "Your request is being processed."));
+      ? "Your request is still being prepared. Please contact EIS Support if the result remains unavailable. Do not submit again."
+      : (row.status === "failed" ? "We could not complete this request. Please check your EIS wallet history or contact EIS Support." : (row.status === "succeeded" ? "Your result is ready." : "Your request is being processed. EIS will update this page when your result is ready."));
     const meta = document.createElement("div");
     meta.className = "request-meta";
     const ref = document.createElement("span");
@@ -1095,7 +1079,7 @@ function renderRequestHistory(rows) {
             if (!detailPanel.childElementCount) {
               const emptyResult = document.createElement("p");
               emptyResult.className = "request-progress";
-              emptyResult.textContent = "The provider confirmed completion, but did not return displayable identity fields.";
+              emptyResult.textContent = "Your request is complete, but there are no additional result details to display.";
               detailPanel.append(emptyResult);
             }
             card.append(detailPanel);
@@ -1150,7 +1134,7 @@ async function loadRequestHistory() {
   if (!currentUser) return;
   const { data, error } = await supabase
     .from("wallet_verification_requests")
-    .select("id,service_id,service_type,status,progress_message,created_at,updated_at,completed_at,charged_amount,wallet_charged,result_storage_path,result_data_path,result_filename,result_mime_type")
+    .select("id,service_id,service_type,status,created_at,updated_at,completed_at,charged_amount,wallet_charged,result_storage_path,result_data_path,result_mime_type")
     .eq("user_id", currentUser.id)
     .order("created_at", { ascending: false })
     .limit(30);
@@ -1204,13 +1188,13 @@ async function initialize() {
     console.warn("Service card images could not be loaded; using existing artwork:", imageError);
     serviceCardImageSettings = {};
   }
-  const [{ data, error: serviceError }, { data: nameSetting, error: nameError }, providerCatalog] = await Promise.all([
+  const [{ data, error: serviceError }, { data: nameSetting, error: nameError }, serviceCatalogResponse] = await Promise.all([
     supabase.from("services").select("id,name,price").in("name", names),
     supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle(),
-    supabase.functions.invoke("arewasmart-identity-services", { body: { action: "catalog" } }).catch(() => ({ data: null, error: true }))
+    supabase.functions.invoke("eis-identity-services", { body: { action: "catalog" } }).catch(() => ({ data: null, error: true }))
   ]);
-  const providerAvailability = providerCatalog?.data?.success === true && providerCatalog.data.availability && typeof providerCatalog.data.availability === "object"
-    ? providerCatalog.data.availability
+  const serviceAvailability = serviceCatalogResponse?.data?.success === true && serviceCatalogResponse.data.availability && typeof serviceCatalogResponse.data.availability === "object"
+    ? serviceCatalogResponse.data.availability
     : null;
   if(nameError)console.warn("Verification display names unavailable:",nameError);
   let nameValue=nameSetting?.setting_value;if(typeof nameValue==="string"){try{nameValue=JSON.parse(nameValue)}catch(_){nameValue={}}}
@@ -1242,13 +1226,13 @@ async function initialize() {
       const price = document.createElement("span");
       price.textContent = currency(service.price);
       const note = document.createElement("small");
-      const providerUnavailable = Boolean(providerAvailability && providerAvailability[config.name] === false);
-      note.textContent = providerUnavailable ? "Temporarily unavailable from provider" : config.description;
+      const serviceUnavailable = Boolean(serviceAvailability && serviceAvailability[config.name] === false);
+      note.textContent = serviceUnavailable ? "This service is temporarily unavailable. Please try again later." : config.description;
       const artwork = serviceCardArtwork(config.name, service.id); if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
       button.append(title, note, price);
-      if (providerUnavailable) {
+      if (serviceUnavailable) {
         button.disabled = true;
-        button.title = "Arewa Smart has not marked this service as available.";
+        button.title = "This service is temporarily unavailable.";
       } else {
         button.dataset.serviceId = service.id;
         button.setAttribute("aria-pressed", "false");
