@@ -231,7 +231,7 @@ async function processRequest(row: any, token: string, serviceKey: string) {
     : payload;
   const state = String(data?.status ?? payload?.status ?? payload?.success ?? "").toLowerCase();
 
-  if (["pending", "processing", "queued", "in_progress", "initiated", "submitted", "awaiting"].includes(state)) {
+  if (checked.response.ok && payload && ["pending", "processing", "queued", "in_progress", "initiated", "submitted", "awaiting"].includes(state)) {
     await updatePending(
       row,
       String(data.comment || data.response || payload.message || "Arewa Smart is still processing your request. EIS will check again automatically."),
