@@ -16,3 +16,15 @@
 
 /js/*
   Cache-Control: no-cache, must-revalidate
+
+/verification
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/verification.html
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/verification-history
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/verification-history.html
+  Cache-Control: no-store, no-cache, must-revalidate
