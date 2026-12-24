@@ -1848,6 +1848,13 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     }
 }
 </style>
+<style id="eis-verification-history-shortcut-style">
+.eis-wallet-history-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.eis-verification-history-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 13px;border:1px solid #cbded9;border-radius:8px;background:#fff;color:#116d65;text-decoration:none;font-size:12px;font-weight:700;transition:background .16s,border-color .16s}
+.eis-verification-history-button:hover{background:#f1f8f6;border-color:#9fc9c0}
+.eis-verification-history-button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:480px){.eis-wallet-history-row{gap:8px}.eis-verification-history-button{min-height:36px;padding:7px 10px;font-size:11px}}
+</style>
 </head>
 
 <body class="dashboard-page customer-category-home-state">
@@ -1969,6 +1976,10 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
             </svg>
             <span>History</span>
         </button>
+        <a class="eis-verification-history-button" href="verification-history.html" aria-label="View my verification requests">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5h10a2 2 0 0 1 2 2v13H5v-13a2 2 0 0 1 2-2Z"/><path d="M9 9h6M9 13h6M9 17h3M9 2.8v3.4M15 2.8v3.4"/></svg>
+            <span>My Verifications</span>
+        </a>
     </div>
 
     <section class="wallet-history-page" id="wallet-history-page" aria-labelledby="wallet-history-page-title" hidden>
