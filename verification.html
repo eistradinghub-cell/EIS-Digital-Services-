@@ -395,49 +395,39 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
  #verify-button:hover:not(:disabled){transform:none}
 }
 
-/* Selected service label — restrained editorial treatment */
+/* Selected service heading — clean, understated interface typography */
 #request-panel .selected-service-heading{
-  position:relative;
   display:flex;
   flex-direction:column;
   align-items:flex-start;
-  gap:7px;
-  margin:0 0 9px;
+  gap:6px;
+  margin:0 0 10px;
 }
 #request-panel .selected-service-kicker{
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
+  display:block;
   margin:0;
-  color:#16857a;
-  font-size:10px;
-  font-weight:750;
-  line-height:1.2;
-  letter-spacing:.105em;
+  color:#687780;
+  font-size:11px;
+  font-weight:600;
+  line-height:1.4;
+  letter-spacing:.045em;
   text-transform:uppercase;
 }
-#request-panel .selected-service-kicker::before{
-  content:"";
-  display:block;
-  width:17px;
-  height:2px;
-  border-radius:2px;
-  background:#16857a;
-}
+#request-panel .selected-service-kicker::before{content:none;display:none}
 #request-panel .selected-service-heading h2#selected-service-title{
   margin:0;
   padding:0;
   color:#14274e;
-  font-size:clamp(21px,2.6vw,27px);
-  font-weight:750;
-  line-height:1.2;
-  letter-spacing:-.035em;
+  font-size:clamp(20px,2.3vw,24px);
+  font-weight:650;
+  line-height:1.3;
+  letter-spacing:-.02em;
 }
-#request-panel .selected-service-heading h2#selected-service-title::before{display:none;content:none}
+#request-panel .selected-service-heading h2#selected-service-title::before{content:none;display:none}
 @media(max-width:600px){
-  #request-panel .selected-service-heading{gap:6px;margin-bottom:8px}
-  #request-panel .selected-service-kicker{font-size:9px;letter-spacing:.09em}
-  #request-panel .selected-service-heading h2#selected-service-title{font-size:20px}
+  #request-panel .selected-service-heading{gap:5px;margin-bottom:9px}
+  #request-panel .selected-service-kicker{font-size:10px}
+  #request-panel .selected-service-heading h2#selected-service-title{font-size:19px}
 }
 
 </style>
