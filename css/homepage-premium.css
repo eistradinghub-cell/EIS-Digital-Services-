@@ -765,3 +765,43 @@ body:has(#view-home) .site-header nav#nav-auth > .btn::after {
   height: 2px !important;
   background: #16857a !important;
 }
+
+
+/* Password visibility control: quiet, aligned with the premium auth fields. */
+#view-login .auth-card .password-toggle,
+#view-signup .auth-card .password-toggle {
+  right: 9px !important;
+  min-width: 48px !important;
+  min-height: 32px !important;
+  padding: 0 8px !important;
+  border: 1px solid transparent !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: #47766d !important;
+  font: 600 11px/1 Inter, "Segoe UI", Arial, sans-serif !important;
+  letter-spacing: .01em !important;
+  transition: color .16s ease, background .16s ease, border-color .16s ease !important;
+}
+#view-login .auth-card .password-toggle:hover,
+#view-signup .auth-card .password-toggle:hover {
+  border-color: #e1ece8 !important;
+  background: #f3f8f6 !important;
+  color: #116b61 !important;
+}
+#view-login .auth-card .password-toggle:focus-visible,
+#view-signup .auth-card .password-toggle:focus-visible {
+  outline: 2px solid rgba(22,133,122,.45) !important;
+  outline-offset: 2px !important;
+}
+#view-login .auth-card .password-field input,
+#view-signup .auth-card .password-field input {
+  padding-right: 76px !important;
+}
+@media (max-width: 520px) {
+  #view-login .auth-card .password-toggle,
+  #view-signup .auth-card .password-toggle {
+    min-width: 46px !important;
+    min-height: 30px !important;
+    font-size: 11px !important;
+  }
+}
