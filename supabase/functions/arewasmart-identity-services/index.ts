@@ -482,6 +482,10 @@ Deno.serve(async(req:Request)=>{
           await rest("wallet_verification_requests?id=eq."+encodeURIComponent(String(row.id)),serviceKey,"PATCH",{progress_message:"Arewa Smart completed the request. EIS is securely saving your result before releasing it."}).catch(()=>null);
           return reply({success:true,pending:true,status:"unknown",message:"The provider completed the request. EIS is saving your result securely; do not submit again."},202,origin);
         }
+        if(config.kind==="nin_personalisation"&&!stored.pdfPath) {
+          await rest("wallet_verification_requests?id=eq."+encodeURIComponent(String(row.id)),serviceKey,"PATCH",{progress_message:"Arewa Smart has completed the personalisation record. EIS is waiting for the original provider PDF before releasing the result.",last_provider_status:"completed_waiting_provider_pdf",next_provider_check_at:new Date(Date.now()+30000).toISOString()}).catch(()=>null);
+          return reply({success:true,pending:true,status:"unknown",request_id:row.id,message:"Arewa Smart has completed the personalisation record. The original PDF is not available yet; EIS will check again. Do not submit again."},202,origin);
+        }
         const cost=await getProviderPrice(config,token);
         const safeData=stripProviderPdfTransport(d,extractProviderPdf(d).remote);
         if(stored.pdfPath){safeData.result_storage_path=stored.pdfPath;safeData.result_filename=stored.filename;safeData.result_mime_type="application/pdf";}
