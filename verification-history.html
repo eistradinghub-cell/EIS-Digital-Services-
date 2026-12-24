@@ -60,6 +60,12 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
 .notice{margin:0 15px 15px;padding:11px 13px;border-radius:8px;background:#f1f7f6;color:#496761;font-size:11px;line-height:1.55}
 @media(max-width:620px){.topbar{height:60px;padding:0 14px}.brand-mark{width:33px;height:33px}main{margin:23px auto 42px}.heading{align-items:flex-start}.heading p{font-size:12px}.refresh{padding:9px 10px;font-size:11px}.summary{gap:8px}.summary-card{padding:12px 11px;border-radius:10px}.summary-card span{font-size:10px}.summary-card strong{font-size:21px}.toolbar{display:block;padding:14px}.toolbar h2{margin-bottom:12px}.filters{gap:5px}.filter{padding:7px 9px;font-size:10px}.list{padding:10px}.request{padding:14px 13px}.service-name{font-size:13px}.request-top{gap:7px}.status{font-size:9px;padding:5px 7px}.request-bottom{align-items:flex-start;flex-direction:column}.actions{width:100%;justify-content:flex-start}.action{flex:1}.progress{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+.result-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px;padding-top:13px;border-top:1px solid #edf1f0}
+.result-field{min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfc}
+.result-field span{display:block;margin-bottom:4px;color:var(--muted);font-size:9px;font-weight:750;text-transform:uppercase;letter-spacing:.04em}
+.result-field strong{display:block;color:var(--ink);font-size:12px;font-weight:650;overflow-wrap:anywhere}
+@media(max-width:620px){.result-fields{grid-template-columns:1fr 1fr;gap:7px}.result-field{padding:8px}.result-field strong{font-size:11px}}
 </style>
 </head>
 <body>
@@ -101,6 +107,7 @@ let serviceNames = {};
 let activeFilter = "all";
 let channel = null;
 const expanded = new Set();
+const expandedResults = new Set();
 
 const TYPE_LABELS = {
   nin:"NIN Verification", bvn:"BVN Verification", nin_retrieval:"NIN Retrieval",
@@ -170,11 +177,13 @@ async function render() {
     const title = serviceNames[row.service_id] || TYPE_LABELS[row.service_type] || "Verification service";
     const ref = "EIS-" + String(row.id).replace(/-/g,"").slice(0,12).toUpperCase();
     const isOpen = expanded.has(row.id);
-    const resultAction = row.status === "succeeded" && row.result_storage_path
-      ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" href="#" rel="noopener">View / Download PDF</a>'
-      : row.status === "succeeded" && row.result_data_path
-        ? '<a class="action primary" href="' + escapeHtml(resultHref(row)) + '">Open result</a>'
-        : "";
+    const resultActions = row.status === "succeeded"
+      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" href="#" rel="noopener">View / Download PDF</a>' : '') +
+        (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
+      : "";
+    const resultPanel = expandedResults.has(row.id)
+      ? '<div class="result-fields" data-result-panel="' + escapeHtml(row.id) + '"><div class="loading">Loading saved result…</div></div>'
+      : "";
     const progress = row.progress_message || (row.status === "failed"
       ? "The provider could not complete this request. Check your wallet history for the refund."
       : row.status === "succeeded" ? "Your verification is complete."
@@ -186,11 +195,59 @@ async function render() {
       '<p class="progress">' + escapeHtml(progress) + '</p>' +
       '<div class="request-bottom"><div class="amount">' + (row.wallet_charged === false ? "No wallet charge" : money(row.charged_amount)) +
       '<small>' + (row.wallet_charged === false ? "Super Admin exemption" : "EIS service charge") + '</small></div>' +
-      '<div class="actions">' + resultAction +
+      '<div class="actions">' + resultActions +
       '<button class="action" type="button" data-events="' + escapeHtml(row.id) + '">' + (isOpen ? "Hide updates" : "View updates") + '</button></div></div>' +
+      resultPanel +
       (isOpen ? '<div class="events" data-events-list="' + escapeHtml(row.id) + '"><p class="events-title">Request timeline</p><div class="loading">Loading updates…</div></div>' : '') +
       '</article>';
   }).join("");
+
+  for (const row of rows) {
+    if (expandedResults.has(row.id) && row.result_data_path) {
+      const target = list.querySelector('[data-result-panel="' + CSS.escape(row.id) + '"]');
+      if (!target) continue;
+      try {
+        const {data:file,error} = await supabase.storage.from("verification-results").download(row.result_data_path);
+        if (error || !file) throw error || new Error("Saved result is unavailable.");
+        const raw = JSON.parse(await file.text());
+        const source = raw?.identity_data && typeof raw.identity_data === "object" ? { ...raw.identity_data, ...raw } : raw;
+        const values = {
+          "First name":source?.firstName||source?.first_name||source?.firstname,
+          "Middle name":source?.middleName||source?.middle_name||source?.middlename,
+          "Last name":source?.lastName||source?.last_name||source?.surname,
+          "Date of birth":source?.dateOfBirth||source?.birthDate||source?.birthdate||source?.date_of_birth||source?.dob,
+          "Gender":source?.gender||source?.sex,
+          "Phone number":source?.phoneNumber||source?.phone_number||source?.phone,
+          "NIN":source?.nin||source?.NIN,
+          "BVN":source?.bvn||source?.BVN,
+          "Address":source?.residentialAddress||source?.residential_address||source?.address,
+          "State of origin":source?.stateOfOrigin||source?.state_of_origin,
+          "LGA of origin":source?.lgaOfOrigin||source?.lga_of_origin,
+          "Company name":source?.name||source?.company_name||source?.companyName,
+          "CAC registration number":source?.registration_number||source?.registrationNumber||source?.rc_number,
+          "TIN":source?.tin||source?.TIN,
+          "Email":source?.email,
+          "Reference":source?.reference||source?.transaction_ref||source?.transaction_reference,
+          "Provider status":source?.status||source?.verification_status,
+          "Provider note":source?.comment
+        };
+        target.replaceChildren();
+        Object.entries(values).filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()).forEach(([label,value])=>{
+          const item=document.createElement("div");item.className="result-field";
+          const key=document.createElement("span");key.textContent=label;
+          const content=document.createElement("strong");content.textContent=String(value);
+          item.append(key,content);target.append(item);
+        });
+        if(!target.childElementCount){
+          const note=document.createElement("p");note.className="meta";
+          note.textContent="The provider confirmed completion but returned no displayable identity fields.";
+          target.append(note);
+        }
+      } catch {
+        target.textContent="The saved result could not be loaded. Please refresh and try again.";
+      }
+    }
+  }
 
   for (const row of rows) {
     if (expanded.has(row.id)) {
@@ -234,6 +291,13 @@ document.querySelectorAll("[data-filter]").forEach(button => button.addEventList
   await render();
 }));
 $("requests-list").addEventListener("click", async event => {
+  const resultButton = event.target.closest("[data-result]");
+  if (resultButton) {
+    const id = resultButton.dataset.result;
+    if (expandedResults.has(id)) expandedResults.delete(id); else expandedResults.add(id);
+    await render();
+    return;
+  }
   const toggle = event.target.closest("[data-events]");
   if (toggle) {
     const id = toggle.dataset.events;
