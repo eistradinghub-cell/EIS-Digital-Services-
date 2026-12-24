@@ -134,13 +134,15 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 .request-empty{padding:14px;border:1px dashed #d6e2e0;border-radius:9px;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:480px){.request-card{padding:12px}.request-card-head{gap:8px}.request-card-title{font-size:13px}.request-status{font-size:10px;padding:5px 7px}.request-actions{flex-direction:column}.request-download{width:100%}}
 
-.requests-access{display:flex;align-items:center;justify-content:space-between;gap:22px;margin:28px 0 8px;padding:22px 24px;border:1px solid #dce7e4;border-radius:12px;background:#fff;box-shadow:0 3px 12px rgba(20,39,48,.035)}
-.requests-access-copy{min-width:0}.requests-access-kicker{display:block;margin-bottom:7px;color:#16857a;font-size:10px;font-weight:800;letter-spacing:.09em}
-.requests-access h2{margin:0 0 6px;color:#14274e;font-size:18px;font-weight:750;letter-spacing:-.02em}
-.requests-access p{max-width:620px;margin:0;color:#71808a;font-size:12px;line-height:1.65}
-.requests-access-link{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:10px;min-height:42px;padding:10px 15px;border:1px solid #16857a;border-radius:7px;background:#16857a;color:#fff;text-decoration:none;font-size:12px;font-weight:750;transition:background .16s,border-color .16s}
-.requests-access-link:hover{background:#116d65;border-color:#116d65}.requests-access-link svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:600px){.requests-access{align-items:stretch;flex-direction:column;gap:14px;margin-top:22px;padding:17px 15px}.requests-access h2{font-size:16px}.requests-access p{font-size:11px}.requests-access-link{width:100%;min-height:44px}}
+/* Compact access card: keep the request-history shortcut visually light above services. */
+.requests-access{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0 14px;padding:12px 16px;border:1px solid #dce7e4;border-radius:10px;background:#fff;box-shadow:0 2px 8px rgba(20,39,48,.025)}
+.requests-access-copy{min-width:0}.requests-access-kicker{display:block;margin-bottom:3px;color:#16857a;font-size:9px;font-weight:800;letter-spacing:.08em}
+.requests-access h2{margin:0 0 3px;color:#14274e;font-size:15px;font-weight:750;letter-spacing:-.02em;line-height:1.25}
+.requests-access p{max-width:620px;margin:0;color:#71808a;font-size:11px;line-height:1.4}
+.requests-access-link{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:8px 11px;border:1px solid #16857a;border-radius:7px;background:#16857a;color:#fff;text-decoration:none;font-size:11px;font-weight:750;white-space:nowrap;transition:background .16s,border-color .16s}
+.requests-access-link:hover{background:#116d65;border-color:#116d65}.requests-access-link svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:600px){.requests-access{align-items:center;flex-direction:row;gap:9px;margin:12px 0;padding:11px 10px}.requests-access-kicker{font-size:8px;margin-bottom:2px}.requests-access h2{font-size:13px;line-height:1.25}.requests-access p{font-size:10px;line-height:1.35}.requests-access-link{min-height:34px;padding:7px 8px;gap:4px;font-size:10px}.requests-access-link svg{width:13px;height:13px}}
+@media(max-width:360px){.requests-access{gap:7px;padding:10px 8px}.requests-access h2{font-size:12px}.requests-access p{font-size:9px}.requests-access-link{padding:6px 7px;font-size:9px}}
 </style>
 </head>
 <body>
