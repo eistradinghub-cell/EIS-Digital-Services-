@@ -2492,7 +2492,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=112"></script>
+<script type="module" src="js/dashboard.js?v=113"></script>
 
 
 
@@ -3981,6 +3981,26 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
  .dashboard-page .tin-category-coat{width:30px;height:36px;flex-basis:30px}
  .dashboard-page .tin-category-wordmark strong{font-size:24px}
  .dashboard-page .tin-category-wordmark small{font-size:5.3px}
+}
+</style>
+
+
+<style id="eis-bvn-verifications-logo-size-match-nin">
+/* Make the NIBSS mark in BVN Verifications visually match the NIMC mark
+   in NIN Verifications without changing other category or service logos. */
+.dashboard-page .customer-category-card[href*="verification.html?type=bvn"] .customer-category-card-logo{
+    transform:scale(1.22)!important;
+    transform-origin:center center!important;
+}
+@media(max-width:700px){
+    .dashboard-page .customer-category-card[href*="verification.html?type=bvn"] .customer-category-card-logo{
+        transform:scale(1.18)!important;
+    }
+}
+@media(max-width:360px){
+    .dashboard-page .customer-category-card[href*="verification.html?type=bvn"] .customer-category-card-logo{
+        transform:scale(1.15)!important;
+    }
 }
 </style>
 
