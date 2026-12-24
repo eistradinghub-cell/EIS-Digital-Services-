@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14274e">
+<title>Verification Requests | EIS Admin</title>
+<style>
+:root{--navy:#14274e;--teal:#16857a;--ink:#263443;--muted:#71808a;--line:#e3ebe9;--page:#f4f7f7;--green:#18794e;--amber:#95620a;--red:#a33c37}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif}
+header{height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(16px,calc((100% - 1120px)/2));gap:12px}
+.brand{font-weight:800;color:var(--navy);text-decoration:none}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:500}
+.back{color:var(--teal);font-size:13px;font-weight:700;text-decoration:none}
+main{width:min(1120px,calc(100% - 28px));margin:28px auto 60px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:20px}
+h1{margin:0 0 6px;color:var(--navy);font-size:clamp(24px,4vw,32px);letter-spacing:-.7px}
+.head p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+button,input,textarea{font:inherit}.refresh,.save{border:1px solid #cbded9;border-radius:8px;padding:9px 13px;background:#fff;color:#116d65;font-size:12px;font-weight:750;cursor:pointer}
+.refresh:disabled,.save:disabled{opacity:.55;cursor:wait}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:11px;padding:13px 15px}.stat span{display:block;color:var(--muted);font-size:11px;font-weight:650}.stat strong{display:block;margin-top:5px;color:var(--navy);font-size:23px;font-variant-numeric:tabular-nums}
+.panel{background:#fff;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px;border-bottom:1px solid var(--line)}
+.toolbar h2{margin:0;color:var(--navy);font-size:15px}
+.filters{display:flex;flex-wrap:wrap;gap:5px}.filter{border:1px solid transparent;background:#f2f6f5;color:#5d6d72;border-radius:7px;padding:7px 9px;font-size:11px;font-weight:700;cursor:pointer}.filter[aria-pressed=true]{background:#e8f4f1;color:#116d65;border-color:#cce3dd}
+#list{padding:13px;display:grid;gap:10px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.cardtop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.service{margin:0 0 5px;color:var(--navy);font-size:14px;font-weight:800}
+.meta{display:flex;flex-wrap:wrap;gap:6px 13px;color:var(--muted);font-size:10px;line-height:1.6;overflow-wrap:anywhere}
+.status{flex:0 0 auto;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800;background:#fff5df;color:var(--amber)}
+.status.succeeded{background:#eaf7ef;color:var(--green)}.status.failed{background:#fff0ef;color:var(--red)}
+.progress{margin:11px 0 0;padding:10px 11px;border-radius:8px;background:#f6f9f8;color:#52636a;font-size:12px;line-height:1.55}
+.details{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:10px;color:#607078;font-size:10px}
+.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.notearea{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.notearea textarea{width:100%;min-height:62px;resize:vertical;border:1px solid #dbe5e2;border-radius:8px;padding:9px 10px;color:var(--ink);font-size:12px;line-height:1.5}
+.timeline{margin-top:12px;padding-top:11px;border-top:1px solid #edf1f0}.timeline h3{margin:0 0 8px;color:var(--navy);font-size:11px}
+.event{border-left:1px solid #d7e4e1;margin-left:4px;padding:0 0 10px 13px;position:relative}.event:before{content:"";position:absolute;left:-4px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--teal)}.event:last-child{border-left-color:transparent;padding-bottom:0}
+.event p{margin:0;font-size:11px;line-height:1.5;color:#53646b}.event time{display:block;margin-top:3px;color:#8a979c;font-size:9px}
+.empty{padding:36px 18px;text-align:center;color:var(--muted);font-size:12px}
+.toast{position:fixed;right:16px;bottom:16px;max-width:min(400px,calc(100% - 32px));padding:11px 14px;background:#14274e;color:#fff;border-radius:9px;font-size:12px;box-shadow:0 8px 28px #14274e22;display:none}
+@media(max-width:650px){header{height:58px;padding:0 14px}main{margin:20px auto 40px}.head{align-items:flex-start}.head p{font-size:11px}.refresh{padding:8px 10px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{padding:11px}.stat strong{font-size:20px}.toolbar{display:block}.toolbar h2{margin-bottom:10px}.filter{padding:7px 8px}.card{padding:12px}.cardtop{gap:7px}.service{font-size:13px}.status{font-size:9px}.notearea{grid-template-columns:1fr}.notearea .save{justify-self:start}.details{gap:4px 10px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="admin.html">EIS<small>Digital Services · Admin</small></a><a class="back" href="admin.html">← Back to Admin</a></header>
+<main>
+ <div class="head"><div><h1>Verification Requests</h1><p>Monitor provider processing, add customer-facing updates, and confirm saved results.</p></div><button class="refresh" id="refresh" type="button">Refresh</button></div>
+ <section class="stats" aria-label="Request summary">
+  <div class="stat"><span>All requests</span><strong id="all-count">—</strong></div>
+  <div class="stat"><span>Processing</span><strong id="processing-count">—</strong></div>
+  <div class="stat"><span>Completed</span><strong id="completed-count">—</strong></div>
+  <div class="stat"><span>Needs attention</span><strong id="attention-count">—</strong></div>
+ </section>
+ <section class="panel">
+  <div class="toolbar"><h2>Customer verification queue</h2><div class="filters" role="group" aria-label="Filter requests">
+   <button class="filter" data-filter="all" aria-pressed="true">All</button><button class="filter" data-filter="processing" aria-pressed="false">Processing</button><button class="filter" data-filter="unknown" aria-pressed="false">Awaiting provider</button><button class="filter" data-filter="succeeded" aria-pressed="false">Completed</button><button class="filter" data-filter="failed" aria-pressed="false">Failed</button>
+  </div></div>
+  <div id="list" aria-live="polite"><div class="empty">Loading requests…</div></div>
+ </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module">
+import { supabase } from "./js/supabase.js";
+const $=id=>document.getElementById(id);
+let rows=[],names={},filter="all",channel=null;
+const expanded=new Set(),timelines=new Map();
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const date=v=>{if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"});};
+const label=s=>({processing:"Processing",unknown:"Awaiting provider",succeeded:"Completed",failed:"Failed / refunded"})[s]||s||"Unknown";
+const money=v=>"₦"+Number(v||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+function notify(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.style.display="none",3200);}
+function filtered(){return filter==="all"?rows:rows.filter(r=>r.status===filter);}
+function render(){
+ const list=$("list"),items=filtered();
+ $("all-count").textContent=rows.length;
+ $("processing-count").textContent=rows.filter(r=>["processing","unknown"].includes(r.status)).length;
+ $("completed-count").textContent=rows.filter(r=>r.status==="succeeded").length;
+ $("attention-count").textContent=rows.filter(r=>r.status==="failed").length;
+ if(!items.length){list.innerHTML='<div class="empty">No requests in this filter.</div>';return;}
+ list.innerHTML=items.map(r=>{
+  const ref="EIS-"+String(r.id).replace(/-/g,"").slice(0,12).toUpperCase();
+  const title=names[r.service_id]||({nin:"NIN Verification",bvn:"BVN Verification",nin_slip:"NIN Slip",bvn_slip:"BVN Slip",nin_ipe:"NIN IPE Clearance",nin_personalisation:"NIN Personalisation",nin_retrieval:"NIN Retrieval",bvn_retrieval:"BVN Retrieval",cac:"CAC Verification",tin:"TIN Verification",tin_corporate:"TIN Corporate Verification"}[r.service_type]||"Verification service");
+  return '<article class="card" data-id="'+esc(r.id)+'"><div class="cardtop"><div><h3 class="service">'+esc(title)+'</h3><div class="meta"><span>Reference: '+esc(ref)+'</span><span>Customer ID: '+esc(String(r.user_id).slice(0,8))+'…</span><span>Submitted: '+esc(date(r.created_at))+'</span></div></div><span class="status '+esc(r.status)+'">'+esc(label(r.status))+'</span></div><p class="progress">'+esc(r.progress_message||"No progress note recorded.")+'</p><div class="details"><span>Charge: '+(r.wallet_charged?money(r.charged_amount):"No wallet charge")+'</span><span>Provider: '+esc(r.provider_name||"Arewa Smart")+'</span><span>Provider checks: '+esc(r.provider_check_attempts??0)+'</span><span>Last updated: '+esc(date(r.updated_at))+'</span><span>PDF: '+(r.result_storage_path?"Saved securely":r.status==="succeeded"?"Not attached":"Not ready")+'</span></div><div class="actions"><button class="refresh" type="button" data-timeline="'+esc(r.id)+'">'+(expanded.has(r.id)?"Hide timeline":"View timeline")+'</button></div><div class="notearea"><textarea maxlength="400" aria-label="Customer update for '+esc(ref)+'" data-note="'+esc(r.id)+'" placeholder="Write a clear update the customer will see…">'+esc(r.progress_message||"")+'</textarea><button class="save" type="button" data-save="'+esc(r.id)+'">Send update</button></div>'+(expanded.has(r.id)?'<div class="timeline" data-timeline-panel="'+esc(r.id)+'"><h3>Request timeline</h3><div class="empty">Loading timeline…</div></div>':"")+'</article>';
+ }).join("");
+}
+async function load(){
+ const {data,error}=await supabase.from("wallet_verification_requests").select("id,user_id,service_id,service_type,status,charged_amount,wallet_charged,provider_name,provider_reference,provider_transaction_ref,progress_message,provider_check_attempts,last_provider_check_at,created_at,updated_at,completed_at,result_storage_path,result_filename,failure_code").order("created_at",{ascending:false}).limit(200);
+ if(error)throw error;rows=data||[];
+ const ids=[...new Set(rows.map(r=>r.service_id).filter(Boolean))];
+ if(ids.length){const s=await supabase.from("services").select("id,name").in("id",ids);if(!s.error)names=Object.fromEntries((s.data||[]).map(x=>[x.id,x.name]));}
+ render();for(const id of expanded)await loadTimeline(id);
+}
+async function loadTimeline(id){
+ const target=document.querySelector('[data-timeline-panel="'+CSS.escape(id)+'"]');if(!target)return;
+ const {data,error}=await supabase.from("wallet_verification_request_events").select("id,event_type,message,created_at,old_status,new_status").eq("request_id",id).order("created_at",{ascending:true});
+ if(error){target.innerHTML="<h3>Request timeline</h3><p class='meta'>Timeline could not be loaded.</p>";return;}
+ target.innerHTML="<h3>Request timeline</h3>"+((data||[]).map(e=>'<div class="event"><p>'+esc(e.message)+'</p><time>'+esc(date(e.created_at))+'</time></div>').join("")||'<p class="meta">No updates have been recorded.</p>');
+}
+async function init(){
+ const {data:{user},error}=await supabase.auth.getUser();
+ if(error||!user){location.replace("index.html");return;}
+ const profile=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
+ if(profile.error||!["admin","super_admin"].includes(String(profile.data?.role||"").toLowerCase())){document.querySelector("main").innerHTML='<div class="panel empty"><strong>Administrator access required</strong><p>Please sign in with an authorised EIS admin account.</p></div>';return;}
+ try{await load();}catch(e){$("list").innerHTML='<div class="empty">Could not load verification requests. Check administrator permissions and refresh.</div>';}
+ channel=supabase.channel("admin-verification-queue").on("postgres_changes",{event:"*",schema:"public",table:"wallet_verification_requests"},()=>load().catch(()=>{})).subscribe();
+ window.addEventListener("beforeunload",()=>{if(channel)supabase.removeChannel(channel);});
+ window.setInterval(()=>{if(document.visibilityState==="visible")load().catch(()=>{});},30000);
+}
+$("refresh").addEventListener("click",async()=>{const b=$("refresh");b.disabled=true;try{await load();notify("Request queue refreshed.");}catch{notify("Could not refresh the request queue.");}finally{b.disabled=false;}});
+document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render();}));
+$("list").addEventListener("click",async e=>{
+ const timeline=e.target.closest("[data-timeline]");if(timeline){const id=timeline.dataset.timeline;if(expanded.has(id))expanded.delete(id);else expanded.add(id);render();if(expanded.has(id))await loadTimeline(id);return;}
+ const save=e.target.closest("[data-save]");if(save){const id=save.dataset.save,field=document.querySelector('[data-note="'+CSS.escape(id)+'"]'),message=field?.value?.trim()||"";save.disabled=true;try{const {data,error}=await supabase.rpc("admin_update_verification_progress",{p_request_id:id,p_message:message});if(error)throw error;if(data!==true)throw new Error("Request not updated.");notify("Customer update saved and added to the timeline.");await load();}catch(err){notify(err.message||"Could not save the update.");}finally{save.disabled=false;}}
+});
+init();
+</script>
+</body>
+</html>
