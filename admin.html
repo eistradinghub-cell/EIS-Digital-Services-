@@ -12,7 +12,7 @@
                 const allowed = new Set([
                     "overview", "marketplace", "applications", "payments", "reports",
                     "customers", "customer-care", "prices", "broadcast",
-                    "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates", "category-images"
+                    "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates", "category-images", "service-names"
                 ]);
                 const hashMatch = window.location.hash.match(/^#admin\/([a-z-]+)$/);
                 const hashSection = hashMatch ? hashMatch[1] : "";
@@ -50,6 +50,7 @@
         html[data-admin-restore-section="site-settings"] .admin-page #section-site-settings,
         html[data-admin-restore-section="verification-templates"] .admin-page #section-verification-templates,
         html[data-admin-restore-section="category-images"] .admin-page #section-category-images,
+        html[data-admin-restore-section="service-names"] .admin-page #section-service-names,
         html[data-admin-restore-section="staff-management"] .admin-page #section-staff-management,
         html[data-admin-restore-section="audit-log"] .admin-page #section-audit-log {
             display: block;
@@ -699,6 +700,7 @@
             <button type="button" class="sidebar-link" data-section="category-images" id="category-images-nav">
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></span><span>Category Images</span>
             </button>
+            <button type="button" class="sidebar-link" data-section="service-names" id="service-names-nav"><span class="sidebar-icon">✎</span><span>Service Names</span></button>
             <button type="button" class="sidebar-link" data-section="site-settings">
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.4 2.4-1.5-.6a7.8 7.8 0 0 1-1.6.9l-.3 1.6h-2.8l-.3-1.6a7.8 7.8 0 0 1-1.6-.9l-1.5.6-1.4-2.4 1.2-1a7 7 0 0 1 0-1.8l-1.2-1 1.4-2.4 1.5.6a7.8 7.8 0 0 1 1.6-.9l.3-1.6h2.8l.3 1.6a7.8 7.8 0 0 1 1.6.9l1.5-.6 1.4 2.4-1.2 1a7 7 0 0 1 0 1.7Z"/></svg></span><span>Site Settings</span>
             </button>
@@ -1858,6 +1860,24 @@
 @media(max-width:700px){#section-category-images .service-image-editor{grid-template-columns:1fr;gap:16px}#section-category-images .service-image-preview{min-height:180px}#section-category-images .service-image-actions{display:grid;grid-template-columns:1fr}#section-category-images .service-image-library{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 
+
+<section class="admin-section" id="section-service-names">
+ <button type="button" class="admin-section-back customer-category-back" data-admin-back><span>←</span><span>Back</span></button>
+ <div class="admin-page-heading"><div><h1>Service Names</h1><p>Edit customer-facing names without changing service IDs or API mappings.</p></div><button type="button" class="admin-secondary-button" id="refresh-service-names">Refresh</button></div>
+ <div class="admin-panel" style="padding:18px;margin-bottom:16px"><div class="admin-panel-header"><div><h3>NIN Services</h3><p>All NIN-related services.</p></div></div><div id="service-names-nin" class="service-name-list">Loading…</div></div>
+ <div class="admin-panel" style="padding:18px;margin-bottom:16px"><div class="admin-panel-header"><div><h3>BVN Services</h3><p>All BVN-related services, including Android BVN services.</p></div></div><div id="service-names-bvn" class="service-name-list">Loading…</div></div>
+ <div class="admin-panel" style="padding:18px;margin-bottom:16px"><div class="admin-panel-header"><div><h3>Other Services</h3><p>CAC, TIN and every other service.</p></div></div><div id="service-names-other" class="service-name-list">Loading…</div></div>
+ <div class="admin-panel" style="padding:16px"><p style="margin:0 0 12px;color:#64748b;font-size:13px">Enter the original name shown at the left to restore it.</p><button type="button" class="admin-primary-button" id="save-service-names">Save Service Names</button><p id="service-names-feedback" role="status" aria-live="polite" style="margin:12px 0 0"></p></div>
+</section>
+<style id="service-name-manager-styles">
+#section-service-names .service-name-list{display:grid;gap:10px}
+#section-service-names .service-name-row{display:grid;grid-template-columns:minmax(130px,.8fr) minmax(0,1.2fr);gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #edf1f2}
+#section-service-names .service-name-row label{font-size:13px;font-weight:650;color:#30434a;overflow-wrap:anywhere}
+#section-service-names .service-name-row input{box-sizing:border-box;width:100%;min-width:0;padding:11px 12px;border:1px solid #d7e2df;border-radius:9px;font:inherit;color:#20343a;background:#fff}
+#section-service-names .service-name-row input:focus{outline:2px solid rgba(22,133,122,.16);border-color:#16857a}
+@media(max-width:600px){#section-service-names .service-name-row{grid-template-columns:1fr;gap:6px}}
+</style>
+
 <!-- VERIFICATION TEMPLATE EDITOR: Super Admin only -->
 <section class="admin-section" id="section-verification-templates">
  <button type="button" class="admin-section-back customer-category-back" data-admin-back><span>←</span><span>Back</span></button>
@@ -1907,7 +1927,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=53"></script>
+<script type="module" src="js/admin.js?v=54"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
