@@ -455,7 +455,7 @@ Deno.serve(async(req:Request)=>{
     const isTin=config.kind==="tin" || config.kind==="tin_corporate";
     const value=isCac?rawValue.toUpperCase().replace(/[\s-]/g,""):rawValue;
     const isVnin=config.code==="S704";
-    const isEisGeneratedNinSlip=config.kind==="nin_slip" && ["S701","S702","S703"].includes(config.code);
+    const isEisGeneratedNinSlip=false; // New NIN slip requests must use Arewa Smart PDFs.
     const validCac=/^(?:[A-Z]{2,3}[0-9]{5,12}|[0-9]{5,12})$/.test(value);
     if(config.input==="tracking_id" ? !/^[A-Za-z0-9]{8,40}$/.test(value) : isCac ? !validCac : isTin ? !/^\d{10}$/.test(value) : config.input==="phone_number" ? !/^\d{10,11}$/.test(value) : isVnin ? !/^[A-Za-z0-9]{16,20}$/.test(value) : !/^\d{11}$/.test(value)) return reply({error:config.input==="tracking_id"?"Enter a valid enrolment tracking ID (at least 8 letters or numbers).":isCac?"Enter a valid CAC registration number (for example RC123456) or TIN.":isTin?"Enter a valid 10-digit Tax Identification Number (TIN).":isVnin?"Enter a valid 16–20 character VNIN.":"Enter a valid 11-digit NIN or BVN."},400,origin);
     let reference="";
@@ -468,8 +468,7 @@ Deno.serve(async(req:Request)=>{
       catch { return reply({error:"Arewa Smart could not confirm the live identity verification price. No wallet debit was made."},409,origin); }
     }
     let providerCost:number;
-    if(isEisGeneratedNinSlip) providerCost=0;
-    else { try{providerCost=await getProviderPrice(config,token);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin);} }
+    try{providerCost=await getProviderPrice(config,token);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin); }
     const totalEstimatedCost=providerCost+verificationCost;
     if(totalEstimatedCost>retail) return reply({error:"This service is temporarily unavailable because its EIS price does not cover the current provider charges. No wallet debit was made."},409,origin);
     const reqHash=await hmac(token,user.id+"|"+serviceId+"|"+config.kind+"|"+value+"|"+reference);
@@ -648,7 +647,9 @@ Deno.serve(async(req:Request)=>{
       return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:String(d.comment||d.response||p.message||"Your request is accepted but awaiting final provider confirmation. Do not submit again.")},202,origin);
     }
     const slipBase64=typeof p.pdf_base64==="string"?p.pdf_base64:"";
-    if(config.slip && !isEisGeneratedNinSlip && (!slipBase64.startsWith("JVBER")||slipBase64.length<100)) {
+    const providerPdfUrl=String(p.file_url||p.nin_slip_url||"").trim();
+    const hasProviderPdf=(slipBase64.startsWith("JVBER")&&slipBase64.length>=100)||Boolean(providerPdfUrl);
+    if(config.slip && !isEisGeneratedNinSlip && !hasProviderPdf) {
       await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"provider_did_not_return_pdf"},serviceKey);
       return reply({success:false,refunded:true,status:"failed",error:"Arewa Smart did not return a downloadable PDF. Your wallet charge was reversed."},422,origin);
     }
@@ -668,6 +669,7 @@ Deno.serve(async(req:Request)=>{
         resultData.pdf_base64=generateEisNinSlipPdf(resultData);
       }
       stored=await saveResultFiles(user.id,requestId,resultData,token,serviceKey);
+      if(stored.pdfPath){resultData.result_storage_path=stored.pdfPath;resultData.result_filename=stored.filename;resultData.result_mime_type="application/pdf";delete resultData.pdf_base64;}
     }
     catch {
       if(isEisGeneratedNinSlip) {
