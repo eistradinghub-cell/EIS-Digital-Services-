@@ -174,7 +174,7 @@ async function downloadPrivatePdf(path,filename) {
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
-  link.download = filename || "EIS-verification-result.pdf";
+  link.download = customerSafeText(filename || "EIS-verification-result.pdf");
   document.body.append(link);
   link.click();
   link.remove();
@@ -201,7 +201,7 @@ async function render() {
     const viewStatus = displayStatus(row);
     const isAsync = ASYNC_TYPES.has(row.service_type);
     const resultActions = viewStatus === "succeeded"
-      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(row.result_filename || "EIS-verification-result.pdf") + '" href="#">View / Download PDF</a>' : '') +
+      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "EIS-verification-result.pdf")) + '" href="#">View / Download PDF</a>' : '') +
         (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
       : "";
     const resultPanel = expandedResults.has(row.id)
