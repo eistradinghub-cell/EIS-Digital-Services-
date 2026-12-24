@@ -202,7 +202,7 @@ async function render() {
       '<div class="meta"><span>Reference: ' + escapeHtml(ref) + '</span><span>Submitted: ' + escapeHtml(date(row.created_at)) + '</span></div></div>' +
       '<span class="status ' + statusClass(row.status) + '">' + statusLabel(row.status) + '</span></div>' +
       '<p class="progress">' + escapeHtml(progress) + '</p>' +
-      ((row.provider_name === "Arewa Smart" || row.last_provider_status) ? '<div class="provider-live"><span>Arewa Smart status: <strong>' + escapeHtml(String(row.last_provider_status || "submitted").replace(/_/g," ")) + '</strong></span><span>Last checked: ' + escapeHtml(date(row.last_provider_check_at)) + '</span></div>' : '') +
+      ((row.provider_name === "Arewa Smart" || row.last_provider_status || row.provider_reference) ? '<div class="provider-live"><span>Provider: <strong>' + escapeHtml(row.provider_name || "Arewa Smart") + '</strong></span><span>Provider status: <strong>' + escapeHtml(String(row.last_provider_status || "submitted").replace(/_/g," ")) + '</strong></span>' + (row.provider_reference ? '<span>Tracking ID: <strong>' + escapeHtml(row.provider_reference) + '</strong></span>' : '') + (row.provider_transaction_ref ? '<span>Provider reference: <strong>' + escapeHtml(row.provider_transaction_ref) + '</strong></span>' : '') + '<span>Last checked: ' + escapeHtml(date(row.last_provider_check_at)) + '</span></div>' : '') +
       '<div class="request-bottom"><div class="amount">' + (row.wallet_charged === false ? "No wallet charge" : money(row.charged_amount)) +
       '<small>' + (row.wallet_charged === false ? "Super Admin exemption" : "EIS service charge") + '</small></div>' +
       '<div class="actions">' + resultActions +
@@ -220,7 +220,7 @@ async function render() {
         const {data:file,error} = await supabase.storage.from("verification-results").download(row.result_data_path);
         if (error || !file) throw error || new Error("Saved result is unavailable.");
         const raw = JSON.parse(await file.text());
-        const source = raw?.identity_data && typeof raw.identity_data === "object" ? { ...raw.identity_data, ...raw } : raw;
+        const nested = raw?.data && typeof raw.data === "object" ? raw.data : {};\n        const merged = { ...raw, ...nested };\n        const source = merged?.identity_data && typeof merged.identity_data === "object" ? { ...merged.identity_data, ...merged } : merged;
         const values = {
           "First name":source?.firstName||source?.first_name||source?.firstname,
           "Middle name":source?.middleName||source?.middle_name||source?.middlename,
@@ -279,7 +279,7 @@ async function render() {
 }
 async function loadRequests() {
   const {data,error} = await supabase.from("wallet_verification_requests")
-    .select("id,service_id,service_type,status,charged_amount,wallet_charged,provider_reference,provider_name,last_provider_status,last_provider_check_at,created_at,updated_at,completed_at,progress_message,result_storage_path,result_data_path,result_filename,result_mime_type")
+    .select("id,service_id,service_type,status,charged_amount,wallet_charged,provider_reference,provider_transaction_ref,provider_name,last_provider_status,last_provider_check_at,created_at,updated_at,completed_at,progress_message,result_storage_path,result_data_path,result_filename,result_mime_type")
     .order("created_at",{ascending:false}).limit(100);
   if (error) throw error;
   requests = Array.isArray(data) ? data : [];
