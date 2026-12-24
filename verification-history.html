@@ -37,6 +37,13 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 19px;border-bottom:1px solid var(--line)}
 .toolbar h2{margin:0;color:var(--navy);font-size:16px}
 .filters{display:flex;gap:6px;flex-wrap:wrap}
+.history-tools{display:flex;align-items:center;gap:12px;min-width:0}
+.reference-search{display:flex;align-items:center;gap:8px;width:min(290px,100%);min-height:38px;padding:0 11px;border:1px solid #dce7e4;border-radius:8px;background:#fbfdfc;color:var(--teal-dark)}
+.reference-search>span{font-size:19px;line-height:1}
+.reference-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:12px}
+.reference-search input::placeholder{color:#89969a}
+.reference-search:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px rgba(22,133,122,.10)}
+
 .filter{border:1px solid transparent;border-radius:7px;background:#f2f6f5;color:#5d6d72;padding:8px 11px;font-size:12px;font-weight:700;cursor:pointer}
 .filter[aria-pressed=true]{background:#e8f4f1;color:var(--teal-dark);border-color:#cce3dd}
 .list{padding:15px;display:grid;gap:12px}
@@ -103,6 +110,8 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
   .panel{border-radius:12px}
   .toolbar{display:block;padding:13px 12px}
   .toolbar h2{margin:0 0 10px;font-size:14px}
+  .history-tools{display:grid;grid-template-columns:1fr;gap:9px}
+  .reference-search{width:100%;min-height:40px}
   .filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
   .filter{min-width:0;padding:8px 4px;font-size:9px;line-height:1.15;white-space:normal}
   .list{padding:9px;gap:9px}
@@ -181,11 +190,17 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
   <section class="panel">
     <div class="toolbar">
       <h2>Verification history</h2>
-      <div class="filters" role="group" aria-label="Filter verification requests">
+      <div class="history-tools">
+        <label class="reference-search" for="reference-search">
+          <span aria-hidden="true">⌕</span>
+          <input id="reference-search" type="search" inputmode="search" autocomplete="off" placeholder="Search by reference number" aria-label="Search by reference number">
+        </label>
+        <div class="filters" role="group" aria-label="Filter verification requests">
         <button class="filter" data-filter="all" aria-pressed="true" type="button">All</button>
         <button class="filter" data-filter="progress" aria-pressed="false" type="button">In progress</button>
         <button class="filter" data-filter="succeeded" aria-pressed="false" type="button">Completed</button>
         <button class="filter" data-filter="failed" aria-pressed="false" type="button">Needs attention</button>
+        </div>
       </div>
     </div>
     <div class="list" id="requests-list" aria-live="polite"><div class="loading">Loading your verification requests…</div></div>
@@ -254,10 +269,18 @@ function date(value) {
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"});
 }
 function filteredRows() {
-  if (activeFilter === "progress") return requests.filter(r => ["processing","unknown"].includes(displayStatus(r)));
-  if (activeFilter === "succeeded") return requests.filter(r => displayStatus(r) === "succeeded");
-  if (activeFilter === "failed") return requests.filter(r => displayStatus(r) === "failed");
-  return requests;
+  const rawQuery = $("reference-search")?.value?.trim().toUpperCase() || "";
+  const query = rawQuery.replace(/^EIS[-\s]*/, "");
+  return requests.filter(row => {
+    const ref = String(row.id || "").replace(/-/g,"").slice(0,12).toUpperCase();
+    const matchesReference = !query || ref.includes(query.replace(/-/g,"").replace(/\s/g,""));
+    const status = displayStatus(row);
+    const matchesStatus = activeFilter === "all" ||
+      (activeFilter === "progress" && ["processing","unknown"].includes(status)) ||
+      (activeFilter === "succeeded" && status === "succeeded") ||
+      (activeFilter === "failed" && status === "failed");
+    return matchesReference && matchesStatus;
+  });
 }
 function resultHref(row) {
   return "verification.html?type=" + encodeURIComponent(typeForRequest(row)) +
@@ -416,6 +439,7 @@ $("refresh").addEventListener("click", async () => {
   try { await loadRequests(); } catch { $("requests-list").innerHTML = '<div class="empty"><strong>Could not refresh requests</strong><p>Please check your connection and try again.</p></div>'; }
   finally { $("refresh").disabled = false; }
 });
+$("reference-search").addEventListener("input", () => render());
 document.querySelectorAll("[data-filter]").forEach(button => button.addEventListener("click", async () => {
   activeFilter = button.dataset.filter;
   document.querySelectorAll("[data-filter]").forEach(b => b.setAttribute("aria-pressed",String(b===button)));
