@@ -520,7 +520,7 @@ function addStoredVerificationPdfDownload(data,container){
       const {data:file,error}=await supabase.storage.from("verification-results").download(String(data.result_storage_path||""));
       if(error||!file)throw error||new Error("PDF file is not available.");
       const url=URL.createObjectURL(file);
-      link.href=url;link.download=String(data.result_filename||"EIS-NIN-verification-slip.pdf");link.dataset.ready="true";link.textContent="Download EIS PDF";
+      link.href=url;link.download=customerSafeText(data.result_filename||"EIS-NIN-verification-slip.pdf");link.dataset.ready="true";link.textContent="Download EIS PDF";
       link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch(error){
       link.textContent="Try PDF download again";
