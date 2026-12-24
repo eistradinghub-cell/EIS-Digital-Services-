@@ -58,61 +58,13 @@ async function loadCustomerCategoryImages(){
         });
     }
     try{
-        const [{data,error},{data:sizeData,error:sizeError}]=await Promise.all([
-            supabase.from("site_settings").select("setting_value").eq("setting_key","category_card_images").maybeSingle(),
-            supabase.from("site_settings").select("setting_value").eq("setting_key","category_card_logo_sizes").maybeSingle()
-        ]);
+        const {data,error}=await supabase.from("site_settings").select("setting_value").eq("setting_key","category_card_images").maybeSingle();
         if(error)throw error;
-        if(sizeError)console.warn("Category logo size settings unavailable; using default sizes.",sizeError);
-        let settings=data?.setting_value,sizes=sizeData?.setting_value;
+        let settings=data?.setting_value;
         if(typeof settings==="string"){try{settings=JSON.parse(settings)}catch{settings={}}}
-        if(typeof sizes==="string"){try{sizes=JSON.parse(sizes)}catch{sizes={}}}
-        if(!settings||typeof settings!=="object"||Array.isArray(settings))settings={};
-        if(!sizes||typeof sizes!=="object"||Array.isArray(sizes))sizes={};
+        if(!settings||typeof settings!=="object"||Array.isArray(settings))return;
         cards.forEach(card=>{
             const key=card.dataset.categoryImageKey;
-            const scale=Math.max(50,Math.min(150,Number(sizes[key]||100)))/100;
-            const logoWrap=card.querySelector(".customer-category-card-logo-wrap");
-            const applyLogoScale=()=>{
-                if(!logoWrap)return;
-                // Resize the actual logo slot, not just a transform. This avoids
-                // fixed-height/max-size CSS rules cancelling the visible growth.
-                const compact=window.matchMedia("(max-width:700px)").matches;
-                const tiny=window.matchMedia("(max-width:360px)").matches;
-                const slotBase= tiny?48:(compact?54:66);
-                const slotHeight=Math.round(slotBase*scale);
-                logoWrap.style.setProperty("height",slotHeight+"px","important");
-                logoWrap.style.setProperty("min-height",slotHeight+"px","important");
-                logoWrap.style.setProperty("flex-basis",slotHeight+"px","important");
-                logoWrap.style.setProperty("overflow","visible","important");
-                card.querySelectorAll(".customer-category-card-logo").forEach(logo=>{
-                    const maxWidth=tiny?82:(compact?94:112);
-                    const maxHeight=tiny?27:(compact?30:36);
-                    logo.style.setProperty("width","auto","important");
-                    logo.style.setProperty("height","auto","important");
-                    logo.style.setProperty("max-width","min(100%, "+Math.round(maxWidth*scale)+"px)","important");
-                    logo.style.setProperty("max-height",Math.round(maxHeight*scale)+"px","important");
-                    logo.style.setProperty("object-fit","contain","important");
-                    logo.style.setProperty("transform","none","important");
-                });
-                const tinLogo=card.querySelector(".tin-category-logo");
-                if(tinLogo){
-                    tinLogo.style.setProperty("width","min(100%, "+Math.round((compact?240:290)*scale)+"px)","important");
-                    tinLogo.style.setProperty("height",Math.round((compact?48:58)*scale)+"px","important");
-                    tinLogo.style.setProperty("max-height","none","important");
-                    tinLogo.style.setProperty("transform","none","important");
-                    const coat=card.querySelector(".tin-category-coat");
-                    if(coat){
-                        const coatWidth=tiny?30:(compact?35:43);
-                        const coatHeight=tiny?36:(compact?39:46);
-                        coat.style.setProperty("width",Math.round(coatWidth*scale)+"px","important");
-                        coat.style.setProperty("height",Math.round(coatHeight*scale)+"px","important");
-                        coat.style.setProperty("flex-basis",Math.round(coatWidth*scale)+"px","important");
-                    }
-                    const wordmark=card.querySelector(".tin-category-wordmark strong");
-                    if(wordmark)wordmark.style.setProperty("font-size",Math.round((tiny?24:(compact?27:32))*scale)+"px","important");
-                }
-            };
             const saved=settings[key];
             const wrap=card.querySelector(".customer-category-card-logo-wrap");
             const fallback=customerCategoryDefaultLogoMarkup.get(key);
@@ -120,7 +72,6 @@ async function loadCustomerCategoryImages(){
             if(!saved?.url){
                 wrap.className=fallback.className;
                 wrap.innerHTML=fallback.html;
-                applyLogoScale();
                 return;
             }
             wrap.classList.remove("tin-category-logo-wrap");
@@ -133,10 +84,8 @@ async function loadCustomerCategoryImages(){
             img.addEventListener("error",()=>{
                 wrap.className=fallback.className;
                 wrap.innerHTML=fallback.html;
-                applyLogoScale();
             },{once:true});
             wrap.replaceChildren(img);
-            applyLogoScale();
         });
     }catch(error){
         console.warn("Could not load custom customer category images; default logos remain active.",error);
