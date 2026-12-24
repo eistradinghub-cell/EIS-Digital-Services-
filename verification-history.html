@@ -40,8 +40,6 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
 .status.succeeded{background:var(--green-bg);color:var(--green)}
 .status.failed{background:var(--red-bg);color:var(--red)}
 .progress{margin:14px 0 0;padding:11px 12px;border-radius:8px;background:#f6f9f8;color:#52636a;font-size:12px;line-height:1.55}
-.provider-live{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:9px;padding:8px 10px;border:1px solid #e4eeeb;border-radius:8px;background:#f8fbfa;color:#687a7c;font-size:10px;line-height:1.5}
-.provider-live strong{color:#176f67;font-weight:750}
 .request-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px}
 .amount{color:var(--navy);font-size:12px;font-weight:750}
 .amount small{display:block;margin-top:3px;color:var(--muted);font-size:10px;font-weight:500}
@@ -96,7 +94,7 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
       </div>
     </div>
     <div class="list" id="requests-list" aria-live="polite"><div class="loading">Loading your verification requests…</div></div>
-    <p class="notice">You do not need to submit the same request again while it is processing. EIS checks the provider automatically and updates this page when the result is ready.</p>
+    <p class="notice">You do not need to submit the same request again while it is processing. EIS checks your request automatically and updates this page when the result is ready.</p>
   </section>
 </main>
 <script type="module">
@@ -119,6 +117,13 @@ const TYPE_LABELS = {
   tin:"TIN Individual Verification", tin_corporate:"TIN Corporate Verification"
 };
 
+function customerSafeText(value) {
+  return String(value ?? "")
+    .replace(/arewa\\s*smart|arewasmart/gi, "EIS Digital Services")
+    .replace(/\\bproviders?\\b/gi, "EIS service")
+    .replace(/\\bupstream\\b/gi, "service");
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -126,7 +131,7 @@ function escapeHtml(value) {
 }
 const ASYNC_TYPES = new Set(["nin_ipe","nin_personalisation","bvn_retrieval"]);
 function displayStatus(row) {
-  // Async services are not complete for the customer until the provider result
+  // Async services are not complete for the customer until the result
   // has been securely attached to the request.
   if (ASYNC_TYPES.has(row.service_type) && row.status === "succeeded" && !row.result_data_path) return "unknown";
   return row.status;
@@ -134,7 +139,7 @@ function displayStatus(row) {
 function statusLabel(status) {
   return status === "succeeded" ? "Completed" :
     status === "failed" ? "Needs attention" :
-    status === "unknown" ? "Awaiting provider" : "Processing";
+    status === "unknown" ? "Awaiting update" : "Processing";
 }
 function statusClass(status) {
   return ["processing","unknown","succeeded","failed"].includes(status) ? status : "unknown";
@@ -196,7 +201,7 @@ async function render() {
     const viewStatus = displayStatus(row);
     const isAsync = ASYNC_TYPES.has(row.service_type);
     const resultActions = viewStatus === "succeeded"
-      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(row.result_filename || "ArewaSmart-result.pdf") + '" href="#">View / Download PDF</a>' : '') +
+      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(row.result_filename || "EIS-verification-result.pdf") + '" href="#">View / Download PDF</a>' : '') +
         (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
       : "";
     const resultPanel = expandedResults.has(row.id)
@@ -204,23 +209,23 @@ async function render() {
       : "";
     const defaultProgress = "Your request has been received.";
     const progress = (isAsync && row.status === "succeeded" && !row.result_data_path)
-      ? "The provider previously marked this request complete, but EIS has no securely saved result attached yet. Support reconciliation is required. Do not submit again."
+      ? "EIS received a completion update, but the result is not securely attached yet. EIS Support will review it. Do not submit again."
       : (isAsync && (!row.progress_message || row.progress_message === defaultProgress))
         ? (viewStatus === "failed"
-          ? "Arewa Smart could not complete this request. Check your wallet history for the refund."
+          ? "EIS could not complete this request. Check your wallet history for the refund."
           : !row.provider_reference
-            ? "EIS has not recorded the provider tracking reference for this request. It is held for manual reconciliation. Do not submit again."
-            : "Your request is with Arewa Smart. EIS checks the provider status automatically and will show the result here when it is securely saved.")
+            ? "EIS is reviewing this request. Do not submit it again."
+            : "Your request is being processed by EIS. We will show the result here as soon as it is ready.")
         : row.progress_message || (viewStatus === "failed"
-          ? "The provider could not complete this request. Check your wallet history for the refund."
+          ? "EIS could not complete this request. Check your wallet history for the refund."
           : viewStatus === "succeeded" ? "Your verification is complete and the saved result is ready."
           : "Your request is being checked automatically. Do not submit it again.");
     return '<article class="request" data-request="' + escapeHtml(row.id) + '">' +
       '<div class="request-top"><div><h3 class="service-name">' + escapeHtml(title) + '</h3>' +
       '<div class="meta"><span>Reference: ' + escapeHtml(ref) + '</span><span>Submitted: ' + escapeHtml(date(row.created_at)) + '</span></div></div>' +
       '<span class="status ' + statusClass(viewStatus) + '">' + statusLabel(viewStatus) + '</span></div>' +
-      '<p class="progress">' + escapeHtml(progress) + '</p>' +
-      (isAsync ? '<div class="provider-live"><span>Provider: <strong>' + escapeHtml(row.provider_name || (isAsync ? "Arewa Smart" : "—")) + '</strong></span><span>Provider status: <strong>' + escapeHtml(String((viewStatus === "succeeded" && row.result_data_path) ? "completed" : (row.last_provider_status || (row.provider_reference ? "submitted" : "reference unavailable"))).replace(/_/g," ")) + '</strong></span>' + (row.provider_reference ? '<span>Tracking ID: <strong>' + escapeHtml(row.provider_reference) + '</strong></span>' : (isAsync ? '<span>Tracking ID: <strong>Not recorded</strong></span>' : '')) + (row.provider_transaction_ref ? '<span>Provider reference: <strong>' + escapeHtml(row.provider_transaction_ref) + '</strong></span>' : '') + '<span>Last checked: ' + escapeHtml(date(row.last_provider_check_at) === "—" ? "Not checked yet" : date(row.last_provider_check_at)) + '</span></div>' : '') +
+      '<p class="progress">' + escapeHtml(customerSafeText(progress)) + '</p>' +
+      
       '<div class="request-bottom"><div class="amount">' + (row.wallet_charged === false ? "No wallet charge" : money(row.charged_amount)) +
       '<small>' + (row.wallet_charged === false ? "Super Admin exemption" : "EIS service charge") + '</small></div>' +
       '<div class="actions">' + resultActions +
@@ -259,9 +264,7 @@ async function render() {
           "Email":source?.email,
           "Reference":source?.reference||source?.transaction_ref||source?.transaction_reference,
           "Tracking ID":source?.tracking_id,
-          "Provider service":source?.service_name||source?.service,
-          "Provider status":source?.status||source?.verification_status,
-          "Provider note":source?.comment||source?.response||source?.message,
+          "Service note":source?.comment||source?.response||source?.message,
           "Result document":(source?.file_url||source?.nin_slip_url||source?.pdf_url)?"PDF securely received":undefined
         };
         target.replaceChildren();
@@ -273,7 +276,7 @@ async function render() {
         });
         if(!target.childElementCount){
           const note=document.createElement("p");note.className="meta";
-          note.textContent="The provider confirmed completion but returned no displayable identity fields.";
+          note.textContent="The verification is complete, but no displayable identity details were returned.";
           target.append(note);
         }
       } catch {
