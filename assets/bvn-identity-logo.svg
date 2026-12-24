@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 76" role="img" aria-labelledby="title desc">
-<title id="title">Bank Verification Number</title><desc id="desc">Blue identity shield with fingerprint symbol and Bank Verification Number wordmark.</desc>
-<g fill="none" stroke="#173F70" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
-<path d="M37 5 64 15v20c0 17-11 28-27 36C21 63 10 52 10 35V15L37 5Z" fill="#F4F8FC"/>
-<path d="M25 31c0-7 5-12 12-12s12 5 12 12M21 37c0-10 7-18 16-18s16 8 16 18M26 42c0 9 4 15 11 20M48 42c0 7-2 12-6 16M32 31c0-3 2-5 5-5s5 2 5 5v7c0 8 2 13 5 17M37 32v9" />
-</g>
-<g fill="#173F70"><text x="82" y="32" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="700" letter-spacing=".25">BANK</text><text x="82" y="53" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="700" letter-spacing=".25">VERIFICATION NUMBER</text></g>
-</svg>
