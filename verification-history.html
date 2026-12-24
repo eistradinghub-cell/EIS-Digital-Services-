@@ -40,6 +40,8 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
 .status.succeeded{background:var(--green-bg);color:var(--green)}
 .status.failed{background:var(--red-bg);color:var(--red)}
 .progress{margin:14px 0 0;padding:11px 12px;border-radius:8px;background:#f6f9f8;color:#52636a;font-size:12px;line-height:1.55}
+.provider-live{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:9px;padding:8px 10px;border:1px solid #e4eeeb;border-radius:8px;background:#f8fbfa;color:#687a7c;font-size:10px;line-height:1.5}
+.provider-live strong{color:#176f67;font-weight:750}
 .request-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px}
 .amount{color:var(--navy);font-size:12px;font-weight:750}
 .amount small{display:block;margin-top:3px;color:var(--muted);font-size:10px;font-weight:500}
@@ -94,7 +96,7 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
       </div>
     </div>
     <div class="list" id="requests-list" aria-live="polite"><div class="loading">Loading your verification requests…</div></div>
-    <p class="notice">You do not need to submit the same request again while it is processing. EIS will update this page when your result is ready.</p>
+    <p class="notice">You do not need to submit the same request again while it is processing. EIS checks the provider automatically and updates this page when the result is ready.</p>
   </section>
 </main>
 <script type="module">
@@ -124,7 +126,7 @@ function escapeHtml(value) {
 }
 const ASYNC_TYPES = new Set(["nin_ipe","nin_personalisation","bvn_retrieval"]);
 function displayStatus(row) {
-  // Async services are complete for the customer only after the saved result
+  // Async services are not complete for the customer until the provider result
   // has been securely attached to the request.
   if (ASYNC_TYPES.has(row.service_type) && row.status === "succeeded" && !row.result_data_path) return "unknown";
   return row.status;
@@ -132,7 +134,7 @@ function displayStatus(row) {
 function statusLabel(status) {
   return status === "succeeded" ? "Completed" :
     status === "failed" ? "Needs attention" :
-    status === "unknown" ? "Processing" : "Processing";
+    status === "unknown" ? "Awaiting provider" : "Processing";
 }
 function statusClass(status) {
   return ["processing","unknown","succeeded","failed"].includes(status) ? status : "unknown";
@@ -173,16 +175,9 @@ async function downloadPrivatePdf(path,filename) {
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url),60000);
 }
-function customerEventMessage(event) {
-  const status = String(event?.new_status || "").toLowerCase();
-  if (["succeeded","success","completed"].includes(status)) return "Your request has been completed.";
-  if (["failed","error","rejected"].includes(status)) return "Your request could not be completed. Please contact EIS Support if you need help.";
-  if (["processing","pending","queued","initiated","submitted","awaiting","unknown"].includes(status)) return "Your request is being processed. Please do not submit it again.";
-  return "Your request status was updated by EIS.";
-}
 async function loadEvents(requestId) {
   const {data,error} = await supabase.from("wallet_verification_request_events")
-    .select("id,created_at,new_status")
+    .select("id,event_type,message,created_at,old_status,new_status")
     .eq("request_id",requestId).order("created_at",{ascending:true});
   if (error) throw error;
   return Array.isArray(data) ? data : [];
@@ -201,24 +196,31 @@ async function render() {
     const viewStatus = displayStatus(row);
     const isAsync = ASYNC_TYPES.has(row.service_type);
     const resultActions = viewStatus === "succeeded"
-      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="EIS-verification-result.pdf" href="#">View / Download PDF</a>' : '') +
+      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(row.result_filename || "ArewaSmart-result.pdf") + '" href="#">View / Download PDF</a>' : '') +
         (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
       : "";
     const resultPanel = expandedResults.has(row.id)
       ? '<div class="result-fields" data-result-panel="' + escapeHtml(row.id) + '"><div class="loading">Loading saved result…</div></div>'
       : "";
+    const defaultProgress = "Your request has been received.";
     const progress = (isAsync && row.status === "succeeded" && !row.result_data_path)
-      ? "Your request is still being prepared. Please contact EIS Support if the result remains unavailable. Do not submit again."
-      : viewStatus === "failed"
-        ? "We could not complete this request. Please check your EIS wallet history or contact EIS Support."
-        : viewStatus === "succeeded"
-          ? "Your verification is complete and the saved result is ready."
-          : "Your request is being processed securely. EIS will update this page when the result is ready. Please do not submit it again.";
+      ? "The provider previously marked this request complete, but EIS has no securely saved result attached yet. Support reconciliation is required. Do not submit again."
+      : (isAsync && (!row.progress_message || row.progress_message === defaultProgress))
+        ? (viewStatus === "failed"
+          ? "Arewa Smart could not complete this request. Check your wallet history for the refund."
+          : !row.provider_reference
+            ? "EIS has not recorded the provider tracking reference for this request. It is held for manual reconciliation. Do not submit again."
+            : "Your request is with Arewa Smart. EIS checks the provider status automatically and will show the result here when it is securely saved.")
+        : row.progress_message || (viewStatus === "failed"
+          ? "The provider could not complete this request. Check your wallet history for the refund."
+          : viewStatus === "succeeded" ? "Your verification is complete and the saved result is ready."
+          : "Your request is being checked automatically. Do not submit it again.");
     return '<article class="request" data-request="' + escapeHtml(row.id) + '">' +
       '<div class="request-top"><div><h3 class="service-name">' + escapeHtml(title) + '</h3>' +
       '<div class="meta"><span>Reference: ' + escapeHtml(ref) + '</span><span>Submitted: ' + escapeHtml(date(row.created_at)) + '</span></div></div>' +
       '<span class="status ' + statusClass(viewStatus) + '">' + statusLabel(viewStatus) + '</span></div>' +
       '<p class="progress">' + escapeHtml(progress) + '</p>' +
+      (isAsync ? '<div class="provider-live"><span>Provider: <strong>' + escapeHtml(row.provider_name || (isAsync ? "Arewa Smart" : "—")) + '</strong></span><span>Provider status: <strong>' + escapeHtml(String((viewStatus === "succeeded" && row.result_data_path) ? "completed" : (row.last_provider_status || (row.provider_reference ? "submitted" : "reference unavailable"))).replace(/_/g," ")) + '</strong></span>' + (row.provider_reference ? '<span>Tracking ID: <strong>' + escapeHtml(row.provider_reference) + '</strong></span>' : (isAsync ? '<span>Tracking ID: <strong>Not recorded</strong></span>' : '')) + (row.provider_transaction_ref ? '<span>Provider reference: <strong>' + escapeHtml(row.provider_transaction_ref) + '</strong></span>' : '') + '<span>Last checked: ' + escapeHtml(date(row.last_provider_check_at) === "—" ? "Not checked yet" : date(row.last_provider_check_at)) + '</span></div>' : '') +
       '<div class="request-bottom"><div class="amount">' + (row.wallet_charged === false ? "No wallet charge" : money(row.charged_amount)) +
       '<small>' + (row.wallet_charged === false ? "Super Admin exemption" : "EIS service charge") + '</small></div>' +
       '<div class="actions">' + resultActions +
@@ -255,6 +257,11 @@ async function render() {
           "CAC registration number":source?.registration_number||source?.registrationNumber||source?.rc_number,
           "TIN":source?.tin||source?.TIN,
           "Email":source?.email,
+          "Reference":source?.reference||source?.transaction_ref||source?.transaction_reference,
+          "Tracking ID":source?.tracking_id,
+          "Provider service":source?.service_name||source?.service,
+          "Provider status":source?.status||source?.verification_status,
+          "Provider note":source?.comment||source?.response||source?.message,
           "Result document":(source?.file_url||source?.nin_slip_url||source?.pdf_url)?"PDF securely received":undefined
         };
         target.replaceChildren();
@@ -266,7 +273,7 @@ async function render() {
         });
         if(!target.childElementCount){
           const note=document.createElement("p");note.className="meta";
-          note.textContent="Your request is complete, but there are no additional result details to display.";
+          note.textContent="The provider confirmed completion but returned no displayable identity fields.";
           target.append(note);
         }
       } catch {
@@ -282,7 +289,7 @@ async function render() {
       try {
         const events = await loadEvents(row.id);
         target.innerHTML = '<p class="events-title">Request timeline</p>' +
-          (events.length ? events.map(event => '<div class="event"><p>' + escapeHtml(customerEventMessage(event)) + '</p><time>' + escapeHtml(date(event.created_at)) + '</time></div>').join("") :
+          (events.length ? events.map(event => '<div class="event"><p>' + escapeHtml(event.message) + '</p><time>' + escapeHtml(date(event.created_at)) + '</time></div>').join("") :
             '<p class="meta">No additional updates have been recorded yet.</p>');
       } catch {
         target.innerHTML = '<p class="events-title">Request timeline</p><p class="meta">Updates could not be loaded. Please refresh.</p>';
@@ -292,7 +299,7 @@ async function render() {
 }
 async function loadRequests() {
   const {data,error} = await supabase.from("wallet_verification_requests")
-    .select("id,service_id,service_type,status,charged_amount,wallet_charged,created_at,updated_at,completed_at,result_storage_path,result_data_path,result_mime_type")
+    .select("id,service_id,service_type,status,charged_amount,wallet_charged,provider_reference,provider_transaction_ref,provider_name,last_provider_status,last_provider_check_at,created_at,updated_at,completed_at,progress_message,result_storage_path,result_data_path,result_filename,result_mime_type")
     .order("created_at",{ascending:false}).limit(100);
   if (error) throw error;
   requests = Array.isArray(data) ? data : [];
