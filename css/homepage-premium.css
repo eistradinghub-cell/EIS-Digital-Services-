@@ -356,3 +356,30 @@ body:has(#view-home)>.site-header{
  .home-visual-tile-icon{flex-basis:27px!important;width:27px!important;height:27px!important}
  .home-visual-tile strong{font-size:9px!important}
 }
+
+
+/* Homepage dashboard preview: use the same official identity marks as the customer categories. */
+#view-home .home-visual-logo-wrap{
+  overflow:hidden!important;
+  background:#fff!important;
+  border:1px solid #edf1ef!important;
+}
+#view-home .home-visual-logo-wrap img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  object-position:center!important;
+}
+#view-home .home-visual-logo-nin img{padding:2px!important}
+#view-home .home-visual-logo-cac img{padding:3px!important}
+#view-home .home-visual-tin-mark{
+  background:#f2f5f2!important;
+  border:1px solid #e1e8e3!important;
+  color:#315f50!important;
+  font-size:10px!important;
+  font-weight:750!important;
+  letter-spacing:.02em!important;
+}
