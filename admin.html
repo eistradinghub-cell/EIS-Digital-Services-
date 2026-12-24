@@ -63,7 +63,7 @@
     </style>
     <title>Administration | EIS Digital Services</title>
     <link rel="stylesheet" href="css/styles.css?v=28">
-    <link rel="stylesheet" href="css/admin.css?v=112">
+    <link rel="stylesheet" href="css/admin.css?v=113">
     <link rel="stylesheet" href="css/shared-navigation.css?v=3">
     <link rel="stylesheet" href="css/admin-sidebar-light.css?v=22">
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
@@ -694,6 +694,9 @@
             </button>
             <button type="button" class="sidebar-link" data-section="service-images" id="service-images-nav">
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg></span><span>Service Images</span>
+            </button>
+            <button type="button" class="sidebar-link" data-section="category-images" id="category-images-nav">
+                <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></span><span>Category Images</span>
             </button>
             <button type="button" class="sidebar-link" data-section="site-settings">
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.4 2.4-1.5-.6a7.8 7.8 0 0 1-1.6.9l-.3 1.6h-2.8l-.3-1.6a7.8 7.8 0 0 1-1.6-.9l-1.5.6-1.4-2.4 1.2-1a7 7 0 0 1 0-1.8l-1.2-1 1.4-2.4 1.5.6a7.8 7.8 0 0 1 1.6-.9l.3-1.6h2.8l.3 1.6a7.8 7.8 0 0 1 1.6.9l1.5-.6 1.4 2.4-1.2 1a7 7 0 0 1 0 1.7Z"/></svg></span><span>Site Settings</span>
@@ -1791,6 +1794,61 @@
 .service-image-library-item strong{display:block;margin-top:8px;color:#243b40;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 .service-image-library-item small{display:block;margin-top:3px;color:#75827e;font-size:10px}
 @media(max-width:700px){.service-image-editor{grid-template-columns:1fr;gap:16px}.service-image-preview{min-height:180px}.service-image-actions{display:grid;grid-template-columns:1fr}.service-image-library{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+</style>
+
+<!-- CUSTOMER CATEGORY IMAGE MANAGER: Super Admin only -->
+<section class="admin-section" id="section-category-images">
+ <button type="button" class="admin-section-back customer-category-back" data-admin-back aria-label="Go back"><span>←</span><span>Back</span></button>
+ <div class="admin-page-heading"><div><h1>Category Images</h1><p>Change the logo or image shown on each category card on the customer dashboard.</p></div></div>
+ <div class="admin-panel service-image-manager">
+  <div class="admin-panel-header"><div><h3>Choose a category</h3><p>Select the customer category whose image you want to update.</p></div></div>
+  <div class="admin-form-group">
+   <label for="category-image-category">Category</label>
+   <select id="category-image-category" class="admin-form-input" style="width:100%;max-width:620px;padding:12px"><option value="">Loading categories…</option></select>
+  </div>
+  <div class="service-image-editor">
+   <div class="service-image-preview-wrap">
+    <span class="service-image-preview-label">Customer category preview</span>
+    <div id="category-image-preview" class="service-image-preview"><span id="category-image-empty">No custom image assigned. The default category logo is being used.</span><img id="category-image-preview-img" alt="Selected category image preview" hidden></div>
+   </div>
+   <div class="service-image-controls">
+    <div class="admin-form-group">
+     <label for="category-image-file">Choose image or logo</label>
+     <input type="file" id="category-image-file" accept="image/png,image/jpeg,image/webp">
+     <small>PNG, JPG or WebP. Maximum file size: 5 MB.</small>
+    </div>
+    <p id="category-image-current" class="service-image-current">Select a category to view its current image.</p>
+    <div class="service-image-actions">
+     <button type="button" class="admin-primary-button" id="category-image-save" disabled>Upload and save image</button>
+     <button type="button" class="admin-secondary-button" id="category-image-remove" disabled>Restore default logo</button>
+    </div>
+    <p id="category-image-status" class="admin-settings-notice" role="status" aria-live="polite">Choose a category to begin.</p>
+   </div>
+  </div>
+ </div>
+ <div class="admin-panel">
+  <div class="admin-panel-header"><div><h3>Category image library</h3><p>Custom images currently assigned to customer dashboard categories.</p></div></div>
+  <div id="category-image-library" class="service-image-library"><p>Loading category images…</p></div>
+ </div>
+</section>
+<style id="category-image-manager-styles">
+#section-category-images .service-image-manager .admin-form-group{max-width:650px}
+#section-category-images .service-image-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.85fr);gap:22px;align-items:start;margin-top:18px}
+#section-category-images .service-image-preview-wrap{min-width:0}
+#section-category-images .service-image-preview-label{display:block;margin-bottom:9px;color:#62736f;font-size:12px;font-weight:700}
+#section-category-images .service-image-preview{display:grid;place-items:center;min-height:220px;padding:14px;border:1px dashed #b9cfca;border-radius:12px;background:#f5f9f8;overflow:hidden}
+#section-category-images .service-image-preview img{display:block;max-width:100%;max-height:280px;width:auto;height:auto;object-fit:contain;border-radius:7px}
+#section-category-images .service-image-preview span{color:#71817d;font-size:13px;text-align:center}
+#section-category-images .service-image-current{margin:4px 0 14px;color:#667771;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+#section-category-images .service-image-actions{display:flex;flex-wrap:wrap;gap:9px}
+#section-category-images .service-image-actions button{min-height:42px}
+#section-category-images .service-image-library{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+#section-category-images .service-image-library-item{min-width:0;padding:10px;border:1px solid #e0e9e7;border-radius:10px;background:#fff}
+#section-category-images .service-image-library-item img{display:block;width:100%;height:105px;object-fit:contain;background:#f4f7f6;border-radius:6px}
+#section-category-images .service-image-library-item strong{display:block;margin-top:8px;color:#243b40;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+#section-category-images .service-image-library-item small{display:block;margin-top:3px;color:#75827e;font-size:10px}
+@media(max-width:700px){#section-category-images .service-image-editor{grid-template-columns:1fr;gap:16px}#section-category-images .service-image-preview{min-height:180px}#section-category-images .service-image-actions{display:grid;grid-template-columns:1fr}#section-category-images .service-image-library{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 
 <!-- VERIFICATION TEMPLATE EDITOR: Super Admin only -->
@@ -1842,7 +1900,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=51"></script>
+<script type="module" src="js/admin.js?v=52"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
