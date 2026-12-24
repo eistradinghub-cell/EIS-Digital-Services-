@@ -130,7 +130,8 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
         "api.arewasmart.com.ng",
         "arewasmart.com.ng",
         "storage.arewasmart.com",
-        "staff.arewasmart.com"
+        "staff.arewasmart.com",
+        "staff.arewasmart.com.ng"
       ]);
       if (url.protocol !== "https:" || url.username || url.password || url.port ||
           !allowedHosts.has(url.hostname.toLowerCase())) {
