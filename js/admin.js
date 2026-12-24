@@ -1044,6 +1044,24 @@ async function removeServiceCardImage(){
 
 let serviceNameManagerRows=[];
 let serviceNameOverrides={};
+let activeServiceNameGroup="";
+const SERVICE_NAME_GROUP_LABELS={nin:["NIN Services","Edit the customer-facing names of NIN services."],bvn:["BVN Services","Edit the customer-facing names of BVN services."],other:["Other Services","Edit the customer-facing names of CAC, TIN and other services."]};
+function selectServiceNameGroup(group){
+ if(!Object.prototype.hasOwnProperty.call(SERVICE_NAME_GROUP_LABELS,group))return;
+ activeServiceNameGroup=group;
+ const editor=$("service-names-editor"),title=$("service-names-editor-title"),description=$("service-names-editor-description");
+ if(editor)editor.hidden=false;
+ if(title)title.textContent=SERVICE_NAME_GROUP_LABELS[group][0];
+ if(description)description.textContent=SERVICE_NAME_GROUP_LABELS[group][1];
+ ["nin","bvn","other"].forEach(key=>{const box=$("service-names-"+key);if(box)box.hidden=key!==group;});
+ document.querySelectorAll("[data-service-name-group]").forEach(button=>{const active=button.dataset.serviceNameGroup===group;button.classList.toggle("active",active);button.setAttribute("aria-expanded",String(active));});
+}
+function closeServiceNameGroup(){
+ activeServiceNameGroup="";
+ const editor=$("service-names-editor");if(editor)editor.hidden=true;
+ ["nin","bvn","other"].forEach(key=>{const box=$("service-names-"+key);if(box)box.hidden=true;});
+ document.querySelectorAll("[data-service-name-group]").forEach(button=>{button.classList.remove("active");button.setAttribute("aria-expanded","false");});
+}
 function serviceNameManagerGroup(name){const n=String(name||"").toLowerCase();return n.includes("nin")?"nin":n.includes("bvn")?"bvn":"other";}
 function renderServiceNameManagerGroup(group){const box=$("service-names-"+group);if(!box)return;box.replaceChildren();const rows=serviceNameManagerRows.filter(row=>serviceNameManagerGroup(row.name)===group);if(!rows.length){const p=document.createElement("p");p.textContent="No services found in this group.";box.append(p);return;}rows.forEach(service=>{const row=document.createElement("div");row.className="service-name-row";const label=document.createElement("label");label.htmlFor="service-name-edit-"+service.id;label.textContent=service.name;const input=document.createElement("input");input.type="text";input.id=label.htmlFor;input.maxLength=100;input.dataset.serviceNameId=String(service.id);input.value=String(serviceNameOverrides[String(service.id)]||service.name||"");input.placeholder=service.name;row.append(label,input);box.append(row);});}
 async function loadServiceNameManager(){if(String(currentProfile?.role||"").toLowerCase()!=="super_admin")return;const feedback=$("service-names-feedback");if(feedback)feedback.textContent="Loading services…";try{const [{data:services,error:e1},{data:setting,error:e2}]=await Promise.all([supabase.from("services").select("id,name").order("name"),supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle()]);if(e1)throw e1;if(e2)throw e2;let value=setting?.setting_value;if(typeof value==="string"){try{value=JSON.parse(value)}catch(_){value={}}}serviceNameOverrides=value&&typeof value==="object"&&!Array.isArray(value)?value:{};serviceNameManagerRows=Array.isArray(services)?services:[];["nin","bvn","other"].forEach(renderServiceNameManagerGroup);if(feedback)feedback.textContent="Loaded "+serviceNameManagerRows.length+" services.";}catch(error){console.error("Service name manager load failed:",error);if(feedback)feedback.textContent="Unable to load service names: "+error.message;}}
@@ -4255,6 +4273,8 @@ $("refresh-services")?.addEventListener(
 refreshServices
 );
 $("refresh-service-names")?.addEventListener("click", loadServiceNameManager);
+document.querySelectorAll("[data-service-name-group]").forEach(button=>button.addEventListener("click",()=>selectServiceNameGroup(button.dataset.serviceNameGroup)));
+$("service-names-close")?.addEventListener("click",closeServiceNameGroup);
 $("save-service-names")?.addEventListener("click", saveServiceNameManager);
 
 // Marketplace product refresh is handled by js/marketplace-admin.js.
