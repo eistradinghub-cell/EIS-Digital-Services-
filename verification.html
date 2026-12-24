@@ -206,6 +206,12 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 import { supabase } from "./js/supabase.js";
 
 const $ = id => document.getElementById(id);
+
+const requestedHistoryType = new URLSearchParams(window.location.search).get("type");
+if (["nin", "bvn", "cac", "tin"].includes(requestedHistoryType)) {
+  const historyLink = document.querySelector(".requests-access-link");
+  if (historyLink) historyLink.href = "verification-history.html?type=" + encodeURIComponent(requestedHistoryType);
+}
 const params = new URLSearchParams(location.search);
 const type = ["bvn", "nin", "cac", "tin"].includes(params.get("type")) ? params.get("type") : "nin";
 if (type === "cac") document.body.classList.add("cac-verification-page");
