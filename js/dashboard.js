@@ -2586,6 +2586,7 @@ function renderNotifications() {
         const item = document.createElement("div");
 
         item.className = "notification-item";
+        item.classList.toggle("is-unread", !notification.is_read);
 
         const title = document.createElement("strong");
 
