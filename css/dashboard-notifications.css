@@ -465,3 +465,50 @@
     width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;
   }
 }
+
+
+/* COLOURED EIS BRAND FINISH — compact layout preserved */
+.dashboard-page .notification-button{
+  background:#eef7f4!important;
+  border-color:#cfe4dc!important;
+  color:#16857a!important;
+}
+.dashboard-page .notification-button:hover,
+.dashboard-page .notification-button:focus-visible{
+  background:#e1f1eb!important;
+  border-color:#a9d2c8!important;
+  color:#116b61!important;
+}
+.dashboard-page .notification-dropdown{
+  border-color:#cbded7!important;
+  background:#f3f8f6!important;
+  box-shadow:0 16px 38px rgba(20,39,78,.16),0 3px 10px rgba(22,133,122,.08)!important;
+}
+.dashboard-page .notification-dropdown h3{
+  color:#fff!important;
+  background:linear-gradient(110deg,#14274e 0%,#174c59 58%,#16857a 100%)!important;
+  border-bottom:0!important;
+}
+.dashboard-page #notifications-list{
+  background:#edf5f2!important;
+}
+.dashboard-page .notification-item{
+  background:#fff!important;
+  border-color:#dce9e4!important;
+  border-left:2px solid #b8d5ca!important;
+}
+.dashboard-page .notification-item.is-unread{
+  background:#e7f4ef!important;
+  border-color:#c6e1d6!important;
+  border-left:3px solid #16857a!important;
+}
+.dashboard-page .notification-item.is-unread strong{
+  color:#123f4a!important;
+}
+.dashboard-page .notification-item:hover{
+  background:#f1f8f5!important;
+  border-color:#bcd9ce!important;
+}
+.dashboard-page .notification-item time{
+  color:#718b82!important;
+}
