@@ -55,13 +55,26 @@ function base64Bytes(value:string):Uint8Array {
 }
 async function uploadVerificationObject(path:string,bytes:Uint8Array,mime:string,key:string) {
   const encoded=path.split("/").map(encodeURIComponent).join("/");
-  const response=await fetch(String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"")+"/storage/v1/object/verification-results/"+encoded,{
-    method:"POST",
-    headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":mime,"x-upsert":"true"},
-    body:bytes,
-    signal:AbortSignal.timeout(25000)
-  });
-  if(!response.ok) throw new Error("Could not securely save the verification result.");
+  const url=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"")+"/storage/v1/object/verification-results/"+encoded;
+  let lastError:unknown=null;
+  for(let attempt=0;attempt<3;attempt++) {
+    try {
+      const response=await fetch(url,{
+        method:"POST",
+        headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":mime,"x-upsert":"true"},
+        body:bytes,
+        signal:AbortSignal.timeout(25000)
+      });
+      if(response.ok) return;
+      if(response.status<500||attempt===2) throw new Error("Could not securely save the verification result.");
+      lastError=new Error("Temporary secure storage error.");
+    } catch(error) {
+      lastError=error;
+      if(attempt===2) break;
+    }
+    await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
+  }
+  throw lastError instanceof Error?lastError:new Error("Could not securely save the verification result.");
 }
 
 
