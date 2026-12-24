@@ -1467,14 +1467,15 @@ body.wallet-history-active .dashboard-main > #wallet-history-page{display:block!
 }
 
 
-/* Premium wallet history page — presentation only; transaction data and actions stay unchanged. */
+
+/* Wallet history — restrained, conventional account-statement styling. */
 .dashboard-page .wallet-history-page{
   box-sizing:border-box!important;
-  width:min(1120px,100%)!important;
-  max-width:1120px!important;
+  width:100%!important;
+  max-width:1040px!important;
   margin:0 auto!important;
-  padding:8px 0 38px!important;
-  color:#243746!important;
+  padding:8px 0 32px!important;
+  color:#263746!important;
 }
 .dashboard-page .wallet-history-page *,
 .dashboard-page .wallet-history-page *::before,
@@ -1482,169 +1483,138 @@ body.wallet-history-active .dashboard-main > #wallet-history-page{display:block!
 .dashboard-page .wallet-history-page-heading{
   display:flex!important;
   align-items:center!important;
-  gap:19px!important;
-  margin:0 0 25px!important;
+  gap:18px!important;
+  margin:0 0 24px!important;
 }
 .dashboard-page .wallet-history-back{
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
-  gap:8px!important;
-  flex:0 0 auto!important;
-  min-height:40px!important;
-  padding:9px 13px!important;
-  border:1px solid #e1e9e7!important;
-  border-radius:9px!important;
+  gap:7px!important;
+  min-height:36px!important;
+  padding:7px 10px!important;
+  border:1px solid #dfe6e5!important;
+  border-radius:5px!important;
   background:#fff!important;
-  color:#365d5a!important;
+  color:#526c69!important;
   font-family:inherit!important;
   font-size:12px!important;
-  font-weight:600!important;
+  font-weight:500!important;
   line-height:1!important;
-  box-shadow:0 2px 7px rgba(20,39,78,.035)!important;
-  transition:background .18s ease,border-color .18s ease,transform .18s ease!important;
+  box-shadow:none!important;
 }
 .dashboard-page .wallet-history-back:hover{
-  border-color:#b9d8d1!important;
-  background:#f5faf8!important;
-  transform:translateX(-2px)!important;
+  border-color:#b9ccc7!important;
+  background:#f8faf9!important;
 }
 .dashboard-page .wallet-history-back svg{
-  display:block!important;
-  width:16px!important;height:16px!important;
+  width:15px!important;height:15px!important;
   fill:none!important;stroke:currentColor!important;
-  stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+  stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important;
 }
 .dashboard-page .wallet-history-title-group{min-width:0!important;padding:0!important}
 .dashboard-page .wallet-history-title-group h1{
   margin:0!important;
   color:#14274e!important;
-  font-size:27px!important;
-  font-weight:680!important;
-  letter-spacing:-.65px!important;
-  line-height:1.2!important;
+  font-size:25px!important;
+  font-weight:600!important;
+  letter-spacing:0!important;
+  line-height:1.3!important;
 }
 .dashboard-page .wallet-history-title-group p{
-  margin:7px 0 0!important;
-  color:#718087!important;
+  margin:5px 0 0!important;
+  color:#78848a!important;
   font-size:13px!important;
   font-weight:400!important;
-  line-height:1.5!important;
+  line-height:1.45!important;
 }
 .dashboard-page .wallet-history-panel{
   overflow:hidden!important;
   padding:0!important;
-  border:1px solid #e4ebe9!important;
-  border-radius:14px!important;
+  border:1px solid #e1e7e6!important;
+  border-radius:6px!important;
   background:#fff!important;
-  box-shadow:0 5px 20px rgba(20,39,78,.045)!important;
+  box-shadow:none!important;
 }
 .dashboard-page .wallet-history-toolbar{
   display:flex!important;
   align-items:center!important;
   justify-content:space-between!important;
-  gap:16px!important;
-  padding:21px 23px 18px!important;
-  border-bottom:1px solid #edf1f0!important;
-  background:#fbfcfc!important;
+  gap:14px!important;
+  padding:17px 19px!important;
+  border-bottom:1px solid #e7eceb!important;
+  background:#fff!important;
 }
 .dashboard-page .wallet-history-toolbar h2{
   margin:0!important;
-  color:#1b304b!important;
-  font-size:15px!important;
-  font-weight:650!important;
-  line-height:1.35!important;
+  color:#263746!important;
+  font-size:14px!important;
+  font-weight:600!important;
+  line-height:1.4!important;
 }
 .dashboard-page .wallet-history-toolbar p{
-  margin:5px 0 0!important;
-  color:#7b898e!important;
+  margin:4px 0 0!important;
+  color:#818c91!important;
   font-size:12px!important;
-  line-height:1.45!important;
+  line-height:1.4!important;
 }
 .dashboard-page .wallet-history-toolbar .eis-wallet-refresh{
-  display:inline-flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  min-width:88px!important;
-  min-height:37px!important;
-  padding:8px 13px!important;
-  border:1px solid #d4e7e1!important;
-  border-radius:8px!important;
-  background:#f0f8f5!important;
-  color:#16766d!important;
+  min-height:33px!important;
+  padding:7px 11px!important;
+  border:1px solid #d9e5e1!important;
+  border-radius:5px!important;
+  background:#fff!important;
+  color:#28786e!important;
   font-family:inherit!important;
   font-size:12px!important;
-  font-weight:650!important;
+  font-weight:500!important;
   line-height:1!important;
   cursor:pointer!important;
-  transition:background .18s ease,border-color .18s ease,transform .18s ease!important;
+  box-shadow:none!important;
 }
 .dashboard-page .wallet-history-toolbar .eis-wallet-refresh:hover{
-  border-color:#a9d1c5!important;
-  background:#e6f4ef!important;
-  transform:translateY(-1px)!important;
+  border-color:#a9c9c0!important;
+  background:#f7faf9!important;
 }
 .dashboard-page .wallet-history-toolbar .eis-wallet-refresh:focus-visible,
 .dashboard-page .wallet-history-back:focus-visible{
-  outline:3px solid rgba(22,133,122,.2)!important;
-  outline-offset:3px!important;
+  outline:2px solid rgba(22,133,122,.25)!important;
+  outline-offset:2px!important;
 }
 .dashboard-page .wallet-history-page .eis-wallet-transactions-list{
-  min-height:90px!important;
-  padding:2px 22px!important;
+  min-height:72px!important;
+  padding:0 19px!important;
 }
 .dashboard-page .wallet-history-page .eis-wallet-transaction{
   display:flex!important;
   align-items:center!important;
   gap:14px!important;
   min-width:0!important;
-  padding:17px 5px!important;
-  border-bottom:1px solid #edf1f0!important;
+  padding:16px 2px!important;
+  border-bottom:1px solid #edf0ef!important;
   border-radius:0!important;
-  background:transparent!important;
-  transition:background .16s ease!important;
+  background:#fff!important;
+  transition:background .12s ease!important;
 }
 .dashboard-page .wallet-history-page .eis-wallet-transaction:last-child{border-bottom:0!important}
-.dashboard-page .wallet-history-page .eis-wallet-transaction:hover{
-  background:#fbfdfc!important;
-}
-.dashboard-page .wallet-history-page .eis-wallet-transaction::before{
-  display:grid!important;
-  place-items:center!important;
-  flex:0 0 38px!important;
-  width:38px!important;
-  height:38px!important;
-  border:1px solid #dcefe8!important;
-  border-radius:11px!important;
-  background:#f0f8f5!important;
-  color:#16857a!important;
-  content:"+"!important;
-  font-size:21px!important;
-  font-weight:400!important;
-  line-height:1!important;
-}
-.dashboard-page .wallet-history-page .eis-wallet-transaction:has(.eis-wallet-transaction-amount.debit)::before{
-  border-color:#f0e4e1!important;
-  background:#fbf4f2!important;
-  color:#b45c50!important;
-  content:"−"!important;
-}
+.dashboard-page .wallet-history-page .eis-wallet-transaction:hover{background:#fcfdfd!important}
+.dashboard-page .wallet-history-page .eis-wallet-transaction::before{content:none!important;display:none!important}
 .dashboard-page .wallet-history-page .eis-wallet-transaction-details{
   display:flex!important;
   flex:1 1 auto!important;
   flex-direction:column!important;
-  gap:5px!important;
+  gap:4px!important;
   min-width:0!important;
 }
 .dashboard-page .wallet-history-page .eis-wallet-transaction-details strong{
   overflow-wrap:anywhere!important;
-  color:#24394d!important;
+  color:#293b49!important;
   font-size:13px!important;
-  font-weight:600!important;
+  font-weight:500!important;
   line-height:1.4!important;
 }
 .dashboard-page .wallet-history-page .eis-wallet-transaction-details time{
-  color:#879398!important;
+  color:#849096!important;
   font-size:11px!important;
   font-weight:400!important;
   line-height:1.4!important;
@@ -1653,128 +1623,87 @@ body.wallet-history-active .dashboard-main > #wallet-history-page{display:block!
   width:fit-content!important;
   max-width:100%!important;
   margin-top:1px!important;
-  padding:4px 7px!important;
-  border:1px solid #e7eeec!important;
-  border-radius:5px!important;
-  background:#f7faf9!important;
-  color:#657772!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:#788780!important;
   font-size:10px!important;
-  line-height:1.3!important;
+  line-height:1.35!important;
 }
 .dashboard-page .wallet-history-page .eis-wallet-transaction-amount{
   flex:0 0 auto!important;
   white-space:nowrap!important;
-  padding:7px 10px!important;
-  border:1px solid #dcefe7!important;
-  border-radius:8px!important;
-  background:#f0f8f4!important;
-  color:#18745e!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:#24765e!important;
   font-size:13px!important;
-  font-weight:700!important;
+  font-weight:600!important;
   font-variant-numeric:tabular-nums!important;
-  line-height:1.2!important;
+  line-height:1.3!important;
 }
 .dashboard-page .wallet-history-page .eis-wallet-transaction-amount.debit{
-  border-color:#f0e3e0!important;
-  background:#fbf4f2!important;
-  color:#ad554b!important;
+  border:0!important;
+  background:transparent!important;
+  color:#a9534b!important;
 }
 .dashboard-page .wallet-history-page .eis-wallet-empty{
   display:flex!important;
   align-items:center!important;
   justify-content:center!important;
-  min-height:160px!important;
+  min-height:120px!important;
   margin:0!important;
-  padding:28px 12px!important;
-  color:#84918f!important;
+  padding:24px 12px!important;
+  color:#7d898e!important;
   font-size:13px!important;
-  line-height:1.55!important;
+  line-height:1.5!important;
   text-align:center!important;
 }
 @media(max-width:700px){
-  .dashboard-page .wallet-history-page{
-    width:100%!important;
-    padding:1px 0 25px!important;
-  }
+  .dashboard-page .wallet-history-page{padding:1px 0 22px!important}
   .dashboard-page .wallet-history-page-heading{
     align-items:flex-start!important;
     flex-direction:column!important;
-    gap:13px!important;
+    gap:12px!important;
     margin-bottom:18px!important;
   }
   .dashboard-page .wallet-history-back{
-    min-height:36px!important;
-    padding:8px 11px!important;
+    min-height:34px!important;
+    padding:7px 9px!important;
     font-size:12px!important;
   }
-  .dashboard-page .wallet-history-title-group h1{
-    font-size:22px!important;
-    letter-spacing:-.4px!important;
-  }
+  .dashboard-page .wallet-history-title-group h1{font-size:22px!important}
   .dashboard-page .wallet-history-title-group p{
     max-width:330px!important;
-    margin-top:5px!important;
+    margin-top:4px!important;
     font-size:12px!important;
   }
-  .dashboard-page .wallet-history-panel{border-radius:11px!important}
-  .dashboard-page .wallet-history-toolbar{
-    align-items:center!important;
-    gap:10px!important;
-    padding:16px 14px 14px!important;
-  }
+  .dashboard-page .wallet-history-panel{border-radius:5px!important}
+  .dashboard-page .wallet-history-toolbar{gap:9px!important;padding:14px 12px!important}
   .dashboard-page .wallet-history-toolbar h2{font-size:13px!important}
-  .dashboard-page .wallet-history-toolbar p{
-    max-width:225px!important;
-    margin-top:4px!important;
-    font-size:10px!important;
-  }
+  .dashboard-page .wallet-history-toolbar p{font-size:10px!important}
   .dashboard-page .wallet-history-toolbar .eis-wallet-refresh{
-    min-width:72px!important;
-    min-height:34px!important;
-    padding:7px 10px!important;
+    min-height:32px!important;
+    padding:6px 9px!important;
     font-size:11px!important;
   }
-  .dashboard-page .wallet-history-page .eis-wallet-transactions-list{padding:1px 12px!important}
-  .dashboard-page .wallet-history-page .eis-wallet-transaction{
-    gap:10px!important;
-    padding:14px 1px!important;
-  }
-  .dashboard-page .wallet-history-page .eis-wallet-transaction::before{
-    flex-basis:33px!important;
-    width:33px!important;
-    height:33px!important;
-    border-radius:9px!important;
-    font-size:19px!important;
-  }
-  .dashboard-page .wallet-history-page .eis-wallet-transaction-details{gap:4px!important}
+  .dashboard-page .wallet-history-page .eis-wallet-transactions-list{padding:0 12px!important}
+  .dashboard-page .wallet-history-page .eis-wallet-transaction{gap:9px!important;padding:13px 1px!important}
+  .dashboard-page .wallet-history-page .eis-wallet-transaction-details{gap:3px!important}
   .dashboard-page .wallet-history-page .eis-wallet-transaction-details strong{font-size:11px!important}
   .dashboard-page .wallet-history-page .eis-wallet-transaction-details time{font-size:10px!important}
-  .dashboard-page .wallet-history-page .eis-wallet-transaction-details .eis-wallet-transaction-status{
-    padding:3px 6px!important;
-    font-size:9px!important;
-  }
-  .dashboard-page .wallet-history-page .eis-wallet-transaction-amount{
-    padding:6px 7px!important;
-    border-radius:7px!important;
-    font-size:11px!important;
-  }
-  .dashboard-page .wallet-history-page .eis-wallet-empty{
-    min-height:130px!important;
-    padding:22px 8px!important;
-    font-size:12px!important;
-  }
+  .dashboard-page .wallet-history-page .eis-wallet-transaction-details .eis-wallet-transaction-status{font-size:9px!important}
+  .dashboard-page .wallet-history-page .eis-wallet-transaction-amount{font-size:11px!important}
+  .dashboard-page .wallet-history-page .eis-wallet-empty{min-height:100px!important;font-size:12px!important}
 }
 @media(max-width:380px){
-  .dashboard-page .wallet-history-toolbar{padding-right:11px!important;padding-left:11px!important}
+  .dashboard-page .wallet-history-toolbar{padding-right:10px!important;padding-left:10px!important}
   .dashboard-page .wallet-history-page .eis-wallet-transactions-list{padding-right:9px!important;padding-left:9px!important}
-  .dashboard-page .wallet-history-page .eis-wallet-transaction{gap:8px!important}
-  .dashboard-page .wallet-history-page .eis-wallet-transaction::before{
-    flex-basis:30px!important;width:30px!important;height:30px!important;
-  }
-  .dashboard-page .wallet-history-page .eis-wallet-transaction-amount{padding:6px!important;font-size:10px!important}
+  .dashboard-page .wallet-history-page .eis-wallet-transaction{gap:7px!important}
+  .dashboard-page .wallet-history-page .eis-wallet-transaction-amount{font-size:10px!important}
 }
 @media(prefers-reduced-motion:reduce){
-  .dashboard-page .wallet-history-back,
-  .dashboard-page .wallet-history-toolbar .eis-wallet-refresh,
   .dashboard-page .wallet-history-page .eis-wallet-transaction{transition:none!important}
 }
