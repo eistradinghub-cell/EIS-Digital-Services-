@@ -68,7 +68,7 @@ export async function onRequestGet({ request, env }) {
           request?.safe_result?.service_name ||
           row.metadata?.service_name ||
           ""
-        ).replace(/\\s*\\([^)]*\\)/g, "").replace(/\\s+/g, " ").trim();
+        ).replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
         let description = String(row.description || row.entry_type || "Wallet transaction");
 
         if (row.entry_type === "topup") {
