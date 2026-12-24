@@ -1041,6 +1041,14 @@ async function removeServiceCardImage(){
  finally{button.disabled=!serviceCardImageSettings[service.id]?.path;button.textContent="Remove image";}
 }
 
+
+let serviceNameManagerRows=[];
+let serviceNameOverrides={};
+function serviceNameManagerGroup(name){const n=String(name||"").toLowerCase();return n.includes("nin")?"nin":n.includes("bvn")?"bvn":"other";}
+function renderServiceNameManagerGroup(group){const box=$("service-names-"+group);if(!box)return;box.replaceChildren();const rows=serviceNameManagerRows.filter(row=>serviceNameManagerGroup(row.name)===group);if(!rows.length){const p=document.createElement("p");p.textContent="No services found in this group.";box.append(p);return;}rows.forEach(service=>{const row=document.createElement("div");row.className="service-name-row";const label=document.createElement("label");label.htmlFor="service-name-edit-"+service.id;label.textContent=service.name;const input=document.createElement("input");input.type="text";input.id=label.htmlFor;input.maxLength=100;input.dataset.serviceNameId=String(service.id);input.value=String(serviceNameOverrides[String(service.id)]||service.name||"");input.placeholder=service.name;row.append(label,input);box.append(row);});}
+async function loadServiceNameManager(){if(String(currentProfile?.role||"").toLowerCase()!=="super_admin")return;const feedback=$("service-names-feedback");if(feedback)feedback.textContent="Loading services…";try{const [{data:services,error:e1},{data:setting,error:e2}]=await Promise.all([supabase.from("services").select("id,name").order("name"),supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle()]);if(e1)throw e1;if(e2)throw e2;let value=setting?.setting_value;if(typeof value==="string"){try{value=JSON.parse(value)}catch(_){value={}}}serviceNameOverrides=value&&typeof value==="object"&&!Array.isArray(value)?value:{};serviceNameManagerRows=Array.isArray(services)?services:[];["nin","bvn","other"].forEach(renderServiceNameManagerGroup);if(feedback)feedback.textContent="Loaded "+serviceNameManagerRows.length+" services.";}catch(error){console.error("Service name manager load failed:",error);if(feedback)feedback.textContent="Unable to load service names: "+error.message;}}
+async function saveServiceNameManager(){if(String(currentProfile?.role||"").toLowerCase()!=="super_admin"){showNotice("Only the Super Admin can edit service names.","error");return;}const button=$("save-service-names"),feedback=$("service-names-feedback"),next={...serviceNameOverrides};document.querySelectorAll("[data-service-name-id]").forEach(input=>{const id=String(input.dataset.serviceNameId||""),original=serviceNameManagerRows.find(row=>String(row.id)===id);if(!original)return;const value=String(input.value||"").trim();if(!value||value===String(original.name||"").trim())delete next[id];else next[id]=value;});if(button){button.disabled=true;button.textContent="Saving…";}if(feedback)feedback.textContent="Saving changes…";try{const {error}=await supabase.from("site_settings").upsert({setting_key:"service_display_names",setting_value:next,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});if(error)throw error;serviceNameOverrides=next;if(feedback)feedback.textContent="Saved successfully. Refresh customer pages to see the new names.";showNotice("Service names saved successfully.");}catch(error){console.error("Service name save failed:",error);if(feedback)feedback.textContent="Save failed: "+error.message;showNotice("Could not save service names: "+error.message,"error");}finally{if(button){button.disabled=false;button.textContent="Save Service Names";}}}
+
 async function initializeAdmin() {
 try {
 const {
@@ -1093,6 +1101,8 @@ const serviceImagesLink = document.querySelector('[data-section="service-images"
 const serviceImagesSection = $("section-service-images");
 const categoryImagesLink = document.querySelector('[data-section="category-images"]');
 const categoryImagesSection = $("section-category-images");
+const serviceNamesLink = document.querySelector('[data-section="service-names"]');
+const serviceNamesSection = $("section-service-names");
 const verificationTemplateLink = document.querySelector('[data-section="verification-templates"]');
 const verificationTemplateSection = $("section-verification-templates");
 if (!isSuperAdmin) {
@@ -1108,6 +1118,8 @@ if (!isSuperAdmin) {
   serviceImagesSection?.remove();
   categoryImagesLink?.remove();
   categoryImagesSection?.remove();
+   serviceNamesLink?.remove();
+   serviceNamesSection?.remove();
 }
 
 updateAdminIdentity();
@@ -3503,7 +3515,7 @@ if (currentSection && currentSection !== sectionName && !isRestoringAdminNavigat
         console.warn("Could not save previous Admin section:", error);
     }
 }
-if (["site-settings", "staff-management", "audit-log", "verification-templates", "service-images", "category-images"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
+if (["site-settings", "staff-management", "audit-log", "verification-templates", "service-images", "category-images", "service-names"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
   showNotice("Only the Super Admin can access this section.", "error");
   return;
 }
@@ -3548,6 +3560,7 @@ if (sectionName === "staff-management") loadManagedAdmins();
 if (sectionName === "verification-templates") loadVerificationTemplateEditor();
 if (sectionName === "service-images") loadServiceImageManager();
 if (sectionName === "category-images") loadCategoryImageManager();
+if (sectionName === "service-names") loadServiceNameManager();
 if (sectionName === "audit-log") loadAuditLogs();
 if (sectionName === "account-security") loadAdminSecuritySession();
 
@@ -3572,6 +3585,7 @@ broadcast: "Broadcast Message",
 "verification-templates": "Verification Template",
 "service-images": "Service Images",
 "category-images": "Category Images",
+"service-names": "Service Names",
 "staff-management": "Staff & Admin Management",
 "account-security": "Account security",
 "audit-log": "Activity Log"
@@ -4240,6 +4254,8 @@ $("refresh-services")?.addEventListener(
 "click",
 refreshServices
 );
+$("refresh-service-names")?.addEventListener("click", loadServiceNameManager);
+$("save-service-names")?.addEventListener("click", saveServiceNameManager);
 
 // Marketplace product refresh is handled by js/marketplace-admin.js.
 
