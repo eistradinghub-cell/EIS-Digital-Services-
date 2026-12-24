@@ -399,7 +399,14 @@ function createProductCard(product) {
     const images = getProductImages(product);
 
     const safeTitle = escapeHTML(product.title);
-    const safeDescription = escapeHTML(product.description);
+    // Normalize admin-entered whitespace so product descriptions render cleanly.
+    const normalizedDescription = String(product.description ?? "")
+        .replace(/\\r\\n?/g, "\\n")
+        .split("\\n")
+        .map((line) => line.replace(/[\\t ]+/g, " ").trim())
+        .filter(Boolean)
+        .join(" ");
+    const safeDescription = escapeHTML(normalizedDescription);
     const safePrice = escapeHTML(formatPrice(product.price));
     const safeDate = escapeHTML(formatDate(product.created_at));
 
@@ -420,10 +427,6 @@ function createProductCard(product) {
                     loading="lazy"
                     title="Tap to view full image"
                 >
-
-                <span
-                    class="marketplace-zoom-hint"
-                >Tap image to enlarge</span>
 
                 ${images.length > 1 ? `
                     <span
