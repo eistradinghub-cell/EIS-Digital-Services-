@@ -46,6 +46,70 @@ async function hmac(secret:string,value:string) {
   const sig=await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(value));
   return [...new Uint8Array(sig)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
+function base64Bytes(value:string):Uint8Array {
+  const binary=atob(value);
+  const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+  return bytes;
+}
+async function uploadVerificationObject(path:string,bytes:Uint8Array,mime:string,key:string) {
+  const encoded=path.split("/").map(encodeURIComponent).join("/");
+  const response=await fetch(String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"")+"/storage/v1/object/verification-results/"+encoded,{
+    method:"POST",
+    headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":mime,"x-upsert":"true"},
+    body:bytes,
+    signal:AbortSignal.timeout(25000)
+  });
+  if(!response.ok) throw new Error("Could not securely save the verification result.");
+}
+async function saveResultFiles(userId:string,requestId:string,data:any,token:string,key:string) {
+  const root=userId+"/"+requestId;
+  const cleanData=data&&typeof data==="object"?{...data}:{result:data};
+  const encodedPdf=typeof cleanData.pdf_base64==="string"&&cleanData.pdf_base64.startsWith("JVBER")?cleanData.pdf_base64:"";
+  delete cleanData.pdf_base64;
+  const jsonBytes=new TextEncoder().encode(JSON.stringify(cleanData));
+  if(jsonBytes.byteLength>8*1024*1024) throw new Error("Verification result is too large to store.");
+  const dataPath=root+"/result.json";
+  await uploadVerificationObject(dataPath,jsonBytes,"application/json",key);
+
+  let pdfPath:string|null=null;
+  let filename="EIS-verification-result.pdf";
+  if(encodedPdf) {
+    const bytes=base64Bytes(encodedPdf);
+    if(bytes.byteLength>14*1024*1024) throw new Error("Provider PDF exceeds the allowed file size.");
+    pdfPath=root+"/result.pdf";
+    await uploadVerificationObject(pdfPath,bytes,"application/pdf",key);
+    filename=String(data.filename||filename).replace(/[^a-zA-Z0-9._-]/g,"-").slice(0,120);
+  } else {
+    const remote=String(data?.file_url||data?.nin_slip_url||"").trim();
+    if(remote) {
+      const url=new URL(remote);
+      if(!["api.arewasmart.com.ng","arewasmart.com.ng"].includes(url.hostname)) throw new Error("Provider returned an unsupported document host.");
+      const response=await fetch(url,{headers:{Authorization:"Bearer "+token,Accept:"application/pdf"},signal:AbortSignal.timeout(20000)});
+      if(!response.ok) throw new Error("Provider document is not available yet.");
+      const bytes=new Uint8Array(await response.arrayBuffer());
+      if(bytes.length<5||bytes[0]!==0x25||bytes[1]!==0x50||bytes[2]!==0x44||bytes[3]!==0x46||bytes[4]!==0x2d) throw new Error("Provider document is not a valid PDF.");
+      if(bytes.byteLength>14*1024*1024) throw new Error("Provider PDF exceeds the allowed file size.");
+      pdfPath=root+"/result.pdf";
+      await uploadVerificationObject(pdfPath,bytes,"application/pdf",key);
+    }
+  }
+
+  const patch:Record<string,unknown>={result_data_path:dataPath,progress_message:pdfPath?"Your verification and PDF are ready.":"Your verification is complete. Your result is saved securely."};
+  if(pdfPath){patch.result_storage_path=pdfPath;patch.result_filename=filename;patch.result_mime_type="application/pdf";}
+  const updated=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),key,"PATCH",patch);
+  if(!updated.ok) throw new Error("Could not attach the saved result to your request.");
+  return {dataPath,pdfPath,filename};
+}
+async function loadStoredResult(path:string,key:string) {
+  const encoded=path.split("/").map(encodeURIComponent).join("/");
+  const response=await fetch(String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"")+"/storage/v1/object/verification-results/"+encoded,{
+    headers:{apikey:key,Authorization:"Bearer "+key},
+    signal:AbortSignal.timeout(12000)
+  });
+  if(!response.ok) return null;
+  try{return await response.json();}catch{return null;}
+}
 async function providerFetch(path:string,token:string,method="GET",body?:unknown) {
   const r=await fetch(BASE+path,{method,headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(18000)});
   return {response:r,payload:await readJson(r)};
@@ -118,20 +182,20 @@ Deno.serve(async(req:Request)=>{
     if(!/^[A-Za-z0-9._:-]{16,128}$/.test(idem)) return reply({error:"A valid request reference is required."},400,origin);
 
     if(action==="status") {
-      const lookup=await rest("wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+"&idempotency_key=eq."+encodeURIComponent(idem)+"&select=id,status,service_type,charged_amount,wallet_charged,provider_reference,service_id,created_at",serviceKey);
+      const lookup=await rest("wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+"&idempotency_key=eq."+encodeURIComponent(idem)+"&select=id,user_id,status,service_type,charged_amount,wallet_charged,provider_reference,service_id,created_at,updated_at,completed_at,progress_message,result_data_path,result_storage_path,result_filename,result_mime_type",serviceKey);
       const rows=await readJson(lookup); const row=Array.isArray(rows)?rows[0]:null;
       if(!lookup.ok||!row) return reply({error:"Request status could not be found."},404,origin);
       if(row.status==="succeeded") {
-        if(row.service_type==="nin_personalisation" && row.provider_reference) {
-          try {
-            const checked=await providerFetch("/nin/personalisation?tracking_id="+encodeURIComponent(String(row.provider_reference)),token);
-            const payload=checked.payload; const data=payload?.data&&typeof payload.data==="object"?payload.data:{};
-            if(checked.response.ok && success(payload) && ["completed","success","successful","approved","resolved"].includes(String(data.status||"").toLowerCase())) {
-              return reply({success:true,verified:true,status:"succeeded",wallet_charged:row.wallet_charged!==false,data},200,origin);
-            }
-          } catch { /* Keep the settled request successful; the customer can retry status retrieval later. */ }
-        }
-        return reply({success:true,verified:true,status:"succeeded",wallet_charged:row.wallet_charged!==false},200,origin);
+        const savedData=row.result_data_path?await loadStoredResult(String(row.result_data_path),serviceKey):null;
+        return reply({
+          success:true,verified:true,status:"succeeded",wallet_charged:row.wallet_charged!==false,
+          progress_message:row.progress_message||"Your verification is ready.",
+          result_data_path:row.result_data_path||null,
+          result_storage_path:row.result_storage_path||null,
+          result_filename:row.result_filename||null,
+          result_mime_type:row.result_mime_type||null,
+          data:savedData
+        },200,origin);
       }
       if(row.status==="failed") return reply({success:false,refunded:true,status:"failed",wallet_charged:row.wallet_charged!==false},200,origin);
       const serviceLookup=await rest("services?id=eq."+encodeURIComponent(row.service_id)+"&select=name,price",serviceKey);
@@ -151,10 +215,21 @@ Deno.serve(async(req:Request)=>{
         await rpc("wallet_refund_verification",{p_request_id:row.id,p_failure_code:"arewasmart_async_failed"},serviceKey);
         return reply({success:false,refunded:true,status:"failed",message:String(d.comment||p.message||"The request failed and your wallet charge was reversed.")},200,origin);
       }
-      if(["completed","success","successful","approved"].includes(state)) {
+      if(["completed","success","successful","approved","resolved"].includes(state)) {
+        let stored:any;
+        try { stored=await saveResultFiles(String(row.user_id),String(row.id),d,token,serviceKey); }
+        catch {
+          await rest("wallet_verification_requests?id=eq."+encodeURIComponent(String(row.id)),serviceKey,"PATCH",{progress_message:"Arewa Smart completed the request. EIS is securely saving your result before releasing it."}).catch(()=>null);
+          return reply({success:true,pending:true,status:"unknown",message:"The provider completed the request. EIS is saving your result securely; do not submit again."},202,origin);
+        }
         const cost=await getProviderPrice(config,token);
-        await rpc("wallet_complete_arewasmart_verification",{p_request_id:row.id,p_provider_reference:String(d.reference||row.provider_reference),p_provider_cost:cost,p_safe_result:{provider:"Arewa Smart",service_name:service.name,status:"completed"}},serviceKey);
-        return reply({success:true,verified:true,status:"succeeded",data:d},200,origin);
+        await rpc("wallet_complete_arewasmart_verification",{
+          p_request_id:row.id,
+          p_provider_reference:String(d.reference||row.provider_reference),
+          p_provider_cost:cost,
+          p_safe_result:{provider:"Arewa Smart",service_name:service.name,status:"completed",result_data_path:stored.dataPath,has_pdf:Boolean(stored.pdfPath)}
+        },serviceKey);
+        return reply({success:true,verified:true,status:"succeeded",data:d,result_data_path:stored.dataPath,result_storage_path:stored.pdfPath,result_filename:stored.filename},200,origin);
       }
       return reply({success:true,pending:true,status:"unknown",message:"The provider returned a non-final status. Do not submit again."},202,origin);
     }
@@ -326,12 +401,38 @@ Deno.serve(async(req:Request)=>{
     const actual=slipActual+verifyActual;
     if(!Number.isFinite(actual)||actual<0||actual>retail){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"Provider charge needs reconciliation. Do not submit again."},202,origin);}
     const ref=String(p.transaction_ref||d.reference||reference||"");
-    const settled=await rpc("wallet_complete_arewasmart_verification",{p_request_id:requestId,p_provider_reference:ref,p_provider_cost:actual,p_safe_result:{provider:"Arewa Smart",service_name:service.name,service_type:config.kind,verification_confirmed:Boolean(verificationPayload),slip_generated_by:isEisGeneratedNinSlip?"EIS":"provider"}},serviceKey).catch(()=>false);
-    if(!settled){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider completed the request, but wallet settlement is under review."},202,origin);}
     const resultData=isEisGeneratedNinSlip
       ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,transaction_ref:ref||reference}
       : config.slip?{pdf_base64:slipBase64,filename:String(p.filename||"EIS-identity-slip.pdf"),slip_name:String(p.slip_name||service.name),transaction_ref:ref}:d;
-    return reply({success:true,verified:true,status:"succeeded",charged_amount:retail,wallet_charged:reservation.wallet_charged!==false,data:resultData},200,origin);
+    let stored:any;
+    try { stored=await saveResultFiles(user.id,requestId,resultData,token,serviceKey); }
+    catch {
+      await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{provider_reference:ref||reference||null,provider_name:"Arewa Smart",progress_message:"Arewa Smart completed the request. EIS is saving the result securely before releasing it."}).catch(()=>null);
+      await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:"Your provider result is ready. EIS is saving it securely; do not submit again."},202,origin);
+    }
+    const settled=await rpc("wallet_complete_arewasmart_verification",{
+      p_request_id:requestId,
+      p_provider_reference:ref,
+      p_provider_cost:actual,
+      p_safe_result:{
+        provider:"Arewa Smart",service_name:service.name,service_type:config.kind,
+        verification_confirmed:Boolean(verificationPayload),
+        slip_generated_by:isEisGeneratedNinSlip?"EIS":"provider",
+        result_data_path:stored.dataPath,
+        has_pdf:Boolean(stored.pdfPath)
+      }
+    },serviceKey).catch(()=>false);
+    if(!settled){
+      await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+      return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"The provider completed the request, but wallet settlement is under review."},202,origin);
+    }
+    return reply({
+      success:true,verified:true,status:"succeeded",request_id:requestId,
+      charged_amount:retail,wallet_charged:reservation.wallet_charged!==false,
+      result_data_path:stored.dataPath,result_storage_path:stored.pdfPath,result_filename:stored.filename,
+      data:resultData
+    },200,origin);
   } catch(e) {
     console.error("Arewa Smart identity service error:",e instanceof Error?e.name:"unexpected_error");
     return reply({error:"An unexpected identity service error occurred."},500,origin);
