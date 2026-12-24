@@ -1088,9 +1088,22 @@ body.lightbox-active{
 .marketplace-page .marketplace-slide-button{
   width:34px;
   height:34px;
+  padding:0;
   border:0;
-  border-radius:4px;
-  background:rgba(20,39,78,.72);
+  border-radius:0;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#fff;
+  font-size:31px;
+  font-weight:400;
+  line-height:1;
+  text-shadow:0 1px 5px rgba(0,0,0,.8);
+}
+.marketplace-page .marketplace-slide-button:hover,
+.marketplace-page .marketplace-slide-button:focus-visible{
+  background:transparent!important;
+  box-shadow:none!important;
+  opacity:.78;
 }
 .marketplace-page .marketplace-slider-dots{
   gap:6px;
