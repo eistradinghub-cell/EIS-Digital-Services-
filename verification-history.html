@@ -124,6 +124,13 @@ function escapeHtml(value) {
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   })[char]);
 }
+const ASYNC_TYPES = new Set(["nin_ipe","nin_personalisation","bvn_retrieval"]);
+function displayStatus(row) {
+  // Async services are not complete for the customer until the provider result
+  // has been securely attached to the request.
+  if (ASYNC_TYPES.has(row.service_type) && row.status === "succeeded" && !row.result_data_path) return "unknown";
+  return row.status;
+}
 function statusLabel(status) {
   return status === "succeeded" ? "Completed" :
     status === "failed" ? "Needs attention" :
@@ -147,9 +154,9 @@ function date(value) {
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"});
 }
 function filteredRows() {
-  if (activeFilter === "progress") return requests.filter(r => ["processing","unknown"].includes(r.status));
-  if (activeFilter === "succeeded") return requests.filter(r => r.status === "succeeded");
-  if (activeFilter === "failed") return requests.filter(r => r.status === "failed");
+  if (activeFilter === "progress") return requests.filter(r => ["processing","unknown"].includes(displayStatus(r)));
+  if (activeFilter === "succeeded") return requests.filter(r => displayStatus(r) === "succeeded");
+  if (activeFilter === "failed") return requests.filter(r => displayStatus(r) === "failed");
   return requests;
 }
 function resultHref(row) {
@@ -186,23 +193,27 @@ async function render() {
     const title = serviceNames[row.service_id] || TYPE_LABELS[row.service_type] || "Verification service";
     const ref = "EIS-" + String(row.id).replace(/-/g,"").slice(0,12).toUpperCase();
     const isOpen = expanded.has(row.id);
-    const resultActions = row.status === "succeeded"
+    const viewStatus = displayStatus(row);
+    const isAsync = ASYNC_TYPES.has(row.service_type);
+    const resultActions = viewStatus === "succeeded"
       ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(row.result_filename || "ArewaSmart-result.pdf") + '" href="#">View / Download PDF</a>' : '') +
         (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
       : "";
     const resultPanel = expandedResults.has(row.id)
       ? '<div class="result-fields" data-result-panel="' + escapeHtml(row.id) + '"><div class="loading">Loading saved result…</div></div>'
       : "";
-    const progress = row.progress_message || (row.status === "failed"
-      ? "The provider could not complete this request. Check your wallet history for the refund."
-      : row.status === "succeeded" ? "Your verification is complete."
-      : "Your request is being checked automatically. Do not submit it again.");
+    const progress = (isAsync && row.status === "succeeded" && !row.result_data_path)
+      ? "The provider previously marked this request complete, but EIS has no securely saved result attached yet. Support reconciliation is required. Do not submit again."
+      : row.progress_message || (viewStatus === "failed"
+        ? "The provider could not complete this request. Check your wallet history for the refund."
+        : viewStatus === "succeeded" ? "Your verification is complete and the saved result is ready."
+        : "Your request is being checked automatically. Do not submit it again.");
     return '<article class="request" data-request="' + escapeHtml(row.id) + '">' +
       '<div class="request-top"><div><h3 class="service-name">' + escapeHtml(title) + '</h3>' +
       '<div class="meta"><span>Reference: ' + escapeHtml(ref) + '</span><span>Submitted: ' + escapeHtml(date(row.created_at)) + '</span></div></div>' +
-      '<span class="status ' + statusClass(row.status) + '">' + statusLabel(row.status) + '</span></div>' +
+      '<span class="status ' + statusClass(viewStatus) + '">' + statusLabel(viewStatus) + '</span></div>' +
       '<p class="progress">' + escapeHtml(progress) + '</p>' +
-      ((row.provider_name === "Arewa Smart" || row.last_provider_status || row.provider_reference) ? '<div class="provider-live"><span>Provider: <strong>' + escapeHtml(row.provider_name || "Arewa Smart") + '</strong></span><span>Provider status: <strong>' + escapeHtml(String(row.last_provider_status || "submitted").replace(/_/g," ")) + '</strong></span>' + (row.provider_reference ? '<span>Tracking ID: <strong>' + escapeHtml(row.provider_reference) + '</strong></span>' : '') + (row.provider_transaction_ref ? '<span>Provider reference: <strong>' + escapeHtml(row.provider_transaction_ref) + '</strong></span>' : '') + '<span>Last checked: ' + escapeHtml(date(row.last_provider_check_at)) + '</span></div>' : '') +
+      ((isAsync || row.provider_name === "Arewa Smart" || row.last_provider_status || row.provider_reference) ? '<div class="provider-live"><span>Provider: <strong>' + escapeHtml(row.provider_name || (isAsync ? "Arewa Smart" : "—")) + '</strong></span><span>Provider status: <strong>' + escapeHtml(String((viewStatus === "succeeded" && row.result_data_path) ? "completed" : (row.last_provider_status || (row.provider_reference ? "submitted" : "reference unavailable"))).replace(/_/g," ")) + '</strong></span>' + (row.provider_reference ? '<span>Tracking ID: <strong>' + escapeHtml(row.provider_reference) + '</strong></span>' : (isAsync ? '<span>Tracking ID: <strong>Not recorded</strong></span>' : '')) + (row.provider_transaction_ref ? '<span>Provider reference: <strong>' + escapeHtml(row.provider_transaction_ref) + '</strong></span>' : '') + '<span>Last checked: ' + escapeHtml(date(row.last_provider_check_at) === "—" ? "Not checked yet" : date(row.last_provider_check_at)) + '</span></div>' : '') +
       '<div class="request-bottom"><div class="amount">' + (row.wallet_charged === false ? "No wallet charge" : money(row.charged_amount)) +
       '<small>' + (row.wallet_charged === false ? "Super Admin exemption" : "EIS service charge") + '</small></div>' +
       '<div class="actions">' + resultActions +
@@ -285,9 +296,9 @@ async function loadRequests() {
     .order("created_at",{ascending:false}).limit(100);
   if (error) throw error;
   requests = Array.isArray(data) ? data : [];
-  $("count-progress").textContent = requests.filter(r => ["processing","unknown"].includes(r.status)).length;
-  $("count-completed").textContent = requests.filter(r => r.status === "succeeded").length;
-  $("count-attention").textContent = requests.filter(r => r.status === "failed").length;
+  $("count-progress").textContent = requests.filter(r => ["processing","unknown"].includes(displayStatus(r))).length;
+  $("count-completed").textContent = requests.filter(r => displayStatus(r) === "succeeded").length;
+  $("count-attention").textContent = requests.filter(r => displayStatus(r) === "failed").length;
   const ids = [...new Set(requests.map(r => r.service_id).filter(Boolean))];
   if (ids.length) {
     const {data:services,error:serviceError} = await supabase.from("services").select("id,name").in("id",ids);
