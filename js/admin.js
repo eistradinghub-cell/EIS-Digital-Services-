@@ -786,6 +786,8 @@ function loadSelectedCategoryImage(){
  categoryImageDraft=null;$("category-image-file").value="";
  if(categoryImagePreviewUrl){URL.revokeObjectURL(categoryImagePreviewUrl);categoryImagePreviewUrl="";}
  const saved=categoryCardImageSettings[item.key];
+ const size=Number(categoryCardLogoSizes[item.key]||100);
+ $("category-logo-size").value=String(size);$("category-logo-size-value").textContent=size+"%";$("category-logo-size-save").disabled=true;
  categoryImageShowPreview(saved?.url||"",item.name+" image");
  $("category-image-current").textContent=saved?.filename?"Current image: "+saved.filename:"No custom image assigned. The customer dashboard will use its default logo.";
  $("category-image-save").disabled=true;$("category-image-remove").disabled=!saved?.path;
