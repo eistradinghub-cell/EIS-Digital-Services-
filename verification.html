@@ -1085,15 +1085,17 @@ function renderRequestHistory(rows) {
           download.disabled = true;
           download.textContent = "Preparing secure PDF…";
           try {
-            const { data, error } = await supabase.storage.from("verification-results").createSignedUrl(row.result_storage_path, 60);
-            if (error || !data?.signedUrl) throw error || new Error("The PDF is not available yet.");
+            const { data:file, error } = await supabase.storage.from("verification-results").download(row.result_storage_path);
+            if (error || !file) throw error || new Error("The PDF is not available yet.");
+            const url = URL.createObjectURL(file);
             const link = document.createElement("a");
-            link.href = data.signedUrl;
+            link.href = url;
             link.download = row.result_filename || "EIS-verification-result.pdf";
             link.rel = "noopener";
             document.body.append(link);
             link.click();
             link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url),60000);
             download.textContent = "Download PDF";
           } catch (error) {
             download.textContent = "Try PDF download again";
