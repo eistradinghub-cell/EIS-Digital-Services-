@@ -14,6 +14,7 @@ let currentCustomerName = "";
 let selectedService = null;
 let pendingApplicationDraft = null;
 let servicesCache = [];
+let serviceDisplayNames = {};
 let notificationsCache = [];
 let notificationsLoaded = false;
 let currentPaymentReference = null;
@@ -22,6 +23,7 @@ let applicationModeActive = false;
 let paidCardSubmitStarted = false;
 
 const $ = id => document.getElementById(id);
+function getCustomerServiceName(service){return String(serviceDisplayNames[String(service?.id??"")]||service?.name||"Service").trim();}
 
 const CUSTOMER_SERVICE_CATEGORIES = {
     android: {
@@ -3739,7 +3741,7 @@ function renderCustomerServices(services) {
         card.classList.toggle("is-parkway-service", /parkway/i.test(String(service.name || "")));
 
         const title = document.createElement("h3");
-        title.textContent = String(service.name || "Service").trim();
+        title.textContent = getCustomerServiceName(service);
         title.style.setProperty("color", "#0f8f83", "important");
 
         const description = document.createElement("div");
@@ -3780,7 +3782,7 @@ function renderCustomerServices(services) {
         button.textContent = "View service";
 
         card.tabIndex = 0;
-        card.setAttribute("aria-label", `Select ${service.name || "service"}`);
+        card.setAttribute("aria-label", `Select ${getCustomerServiceName(service)}`);
         card.addEventListener("click", event => {
             if (event.target.closest("button")) return;
             openServiceWorkspace(service);
@@ -3840,13 +3842,14 @@ async function loadServices({ forceRefresh = false } = {}) {
 
     servicesLoadPromise = (async () => {
         try {
-            const { data, error } = await supabase
-                .from("services")
-                .select("id,name,price,form_schema,form_schema_version")
-                .order("created_at", { ascending: false });
-
+            const [{ data, error }, { data: nameSetting, error: nameError }] = await Promise.all([
+                supabase.from("services").select("id,name,price,form_schema,form_schema_version").order("created_at", { ascending: false }),
+                supabase.from("site_settings").select("setting_value").eq("setting_key", "service_display_names").maybeSingle()
+            ]);
             if (error) throw error;
-
+            if (nameError) console.warn("Service display names unavailable:", nameError);
+            let nameValue=nameSetting?.setting_value;if(typeof nameValue==="string"){try{nameValue=JSON.parse(nameValue)}catch(_){nameValue={}}}
+            serviceDisplayNames=nameValue&&typeof nameValue==="object"&&!Array.isArray(nameValue)?nameValue:{};
             servicesCache = data || [];
             updateCustomerApplicationServiceFilter();
             renderCustomerServices(servicesCache);
@@ -3878,7 +3881,7 @@ function openServiceWorkspace(service, shouldScroll = true, updateHistory = true
     }
 
     const serviceName = String(service.name || "Service");
-    const workspaceTitle = serviceName;
+    const workspaceTitle = getCustomerServiceName(service);
     const feeAmount = formatCurrency(service.price);
     const supportedForm = isBvnUserService(serviceName) || (Array.isArray(service.form_schema) && service.form_schema.length > 0);
 
