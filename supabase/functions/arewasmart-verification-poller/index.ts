@@ -43,9 +43,12 @@ async function rpc(name: string, args: Record<string, unknown>, serviceKey: stri
 }
 
 function providerSuccess(payload: any) {
-  const status = String(payload?.status ?? "").toLowerCase();
-  return ["success", "completed", "successful", "approved", "resolved", "true"].includes(status) ||
-    payload?.status === true || payload?.success === true;
+  const nested = payload?.data && typeof payload.data === "object" && !Array.isArray(payload.data)
+    ? payload.data
+    : null;
+  const statuses = [payload?.status, nested?.status].map(value => String(value ?? "").toLowerCase());
+  return statuses.some(status => ["success", "completed", "successful", "approved", "resolved", "true"].includes(status)) ||
+    payload?.status === true || nested?.status === true || payload?.success === true;
 }
 
 function flattenRows(value: any): any[] {
