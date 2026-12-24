@@ -143,6 +143,25 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 .requests-access-link:hover{background:#116d65;border-color:#116d65}.requests-access-link svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:600px){.requests-access{align-items:center;flex-direction:row;gap:9px;margin:12px 0;padding:11px 10px}.requests-access-kicker{font-size:8px;margin-bottom:2px}.requests-access h2{font-size:13px;line-height:1.25}.requests-access p{font-size:10px;line-height:1.35}.requests-access-link{min-height:34px;padding:7px 8px;gap:4px;font-size:10px}.requests-access-link svg{width:13px;height:13px}}
 @media(max-width:360px){.requests-access{gap:7px;padding:10px 8px}.requests-access h2{font-size:12px}.requests-access p{font-size:9px}.requests-access-link{padding:6px 7px;font-size:9px}}
+
+/* Refined service artwork frame: remove the tinted side panels and keep imagery clean. */
+.service-option .service-art{
+  background:#fff;
+  border:1px solid #edf1f0;
+  border-radius:9px;
+  padding:5px;
+  object-fit:contain;
+  box-shadow:0 1px 3px rgba(20,39,48,.035);
+}
+.service-option:hover:not(:disabled) .service-art{
+  border-color:#dce9e6;
+}
+@media(max-width:600px){
+  .service-option .service-art{
+    padding:4px;
+    border-radius:8px;
+  }
+}
 </style>
 </head>
 <body>
