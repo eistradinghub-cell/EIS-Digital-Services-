@@ -162,6 +162,48 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
     border-radius:8px;
   }
 }
+
+/* Premium service-card finish: neutral image stage and consistent card surfaces. */
+.service-option.has-service-art{
+  border-color:#e5ecea;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 3px 12px rgba(19,48,45,.045);
+}
+.service-option.has-service-art .service-art{
+  box-sizing:border-box;
+  background-color:#fff;
+  border:1px solid #eef2f1;
+  border-radius:10px;
+  padding:7px;
+  object-fit:contain;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.9);
+}
+.service-option.has-service-art:hover:not(:disabled) .service-art{
+  border-color:#e1ebe8;
+  background-color:#fff;
+}
+.service-option.has-service-art:hover:not(:disabled){
+  border-color:#cbded9;
+  box-shadow:0 9px 22px rgba(20,70,65,.09);
+  transform:translateY(-3px);
+}
+.service-option.has-service-art:active:not(:disabled){
+  transform:translateY(-1px);
+}
+.service-option.has-service-art[aria-pressed=true]{
+  border-color:#16857a;
+  box-shadow:0 0 0 2px rgba(22,133,122,.10),0 5px 14px rgba(20,70,65,.06);
+}
+@media(max-width:600px){
+  .service-option.has-service-art{
+    border-radius:11px;
+  }
+  .service-option.has-service-art .service-art{
+    padding:5px;
+    border-radius:8px;
+  }
+}
 </style>
 </head>
 <body>
