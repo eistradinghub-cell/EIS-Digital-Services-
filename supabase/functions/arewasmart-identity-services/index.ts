@@ -423,6 +423,36 @@ Deno.serve(async(req:Request)=>{
       if(reservation.status==="failed")return reply({success:false,refunded:true,status:"failed",message:"This request previously failed and its wallet charge was reversed. Start a new request to try again."},200,origin);
       return reply({success:true,verified:reservation.status==="succeeded",pending:reservation.status!=="succeeded",existing:true,status:reservation.status,charged_amount:Number(reservation.charged_amount),wallet_charged:reservation.wallet_charged!==false},200,origin);
     }
+    // For tracking-ID based asynchronous services, persist the customer's tracking ID
+    // before contacting Arewa Smart. This means a timeout cannot leave an accepted job
+    // permanently untrackable if the provider response is lost.
+    if(config.async && ["nin_ipe","nin_personalisation"].includes(config.kind)) {
+      try {
+        const savedTracking=await rest(
+          "wallet_verification_requests?id=eq."+encodeURIComponent(requestId),
+          serviceKey,
+          "PATCH",
+          {
+            provider_reference:String(value),
+            provider_name:"Arewa Smart",
+            last_provider_status:"submitting",
+            progress_message:"Your request is being submitted to Arewa Smart. EIS will track the provider status automatically.",
+            next_provider_check_at:new Date(Date.now()+45000).toISOString(),
+            updated_at:new Date().toISOString()
+          }
+        );
+        if(!savedTracking.ok) throw new Error("Could not save the provider tracking ID.");
+      } catch {
+        try {
+          await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"async_tracking_reference_not_saved"},serviceKey);
+          return reply({success:false,refunded:true,status:"failed",error:"EIS could not safely save the provider tracking reference. Your wallet charge was reversed; please contact support before trying again."},503,origin);
+        } catch {
+          await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+          return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"EIS could not confirm the tracking record. Your request is held safely for support review; do not submit again."},202,origin);
+        }
+      }
+    }
+
     let providerBody:any;
     if(config.slip) providerBody={field_code:config.code,reference,[config.providerInput]:value};
     else if(config.plainBody) providerBody={[config.providerInput]:value};
@@ -528,18 +558,36 @@ Deno.serve(async(req:Request)=>{
       return reply({success:true,pending:true,status:"unknown",message:"Arewa Smart could not confirm the result. Your request is under review. Do not submit it again."},202,origin);
     }
     const d=p.data&&typeof p.data==="object"?p.data:{};
-    if(config.async && ["pending","processing","queued","in_progress"].includes(String(d.status||"").toLowerCase())) {
-      const providerRef=String(["nin_ipe","nin_personalisation"].includes(config.kind)?(d.tracking_id||value):(d.reference||p.transaction_ref||""));
-      if(!providerRef){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider accepted the request but did not return a tracking reference. Do not submit again."},202,origin);}
-      await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{provider_reference:providerRef,provider_name:"Arewa Smart"}).catch(()=>null);
+    if(config.async && ["pending","processing","queued","in_progress","initiated","submitted","awaiting"].includes(String(d.status||"").toLowerCase())) {
+      const trackingService=["nin_ipe","nin_personalisation"].includes(config.kind);
+      const providerRef=trackingService?String(value):String(d.reference||d.trx_ref||p.transaction_ref||"");
+      if(!providerRef){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart accepted the request but did not return a status reference. EIS has held it for manual reconciliation; do not submit again."},202,origin);}
+      const providerTransactionRef=String(d.reference||d.trx_ref||p.transaction_ref||"");
+      const patch:any={
+        provider_reference:providerRef,
+        provider_name:"Arewa Smart",
+        last_provider_status:String(d.status||"pending").slice(0,80),
+        progress_message:String(d.comment||d.response||p.message||"Arewa Smart has accepted your request. EIS will keep checking its status automatically.").slice(0,300),
+        next_provider_check_at:new Date(Date.now()+30000).toISOString(),
+        updated_at:new Date().toISOString()
+      };
+      if(providerTransactionRef) patch.provider_transaction_ref=providerTransactionRef;
+      const saved=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",patch).catch(()=>null);
+      if(!saved?.ok){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart accepted the request. EIS is retrying the tracking record; do not submit again."},202,origin);}
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
-      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:String(d.comment||p.message||"Your request has been accepted and is processing. Check status later; do not submit again.")},202,origin);
+      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:String(d.comment||d.response||p.message||"Your request has been accepted and is processing. EIS will check Arewa Smart automatically; do not submit again.")},202,origin);
     }
-    if(config.async && !["completed","success","successful","approved"].includes(String(d.status||"").toLowerCase())) {
-      const providerRef=String(d.reference||p.transaction_ref||value);
-      await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{provider_reference:providerRef,provider_name:"Arewa Smart"}).catch(()=>null);
+    if(config.async && !["completed","success","successful","approved","resolved","true"].includes(String(d.status||"").toLowerCase())) {
+      const trackingService=["nin_ipe","nin_personalisation"].includes(config.kind);
+      const providerRef=trackingService?String(value):String(d.reference||d.trx_ref||p.transaction_ref||"");
+      if(!providerRef){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"The provider accepted the request but did not return a usable tracking reference. EIS has held it for manual reconciliation; do not submit again."},202,origin);}
+      const providerTransactionRef=String(d.reference||d.trx_ref||p.transaction_ref||"");
+      const patch:any={provider_reference:providerRef,provider_name:"Arewa Smart",last_provider_status:String(d.status||"submitted").slice(0,80),progress_message:String(d.comment||d.response||p.message||"Your request is awaiting final provider confirmation.").slice(0,300),next_provider_check_at:new Date(Date.now()+30000).toISOString(),updated_at:new Date().toISOString()};
+      if(providerTransactionRef) patch.provider_transaction_ref=providerTransactionRef;
+      const saved=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",patch).catch(()=>null);
+      if(!saved?.ok){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Your request is awaiting provider confirmation. EIS will retry status tracking; do not submit again."},202,origin);}
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
-      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:"Your request is accepted but awaiting final provider confirmation. Do not submit again."},202,origin);
+      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:String(d.comment||d.response||p.message||"Your request is accepted but awaiting final provider confirmation. Do not submit again.")},202,origin);
     }
     const slipBase64=typeof p.pdf_base64==="string"?p.pdf_base64:"";
     if(config.slip && !isEisGeneratedNinSlip && (!slipBase64.startsWith("JVBER")||slipBase64.length<100)) {
