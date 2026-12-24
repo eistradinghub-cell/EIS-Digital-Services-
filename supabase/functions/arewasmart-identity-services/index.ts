@@ -174,7 +174,7 @@ function extractProviderPdf(data:any) {
   };
   add(data);
   const base64Keys=["pdf_base64","file_base64","base64_pdf","document_base64","slip_base64","pdf"];
-  const urlKeys=["file_url","nin_slip_url","pdf_url","download_url","document_url","slip_url","result_url"];
+  const urlKeys=["file_url","nin_slip_url","pdf_url","download_url","document_url","slip_url","result_url","pdf"];
   let encoded="";
   for(const source of sources) {
     for(const key of base64Keys) {
@@ -209,6 +209,7 @@ function stripProviderPdfTransport(value:any,remote:string):any {
   for(const [key,item] of Object.entries(value)) {
     if(/^(pdf_base64|file_base64|base64_pdf|document_base64|slip_base64)$/i.test(key)) continue;
     if(/^(file_url|nin_slip_url|pdf_url|download_url|document_url|slip_url|result_url)$/i.test(key)) continue;
+    if(key.toLowerCase()==="pdf") continue;
     out[key]=stripProviderPdfTransport(item,remote);
   }
   return out;
