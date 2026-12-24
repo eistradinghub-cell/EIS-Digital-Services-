@@ -1671,6 +1671,52 @@ body.marketplace-page{
 }
 </style>
 
+
+<style id="eis-marketplace-card-media-restore">
+/* Restore the original Marketplace product-card media proportions and controls. */
+.marketplace-page .marketplace-card{
+ border-radius:10px!important;box-shadow:0 3px 13px rgba(20,45,78,.045)!important;
+}
+.marketplace-page .marketplace-gallery{
+ aspect-ratio:auto!important;height:auto!important;min-height:0!important;
+ background:#f0f4f4!important;border:0!important;overflow:hidden!important;
+}
+.marketplace-page .marketplace-main-image{
+ display:block!important;width:100%!important;height:245px!important;object-fit:cover!important;
+ border:0!important;border-radius:0!important;transform:none!important;
+ transition:opacity .25s ease!important;
+}
+.marketplace-page .marketplace-main-image:hover{transform:none!important}
+.marketplace-page .marketplace-slide-button{
+ top:45%!important;width:36px!important;height:36px!important;transform:none!important;
+ border:1px solid rgba(255,255,255,.25)!important;border-radius:50%!important;
+ background:rgba(20,45,78,.68)!important;color:#fff!important;font-size:24px!important;
+}
+.marketplace-page .marketplace-slide-button.slide-prev{left:10px!important}
+.marketplace-page .marketplace-slide-button.slide-next{right:10px!important}
+.marketplace-page .marketplace-slider-dots{
+ position:static!important;left:auto!important;right:auto!important;bottom:auto!important;
+ display:flex!important;justify-content:center!important;align-items:center!important;
+ gap:7px!important;padding:10px!important;background:#fff!important;
+}
+.marketplace-page .marketplace-slider-dots button{
+ width:8px!important;height:8px!important;border:0!important;border-radius:50%!important;
+ background:#cbd5d8!important;
+}
+.marketplace-page .marketplace-slider-dots button.active{
+ width:8px!important;border-radius:50%!important;background:#168477!important;transform:scale(1.2)!important;
+}
+@media(max-width:700px){
+ .marketplace-page .marketplace-gallery{aspect-ratio:auto!important}
+ .marketplace-page .marketplace-main-image{height:155px!important}
+ .marketplace-page .marketplace-slide-button{width:29px!important;height:29px!important;font-size:20px!important}
+}
+@media(max-width:370px){
+ .marketplace-page .marketplace-gallery{aspect-ratio:auto!important}
+ .marketplace-page .marketplace-main-image{height:220px!important}
+}
+</style>
+
 </head>
 
 <body class="marketplace-page">
