@@ -1874,8 +1874,8 @@
   <div id="service-names-nin" class="service-name-list" hidden>Loading…</div>
   <div id="service-names-bvn" class="service-name-list" hidden>Loading…</div>
   <div id="service-names-other" class="service-name-list" hidden>Loading…</div>
+  <div class="service-name-save-area"><p>Enter the original name shown at the left to restore it.</p><button type="button" class="admin-primary-button" id="save-service-names">Save Service Names</button><p id="service-names-feedback" role="status" aria-live="polite"></p></div>
  </div>
- <div class="admin-panel" style="padding:16px"><p style="margin:0 0 12px;color:#64748b;font-size:13px">Enter the original name shown at the left to restore it.</p><button type="button" class="admin-primary-button" id="save-service-names">Save Service Names</button><p id="service-names-feedback" role="status" aria-live="polite" style="margin:12px 0 0"></p></div>
 </section>
 <style id="service-name-manager-styles">
 #section-service-names .service-name-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
@@ -1890,6 +1890,9 @@
 #section-service-names .service-name-category-arrow{margin-left:auto;color:#82928d;font-size:25px;line-height:1}
 #section-service-names .service-name-category-card.active .service-name-category-arrow{color:#16857a;transform:rotate(90deg)}
 #section-service-names .service-name-editor{padding:18px;margin:0 0 16px}
+#section-service-names .service-name-save-area{margin-top:18px;padding-top:15px;border-top:1px solid #e8efed}
+#section-service-names .service-name-save-area p{margin:0 0 12px;color:#647b75;font-size:12px;line-height:1.5}
+#section-service-names .service-name-save-area p[role=status]{margin:10px 0 0}
 #section-service-names .service-name-editor[hidden],#section-service-names .service-name-list[hidden]{display:none!important}
 #section-service-names .service-name-list{display:grid;gap:10px}
 #section-service-names .service-name-row{display:grid;grid-template-columns:minmax(130px,.8fr) minmax(0,1.2fr);gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #edf1f2}
