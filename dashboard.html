@@ -1769,6 +1769,28 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
         </div>
     </section>
 
+    <section class="card dashboard-card" aria-labelledby="verification-requests-heading">
+        <h2 class="section-heading" id="verification-requests-heading">Identity verification requests</h2>
+        <p class="section-description">Track your NIN, BVN and other verification services. When a PDF is ready, download it directly here.</p>
+        <p id="verification-requests-message" class="msg" role="status" aria-live="polite"></p>
+        <div class="table-wrapper">
+            <table class="applications-table">
+                <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Reference</th>
+                        <th>Date submitted</th>
+                        <th>Status</th>
+                        <th>Result</th>
+                    </tr>
+                </thead>
+                <tbody id="verification-requests-list">
+                    <tr><td colspan="5" style="text-align:center;">Loading verification requests...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
     <dialog class="application-track-dialog" id="application-track-dialog" aria-labelledby="track-dialog-title">
         <div class="track-dialog-header">
             <div>
