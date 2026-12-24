@@ -68,8 +68,16 @@ h1, h2, h3, h4, h5, h6 {
     color: var(--eis-teal-dark) !important;
 }
 
-/* Sign up follows the same neutral/selected state as Log in.
-   Do not style it as a permanent primary action on the homepage. */
+.site-header .nav-links #btn-show-signup {
+    background: var(--eis-teal) !important;
+    border-color: var(--eis-teal) !important;
+    color: #fff !important;
+}
+
+.site-header .nav-links #btn-show-signup:hover {
+    background: var(--eis-teal-dark) !important;
+    border-color: var(--eis-teal-dark) !important;
+}
 
 /* Hero section */
 #view-home .hero {
