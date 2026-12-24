@@ -1028,6 +1028,54 @@ function renderRequestHistory(rows) {
     if (row.status === "succeeded" && (row.result_storage_path || row.result_data_path)) {
       const actions = document.createElement("div");
       actions.className = "request-actions";
+      if (row.result_data_path) {
+        const view = document.createElement("button");
+        view.type = "button";
+        view.className = "request-download";
+        view.textContent = "View result details";
+        let detailPanel = null;
+        view.addEventListener("click", async () => {
+          if (detailPanel) {
+            detailPanel.remove();
+            detailPanel = null;
+            view.textContent = "View result details";
+            return;
+          }
+          view.disabled = true;
+          view.textContent = "Loading result…";
+          try {
+            const { data: file, error } = await supabase.storage.from("verification-results").download(row.result_data_path);
+            if (error || !file) throw error || new Error("Saved result is not available yet.");
+            const raw = JSON.parse(await file.text());
+            const source = raw?.identity_data && typeof raw.identity_data === "object" ? { ...raw.identity_data, ...raw } : raw;
+            const safe = safeDisplayData(source || {});
+            detailPanel = document.createElement("div");
+            detailPanel.className = "result-grid";
+            Object.entries(safe).forEach(([key,value]) => {
+              const item = document.createElement("div");
+              item.className = "result-item";
+              const label = document.createElement("span");
+              label.textContent = key.replace(/([A-Z])/g," $1").replace(/^./,c=>c.toUpperCase());
+              const content = document.createElement("strong");
+              content.textContent = String(value);
+              item.append(label,content);
+              detailPanel.append(item);
+            });
+            if (!detailPanel.childElementCount) {
+              const emptyResult = document.createElement("p");
+              emptyResult.className = "request-progress";
+              emptyResult.textContent = "The provider confirmed completion, but did not return displayable identity fields.";
+              detailPanel.append(emptyResult);
+            }
+            card.append(detailPanel);
+            view.textContent = "Hide result details";
+          } catch (error) {
+            view.textContent = "Try viewing result again";
+            message(error?.message || "Could not load your saved result.", "error");
+          } finally { view.disabled = false; }
+        });
+        actions.append(view);
+      }
       if (row.result_storage_path) {
         const download = document.createElement("button");
         download.type = "button";
