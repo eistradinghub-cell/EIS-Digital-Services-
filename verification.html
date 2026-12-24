@@ -297,9 +297,9 @@ function currency(value) {
 }
 function customerSafeText(value) {
   return String(value ?? "")
-    .replace(/arewa\\s*smart|arewasmart/gi, "EIS Digital Services")
-    .replace(/\\bproviders?\\b/gi, "EIS service")
-    .replace(/\\bupstream\\b/gi, "service");
+    .replace(/arewa\s*smart|arewasmart/gi, "EIS Digital Services")
+    .replace(/\bproviders?\b/gi, "EIS service")
+    .replace(/\bupstream\b/gi, "service");
 }
 function message(text, state = "info") {
   const node = $("verification-message");
@@ -984,8 +984,7 @@ $("verification-form").addEventListener("submit", async event => {
       // another paid attempt: the customer must not be encouraged to retry
       // while the upstream service is failing.
       clearRequestKey();
-      const providerMessage = String(result.error || result.message || "EIS could not complete this request.");
-      message(providerMessage + " Your EIS wallet charge has been reversed. Please do not retry this service until it is available again.", "error");
+      message("EIS could not complete this request. Your EIS wallet charge has been reversed. Please do not retry this service until it is available again.", "error");
       await loadBalance();
     } else if (result.pending || result.status === "unknown" || result.existing) {
       message(result.message || "Your request is being processed. Do not submit it again.", "info");
