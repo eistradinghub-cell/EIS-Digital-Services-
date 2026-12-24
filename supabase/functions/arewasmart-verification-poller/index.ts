@@ -187,7 +187,7 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
 
 async function updatePending(row: any, message: string, providerStatus: string, serviceKey: string) {
   const attempts = Math.max(1, Number(row.provider_check_attempts) || 1);
-  const delay = Math.min(300, 15 * (2 ** Math.min(attempts, 4)));
+  const delay = Math.min(60, 15 * (2 ** Math.min(attempts, 2)));
   const patch = {
     last_provider_status: providerStatus.slice(0, 80),
     progress_message: message.slice(0, 300),
@@ -231,6 +231,17 @@ async function processRequest(row: any, token: string, serviceKey: string) {
     : payload;
   const state = String(data?.status ?? payload?.status ?? payload?.success ?? "").toLowerCase();
 
+  if (["pending", "processing", "queued", "in_progress", "initiated", "submitted", "awaiting"].includes(state)) {
+    await updatePending(
+      row,
+      String(data.comment || data.response || payload.message || "Arewa Smart is still processing your request. EIS will check again automatically."),
+      state,
+      serviceKey
+    );
+    return "pending";
+  }
+
+
   if (!checked.response.ok || !payload || !providerSuccess(payload)) {
     if (["failed", "rejected", "error", "cancelled", "declined"].includes(state) || payload?.success === false || payload?.status === false) {
       await rpc("wallet_refund_verification", {
@@ -240,11 +251,6 @@ async function processRequest(row: any, token: string, serviceKey: string) {
       return "failed";
     }
     await updatePending(row, "Arewa Smart has not confirmed a final result yet. EIS will check again automatically.", state || "unconfirmed", serviceKey);
-    return "pending";
-  }
-
-  if (["pending", "processing", "queued", "in_progress", "initiated", "submitted", "awaiting"].includes(state)) {
-    await updatePending(row, String(data.comment || payload.message || "Arewa Smart is still processing your request. EIS will check again automatically."), state, serviceKey);
     return "pending";
   }
 
@@ -355,7 +361,7 @@ Deno.serve(async (request: Request) => {
         else totals.pending++;
       } catch (error) {
         const attempts = Math.max(1, Number(row.provider_check_attempts) || 1);
-        const delay = Math.min(300, 30 * (2 ** Math.min(attempts, 3)));
+        const delay = Math.min(60, 30 * (2 ** Math.min(Math.max(attempts - 1, 0), 1)));
         await rest(
           "wallet_verification_requests?id=eq." + encodeURIComponent(String(row.request_id)),
           serviceKey,
