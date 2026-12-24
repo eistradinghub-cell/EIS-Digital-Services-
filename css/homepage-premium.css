@@ -550,3 +550,198 @@ body:has(#view-home) .site-header nav#nav-auth > .btn::after {
     font-size: 11px !important;
   }
 }
+
+/* =====================================================
+   EIS PREMIUM AUTHENTICATION PAGES
+   Visual-only treatment: existing form IDs, inputs, links,
+   validation and Supabase handlers remain unchanged.
+===================================================== */
+#view-login,
+#view-signup {
+  position: relative !important;
+  width: 100vw !important;
+  max-width: none !important;
+  margin-left: calc(50% - 50vw) !important;
+  box-sizing: border-box !important;
+  padding: clamp(26px, 5vw, 54px) 18px clamp(38px, 6vw, 66px) !important;
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(22,133,122,.085), transparent 34%),
+    radial-gradient(ellipse at 88% 92%, rgba(20,39,78,.055), transparent 32%),
+    #f4f7f8 !important;
+}
+#view-login .auth-card,
+#view-signup .auth-card {
+  position: relative !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 auto !important;
+  padding: clamp(25px, 4vw, 38px) !important;
+  overflow: hidden !important;
+  border: 1px solid #e2eae8 !important;
+  border-radius: 16px !important;
+  background: rgba(255,255,255,.98) !important;
+  box-shadow: 0 16px 44px rgba(20,39,78,.075), 0 2px 8px rgba(20,39,78,.035) !important;
+}
+#view-login .auth-card { max-width: 470px !important; }
+#view-signup .auth-card { max-width: 570px !important; }
+#view-login .auth-card::before,
+#view-signup .auth-card::before {
+  content: "EIS DIGITAL SERVICES  /  SECURE ACCESS";
+  display: block !important;
+  margin: 0 0 15px !important;
+  color: #16857a !important;
+  font: 700 10px/1.4 Inter, "Segoe UI", Arial, sans-serif !important;
+  letter-spacing: .13em !important;
+}
+#view-login .auth-card h2,
+#view-signup .auth-card h2 {
+  margin: 0 !important;
+  color: #14274e !important;
+  font-size: clamp(25px, 4vw, 30px) !important;
+  font-weight: 750 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.65px !important;
+}
+#view-login .auth-card > p:first-of-type,
+#view-signup .auth-card > p:first-of-type {
+  margin: 9px 0 27px !important;
+  color: #73818a !important;
+  font-size: 13.5px !important;
+  line-height: 1.65 !important;
+}
+#view-login .auth-card label,
+#view-signup .auth-card label {
+  display: block !important;
+  margin: 17px 0 7px !important;
+  color: #263b50 !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  letter-spacing: .01em !important;
+}
+#view-login .auth-card input,
+#view-signup .auth-card input {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 47px !important;
+  box-sizing: border-box !important;
+  padding: 11px 13px !important;
+  border: 1px solid #dce5e5 !important;
+  border-radius: 9px !important;
+  background: #fbfcfc !important;
+  color: #243746 !important;
+  font: 400 13px/1.4 Inter, "Segoe UI", Arial, sans-serif !important;
+  box-shadow: inset 0 1px 2px rgba(20,39,78,.02) !important;
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease !important;
+}
+#view-login .auth-card input::placeholder,
+#view-signup .auth-card input::placeholder { color: #9aa7aa !important; }
+#view-login .auth-card input:focus,
+#view-signup .auth-card input:focus {
+  border-color: #16857a !important;
+  outline: none !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 3px rgba(22,133,122,.12) !important;
+}
+#view-login .auth-card .password-field,
+#view-signup .auth-card .password-field {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+#view-login .auth-card .password-field input,
+#view-signup .auth-card .password-field input { padding-right: 66px !important; }
+#view-login .auth-card .password-toggle,
+#view-signup .auth-card .password-toggle {
+  position: absolute !important;
+  right: 8px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  min-height: 31px !important;
+  padding: 0 9px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: #edf5f3 !important;
+  color: #16766c !important;
+  font: 650 11px/1 Inter, "Segoe UI", Arial, sans-serif !important;
+  cursor: pointer !important;
+}
+#view-login .auth-card #link-forgot-password {
+  color: #16766c !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+}
+#view-login .auth-card .btn-primary,
+#view-signup .auth-card .btn-primary {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-height: 49px !important;
+  margin: 22px 0 0 !important;
+  border: 1px solid #16857a !important;
+  border-radius: 9px !important;
+  background: #16857a !important;
+  color: #fff !important;
+  font: 650 13px/1 Inter, "Segoe UI", Arial, sans-serif !important;
+  letter-spacing: .01em !important;
+  box-shadow: 0 5px 12px rgba(22,133,122,.15) !important;
+  transition: background .18s ease, box-shadow .18s ease, transform .18s ease !important;
+}
+#view-login .auth-card .btn-primary:hover,
+#view-signup .auth-card .btn-primary:hover {
+  border-color: #116b61 !important;
+  background: #116b61 !important;
+  box-shadow: 0 7px 16px rgba(22,133,122,.2) !important;
+  transform: translateY(-1px) !important;
+}
+#view-login .auth-card > p:last-child,
+#view-signup .auth-card > p:last-child {
+  margin: 20px 0 0 !important;
+  padding-top: 17px !important;
+  border-top: 1px solid #edf1f0 !important;
+  color: #78858c !important;
+  font-size: 12px !important;
+}
+#view-login .auth-card #link-to-signup,
+#view-signup .auth-card #link-to-login {
+  color: #16766c !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+}
+#view-login .auth-card #link-to-signup:hover,
+#view-signup .auth-card #link-to-login:hover,
+#view-login .auth-card #link-forgot-password:hover { text-decoration: underline !important; }
+#view-login .auth-card .msg,
+#view-signup .auth-card .msg { font-size: 12px !important; line-height: 1.55 !important; }
+#view-signup .auth-card .password-match-message {
+  margin: 8px 0 0 !important;
+  font-size: 11px !important;
+}
+@media (max-width: 520px) {
+  #view-login,
+  #view-signup {
+    padding: 20px 13px 38px !important;
+    background:
+      radial-gradient(ellipse at 10% 0%, rgba(22,133,122,.07), transparent 38%),
+      #f4f7f8 !important;
+  }
+  #view-login .auth-card,
+  #view-signup .auth-card {
+    padding: 23px 19px !important;
+    border-radius: 13px !important;
+    box-shadow: 0 10px 28px rgba(20,39,78,.065) !important;
+  }
+  #view-login .auth-card > p:first-of-type,
+  #view-signup .auth-card > p:first-of-type { margin-bottom: 22px !important; }
+  #view-login .auth-card label,
+  #view-signup .auth-card label { margin-top: 15px !important; }
+  #view-login .auth-card input,
+  #view-signup .auth-card input { min-height: 45px !important; font-size: 13px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #view-login .auth-card *,
+  #view-signup .auth-card * { transition: none !important; }
+}
