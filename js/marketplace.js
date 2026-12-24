@@ -401,9 +401,9 @@ function createProductCard(product) {
     const safeTitle = escapeHTML(product.title);
     // Normalize admin-entered whitespace so product descriptions render cleanly.
     const normalizedDescription = String(product.description ?? "")
-        .replace(/\\r\\n?/g, "\\n")
-        .split("\\n")
-        .map((line) => line.replace(/[\\t ]+/g, " ").trim())
+        .replace(/\r\n?/g, "\n")
+        .split("\n")
+        .map((line) => line.replace(/[\t ]+/g, " ").trim())
         .filter(Boolean)
         .join(" ");
     const safeDescription = escapeHTML(normalizedDescription);
