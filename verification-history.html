@@ -124,7 +124,7 @@ function escapeHtml(value) {
 }
 const ASYNC_TYPES = new Set(["nin_ipe","nin_personalisation","bvn_retrieval"]);
 function displayStatus(row) {
-  // Async services are not complete for the customer until the provider result
+  // Async services are complete for the customer only after the saved result
   // has been securely attached to the request.
   if (ASYNC_TYPES.has(row.service_type) && row.status === "succeeded" && !row.result_data_path) return "unknown";
   return row.status;
@@ -182,7 +182,7 @@ function customerEventMessage(event) {
 }
 async function loadEvents(requestId) {
   const {data,error} = await supabase.from("wallet_verification_request_events")
-    .select("id,event_type,message,created_at,old_status,new_status")
+    .select("id,created_at,new_status")
     .eq("request_id",requestId).order("created_at",{ascending:true});
   if (error) throw error;
   return Array.isArray(data) ? data : [];
@@ -255,11 +255,6 @@ async function render() {
           "CAC registration number":source?.registration_number||source?.registrationNumber||source?.rc_number,
           "TIN":source?.tin||source?.TIN,
           "Email":source?.email,
-          "Reference":source?.reference||source?.transaction_ref||source?.transaction_reference,
-          "Tracking ID":source?.tracking_id,
-          "Provider service":source?.service_name||source?.service,
-          "Provider status":source?.status||source?.verification_status,
-          "Provider note":source?.comment||source?.response||source?.message,
           "Result document":(source?.file_url||source?.nin_slip_url||source?.pdf_url)?"PDF securely received":undefined
         };
         target.replaceChildren();
@@ -271,7 +266,7 @@ async function render() {
         });
         if(!target.childElementCount){
           const note=document.createElement("p");note.className="meta";
-          note.textContent="The provider confirmed completion but returned no displayable identity fields.";
+          note.textContent="Your request is complete, but there are no additional result details to display.";
           target.append(note);
         }
       } catch {
