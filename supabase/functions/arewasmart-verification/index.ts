@@ -19,6 +19,7 @@ const SERVICES: Record<string, {
   "NIN Basic Verification": { type: "nin", field: "nin", code: "610", endpoint: "/nin/verify", advanced: false },
   "NIN Advanced Verification": { type: "nin", field: "nin", code: "V606", endpoint: "/nin/v2", advanced: true },
   "BVN Basic Verification": { type: "bvn", field: "bvn", code: "600", endpoint: "/bvn/verify", advanced: false },
+  "BVN Advanced Verification": { type: "bvn", field: "bvn", code: "V600", endpoint: "/bvn/v2", advanced: true },
   "BVN Advanced Verification (V2)": { type: "bvn", field: "bvn", code: "V600", endpoint: "/bvn/v2", advanced: true }
 };
 
