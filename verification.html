@@ -166,7 +166,7 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 
   <section class="panel" id="request-panel" hidden>
     <h2 id="selected-service-title">Verification details</h2>
-    <p class="panel-copy" id="selected-service-copy">Enter the number carefully. Your identity number is sent securely to Arewa Smart for this request only.</p>
+    <p class="panel-copy" id="selected-service-copy">Enter the number carefully. Your information is processed securely by EIS Digital Services for this request.</p>
     <form id="verification-form" class="form-grid">
       <div>
         <label id="identity-label" for="identity-number">Identity number</label>
@@ -227,7 +227,7 @@ const serviceCatalog = type === "tin"
     ];
 const names = serviceCatalog.map(service => service.name);
 $("page-title").textContent = type === "tin" ? "TIN Verification" : type === "cac" ? "CAC Verification" : type === "bvn" ? "BVN Verifications" : "NIN Verifications";
-$("page-copy").textContent = type === "tin" ? "Verify an individual or corporate 10-digit Tax Identification Number (TIN) using Arewa Smart. The service fee is taken from your EIS wallet." : type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
+$("page-copy").textContent = type === "tin" ? "Verify an individual or corporate 10-digit Tax Identification Number (TIN) through EIS Digital Services. The service fee is taken from your EIS wallet." : type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
 
 let currentUser = null;
 let serviceCardImageSettings = {};
@@ -284,7 +284,7 @@ $("page-title").textContent = type === "tin" ? "TIN Verification" : type === "bv
 /* Keep BVN and NIN pages visually consistent; only their identity-specific content changes. */
 $("page-title").style.color = "var(--teal)";
 const pageCopy = $("page-copy");
-pageCopy.textContent = type === "cac" ? "Verify a registered company or business name using its CAC Registration Number or Tax Identification Number (TIN). The fee is deducted from your EIS wallet only after the provider confirms the result." : "Choose a " + identityLabel + " verification service. The fee is deducted from your EIS wallet after the provider confirms the request.";
+pageCopy.textContent = type === "cac" ? "Verify a registered company or business name using its CAC Registration Number or Tax Identification Number (TIN). The fee is deducted from your EIS wallet only after the verification result is confirmed." : "Choose a " + identityLabel + " verification service. The fee is deducted from your EIS wallet after the request is confirmed.";
 pageCopy.hidden = false;
 $("identity-label").textContent = identityLabel + " number";
 $("identity-number").inputMode = type === "cac" ? "text" : "numeric";
@@ -295,9 +295,15 @@ $("identity-number").maxLength = 40;
 function currency(value) {
   return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(value) || 0);
 }
+function customerSafeText(value) {
+  return String(value ?? "")
+    .replace(/arewa\\s*smart|arewasmart/gi, "EIS Digital Services")
+    .replace(/\\bproviders?\\b/gi, "EIS service")
+    .replace(/\\bupstream\\b/gi, "service");
+}
 function message(text, state = "info") {
   const node = $("verification-message");
-  node.textContent = text;
+  node.textContent = customerSafeText(text);
   node.dataset.state = state;
   node.style.display = "block";
 }
@@ -706,7 +712,7 @@ function renderResult(data) {
     ["Phone number", data.phone || data.phone_number],
     ["Tax office", data.tax_office || data.taxOffice],
     ["Request status", data.status],
-    ["Provider note", data.comment],
+    ["Service note", data.comment],
     ["Reference", data.reference]
   ].filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== "");
   const container = $("result-fields");
@@ -865,7 +871,7 @@ async function invoke(action, body, key) {
   if (error) {
     let detail = null;
     try { detail = await error.context?.json(); } catch {}
-    throw new Error(detail?.error || detail?.message || error.message || "Verification request failed.");
+    throw new Error(customerSafeText(detail?.error || detail?.message || error.message || "Verification request failed."));
   }
   if (!data) throw new Error("The verification service returned an empty response.");
   return data;
@@ -880,7 +886,7 @@ async function checkStatus() {
     if (result.status === "succeeded" || (result.verified && result.data)) {
       const hasSavedResult = Boolean(result.data || result.result_data_path || result.result_storage_path);
       if (!hasSavedResult) {
-        message("The provider marked this request complete, but EIS has no saved result file. Please contact EIS support; do not submit or pay for the same request again.", "error");
+        message("EIS has received a completion update, but the result file is not available yet. Please contact EIS Support. Do not submit or pay for the same request again.", "error");
         $("check-status-button").hidden = false;
         return;
       }
@@ -978,7 +984,7 @@ $("verification-form").addEventListener("submit", async event => {
       // another paid attempt: the customer must not be encouraged to retry
       // while the upstream service is failing.
       clearRequestKey();
-      const providerMessage = String(result.error || result.message || "The provider could not complete this request.");
+      const providerMessage = String(result.error || result.message || "EIS could not complete this request.");
       message(providerMessage + " Your EIS wallet charge has been reversed. Please do not retry this service until it is available again.", "error");
       await loadBalance();
     } else if (result.pending || result.status === "unknown" || result.existing) {
@@ -1002,7 +1008,7 @@ $("verification-form").addEventListener("submit", async event => {
 
 const REQUEST_STATUS_LABELS = {
   processing: "Processing",
-  unknown: "Awaiting provider",
+  unknown: "Awaiting update",
   succeeded: "Ready",
   failed: "Not completed"
 };
@@ -1043,9 +1049,9 @@ function renderRequestHistory(rows) {
     head.append(title,status);
     const progress = document.createElement("p");
     progress.className = "request-progress";
-    progress.textContent = row.status === "succeeded" && !hasSavedResult
-      ? "The provider previously marked this request complete, but EIS has no saved result file for it. Please contact EIS support before paying for another request."
-      : (row.progress_message || (row.status === "succeeded" ? "Your result is ready." : "Your request is being processed."));
+    progress.textContent = customerSafeText(row.status === "succeeded" && !hasSavedResult
+      ? "EIS received a completion update, but the result file is not available yet. Please contact EIS Support before paying for another request."
+      : (row.progress_message || (row.status === "succeeded" ? "Your result is ready." : "Your request is being processed.")));
     const meta = document.createElement("div");
     meta.className = "request-meta";
     const ref = document.createElement("span");
@@ -1095,7 +1101,7 @@ function renderRequestHistory(rows) {
             if (!detailPanel.childElementCount) {
               const emptyResult = document.createElement("p");
               emptyResult.className = "request-progress";
-              emptyResult.textContent = "The provider confirmed completion, but did not return displayable identity fields.";
+              emptyResult.textContent = "The verification is complete, but no displayable identity details were returned.";
               detailPanel.append(emptyResult);
             }
             card.append(detailPanel);
@@ -1243,12 +1249,12 @@ async function initialize() {
       price.textContent = currency(service.price);
       const note = document.createElement("small");
       const providerUnavailable = Boolean(providerAvailability && providerAvailability[config.name] === false);
-      note.textContent = providerUnavailable ? "Temporarily unavailable from provider" : config.description;
+      note.textContent = providerUnavailable ? "Temporarily unavailable" : config.description;
       const artwork = serviceCardArtwork(config.name, service.id); if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
       button.append(title, note, price);
       if (providerUnavailable) {
         button.disabled = true;
-        button.title = "Arewa Smart has not marked this service as available.";
+        button.title = "This service is currently unavailable.";
       } else {
         button.dataset.serviceId = service.id;
         button.setAttribute("aria-pressed", "false");
