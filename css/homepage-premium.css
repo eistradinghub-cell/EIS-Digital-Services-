@@ -412,3 +412,35 @@ body:has(#view-home)>.site-header{
   color:#fff!important;font-size:2.8px!important;font-weight:700!important;
   letter-spacing:0!important;line-height:1.1!important;white-space:nowrap!important;
 }
+
+
+/* Fix identity marks in the public homepage dashboard preview. */
+#view-home .home-visual-logo-cac{
+  flex:0 0 42px!important;width:42px!important;height:42px!important;
+  padding:4px!important;box-sizing:border-box!important;
+  background:#fff!important;border:1px solid #e4ebe7!important;
+}
+#view-home .home-visual-logo-cac img{
+  width:100%!important;height:100%!important;
+  padding:0!important;object-fit:contain!important;object-position:center!important;
+}
+#view-home .home-visual-tin-logo{
+  flex:0 0 58px!important;width:58px!important;height:42px!important;
+  padding:3px!important;box-sizing:border-box!important;
+  border:1px solid #dce8df!important;border-radius:5px!important;
+  background:#168044!important;overflow:hidden!important;
+}
+#view-home .home-visual-tin-brand{gap:4px!important;justify-content:center!important}
+#view-home .home-visual-tin-brand img{
+  width:17px!important;height:30px!important;flex:0 0 17px!important;
+  padding:1px!important;object-fit:contain!important;
+}
+#view-home .home-visual-tin-brand strong{font-size:12px!important;line-height:1.05!important}
+#view-home .home-visual-tin-brand small{font-size:4px!important;line-height:1.15!important}
+@media(max-width:700px){
+  #view-home .home-visual-logo-cac{flex-basis:36px!important;width:36px!important;height:36px!important;padding:3px!important}
+  #view-home .home-visual-tin-logo{flex-basis:52px!important;width:52px!important;height:36px!important}
+  #view-home .home-visual-tin-brand img{width:14px!important;height:26px!important;flex-basis:14px!important}
+  #view-home .home-visual-tin-brand strong{font-size:10px!important}
+  #view-home .home-visual-tin-brand small{font-size:3.5px!important}
+}
