@@ -555,12 +555,14 @@ Deno.serve(async(req:Request)=>{
     const resultData=isEisGeneratedNinSlip
       ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,eis_reference:"EIS-"+requestId,request_id:requestId,transaction_ref:ref||reference}
       : config.slip?{pdf_base64:slipBase64,filename:String(p.filename||"EIS-identity-slip.pdf"),slip_name:String(p.slip_name||service.name),transaction_ref:ref}:d;
-    if(isEisGeneratedNinSlip) {
-      resultData.filename="EIS-"+config.code+"-NIN-verification-slip.pdf";
-      resultData.pdf_base64=generateEisNinSlipPdf(resultData);
-    }
     let stored:any;
-    try { stored=await saveResultFiles(user.id,requestId,resultData,token,serviceKey); }
+    try {
+      if(isEisGeneratedNinSlip) {
+        resultData.filename="EIS-"+config.code+"-NIN-verification-slip.pdf";
+        resultData.pdf_base64=generateEisNinSlipPdf(resultData);
+      }
+      stored=await saveResultFiles(user.id,requestId,resultData,token,serviceKey);
+    }
     catch {
       if(isEisGeneratedNinSlip) {
         try {
