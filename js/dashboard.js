@@ -44,7 +44,53 @@ const CUSTOMER_SERVICE_CATEGORIES = {
         description: "Verify registered companies and business names with CAC.",
         matches: name => isCacVerificationService(name)
     }
+
 };
+let customerCategoryDefaultLogoMarkup = null;
+async function loadCustomerCategoryImages(){
+    const cards=[...document.querySelectorAll(".customer-category-card[data-category-image-key]")];
+    if(!cards.length)return;
+    if(!customerCategoryDefaultLogoMarkup){
+        customerCategoryDefaultLogoMarkup=new Map();
+        cards.forEach(card=>{
+            const wrap=card.querySelector(".customer-category-card-logo-wrap");
+            if(wrap)customerCategoryDefaultLogoMarkup.set(card.dataset.categoryImageKey,{html:wrap.innerHTML,className:wrap.className});
+        });
+    }
+    try{
+        const {data,error}=await supabase.from("site_settings").select("setting_value").eq("setting_key","category_card_images").maybeSingle();
+        if(error)throw error;
+        let settings=data?.setting_value;
+        if(typeof settings==="string"){try{settings=JSON.parse(settings)}catch{settings={}}}
+        if(!settings||typeof settings!=="object"||Array.isArray(settings))return;
+        cards.forEach(card=>{
+            const key=card.dataset.categoryImageKey;
+            const saved=settings[key];
+            const wrap=card.querySelector(".customer-category-card-logo-wrap");
+            const fallback=customerCategoryDefaultLogoMarkup.get(key);
+            if(!wrap||!fallback)return;
+            if(!saved?.url){
+                wrap.className=fallback.className;
+                wrap.innerHTML=fallback.html;
+                return;
+            }
+            wrap.classList.remove("tin-category-logo-wrap");
+            const img=document.createElement("img");
+            img.className="customer-category-card-logo";
+            img.src=saved.url;
+            img.alt=card.querySelector(".customer-category-card-title")?.textContent.trim()+" logo";
+            img.loading="lazy";
+            img.decoding="async";
+            img.addEventListener("error",()=>{
+                wrap.className=fallback.className;
+                wrap.innerHTML=fallback.html;
+            },{once:true});
+            wrap.replaceChildren(img);
+        });
+    }catch(error){
+        console.warn("Could not load custom customer category images; default logos remain active.",error);
+    }
+}
 let activeServiceCategory = null;
 let verificationPageOverlay = null;
 const verificationPageFrames = {};
@@ -3905,6 +3951,7 @@ async function initializeDashboard() {
     const authenticated = await checkUserSession();
 
     if (!authenticated) return;
+    loadCustomerCategoryImages();
 
     const initialCustomerRoute = window.__eisInitialCustomerRoute || null;
     preloadVerificationPages();
