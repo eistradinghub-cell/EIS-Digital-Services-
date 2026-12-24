@@ -329,8 +329,10 @@ Deno.serve(async(req:Request)=>{
       for(const [name,config] of Object.entries(SERVICES)) {
         const code=String(config.code??"").trim().toUpperCase();
         let providerCost:number|null=null;
-        if(["S701","S702","S703"].includes(code)) providerCost=priceFor("610");
-        else if(code==="S704") {
+        if(["S701","S702","S703"].includes(code)) {
+          const verification=priceFor("610"),slip=slipPriceFor(code);
+          providerCost=verification===null||slip===null?null:verification+slip;
+        } else if(code==="S704") {
           const verification=priceFor("V606"),slip=slipPriceFor(code);
           providerCost=verification===null||slip===null?null:verification+slip;
         } else if(config.kind==="bvn_slip") {
@@ -339,7 +341,7 @@ Deno.serve(async(req:Request)=>{
         } else providerCost=priceFor(code);
         const retail=retailPrices.get(name);
         const providerListed=["S701","S702","S703"].includes(code)
-          ? activePriceCodes.has("610")
+          ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("610")
           : code==="S704" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
           : config.kind==="bvn_slip" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("600")
           : activePriceCodes.has(code);
