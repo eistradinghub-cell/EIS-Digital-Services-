@@ -1557,6 +1557,120 @@ body.marketplace-page{
 }
 </style>
 
+
+<style id="eis-marketplace-dashboard-header-notifications">
+/* Keep Marketplace header and notification behaviour aligned with Dashboard. */
+.marketplace-page .site-header{
+ position:sticky!important;top:0!important;z-index:3000!important;
+ background:rgba(255,255,255,.97)!important;border-bottom:1px solid #e3ebe9!important;
+ box-shadow:0 3px 15px rgba(20,39,78,.055)!important;
+ -webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important;
+}
+.marketplace-page .nav-row{
+ display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+ gap:22px!important;width:100%!important;max-width:1280px!important;
+ min-height:72px!important;margin:0 auto!important;padding:10px 24px!important;
+}
+.marketplace-page .brand{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important;text-decoration:none!important}
+.marketplace-page .brand-mark{display:block!important;width:39px!important;height:39px!important;flex:0 0 39px!important}
+.marketplace-page .brand-text{display:flex!important;flex-direction:column!important;gap:1px!important}
+.marketplace-page .brand-text b{color:#14274e!important;font-size:20px!important;font-weight:750!important;line-height:1.12!important;letter-spacing:-.35px!important}
+.marketplace-page .brand-text span{color:#718078!important;font-size:10.5px!important;font-weight:500!important;line-height:1.3!important;letter-spacing:.12px!important}
+.marketplace-page .nav-right{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:15px!important;margin-left:auto!important;min-width:0!important}
+.marketplace-page .nav-links{display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:nowrap!important;gap:4px!important;width:auto!important;min-width:0!important;margin:0!important}
+.marketplace-page .nav-links .btn,.marketplace-page .nav-links #nav-logout{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;
+ width:auto!important;min-width:0!important;min-height:39px!important;margin:0!important;padding:8px 13px!important;
+ border:1px solid transparent!important;border-radius:8px!important;background:transparent!important;color:#52616d!important;
+ font-family:inherit!important;font-size:12.5px!important;font-weight:600!important;line-height:1.2!important;
+ white-space:nowrap!important;text-decoration:none!important;box-shadow:none!important;cursor:pointer!important;
+ transition:background .18s ease,color .18s ease,border-color .18s ease!important;
+}
+.marketplace-page .nav-links .btn:hover{background:#f1f6f4!important;color:#14274e!important;border-color:#e6efec!important}
+.marketplace-page .nav-links .btn.active{background:#eaf5f2!important;border-color:#d4e9e3!important;color:#116b61!important;font-weight:650!important}
+.marketplace-page .nav-links #nav-logout{margin-left:3px!important;padding-left:12px!important;padding-right:12px!important;color:#9a4b4b!important}
+.marketplace-page .nav-links #nav-logout:hover{background:#fff4f2!important;border-color:#f3dfdc!important;color:#a33e3e!important}
+.marketplace-page .header-actions{display:inline-flex!important;align-items:center!important;gap:8px!important;margin-left:0!important;flex:0 0 auto!important}
+.marketplace-page .notification-area{position:relative!important;z-index:4200!important;margin:0!important;flex:0 0 auto!important}
+.marketplace-page .notification-button{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;width:42px!important;height:42px!important;padding:0!important;
+ border:1px solid #cfe4dc!important;border-radius:11px!important;background:#eef7f4!important;color:#16857a!important;
+ box-shadow:none!important;transition:background .18s ease,border-color .18s ease,color .18s ease!important;cursor:pointer!important;
+}
+.marketplace-page .notification-button:hover,.marketplace-page .notification-button:focus-visible{background:#e1f1eb!important;border-color:#a9d2c8!important;color:#116b61!important}
+.marketplace-page .notification-button svg{width:19px!important;height:19px!important}
+.marketplace-page .notification-count{top:-5px!important;right:-5px!important;min-width:18px!important;height:18px!important;padding:0 4px!important;border:2px solid #fff!important;border-radius:20px!important;background:#c94d52!important;color:#fff!important;font-size:9px!important;font-weight:700!important}
+.marketplace-page .notification-dropdown{
+ position:absolute!important;top:calc(100% + 10px)!important;right:0!important;left:auto!important;
+ width:min(340px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;
+ max-height:min(420px,calc(100dvh - 105px))!important;padding:0!important;overflow-x:hidden!important;overflow-y:auto!important;
+ border:1px solid #cbded7!important;border-radius:12px!important;background:#f3f8f6!important;
+ box-shadow:0 16px 38px rgba(20,39,78,.16),0 3px 10px rgba(22,133,122,.08)!important;
+ scrollbar-width:thin!important;scrollbar-color:#cbd9d5 transparent!important;display:none!important;
+}
+.marketplace-page .notification-dropdown.open{display:block!important;animation:eisCustomerNoticeIn .16s ease-out!important}
+.marketplace-page .notification-dropdown h3{
+ position:sticky!important;top:0!important;z-index:2!important;min-height:49px!important;margin:0!important;padding:0 14px!important;
+ display:flex!important;align-items:center!important;border:0!important;border-bottom:0!important;border-radius:12px 12px 0 0!important;
+ background:linear-gradient(110deg,#14274e 0%,#174c59 58%,#16857a 100%)!important;color:#fff!important;
+ font-size:14px!important;font-weight:650!important;letter-spacing:-.2px!important;
+}
+.marketplace-page #notifications-list{display:flex!important;flex-direction:column!important;gap:7px!important;padding:9px!important;background:#edf5f2!important}
+.marketplace-page .notification-item{
+ position:relative!important;display:block!important;width:100%!important;margin:0!important;padding:10px 11px 9px 12px!important;
+ border:1px solid #dce9e4!important;border-left:2px solid #b8d5ca!important;border-radius:8px!important;background:#fff!important;
+ box-shadow:0 1px 3px rgba(20,39,78,.025)!important;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease!important;
+}
+.marketplace-page .notification-item.is-unread{background:#e7f4ef!important;border-color:#c6e1d6!important;border-left:3px solid #16857a!important}
+.marketplace-page .notification-item.is-unread:after{content:"";position:absolute;top:12px;right:11px;width:6px;height:6px;border-radius:50%;background:#16857a}
+.marketplace-page .notification-item:hover{background:#f1f8f5!important;border-color:#bcd9ce!important}
+.marketplace-page .notification-item strong{display:block!important;margin:0 15px 4px 0!important;color:#14274e!important;font-size:12px!important;font-weight:650!important;line-height:1.4!important}
+.marketplace-page .notification-item p{display:block!important;margin:0!important;color:#596873!important;font-size:11px!important;font-weight:400!important;line-height:1.5!important;overflow-wrap:anywhere!important}
+.marketplace-page .notification-item time{display:block!important;margin-top:6px!important;color:#718b82!important;font-size:9px!important;font-weight:500!important;line-height:1.4!important}
+.marketplace-page #notifications-list>p{margin:0!important;padding:20px 12px!important;border:1px dashed #dce7e3!important;border-radius:9px!important;background:#fff!important;color:#75847f!important;font-size:11px!important;line-height:1.7!important;text-align:center!important}
+.marketplace-page .notification-dropdown::-webkit-scrollbar{width:5px}
+.marketplace-page .notification-dropdown::-webkit-scrollbar-thumb{border-radius:8px;background:#cbd9d5}
+.marketplace-page .notification-dropdown::-webkit-scrollbar-track{background:transparent}
+@keyframes eisCustomerNoticeIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:980px) and (min-width:701px){
+ .marketplace-page .nav-row{gap:12px!important;padding-left:16px!important;padding-right:16px!important}
+ .marketplace-page .nav-right{gap:8px!important}
+ .marketplace-page .nav-links .btn,.marketplace-page .nav-links #nav-logout{padding-left:9px!important;padding-right:9px!important;font-size:11.5px!important}
+ .marketplace-page .brand{gap:8px!important}
+}
+@media(max-width:700px){
+ .marketplace-page .nav-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;align-items:center!important;gap:8px 10px!important;min-height:0!important;padding:9px 13px 10px!important}
+ .marketplace-page .brand{grid-column:1!important;grid-row:1!important;gap:8px!important}
+ .marketplace-page .brand-mark{width:35px!important;height:35px!important;flex-basis:35px!important}
+ .marketplace-page .brand-text b{font-size:18px!important}
+ .marketplace-page .brand-text span{font-size:9.5px!important}
+ .marketplace-page .nav-right{display:contents!important}
+ .marketplace-page .header-actions{grid-column:2!important;grid-row:1!important;justify-self:end!important;display:inline-flex!important;align-items:center!important;gap:7px!important}
+ .marketplace-page .notification-button{width:37px!important;height:37px!important;border-radius:9px!important}
+ .marketplace-page .account-settings-button{width:37px!important;min-width:37px!important;height:37px!important;min-height:37px!important;padding:0!important;border-radius:9px!important}
+ .marketplace-page .account-settings-button span{display:none!important}
+ .marketplace-page .account-settings-button svg{width:18px!important;height:18px!important}
+ .marketplace-page .nav-links{grid-column:1/-1!important;grid-row:2!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:stretch!important;justify-content:stretch!important;gap:7px!important;width:100%!important;margin:0!important}
+ .marketplace-page .nav-links .btn,.marketplace-page .nav-links #nav-logout{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:38px!important;margin:0!important;padding:7px 5px!important;border:1px solid #e5ece9!important;border-radius:8px!important;background:#fff!important;color:#52616d!important;font-size:11.5px!important;font-weight:600!important;line-height:1.15!important;white-space:nowrap!important;box-shadow:none!important}
+ .marketplace-page .nav-links .btn.active{border-color:#d3e8e2!important;background:#eaf5f2!important;color:#116b61!important}
+ .marketplace-page .nav-links #nav-logout{color:#9a4b4b!important}
+ .marketplace-page .nav-links:has(#nav-admin.is-admin-nav){grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ .marketplace-page .nav-links:has(#nav-admin.is-admin-nav) .btn,.marketplace-page .nav-links:has(#nav-admin.is-admin-nav) #nav-logout{font-size:10.5px!important;padding-left:2px!important;padding-right:2px!important}
+ .marketplace-page .notification-dropdown{position:fixed!important;top:72px!important;right:10px!important;left:auto!important;width:min(330px,calc(100vw - 20px))!important;max-width:calc(100vw - 20px)!important;max-height:min(410px,calc(100dvh - 88px))!important;border-radius:12px!important;transform:none!important;z-index:5000!important}
+}
+@media(max-width:370px){
+ .marketplace-page .nav-row{padding-left:9px!important;padding-right:9px!important;gap:7px 8px!important}
+ .marketplace-page .nav-links{gap:5px!important}
+ .marketplace-page .nav-links .btn,.marketplace-page .nav-links #nav-logout{font-size:10.5px!important;min-height:36px!important}
+ .marketplace-page .notification-button,.marketplace-page .account-settings-button{width:35px!important;min-width:35px!important;height:35px!important;min-height:35px!important}
+ .marketplace-page .notification-dropdown{top:68px!important;right:8px!important;left:auto!important;width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .marketplace-page .notification-dropdown.open{animation:none!important}
+ .marketplace-page .notification-button,.marketplace-page .notification-item{transition:none!important}
+}
+</style>
+
 </head>
 
 <body class="marketplace-page">
