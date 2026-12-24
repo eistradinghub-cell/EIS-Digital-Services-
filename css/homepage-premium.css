@@ -749,3 +749,19 @@ body:has(#view-home) .site-header nav#nav-auth > .btn::after {
   #view-login .auth-card *,
   #view-signup .auth-card * { transition: none !important; }
 }
+
+
+/* Homepage hero brand line: understated, natural brand typography. */
+#view-home .hero .eyebrow {
+  gap: 9px !important;
+  margin-bottom: 19px !important;
+  color: #52636b !important;
+  font: 600 11px/1.35 Inter, "Segoe UI", Arial, sans-serif !important;
+  letter-spacing: .015em !important;
+  text-transform: none !important;
+}
+#view-home .hero .eyebrow::before {
+  width: 18px !important;
+  height: 2px !important;
+  background: #16857a !important;
+}
