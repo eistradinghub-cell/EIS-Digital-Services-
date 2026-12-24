@@ -857,10 +857,11 @@ async function checkStatus() {
   try {
     const result = await invoke("status", {}, activeIdempotencyKey);
     if (result.status === "succeeded" || (result.verified && result.data)) {
+      activeVerificationRequestId = String(result.request_id || result.data?.request_id || activeVerificationRequestId || "");
       const savedKey = "eis_arewa_result_" + currentUser.id + "_" + selectedService.id;
       let saved = null;
       try { saved = JSON.parse(sessionStorage.getItem(savedKey) || "null"); } catch {}
-      const finalData = result.data || saved?.data;
+      const finalData = result.data ? { ...result.data, request_id: activeVerificationRequestId } : saved?.data;
       if (finalData) {
         renderResult(finalData);
         sessionStorage.setItem(savedKey, JSON.stringify({ fingerprint: activeFingerprint || saved?.fingerprint || "restored", data: finalData }));
