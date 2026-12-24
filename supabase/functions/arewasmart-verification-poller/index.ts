@@ -106,10 +106,16 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
   const root = String(row.user_id) + "/" + String(row.request_id);
   const jsonPath = root + "/result.json";
   const safeData = data && typeof data === "object" ? { ...data } : { result: data ?? null };
-  const encodedPdf = typeof safeData.pdf_base64 === "string" && safeData.pdf_base64.startsWith("JVBER")
-    ? safeData.pdf_base64
-    : "";
+  const nestedData = safeData.data && typeof safeData.data === "object" ? { ...safeData.data } : null;
+  const encodedPdf = [
+    safeData.pdf_base64,
+    nestedData?.pdf_base64
+  ].find(value => typeof value === "string" && value.startsWith("JVBER")) || "";
   delete safeData.pdf_base64;
+  if (nestedData) {
+    delete nestedData.pdf_base64;
+    safeData.data = nestedData;
+  }
   const jsonBytes = new TextEncoder().encode(JSON.stringify(safeData));
   if (jsonBytes.byteLength > 8 * 1024 * 1024) throw new Error("Provider result is too large to store safely.");
   await uploadObject(jsonPath, jsonBytes, "application/json", serviceKey);
