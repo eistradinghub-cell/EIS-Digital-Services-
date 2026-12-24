@@ -58,13 +58,26 @@ async function loadCustomerCategoryImages(){
         });
     }
     try{
-        const {data,error}=await supabase.from("site_settings").select("setting_value").eq("setting_key","category_card_images").maybeSingle();
+        const [{data,error},{data:sizeData,error:sizeError}]=await Promise.all([
+            supabase.from("site_settings").select("setting_value").eq("setting_key","category_card_images").maybeSingle(),
+            supabase.from("site_settings").select("setting_value").eq("setting_key","category_card_logo_sizes").maybeSingle()
+        ]);
         if(error)throw error;
-        let settings=data?.setting_value;
+        if(sizeError)throw sizeError;
+        let settings=data?.setting_value,sizes=sizeData?.setting_value;
         if(typeof settings==="string"){try{settings=JSON.parse(settings)}catch{settings={}}}
-        if(!settings||typeof settings!=="object"||Array.isArray(settings))return;
+        if(typeof sizes==="string"){try{sizes=JSON.parse(sizes)}catch{sizes={}}}
+        if(!settings||typeof settings!=="object"||Array.isArray(settings))settings={};
+        if(!sizes||typeof sizes!=="object"||Array.isArray(sizes))sizes={};
         cards.forEach(card=>{
             const key=card.dataset.categoryImageKey;
+            const scale=Math.max(50,Math.min(150,Number(sizes[key]||100)))/100;
+            const logoWrap=card.querySelector(".customer-category-card-logo-wrap");
+            if(logoWrap)logoWrap.style.overflow="visible";
+            card.querySelectorAll(".customer-category-card-logo,.tin-category-logo").forEach(logo=>{
+                logo.style.transform="scale("+scale+")";
+                logo.style.transformOrigin="center center";
+            });
             const saved=settings[key];
             const wrap=card.querySelector(".customer-category-card-logo-wrap");
             const fallback=customerCategoryDefaultLogoMarkup.get(key);
