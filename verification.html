@@ -1049,7 +1049,7 @@ function renderRequestHistory(rows) {
     const progress = document.createElement("p");
     progress.className = "request-progress";
     progress.textContent = customerSafeText(row.status === "succeeded" && !hasSavedResult
-      ? "EIS received a completion update, but the result file is not available yet. Please contact EIS Support before paying for another request."
+      ? "EIS received a completion update, but the result file is not available yet. Please wait while we check your request."
       : (row.progress_message || (row.status === "succeeded" ? "Your result is ready." : "Your request is being processed.")));
     const meta = document.createElement("div");
     meta.className = "request-meta";
