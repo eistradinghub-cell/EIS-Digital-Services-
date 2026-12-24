@@ -288,6 +288,10 @@ async function processRequest(row: any, token: string, serviceKey: string) {
     await updatePending(row, "Arewa Smart has completed the request. EIS is securely saving your result before marking it ready.", "completed_saving_result", serviceKey);
     return "pending";
   }
+  if(config.code==="005"&&!stored.pdfPath) {
+    await updatePending(row, "Arewa Smart has completed the personalisation record. EIS is waiting for the original provider PDF before releasing the result.", "completed_waiting_provider_pdf", serviceKey);
+    return "pending";
+  }
 
   await rpc("wallet_complete_arewasmart_verification", {
     p_request_id: row.request_id,
