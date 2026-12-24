@@ -11,8 +11,6 @@ body:has(#view-home) .site-header .nav-right{display:flex;align-items:center;gap
 body:has(#view-home) .site-header .nav-links{display:flex;align-items:center;gap:8px}
 body:has(#view-home) .site-header .nav-links .btn{min-height:42px;padding:10px 18px;border:1px solid transparent!important;border-radius:7px!important;background:transparent!important;color:#52616d!important;font-size:13px!important;font-weight:600!important;box-shadow:none!important}
 body:has(#view-home) .site-header .nav-links #btn-show-login:hover{background:#f0f6f4!important;color:var(--hp-teal-dark)!important}
-body:has(#view-home) .site-header .nav-links #btn-show-signup{padding-left:20px;padding-right:20px;background:var(--hp-teal)!important;border-color:var(--hp-teal)!important;color:#fff!important}
-body:has(#view-home) .site-header .nav-links #btn-show-signup:hover{background:var(--hp-teal-dark)!important}
 #view-home .hero{position:relative;isolation:isolate;overflow:hidden;padding:78px 0 74px!important;background:linear-gradient(112deg,#f5f9f7 0%,#f8fafb 54%,#edf5f2 100%)!important}
 #view-home .hero:before{content:"";position:absolute;z-index:-1;width:520px;height:520px;right:-180px;top:-270px;border:1px solid rgba(22,133,122,.13);border-radius:50%;box-shadow:0 0 0 44px rgba(22,133,122,.025),0 0 0 90px rgba(22,133,122,.02)}
 #view-home .hero:after{content:"";position:absolute;z-index:-1;width:330px;height:330px;left:-230px;bottom:-240px;border:1px solid rgba(20,39,78,.08);border-radius:50%;box-shadow:0 0 0 35px rgba(20,39,78,.02)}
