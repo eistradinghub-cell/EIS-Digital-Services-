@@ -1151,6 +1151,7 @@ function restoreSessionResult() {
 }
 function selectService(service) {
   selectedService = service;
+  stopVerificationStatusPolling();
   activeIdempotencyKey = null;
   activeFingerprint = null;
   document.querySelectorAll(".service-option").forEach(button => {
@@ -1190,49 +1191,82 @@ async function invoke(action, body, key) {
   if (!data) throw new Error("The verification service returned an empty response.");
   return data;
 }
-async function checkStatus() {
+let verificationStatusTimer = null;
+
+function stopVerificationStatusPolling() {
+  if (verificationStatusTimer !== null) {
+    window.clearTimeout(verificationStatusTimer);
+    verificationStatusTimer = null;
+  }
+}
+
+function scheduleVerificationStatusPolling() {
+  stopVerificationStatusPolling();
+  if (!activeIdempotencyKey || !selectedService) return;
+  verificationStatusTimer = window.setTimeout(() => {
+    verificationStatusTimer = null;
+    checkStatus(true);
+  }, 8000);
+}
+
+async function checkStatus(automatic = false) {
   if (!selectedService || !activeIdempotencyKey || busy) return;
   busy = true;
   $("check-status-button").disabled = true;
-  message("Checking the saved request status…", "info");
+  if (!automatic) message("Checking the saved request status…", "info");
   try {
     const result = await invoke("status", {}, activeIdempotencyKey);
-    if (result.status === "succeeded" || (result.verified && result.data)) {
-      const hasSavedResult = Boolean(result.data || result.result_data_path || result.result_storage_path);
-      if (!hasSavedResult) {
-        message("EIS has received a completion update, but the result file is not available yet. Please contact EIS Support. Do not submit or pay for the same request again.", "error");
-        $("check-status-button").hidden = false;
-        return;
-      }
-      activeVerificationRequestId = String(result.request_id || result.data?.request_id || activeVerificationRequestId || "");
+    if (result.status === "succeeded" || result.verified === true) {
       const savedKey = "eis_arewa_result_" + currentUser.id + "_" + selectedService.id;
       let saved = null;
       try { saved = JSON.parse(sessionStorage.getItem(savedKey) || "null"); } catch {}
-      const finalData = result.data ? { ...result.data, request_id: activeVerificationRequestId } : saved?.data;
-      if (finalData) {
-        renderResult(finalData);
-        sessionStorage.setItem(savedKey, JSON.stringify({ fingerprint: activeFingerprint || saved?.fingerprint || "restored", data: finalData }));
+      activeVerificationRequestId = String(result.request_id || result.data?.request_id || activeVerificationRequestId || "");
+      const finalData = {
+        ...(result.data && typeof result.data === "object" ? result.data : saved?.data || {}),
+        request_id: activeVerificationRequestId,
+        result_storage_path: result.result_storage_path || result.data?.result_storage_path || saved?.data?.result_storage_path || null,
+        result_data_path: result.result_data_path || result.data?.result_data_path || null,
+        result_filename: result.result_filename || result.data?.result_filename || saved?.data?.result_filename || null,
+        result_mime_type: result.result_mime_type || result.data?.result_mime_type || saved?.data?.result_mime_type || null
+      };
+      const hasSavedResult = Boolean(
+        result.data || result.result_data_path || result.result_storage_path ||
+        finalData.result_storage_path || finalData.result_data_path
+      );
+      if (!hasSavedResult) {
+        message("Your verification is complete. We are still preparing the result document. This page will update automatically.", "info");
+        $("check-status-button").hidden = false;
+        return;
       }
-      message(finalData
-        ? "Your request has been completed successfully."
-        : "The request is complete. Submit again only if you need a new service.",
+      renderResult(finalData);
+      sessionStorage.setItem(savedKey, JSON.stringify({
+        fingerprint: activeFingerprint || saved?.fingerprint || "restored",
+        data: finalData
+      }));
+      message(finalData.result_storage_path
+        ? "Verification successful. Your PDF is ready to download below."
+        : "Your verification has completed successfully. Your result is available below.",
       "success");
       $("check-status-button").hidden = true;
+      stopVerificationStatusPolling();
       clearRequestKey();
       await loadBalance();
-    } else if (result.status === "failed") {
+    } else if (result.status === "failed" || result.refunded === true) {
+      stopVerificationStatusPolling();
       message("The verification did not complete. The wallet charge was reversed. You can submit a new request.", "error");
       $("check-status-button").hidden = true;
       clearRequestKey();
       await loadBalance();
     } else {
-      message("Your request is still being reconciled. Do not submit it again. Check the status again later.", "info");
+      $("check-status-button").hidden = false;
+      if (!automatic) message("Your request is still being processed. This page will check again automatically. Do not submit it again.", "info");
     }
   } catch (error) {
-    message(error.message || "Could not check the request status.", "error");
+    if (!automatic) message(error.message || "Could not check the request status. We will keep checking automatically.", "error");
   } finally {
     busy = false;
     $("check-status-button").disabled = false;
+    if (activeIdempotencyKey) scheduleVerificationStatusPolling();
   }
 }
 $("check-status-button").addEventListener("click", checkStatus);
@@ -1241,6 +1275,7 @@ $("identity-number").addEventListener("input", event => {
   event.target.value = config?.mode === "text"
     ? event.target.value.replace(/[^a-z0-9]/gi, "").slice(0, config?.maxLength || 40)
     : event.target.value.replace(/\D/g, "").slice(0, config?.maxLength || 11);
+  stopVerificationStatusPolling();
   activeIdempotencyKey = null;
   activeFingerprint = null;
   $("verification-result").hidden = true;
@@ -1277,19 +1312,29 @@ $("verification-form").addEventListener("submit", async event => {
       [isExtended ? config.inputField : identityField]: identityNumber,
       consent: true
     }, key);
-    if (result.verified && result.data) {
+    if (result.verified && (result.data || result.result_storage_path)) {
+      stopVerificationStatusPolling();
       activeVerificationRequestId = String(result.request_id || result.data?.request_id || activeVerificationRequestId || "");
-      const displayData = result.data?.eis_generated_slip === true
-        ? { ...result.data, request_id: activeVerificationRequestId, ...result.data.identity_data, ...safeDisplayData(result.data.identity_data || {}) }
+      const sourceData = result.data && typeof result.data === "object" ? result.data : {};
+      const displayData = {
+        ...sourceData,
+        request_id: activeVerificationRequestId,
+        result_storage_path: result.result_storage_path || sourceData.result_storage_path || null,
+        result_data_path: result.result_data_path || sourceData.result_data_path || null,
+        result_filename: result.result_filename || sourceData.result_filename || null,
+        result_mime_type: result.result_mime_type || sourceData.result_mime_type || null
+      };
+      const identityDisplayData = displayData.eis_generated_slip === true
+        ? { ...displayData, ...displayData.identity_data, ...safeDisplayData(displayData.identity_data || {}) }
         : config?.name?.includes("Slip") || config?.name === "VNIN Slip (S704)"
-          ? result.data
-          : safeDisplayData(result.data);
+          ? displayData
+          : { ...safeDisplayData(displayData), ...displayData };
       sessionStorage.setItem("eis_arewa_result_" + currentUser.id + "_" + selectedService.id,
-        JSON.stringify({ fingerprint: activeFingerprint, data: displayData }));
-      renderResult(displayData);
+        JSON.stringify({ fingerprint: activeFingerprint, data: identityDisplayData }));
+      renderResult(identityDisplayData);
       message(result.wallet_charged === false
-        ? "Request completed successfully. Super Admin wallet exemption applied; no wallet charge was made."
-        : "Request completed successfully. " + currency(result.charged_amount) + " was deducted from your EIS wallet.", "success");
+        ? (identityDisplayData.result_storage_path ? "Request successful. Your PDF is ready to download below. Super Admin wallet exemption applied." : "Request completed successfully. Super Admin wallet exemption applied; no wallet charge was made.")
+        : (identityDisplayData.result_storage_path ? "Request successful. Your PDF is ready to download below. " : "Request completed successfully. ") + currency(result.charged_amount) + " was deducted from your EIS wallet.", "success");
       $("check-status-button").hidden = true;
       clearRequestKey();
       await loadBalance();
@@ -1301,8 +1346,10 @@ $("verification-form").addEventListener("submit", async event => {
       message("EIS could not complete this request. Your EIS wallet charge has been reversed. Please do not retry this service until it is available again.", "error");
       await loadBalance();
     } else if (result.pending || result.status === "unknown" || result.existing) {
-      message(result.message || "Your request is being processed. Do not submit it again.", "info");
+      activeVerificationRequestId = String(result.request_id || activeVerificationRequestId || "");
+      message(result.message || "Your request is being processed. This page will update automatically when the result is ready. Do not submit it again.", "info");
       $("check-status-button").hidden = false;
+      scheduleVerificationStatusPolling();
       await loadBalance();
     } else {
       throw new Error(result.error || "The verification could not be completed.");
@@ -1311,6 +1358,7 @@ $("verification-form").addEventListener("submit", async event => {
     message(error.message || "Verification could not be completed.", "error");
     // Keep the idempotency key when the outcome is uncertain so a retry cannot debit twice.
     $("check-status-button").hidden = Boolean(!activeIdempotencyKey);
+    if (activeIdempotencyKey) scheduleVerificationStatusPolling();
   } finally {
     busy = false;
     $("verify-button").disabled = false;

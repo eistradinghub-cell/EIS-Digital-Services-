@@ -2440,172 +2440,6 @@ async function loadApplications() {
 
 
 /* =========================================
-   IDENTITY VERIFICATION REQUESTS + PDF DOWNLOADS
-========================================= */
-
-let verificationRequestsChannel = null;
-
-function formatVerificationService(request) {
-    const serviceName = request?.safe_result?.service_name;
-    if (serviceName) return String(serviceName);
-    return String(request?.service_type || "Verification")
-        .replace(/_/g, " ")
-        .replace(/\b\w/g, letter => letter.toUpperCase());
-}
-
-function verificationStatusLabel(status) {
-    const value = String(status || "unknown").toLowerCase();
-    const labels = {
-        succeeded: "Successful",
-        completed: "Successful",
-        processing: "Processing",
-        pending: "In review",
-        unknown: "Processing",
-        failed: "Failed"
-    };
-    return labels[value] || value.replace(/_/g, " ");
-}
-
-function createVerificationStatusBadge(status) {
-    const value = String(status || "unknown").toLowerCase();
-    const badge = document.createElement("span");
-    const stateClass = ["succeeded", "completed"].includes(value)
-        ? "completed"
-        : value === "failed" ? "failed" : "in_progress";
-    badge.className = "status-badge " + stateClass;
-    badge.textContent = verificationStatusLabel(value);
-    return badge;
-}
-
-async function downloadVerificationPdf(request, button) {
-    if (!request?.result_storage_path || request.result_mime_type !== "application/pdf") {
-        showMessage("The PDF is not available for this request yet.", "info", "verification-requests-message");
-        return;
-    }
-
-    const originalText = button.textContent;
-    button.disabled = true;
-    button.textContent = "Preparing PDF...";
-
-    try {
-        const { data, error } = await supabase.storage
-            .from("verification-results")
-            .createSignedUrl(request.result_storage_path, 120, {
-                download: request.result_filename || true
-            });
-
-        if (error) throw error;
-        if (!data?.signedUrl) throw new Error("A secure download link could not be created.");
-
-        const link = document.createElement("a");
-        link.href = data.signedUrl;
-        link.download = request.result_filename || "EIS-verification-result.pdf";
-        link.rel = "noopener";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        button.textContent = "Download again";
-    } catch (error) {
-        console.error("Verification PDF download error:", error);
-        showMessage(error.message || "Unable to download this PDF. Please try again.", "error", "verification-requests-message");
-        button.textContent = originalText;
-    } finally {
-        button.disabled = false;
-    }
-}
-
-function renderVerificationRequests(requests) {
-    const container = $("verification-requests-list");
-    if (!container) return;
-
-    container.replaceChildren();
-    if (!requests.length) {
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-        cell.colSpan = 5;
-        cell.textContent = "No identity verification requests yet.";
-        cell.style.textAlign = "center";
-        row.appendChild(cell);
-        container.appendChild(row);
-        return;
-    }
-
-    requests.forEach(request => {
-        const row = document.createElement("tr");
-        const service = document.createElement("td");
-        service.textContent = formatVerificationService(request);
-
-        const reference = document.createElement("td");
-        reference.textContent = "EIS-" + String(request.id || "").slice(0, 8).toUpperCase();
-
-        const submitted = document.createElement("td");
-        submitted.textContent = formatDateTime(request.created_at);
-
-        const status = document.createElement("td");
-        status.appendChild(createVerificationStatusBadge(request.status));
-
-        const action = document.createElement("td");
-        if (request.status === "succeeded" &&
-            request.result_storage_path &&
-            request.result_mime_type === "application/pdf") {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "application-track-button";
-            button.textContent = "Download PDF";
-            button.addEventListener("click", () => downloadVerificationPdf(request, button));
-            action.appendChild(button);
-        } else if (String(request.status || "").toLowerCase() === "failed") {
-            action.textContent = "No PDF";
-        } else {
-            action.textContent = "Preparing result";
-        }
-
-        row.append(service, reference, submitted, status, action);
-        container.appendChild(row);
-    });
-}
-
-async function loadVerificationRequests() {
-    const container = $("verification-requests-list");
-    if (!currentUser || !container) return;
-
-    try {
-        const { data, error } = await supabase
-            .from("wallet_verification_requests")
-            .select("id,service_type,status,created_at,completed_at,progress_message,safe_result,result_storage_path,result_filename,result_mime_type")
-            .eq("user_id", currentUser.id)
-            .order("created_at", { ascending: false })
-            .limit(50);
-
-        if (error) throw error;
-        renderVerificationRequests(data || []);
-    } catch (error) {
-        console.error("Verification requests loading error:", error);
-        container.replaceChildren();
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-        cell.colSpan = 5;
-        cell.textContent = "We could not load verification requests. Please refresh the page.";
-        cell.style.textAlign = "center";
-        row.appendChild(cell);
-        container.appendChild(row);
-    }
-}
-
-function setupVerificationRequestsRealtime() {
-    if (!currentUser || verificationRequestsChannel) return;
-    verificationRequestsChannel = supabase
-        .channel("customer-verification-requests-" + currentUser.id)
-        .on("postgres_changes", {
-            event: "*",
-            schema: "public",
-            table: "wallet_verification_requests",
-            filter: "user_id=eq." + currentUser.id
-        }, () => loadVerificationRequests())
-        .subscribe();
-}
-
-/* =========================================
    APPLICATION TRACKING
 ========================================= */
 
@@ -4122,7 +3956,6 @@ async function initializeDashboard() {
     const authenticated = await checkUserSession();
 
     if (!authenticated) return;
-    setupVerificationRequestsRealtime();
     loadCustomerCategoryImages();
 
     const initialCustomerRoute = window.__eisInitialCustomerRoute || null;
@@ -4280,7 +4113,6 @@ async function initializeDashboard() {
     }
     await Promise.all([
         loadApplications(),
-        loadVerificationRequests(),
         paymentHistoryLoad,
         notificationsLoad,
         walletHistoryLoad
@@ -4307,13 +4139,6 @@ supabase.auth.onAuthStateChange(event => {
 
 initializeDashboard();
 
-document.addEventListener("eis:before-page-change", () => {
-    if (verificationRequestsChannel) {
-        supabase.removeChannel(verificationRequestsChannel);
-        verificationRequestsChannel = null;
-    }
-}, { once: true });
-
 /* =========================================
    PUBLIC DASHBOARD METHODS
 ========================================= */
@@ -4321,7 +4146,6 @@ document.addEventListener("eis:before-page-change", () => {
 window.EISDashboard = {
     loadServices,
     loadApplications,
-    loadVerificationRequests,
     loadPaymentHistory,
     loadNotifications,
     loadUserProfile,
