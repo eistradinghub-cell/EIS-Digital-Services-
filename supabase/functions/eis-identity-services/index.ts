@@ -21,6 +21,28 @@ const SERVICES: Record<string, any> = {
   "BVN VIP Slip (S708)": { kind:"bvn_slip", code:"S708", endpoint:"/slips/download", input:"bvn", providerInput:"bvn", slip:true }
 };
 
+function customerSafePayload(value:any, depth=0):any {
+  if (Array.isArray(value)) return value.map(item => customerSafePayload(item, depth + 1));
+  if (value && typeof value === "object") {
+    const clean:Record<string,unknown> = {};
+    for (const [key, item] of Object.entries(value)) {
+      const normalized = key.replace(/[^a-z0-9]/gi, "").toLowerCase();
+      if (/provider|arewa|vendor/.test(normalized)) continue;
+      if (["trackingid","trackingreference","transactionref","transactionreference","trxref","reference","comment","response","fileurl","ninslipurl","pdfurl","downloadurl","servicename"].includes(normalized)) continue;
+      if (normalized === "filename") {
+        clean[key] = "EIS-verification-result.pdf";
+        continue;
+      }
+      if (depth > 0 && normalized === "message") continue;
+      clean[key] = customerSafePayload(item, depth + 1);
+    }
+    return clean;
+  }
+  if (typeof value === "string" && /arewa\s*smart|arewasmart|provider|upstream|third[\s-]?party|vendor|api\.arewasmart/i.test(value)) {
+    return "Your request is being processed. EIS will update this page when the result is ready.";
+  }
+  return value;
+}
 function reply(data:Record<string,unknown>, status=200, origin="") {
   const headers = new Headers({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"});
   if (origin && ORIGINS.has(origin)) {
@@ -28,7 +50,7 @@ function reply(data:Record<string,unknown>, status=200, origin="") {
     headers.set("Access-Control-Allow-Headers","authorization, apikey, content-type, x-client-info, idempotency-key");
     headers.set("Access-Control-Allow-Methods","POST, OPTIONS");
   }
-  return new Response(JSON.stringify(data),{status,headers});
+  return new Response(JSON.stringify(customerSafePayload(data)),{status,headers});
 }
 async function readJson(r:Response) { try { return await r.json(); } catch { return null; } }
 function success(p:any) { return p?.status==="success" || p?.status===true || p?.success===true; }
