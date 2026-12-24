@@ -119,9 +119,9 @@ const TYPE_LABELS = {
 
 function customerSafeText(value) {
   return String(value ?? "")
-    .replace(/arewa\\s*smart|arewasmart/gi, "EIS Digital Services")
-    .replace(/\\bproviders?\\b/gi, "EIS service")
-    .replace(/\\bupstream\\b/gi, "service");
+    .replace(/arewa\s*smart|arewasmart/gi, "EIS Digital Services")
+    .replace(/\bproviders?\b/gi, "EIS service")
+    .replace(/\bupstream\b/gi, "service");
 }
 
 function escapeHtml(value) {
@@ -271,7 +271,7 @@ async function render() {
         Object.entries(values).filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()).forEach(([label,value])=>{
           const item=document.createElement("div");item.className="result-field";
           const key=document.createElement("span");key.textContent=label;
-          const content=document.createElement("strong");content.textContent=String(value);
+          const content=document.createElement("strong");content.textContent=customerSafeText(value);
           item.append(key,content);target.append(item);
         });
         if(!target.childElementCount){
