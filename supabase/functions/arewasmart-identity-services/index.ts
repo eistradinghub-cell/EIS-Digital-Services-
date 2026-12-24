@@ -291,8 +291,8 @@ Deno.serve(async(req:Request)=>{
     const action=String(body.action||"submit");
     if(action==="catalog") {
       // The identity-price and slip catalogs are independent. A temporary /slips
-      // outage must not disable ordinary NIN/BVN/TIN services or locally generated
-      // S701-S703 NIN PDFs. Slip products alone depend on the slip catalog.
+      // outage must not disable ordinary NIN/BVN/TIN verification services.
+      // Every NIN and BVN slip product requires the live Arewa Smart slip catalog.
       const [pricesResult,slipsResult]=await Promise.allSettled([
         providerFetch("/prices",token),
         providerFetch("/slips",token)
