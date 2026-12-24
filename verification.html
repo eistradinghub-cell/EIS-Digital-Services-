@@ -1045,7 +1045,7 @@ function renderResult(data) {
       else if(!/^S70[1-8]$/.test(String(data.slip_code||data.service_code||"").toUpperCase()))addEisIdentityCopyDownload(data,container);
     });
   } else if (data.eis_generated_slip === true) addEisSlipDownload(data, container);
-  const personalisationPdf = String(data.file_url || data.nin_slip_url || "").trim();
+  const personalisationPdf = data.result_storage_path ? "" : String(data.file_url || data.nin_slip_url || "").trim();
   if (personalisationPdf && /^https:\/\//i.test(personalisationPdf)) {
     const download = document.createElement("a");
     download.href = personalisationPdf;
@@ -1059,7 +1059,7 @@ function renderResult(data) {
     download.style.marginTop = "12px";
     container.append(download);
   }
-  if (typeof data.pdf_base64 === "string" && data.pdf_base64.startsWith("JVBER")) {
+  if (!data.result_storage_path && typeof data.pdf_base64 === "string" && data.pdf_base64.startsWith("JVBER")) {
     const download = document.createElement("a");
     download.href = "data:application/pdf;base64," + data.pdf_base64;
     download.download = String(data.filename || "EIS-identity-slip.pdf");
