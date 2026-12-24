@@ -383,3 +383,32 @@ body:has(#view-home)>.site-header{
   font-weight:750!important;
   letter-spacing:.02em!important;
 }
+
+
+/* TIN mark in the public homepage preview mirrors the customer dashboard identity treatment. */
+#view-home .home-visual-tin-logo{
+  flex:0 0 31px!important;width:31px!important;height:31px!important;
+  padding:2px!important;box-sizing:border-box!important;overflow:hidden!important;
+  border:1px solid #e1e8e3!important;border-radius:5px!important;background:#168044!important;
+}
+#view-home .home-visual-tin-brand{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:2px!important;width:100%!important;height:100%!important;min-width:0!important;
+}
+#view-home .home-visual-tin-brand img{
+  display:block!important;width:12px!important;height:20px!important;flex:0 0 12px!important;
+  padding:1px!important;box-sizing:border-box!important;object-fit:contain!important;
+  border-radius:1px!important;background:#fff!important;
+}
+#view-home .home-visual-tin-brand>span{
+  display:flex!important;min-width:0!important;flex-direction:column!important;
+  align-items:flex-start!important;justify-content:center!important;line-height:1!important;
+}
+#view-home .home-visual-tin-brand strong{
+  color:#fff!important;font-size:9px!important;font-weight:800!important;line-height:1!important;
+}
+#view-home .home-visual-tin-brand small{
+  display:block!important;max-width:100%!important;overflow:hidden!important;
+  color:#fff!important;font-size:2.8px!important;font-weight:700!important;
+  letter-spacing:0!important;line-height:1.1!important;white-space:nowrap!important;
+}
