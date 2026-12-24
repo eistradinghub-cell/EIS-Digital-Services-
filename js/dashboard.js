@@ -63,7 +63,7 @@ async function loadCustomerCategoryImages(){
             supabase.from("site_settings").select("setting_value").eq("setting_key","category_card_logo_sizes").maybeSingle()
         ]);
         if(error)throw error;
-        if(sizeError)throw sizeError;
+        if(sizeError)console.warn("Category logo size settings unavailable; using default sizes.",sizeError);
         let settings=data?.setting_value,sizes=sizeData?.setting_value;
         if(typeof settings==="string"){try{settings=JSON.parse(settings)}catch{settings={}}}
         if(typeof sizes==="string"){try{sizes=JSON.parse(sizes)}catch{sizes={}}}
@@ -73,12 +73,39 @@ async function loadCustomerCategoryImages(){
             const key=card.dataset.categoryImageKey;
             const scale=Math.max(50,Math.min(150,Number(sizes[key]||100)))/100;
             const logoWrap=card.querySelector(".customer-category-card-logo-wrap");
-            if(logoWrap)logoWrap.style.overflow="visible";
             const applyLogoScale=()=>{
-                card.querySelectorAll(".customer-category-card-logo,.tin-category-logo").forEach(logo=>{
-                    logo.style.transform="scale("+scale+")";
-                    logo.style.transformOrigin="center center";
+                if(!logoWrap)return;
+                // Resize the actual logo slot, not just a transform. This avoids
+                // fixed-height/max-size CSS rules cancelling the visible growth.
+                const baseHeight=key==="tin"?66:66;
+                const slotHeight=Math.round(baseHeight*scale);
+                logoWrap.style.setProperty("height",slotHeight+"px","important");
+                logoWrap.style.setProperty("min-height",slotHeight+"px","important");
+                logoWrap.style.setProperty("flex-basis",slotHeight+"px","important");
+                logoWrap.style.setProperty("overflow","visible","important");
+                card.querySelectorAll(".customer-category-card-logo").forEach(logo=>{
+                    logo.style.setProperty("width","auto","important");
+                    logo.style.setProperty("height","auto","important");
+                    logo.style.setProperty("max-width","100%","important");
+                    logo.style.setProperty("max-height",Math.round(54*scale)+"px","important");
+                    logo.style.setProperty("object-fit","contain","important");
+                    logo.style.setProperty("transform","none","important");
                 });
+                const tinLogo=card.querySelector(".tin-category-logo");
+                if(tinLogo){
+                    tinLogo.style.setProperty("width","min(100%, "+Math.round(290*scale)+"px)","important");
+                    tinLogo.style.setProperty("height",Math.round(58*scale)+"px","important");
+                    tinLogo.style.setProperty("max-height","none","important");
+                    tinLogo.style.setProperty("transform","none","important");
+                    const coat=card.querySelector(".tin-category-coat");
+                    if(coat){
+                        coat.style.setProperty("width",Math.round(43*scale)+"px","important");
+                        coat.style.setProperty("height",Math.round(46*scale)+"px","important");
+                        coat.style.setProperty("flex-basis",Math.round(43*scale)+"px","important");
+                    }
+                    const wordmark=card.querySelector(".tin-category-wordmark strong");
+                    if(wordmark)wordmark.style.setProperty("font-size",Math.round(32*scale)+"px","important");
+                }
             };
             const saved=settings[key];
             const wrap=card.querySelector(".customer-category-card-logo-wrap");
