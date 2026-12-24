@@ -235,7 +235,7 @@ async function saveResultFiles(userId:string,requestId:string,data:any,token:str
     const remote=pdf.remote;
     if(remote) {
       const url=new URL(remote);
-      const allowedHosts=new Set(["api.arewasmart.com.ng","arewasmart.com.ng","staff.arewasmart.com.ng"]);
+      const allowedHosts=new Set(["api.arewasmart.com.ng","arewasmart.com.ng","staff.arewasmart.com.ng","staff.arewasmart.com","storage.arewasmart.com"]);
       if(url.protocol!=="https:"||url.username||url.password||url.port||!allowedHosts.has(url.hostname.toLowerCase())) throw new Error("Provider returned an unsupported document host.");
       const response=await fetch(url,{headers:{Authorization:"Bearer "+token,Accept:"application/pdf"},signal:AbortSignal.timeout(20000)});
       if(!response.ok) throw new Error("Provider document is not available yet.");
@@ -482,13 +482,16 @@ Deno.serve(async(req:Request)=>{
           return reply({success:true,pending:true,status:"unknown",message:"The provider completed the request. EIS is saving your result securely; do not submit again."},202,origin);
         }
         const cost=await getProviderPrice(config,token);
-        await rpc("wallet_complete_arewasmart_verification",{
+        const safeData=stripProviderPdfTransport(d,extractProviderPdf(d).remote);
+        if(stored.pdfPath){safeData.result_storage_path=stored.pdfPath;safeData.result_filename=stored.filename;safeData.result_mime_type="application/pdf";}
+        const settled=await rpc("wallet_complete_arewasmart_verification",{
           p_request_id:row.id,
           p_provider_reference:String(d.reference||row.provider_reference),
           p_provider_cost:cost,
           p_safe_result:{provider:"Arewa Smart",service_name:service.name,status:"completed",result_data_path:stored.dataPath,has_pdf:Boolean(stored.pdfPath)}
         },serviceKey);
-        return reply({success:true,verified:true,status:"succeeded",data:d,result_data_path:stored.dataPath,result_storage_path:stored.pdfPath,result_filename:stored.filename},200,origin);
+        if(!settled) return reply({success:true,pending:true,status:"unknown",message:"The provider result is saved. Wallet reconciliation is still processing; do not submit again."},202,origin);
+        return reply({success:true,verified:true,status:"succeeded",data:safeData,result_data_path:stored.dataPath,result_storage_path:stored.pdfPath,result_filename:stored.filename},200,origin);
       }
       return reply({success:true,pending:true,status:"unknown",message:"The provider returned a non-final status. Do not submit again."},202,origin);
     }
