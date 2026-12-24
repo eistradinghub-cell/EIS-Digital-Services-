@@ -994,7 +994,7 @@ function selectService(service) {
         if (!legacyForm) return;
         legacyForm.reset();
         const heading = legacyForm.querySelector("h2");
-        if (heading) heading.textContent = String(service.name || "Service") + " application";
+        if (heading) heading.textContent = getCustomerServiceName(service) + " application";
         restoreApplicationFormData(formData, hasTransient);
         legacyForm.style.display = "block";
     } else {
@@ -1061,7 +1061,7 @@ function renderPaymentReview() {
             <h3>Application</h3>
             <div class="eis-payment-box">
                 <div class="eis-payment-label">SERVICE</div>
-                <h4 style="margin:0 0 15px;">${escapeHTML(selectedService.name || "Service")}</h4>
+                <h4 style="margin:0 0 15px;">${escapeHTML(getCustomerServiceName(selectedService) || "Service")}</h4>
                 <div class="eis-payment-note">Super Admin applications can be submitted without payment.</div>
             </div>
             <button id="btn-start-superadmin-application" type="button" class="btn btn-primary">Continue to application</button>
@@ -1136,7 +1136,7 @@ async function showBrandedPaymentHandoff() {
     const description = document.createElement('p'); description.className = 'eis-checkout-desc'; description.textContent = 'Your payment will be confirmed immediately after a successful transaction.';
     const serviceRow = document.createElement('div'); serviceRow.className = 'eis-checkout-detail';
     const serviceLabel = document.createElement('span'); serviceLabel.textContent = 'Service';
-    const serviceName = document.createElement('strong'); serviceName.textContent = selectedService?.name || 'Selected service'; serviceRow.append(serviceLabel, serviceName);
+    const serviceName = document.createElement('strong'); serviceName.textContent = getCustomerServiceName(selectedService) || 'Selected service'; serviceRow.append(serviceLabel, serviceName);
     const amountBox = document.createElement('div'); amountBox.className = 'eis-checkout-total';
     const amountLabel = document.createElement('span'); amountLabel.textContent = 'Total amount';
     const amountValue = document.createElement('strong'); amountValue.textContent = formatCurrency(selectedService?.price); amountBox.append(amountLabel, amountValue);
@@ -1763,7 +1763,7 @@ async function submitGenericServiceApplication(event) {
         if (!data) throw new Error("We could not confirm your application submission. Please try again.");
         let receiptSent = false;
         try { receiptSent = await sendApplicationReceipt(data); } catch (e) { console.warn("Receipt email failed:", e); }
-        const completedServiceName = selectedService.name || "Selected service";
+        const completedServiceName = getCustomerServiceName(selectedService) || "Selected service";
         removeVerifiedPaymentCard(form);
         clearApplicationDraft();
         clearPaymentReference();
