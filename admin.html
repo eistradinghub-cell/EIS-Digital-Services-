@@ -1820,6 +1820,12 @@
      <small>PNG, JPG or WebP. Maximum file size: 5 MB.</small>
     </div>
     <p id="category-image-current" class="service-image-current">Select a category to view its current image.</p>
+    <div class="admin-form-group" id="category-logo-size-control">
+     <label for="category-logo-size">Category logo size: <strong id="category-logo-size-value">100%</strong></label>
+     <input type="range" id="category-logo-size" min="50" max="150" step="5" value="100" style="width:100%;accent-color:#16857a">
+     <small>Increase or reduce the logo size for this category. The preview updates immediately.</small>
+     <button type="button" class="admin-secondary-button" id="category-logo-size-save" disabled>Save logo size</button>
+    </div>
     <div class="service-image-actions">
      <button type="button" class="admin-primary-button" id="category-image-save" disabled>Upload and save image</button>
      <button type="button" class="admin-secondary-button" id="category-image-remove" disabled>Restore default logo</button>
