@@ -290,19 +290,22 @@ Deno.serve(async(req:Request)=>{
     let body:any; try{body=await req.json();}catch{return reply({error:"Invalid request body."},400,origin);}
     const action=String(body.action||"submit");
     if(action==="catalog") {
-      // Arewa Smart exposes identity prices and document-slip prices through separate catalogs.
-      // Fetch both so a missing code in one catalog is never mistaken for an unavailable service.
+      // The identity-price and slip catalogs are independent. A temporary /slips
+      // outage must not disable ordinary NIN/BVN/TIN services or locally generated
+      // S701-S703 NIN PDFs. Slip products alone depend on the slip catalog.
       const [pricesResult,slipsResult]=await Promise.allSettled([
         providerFetch("/prices",token),
         providerFetch("/slips",token)
       ]);
       const pricesCheck=pricesResult.status==="fulfilled"?pricesResult.value:null;
       const slipsCheck=slipsResult.status==="fulfilled"?slipsResult.value:null;
-      if(!pricesCheck?.response.ok||!success(pricesCheck.payload)||!slipsCheck?.response.ok||!success(slipsCheck.payload)) {
-        return reply({success:false,error:"Arewa Smart service availability could not be confirmed. Please try again shortly."},503,origin);
+      const pricesAvailable=Boolean(pricesCheck?.response.ok&&success(pricesCheck.payload));
+      const slipsAvailable=Boolean(slipsCheck?.response.ok&&success(slipsCheck.payload));
+      if(!pricesAvailable) {
+        return reply({success:false,error:"Arewa Smart identity-price availability could not be confirmed. Please try again shortly."},503,origin);
       }
       const priceRows=flattenRows(pricesCheck.payload?.data ?? pricesCheck.payload);
-      const slipRows=flattenRows(slipsCheck.payload?.data ?? slipsCheck.payload);
+      const slipRows=slipsAvailable?flattenRows(slipsCheck.payload?.data ?? slipsCheck.payload):[];
       const activePriceCodes=new Set(priceRows.filter(providerRowIsActive).map(x=>String(x?.code??x?.field_code??"").trim().toUpperCase()).filter(Boolean));
       const activeSlipCodes=new Set(slipRows.filter(providerRowIsActive).map(x=>String(x?.field_code??x?.code??"").trim().toUpperCase()).filter(Boolean));
       const serviceResponse=await rest("services?select=name,price",serviceKey);
@@ -337,12 +340,14 @@ Deno.serve(async(req:Request)=>{
         const retail=retailPrices.get(name);
         const providerListed=["S701","S702","S703"].includes(code)
           ? activePriceCodes.has("610")
-          : code==="S704" ? activeSlipCodes.has(code)&&activePriceCodes.has("V606")
-          : config.kind==="bvn_slip" ? activeSlipCodes.has(code)&&activePriceCodes.has("600")
+          : code==="S704" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
+          : config.kind==="bvn_slip" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("600")
           : activePriceCodes.has(code);
         const priceCovered=providerCost!==null&&Number.isFinite(retail)&&retail>=providerCost;
         availability[name]=providerListed&&priceCovered;
-        if(!providerListed) availabilityReasons[name]="Temporarily unavailable from the provider";
+        if(!providerListed) availabilityReasons[name]=((code==="S704"||config.kind==="bvn_slip")&&!slipsAvailable)
+          ?"Arewa Smart slip catalog is temporarily unavailable"
+          :"Temporarily unavailable from the provider";
         else if(!priceCovered) availabilityReasons[name]="Price review required before this service can be ordered";
       }
       const legacyRequirements:Record<string,string>={
