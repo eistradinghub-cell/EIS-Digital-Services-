@@ -165,11 +165,59 @@ function generateEisNinSlipPdf(data:any):string {
   return bytesToBase64(new Uint8Array(doc.output("arraybuffer") as ArrayBuffer));
 }
 
+function extractProviderPdf(data:any) {
+  const sources:any[]=[];
+  const add=(value:any,depth=0)=>{
+    if(!value||typeof value!=="object"||depth>4||sources.includes(value)) return;
+    sources.push(value);
+    for(const key of ["data","result","document","file","response"]) if(value[key]&&typeof value[key]==="object") add(value[key],depth+1);
+  };
+  add(data);
+  const base64Keys=["pdf_base64","file_base64","base64_pdf","document_base64","slip_base64","pdf"];
+  const urlKeys=["file_url","nin_slip_url","pdf_url","download_url","document_url","slip_url","result_url"];
+  let encoded="";
+  for(const source of sources) {
+    for(const key of base64Keys) {
+      const value=source[key];
+      if(typeof value!=="string"||!value.trim()) continue;
+      if(/^https:\/\//i.test(value.trim())) continue;
+      encoded=value.trim().replace(/^data:application\/pdf;base64,/i,"").replace(/\s+/g,"");
+      break;
+    }
+    if(encoded) break;
+  }
+  let remote="";
+  for(const source of sources) {
+    for(const key of urlKeys) {
+      const value=source[key];
+      if(typeof value==="string"&&/^https:\/\//i.test(value.trim())) { remote=value.trim();break; }
+    }
+    if(remote) break;
+  }
+  if(encoded) {
+    let bytes:Uint8Array;
+    try { bytes=base64Bytes(encoded); } catch { throw new Error("PROVIDER_PDF_INVALID"); }
+    if(bytes.length<5||bytes[0]!==0x25||bytes[1]!==0x50||bytes[2]!==0x44||bytes[3]!==0x46||bytes[4]!==0x2d) throw new Error("PROVIDER_PDF_INVALID");
+    return {encoded,remote};
+  }
+  return {encoded:"",remote};
+}
+function stripProviderPdfTransport(value:any,remote:string):any {
+  if(Array.isArray(value)) return value.map(item=>stripProviderPdfTransport(item,remote));
+  if(!value||typeof value!=="object") return value;
+  const out:any={};
+  for(const [key,item] of Object.entries(value)) {
+    if(/^(pdf_base64|file_base64|base64_pdf|document_base64|slip_base64)$/i.test(key)) continue;
+    if(/^(file_url|nin_slip_url|pdf_url|download_url|document_url|slip_url|result_url)$/i.test(key)) continue;
+    out[key]=stripProviderPdfTransport(item,remote);
+  }
+  return out;
+}
 async function saveResultFiles(userId:string,requestId:string,data:any,token:string,key:string) {
   const root=userId+"/"+requestId;
-  const cleanData=data&&typeof data==="object"?{...data}:{result:data};
-  const encodedPdf=typeof cleanData.pdf_base64==="string"&&cleanData.pdf_base64.startsWith("JVBER")?cleanData.pdf_base64:"";
-  delete cleanData.pdf_base64;
+  const pdf=extractProviderPdf(data);
+  const cleanData=stripProviderPdfTransport(data&&typeof data==="object"?data:{result:data},pdf.remote);
+  const encodedPdf=pdf.encoded;
   const jsonBytes=new TextEncoder().encode(JSON.stringify(cleanData));
   if(jsonBytes.byteLength>8*1024*1024) throw new Error("Verification result is too large to store.");
   const dataPath=root+"/result.json";
@@ -184,7 +232,7 @@ async function saveResultFiles(userId:string,requestId:string,data:any,token:str
     await uploadVerificationObject(pdfPath,bytes,"application/pdf",key);
     filename=String(data.filename||filename).replace(/[^a-zA-Z0-9._-]/g,"-").slice(0,120);
   } else {
-    const remote=String(data?.file_url||data?.nin_slip_url||"").trim();
+    const remote=pdf.remote;
     if(remote) {
       const url=new URL(remote);
       const allowedHosts=new Set(["api.arewasmart.com.ng","arewasmart.com.ng","staff.arewasmart.com.ng"]);
@@ -648,9 +696,13 @@ Deno.serve(async(req:Request)=>{
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
       return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:String(d.comment||d.response||p.message||"Your request is accepted but awaiting final provider confirmation. Do not submit again.")},202,origin);
     }
-    const slipBase64=typeof p.pdf_base64==="string"?p.pdf_base64:"";
-    const providerPdfUrl=String(p.file_url||p.nin_slip_url||"").trim();
-    const hasProviderPdf=(slipBase64.startsWith("JVBER")&&slipBase64.length>=100)||Boolean(providerPdfUrl);
+    let providerPdf:any;
+    try { providerPdf=extractProviderPdf(p); }
+    catch {
+      await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"provider_returned_invalid_pdf"},serviceKey);
+      return reply({success:false,refunded:true,status:"failed",error:"Arewa Smart returned an invalid PDF file. Your EIS wallet charge was reversed."},422,origin);
+    }
+    const hasProviderPdf=Boolean(providerPdf.encoded||providerPdf.remote);
     if(config.slip && !isEisGeneratedNinSlip && !hasProviderPdf) {
       await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"provider_did_not_return_pdf"},serviceKey);
       return reply({success:false,refunded:true,status:"failed",error:"Arewa Smart did not return a downloadable PDF. Your wallet charge was reversed."},422,origin);
@@ -661,9 +713,10 @@ Deno.serve(async(req:Request)=>{
     const actual=slipActual+verifyActual;
     if(!Number.isFinite(actual)||actual<0||actual>retail){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"Provider charge needs reconciliation. Do not submit again."},202,origin);}
     const ref=String(p.transaction_ref||d.reference||reference||"");
+    const providerPdf=extractProviderPdf(p);
     const resultData=isEisGeneratedNinSlip
       ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,eis_reference:"EIS-"+requestId,request_id:requestId,transaction_ref:ref||reference}
-      : config.slip?{pdf_base64:slipBase64,filename:String(p.filename||"EIS-identity-slip.pdf"),slip_name:String(p.slip_name||service.name),transaction_ref:ref}:d;
+      : config.slip?{...d,...p,pdf_base64:providerPdf.encoded,file_url:providerPdf.remote,filename:String(p.filename||d.filename||"ArewaSmart-identity-slip.pdf"),slip_name:String(p.slip_name||d.slip_name||service.name),transaction_ref:ref}:d;
     let stored:any;
     try {
       if(isEisGeneratedNinSlip) {
@@ -671,7 +724,10 @@ Deno.serve(async(req:Request)=>{
         resultData.pdf_base64=generateEisNinSlipPdf(resultData);
       }
       stored=await saveResultFiles(user.id,requestId,resultData,token,serviceKey);
-      if(stored.pdfPath){resultData.result_storage_path=stored.pdfPath;resultData.result_filename=stored.filename;resultData.result_mime_type="application/pdf";delete resultData.pdf_base64;}
+      if(stored.pdfPath){resultData.result_storage_path=stored.pdfPath;resultData.result_filename=stored.filename;resultData.result_mime_type="application/pdf";}
+      const safeResult=stripProviderPdfTransport(resultData,providerPdf.remote);
+      for(const key of Object.keys(resultData)) delete resultData[key];
+      Object.assign(resultData,safeResult);
     }
     catch {
       if(isEisGeneratedNinSlip) {
