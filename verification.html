@@ -378,7 +378,10 @@ function safeDisplayData(data) {
     tin: data.tin || data.TIN,
     email: data.email,
     phone: data.phone || data.phone_number,
-    taxOffice: data.tax_office || data.taxOffice
+    taxOffice: data.tax_office || data.taxOffice,
+    result_storage_path: data.result_storage_path,
+    result_data_path: data.result_data_path,
+    result_filename: data.result_storage_path ? "EIS-verification-result.pdf" : undefined
   };
   return Object.fromEntries(Object.entries(fields).filter(([, value]) =>
     value !== undefined && value !== null && String(value).trim() !== ""
