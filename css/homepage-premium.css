@@ -479,3 +479,8 @@ body:has(#view-home)>.site-header{
 @media(max-width:600px){
   #view-home .home-visual-line-icon{width:16px!important;height:16px!important;flex-basis:16px!important}
 }
+
+
+/* Use the official website logo in the dashboard preview header. */
+.home-visual-mark{overflow:hidden!important;background:#fff!important;border:1px solid #e5ece9!important;}
+.home-visual-mark img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;padding:2px!important;box-sizing:border-box!important;object-fit:contain!important;object-position:center!important;}
