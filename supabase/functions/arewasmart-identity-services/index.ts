@@ -254,7 +254,7 @@ async function saveResultFiles(userId:string,requestId:string,data:any,token:str
       const url=new URL(remote);
       const allowedHosts=new Set(["api.arewasmart.com.ng","arewasmart.com.ng","staff.arewasmart.com.ng","staff.arewasmart.com","storage.arewasmart.com"]);
       if(url.protocol!=="https:"||url.username||url.password||url.port||!allowedHosts.has(url.hostname.toLowerCase())) throw new Error("Provider returned an unsupported document host.");
-      const response=await fetch(url,{headers:{Authorization:"Bearer "+token,Accept:"application/pdf"},signal:AbortSignal.timeout(20000)});
+      const response=await fetch(url,{headers:{Authorization:"Bearer "+token,Accept:"application/pdf"},redirect:"error",signal:AbortSignal.timeout(20000)});
       if(!response.ok) throw new Error("Provider document is not available yet.");
       const bytes=new Uint8Array(await response.arrayBuffer());
       if(bytes.length<5||bytes[0]!==0x25||bytes[1]!==0x50||bytes[2]!==0x44||bytes[3]!==0x46||bytes[4]!==0x2d) throw new Error("Provider document is not a valid PDF.");
