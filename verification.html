@@ -207,6 +207,7 @@ $("page-copy").textContent = type === "tin" ? "Verify an individual or corporate
 
 let currentUser = null;
 let serviceCardImageSettings = {};
+let serviceDisplayNames = {};
 let walletBalanceValue = "Checking…";
 let walletBalanceVisible = true;
 let selectedService = null;
@@ -774,7 +775,7 @@ function selectService(service) {
     button.setAttribute("aria-pressed", String(button.dataset.serviceId === service.id));
   });
   $("request-panel").hidden = false;
-  $("selected-service-title").textContent = service.name.replace(/\s*\(S\d+\)/g, "").trim();
+  $("selected-service-title").textContent = String(serviceDisplayNames[String(service.id)] || service.name).replace(/\s*\(S\d+\)/g, "").trim();
   const config = serviceCatalog.find(item => item.name === service.name);
   $("identity-label").textContent = config?.label || (identityLabel + " number");
   $("identity-number").inputMode = config?.mode || "numeric";
@@ -948,10 +949,13 @@ async function initialize() {
     console.warn("Service card images could not be loaded; using existing artwork:", imageError);
     serviceCardImageSettings = {};
   }
-  const { data, error: serviceError } = await supabase
-    .from("services")
-    .select("id,name,price")
-    .in("name", names);
+  const [{ data, error: serviceError }, { data: nameSetting, error: nameError }] = await Promise.all([
+    supabase.from("services").select("id,name,price").in("name", names),
+    supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle()
+  ]);
+  if(nameError)console.warn("Verification display names unavailable:",nameError);
+  let nameValue=nameSetting?.setting_value;if(typeof nameValue==="string"){try{nameValue=JSON.parse(nameValue)}catch(_){nameValue={}}}
+  serviceDisplayNames=nameValue&&typeof nameValue==="object"&&!Array.isArray(nameValue)?nameValue:{};
   if (serviceError) {
     $("service-options").textContent = "Verification services are temporarily unavailable.";
     return;
@@ -964,7 +968,7 @@ async function initialize() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "service-option";
-    const displayName = config.name.replace(/\s*\(S\d+\)/g, "");
+    const displayName = String(service ? (serviceDisplayNames[String(service.id)] || config.name) : config.name).replace(/\s*\(S\d+\)/g, "");
     if (!service) {
       button.disabled = true;
       const title = document.createElement("strong");
