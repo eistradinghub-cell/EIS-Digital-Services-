@@ -202,12 +202,19 @@ async function render() {
     const resultPanel = expandedResults.has(row.id)
       ? '<div class="result-fields" data-result-panel="' + escapeHtml(row.id) + '"><div class="loading">Loading saved result…</div></div>'
       : "";
+    const defaultProgress = "Your request has been received.";
     const progress = (isAsync && row.status === "succeeded" && !row.result_data_path)
       ? "The provider previously marked this request complete, but EIS has no securely saved result attached yet. Support reconciliation is required. Do not submit again."
-      : row.progress_message || (viewStatus === "failed"
-        ? "The provider could not complete this request. Check your wallet history for the refund."
-        : viewStatus === "succeeded" ? "Your verification is complete and the saved result is ready."
-        : "Your request is being checked automatically. Do not submit it again.");
+      : (isAsync && (!row.progress_message || row.progress_message === defaultProgress))
+        ? (viewStatus === "failed"
+          ? "Arewa Smart could not complete this request. Check your wallet history for the refund."
+          : !row.provider_reference
+            ? "EIS has not recorded the provider tracking reference for this request. It is held for manual reconciliation. Do not submit again."
+            : "Your request is with Arewa Smart. EIS checks the provider status automatically and will show the result here when it is securely saved.")
+        : row.progress_message || (viewStatus === "failed"
+          ? "The provider could not complete this request. Check your wallet history for the refund."
+          : viewStatus === "succeeded" ? "Your verification is complete and the saved result is ready."
+          : "Your request is being checked automatically. Do not submit it again.");
     return '<article class="request" data-request="' + escapeHtml(row.id) + '">' +
       '<div class="request-top"><div><h3 class="service-name">' + escapeHtml(title) + '</h3>' +
       '<div class="meta"><span>Reference: ' + escapeHtml(ref) + '</span><span>Submitted: ' + escapeHtml(date(row.created_at)) + '</span></div></div>' +
