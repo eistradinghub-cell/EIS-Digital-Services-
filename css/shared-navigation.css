@@ -551,3 +551,230 @@ body > .navbar .logo-icon { width: 40px !important; height: 40px !important; bor
   body > .topbar .back,
   body > .topbar .customer-category-back { transition: none !important; }
 }
+
+
+/* =====================================================
+   DESKTOP TOP NAVIGATION — ALIGNED EIS HEADER
+   Desktop-only refinement. Mobile/tablet layout remains unchanged.
+===================================================== */
+@media (min-width: 761px) {
+  .dashboard-page .site-header,
+  .marketplace-page .site-header,
+  .admin-page .global-admin-header,
+  body > .navbar {
+    min-height: 68px !important;
+  }
+
+  /* Customer dashboard: brand | navigation | account controls */
+  .dashboard-page .nav-row {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    max-width: 1360px !important;
+    min-height: 68px !important;
+    padding: 9px clamp(18px, 2.5vw, 34px) !important;
+    gap: clamp(18px, 2vw, 30px) !important;
+  }
+  .dashboard-page .brand {
+    flex: 0 0 auto !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+  .dashboard-page .nav-right {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    min-width: 0 !important;
+    gap: clamp(12px, 1.5vw, 22px) !important;
+  }
+  .dashboard-page .nav-links {
+    order: 0 !important;
+    display: flex !important;
+    flex: 0 1 auto !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    width: auto !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+    margin: 0 !important;
+  }
+  .dashboard-page .nav-links .btn,
+  .dashboard-page .nav-links #nav-logout {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 38px !important;
+    padding: 8px clamp(9px, 1vw, 14px) !important;
+    border-width: 1px !important;
+    border-radius: 8px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+  .dashboard-page .header-actions {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    min-width: max-content !important;
+  }
+  .dashboard-page .notification-area {
+    position: relative !important;
+    order: 0 !important;
+    margin: 0 !important;
+  }
+  .dashboard-page .notification-button,
+  .dashboard-page .account-settings-button {
+    min-height: 38px !important;
+    height: 38px !important;
+  }
+  .dashboard-page .account-settings-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    padding: 0 11px !important;
+    white-space: nowrap !important;
+  }
+
+  /* Marketplace: keep the notification control at the far right. */
+  .marketplace-page .nav-row {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    max-width: 1360px !important;
+    min-height: 68px !important;
+    padding: 9px clamp(18px, 2.5vw, 34px) !important;
+    gap: clamp(14px, 1.8vw, 26px) !important;
+  }
+  .marketplace-page .brand {
+    flex: 0 0 auto !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+  .marketplace-page .nav-links {
+    order: 0 !important;
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-end !important;
+    width: auto !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+    margin: 0 !important;
+  }
+  .marketplace-page .nav-links .btn {
+    flex: 0 0 auto !important;
+    min-height: 38px !important;
+    padding: 8px clamp(9px, 1vw, 14px) !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+  .marketplace-page .notification-area {
+    order: 1 !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+  }
+
+  /* Admin: align the four top-level actions on one baseline. */
+  .admin-page .global-admin-header-inner {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    max-width: 1360px !important;
+    min-height: 68px !important;
+    padding: 9px clamp(18px, 2.5vw, 34px) !important;
+    gap: clamp(14px, 1.8vw, 26px) !important;
+  }
+  .admin-page .global-admin-brand {
+    flex: 0 0 auto !important;
+  }
+  .admin-page .global-admin-nav {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+    margin: 0 !important;
+  }
+  .admin-page .global-admin-nav a,
+  .admin-page .global-admin-nav button {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 38px !important;
+    padding: 8px clamp(9px, 1vw, 14px) !important;
+    border-radius: 8px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+  .admin-page .global-admin-nav #admin-top-logout {
+    grid-column: auto !important;
+  }
+  .admin-page .global-admin-notice-area {
+    flex: 0 0 auto !important;
+    margin-left: 2px !important;
+  }
+
+  /* Support page uses a standalone navbar. */
+  body > .navbar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 22px !important;
+    padding: 10px clamp(18px, 3vw, 42px) !important;
+  }
+  body > .navbar .logo {
+    flex: 0 0 auto !important;
+  }
+  body > .navbar .nav-links {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-end !important;
+    gap: 7px !important;
+    min-width: 0 !important;
+  }
+  body > .navbar .nav-links .btn {
+    flex: 0 0 auto !important;
+    min-height: 38px !important;
+    padding: 8px 13px !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* Slightly tighter desktop controls on compact laptop widths. */
+@media (min-width: 761px) and (max-width: 1020px) {
+  .dashboard-page .nav-row,
+  .marketplace-page .nav-row,
+  .admin-page .global-admin-header-inner {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    gap: 10px !important;
+  }
+  .dashboard-page .nav-right { gap: 9px !important; }
+  .dashboard-page .nav-links,
+  .marketplace-page .nav-links,
+  .admin-page .global-admin-nav,
+  body > .navbar .nav-links { gap: 4px !important; }
+  .dashboard-page .nav-links .btn,
+  .dashboard-page .nav-links #nav-logout,
+  .marketplace-page .nav-links .btn,
+  .admin-page .global-admin-nav a,
+  .admin-page .global-admin-nav button,
+  body > .navbar .nav-links .btn {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    font-size: 11.5px !important;
+  }
+  .dashboard-page .account-settings-button { padding: 0 8px !important; }
+}
