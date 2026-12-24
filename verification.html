@@ -116,6 +116,24 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 .cac-verification-page .service-option small{line-height:1.35}
 @media(max-width:600px){.cac-verification-page .service-option{min-height:98px;padding:10px 11px 9px;gap:5px}.cac-verification-page .service-option strong{font-size:13.5px}.cac-verification-page .service-option small{font-size:10.5px;line-height:1.35}.cac-verification-page .service-option span{min-height:23px;padding:2px 0}}
 @media(min-width:821px){.cac-verification-page .service-option{min-height:108px;padding:12px 18px 10px;gap:5px}.cac-verification-page .service-option strong{font-size:19px}.cac-verification-page .service-option small{font-size:14px;line-height:1.35}.cac-verification-page .service-option span{min-height:24px;padding:2px 0;font-size:18px}}
+
+.request-history{margin:0 0 20px}
+.request-list{display:grid;gap:10px}
+.request-card{padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.request-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.request-card-title{min-width:0;font-size:14px;font-weight:750;color:var(--ink);overflow-wrap:anywhere}
+.request-status{flex:0 0 auto;padding:5px 9px;border-radius:30px;background:#eef3f3;color:#52636a;font-size:11px;font-weight:750}
+.request-status[data-status=succeeded]{background:#eaf7ef;color:#28784f}
+.request-status[data-status=failed]{background:#fff0ef;color:#b42318}
+.request-status[data-status=processing],.request-status[data-status=unknown]{background:#fff7e8;color:#946200}
+.request-progress{margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
+.request-meta{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:9px;color:#78868b;font-size:10px}
+.request-actions{display:flex;gap:8px;margin-top:12px}
+.request-download{min-height:36px;padding:8px 12px;border:1px solid #bcd5d0;border-radius:7px;background:#f5faf9;color:#116c63;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.request-download:disabled{opacity:.6;cursor:wait}
+.request-empty{padding:14px;border:1px dashed #d6e2e0;border-radius:9px;color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:480px){.request-card{padding:12px}.request-card-head{gap:8px}.request-card-title{font-size:13px}.request-status{font-size:10px;padding:5px 7px}.request-actions{flex-direction:column}.request-download{width:100%}}
+
 </style>
 </head>
 <body>
@@ -132,6 +150,12 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 
   <section class="wallet-strip" aria-live="polite">
     <div><span class="wallet-label">EIS wallet balance</span><div class="wallet-balance-row"><strong id="wallet-balance">Checking…</strong><button type="button" class="wallet-visibility-toggle" id="wallet-balance-visibility" aria-label="Hide wallet balance" title="Hide wallet balance" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g class="eye-open"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></g><g class="eye-closed"><path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3.1 3.6M6.2 6.3C3.8 8 2.5 12 2.5 12s3.4 6 9.5 6c1.4 0 2.6-.3 3.7-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button></div></div>
+  </section>
+
+  <section class="panel request-history" id="request-history-panel" aria-labelledby="request-history-title">
+    <h2 id="request-history-title">Your verification requests</h2>
+    <p class="panel-copy">Track every submitted request here. This list stays connected to your EIS account, even if you change device or sign in again.</p>
+    <div class="request-list" id="request-history-list" aria-live="polite"><div class="request-empty">Loading your verification history…</div></div>
   </section>
 
   <section class="panel" id="service-panel">
@@ -213,6 +237,7 @@ let walletBalanceVisible = true;
 let selectedService = null;
 let activeIdempotencyKey = null;
 let activeFingerprint = null;
+let activeVerificationRequestId = null;
 let busy = false;
 
 $("year").textContent = String(new Date().getFullYear());
@@ -464,9 +489,25 @@ async function buildEisNinSlip(data) {
   if(code==="S702"){doc.setDrawColor(...teal);doc.setLineWidth(.5);doc.rect(10,10,190,277);}
   return doc.output("blob");
 }
+async function persistGeneratedVerificationPdf(blob,data,filename) {
+  const requestId=String(data?.request_id||activeVerificationRequestId||"");
+  if(!currentUser?.id||!requestId||!(blob instanceof Blob)||blob.type!=="application/pdf") return false;
+  const path=currentUser.id+"/"+requestId+"/result.pdf";
+  const {error:uploadError}=await supabase.storage.from("verification-results").upload(path,blob,{
+    contentType:"application/pdf",upsert:true,cacheControl:"3600"
+  });
+  if(uploadError) throw uploadError;
+  const {error:attachError}=await supabase.rpc("wallet_attach_customer_verification_pdf",{
+    p_request_id:requestId,p_storage_path:path,p_filename:filename
+  });
+  if(attachError) throw attachError;
+  loadRequestHistory().catch(()=>{});
+  return true;
+}
+
 function addEisSlipDownload(data,container){
   const link=document.createElement("a");link.href="#";link.textContent="Preparing your EIS PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
-  buildEisNinSlip(data).then(blob=>{const url=URL.createObjectURL(blob);link.href=url;link.download="EIS-"+String(data.slip_code||"S701")+"-NIN-information-copy.pdf";link.textContent="Download EIS PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(()=>{link.remove();message("Your verification succeeded, but the PDF could not be prepared. Please refresh and try downloading again.","error");});
+  buildEisNinSlip(data).then(async blob=>{const filename="EIS-"+String(data.slip_code||"S701")+"-NIN-information-copy.pdf";try{await persistGeneratedVerificationPdf(blob,data,filename);}catch(error){console.warn("Generated EIS PDF could not be saved to request history:",error?.message||"storage_error");}const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download EIS PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(()=>{link.remove();message("Your verification succeeded, but the PDF could not be prepared. Please refresh and try downloading again.","error");});
 }
 
 
@@ -507,7 +548,7 @@ async function buildEisIdentityCopyPdf(data){
 }
 function addEisIdentityCopyDownload(data,container){
  const link=document.createElement("a");link.href="#";link.textContent="Preparing your verification PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
- buildEisIdentityCopyPdf(data).then(blob=>{const url=URL.createObjectURL(blob);const kind=/bvn/i.test(String(selectedService?.name||""))?"BVN":"NIN";link.href=url;link.download="EIS-"+kind+"-verification-information.pdf";link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();message("Verification succeeded, but the PDF could not be prepared: "+(error?.message||"Please try again."),"error");});
+ buildEisIdentityCopyPdf(data).then(async blob=>{const kind=/bvn/i.test(String(selectedService?.name||""))?"BVN":"NIN";const filename="EIS-"+kind+"-verification-information.pdf";try{await persistGeneratedVerificationPdf(blob,data,filename);}catch(error){console.warn("Generated verification PDF could not be saved to request history:",error?.message||"storage_error");}const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();message("Verification succeeded, but the PDF could not be prepared: "+(error?.message||"Please try again."),"error");});
 }
 
 const verificationTemplateCache = {};
@@ -582,7 +623,7 @@ async function buildConfiguredTemplatePdf(data,template){
 }
 function addConfiguredTemplateDownload(data,container,template,key){
  const link=document.createElement("a");link.href="#";link.textContent="Preparing your verification PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.marginTop="12px";container.append(link);
- buildConfiguredTemplatePdf(data,template).then(blob=>{const url=URL.createObjectURL(blob);link.href=url;link.download="EIS-"+key+"-verification.pdf";link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();addEisIdentityCopyDownload(data,container);message("The saved PDF design could not be loaded, so an EIS verification PDF has been prepared instead.","info");});
+ buildConfiguredTemplatePdf(data,template).then(async blob=>{const filename="EIS-"+key+"-verification.pdf";try{await persistGeneratedVerificationPdf(blob,data,filename);}catch(error){console.warn("Generated template PDF could not be saved to request history:",error?.message||"storage_error");}const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();addEisIdentityCopyDownload(data,container);message("The saved PDF design could not be loaded, so an EIS verification PDF has been prepared instead.","info");});
 }
 
 function serviceCardArtwork(name, serviceId) {
@@ -816,10 +857,11 @@ async function checkStatus() {
   try {
     const result = await invoke("status", {}, activeIdempotencyKey);
     if (result.status === "succeeded" || (result.verified && result.data)) {
+      activeVerificationRequestId = String(result.request_id || result.data?.request_id || activeVerificationRequestId || "");
       const savedKey = "eis_arewa_result_" + currentUser.id + "_" + selectedService.id;
       let saved = null;
       try { saved = JSON.parse(sessionStorage.getItem(savedKey) || "null"); } catch {}
-      const finalData = result.data || saved?.data;
+      const finalData = result.data ? { ...result.data, request_id: activeVerificationRequestId } : saved?.data;
       if (finalData) {
         renderResult(finalData);
         sessionStorage.setItem(savedKey, JSON.stringify({ fingerprint: activeFingerprint || saved?.fingerprint || "restored", data: finalData }));
@@ -889,8 +931,9 @@ $("verification-form").addEventListener("submit", async event => {
       consent: true
     }, key);
     if (result.verified && result.data) {
+      activeVerificationRequestId = String(result.request_id || result.data?.request_id || activeVerificationRequestId || "");
       const displayData = result.data?.eis_generated_slip === true
-        ? { ...result.data, ...result.data.identity_data, ...safeDisplayData(result.data.identity_data || {}) }
+        ? { ...result.data, request_id: activeVerificationRequestId, ...result.data.identity_data, ...safeDisplayData(result.data.identity_data || {}) }
         : config?.name?.includes("Slip") || config?.name === "VNIN Slip (S704)"
           ? result.data
           : safeDisplayData(result.data);
@@ -929,6 +972,185 @@ $("verification-form").addEventListener("submit", async event => {
   }
 });
 
+
+const REQUEST_STATUS_LABELS = {
+  processing: "Processing",
+  unknown: "Awaiting provider",
+  succeeded: "Ready",
+  failed: "Not completed"
+};
+function requestDate(value) {
+  if (!value) return "Date unavailable";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
+}
+function requestServiceName(row) {
+  const fallback = serviceCatalog.find(item => item.name && item.name.toLowerCase().replace(/[^a-z0-9]/g,"") === String(row.service_type||"").toLowerCase().replace(/[^a-z0-9]/g,""))?.name;
+  return String(row.service_name || fallback || row.service_type || "Verification service").replace(/\s*\(S\d+\)/g,"").trim();
+}
+function renderRequestHistory(rows) {
+  const list = $("request-history-list");
+  if (!list) return;
+  list.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement("div");
+    empty.className = "request-empty";
+    empty.textContent = "You have not submitted any verification requests yet. Your future requests will appear here automatically.";
+    list.append(empty);
+    return;
+  }
+  rows.forEach(row => {
+    const card = document.createElement("article");
+    card.className = "request-card";
+    const head = document.createElement("div");
+    head.className = "request-card-head";
+    const title = document.createElement("div");
+    title.className = "request-card-title";
+    title.textContent = requestServiceName(row);
+    const status = document.createElement("span");
+    status.className = "request-status";
+    status.dataset.status = String(row.status || "unknown");
+    status.textContent = REQUEST_STATUS_LABELS[row.status] || "In progress";
+    head.append(title,status);
+    const progress = document.createElement("p");
+    progress.className = "request-progress";
+    progress.textContent = row.progress_message || (row.status === "succeeded" ? "Your result is ready." : "Your request is being processed.");
+    const meta = document.createElement("div");
+    meta.className = "request-meta";
+    const ref = document.createElement("span");
+    ref.textContent = "Reference: EIS-" + String(row.id || "").slice(0,8).toUpperCase();
+    const date = document.createElement("span");
+    date.textContent = requestDate(row.created_at);
+    const amount = document.createElement("span");
+    amount.textContent = row.wallet_charged === false ? "Super Admin exemption" : "₦" + Number(row.charged_amount || 0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+    meta.append(ref,date,amount);
+    card.append(head,progress,meta);
+    if (row.status === "succeeded" && (row.result_storage_path || row.result_data_path)) {
+      const actions = document.createElement("div");
+      actions.className = "request-actions";
+      if (row.result_data_path) {
+        const view = document.createElement("button");
+        view.type = "button";
+        view.className = "request-download";
+        view.textContent = "View result details";
+        let detailPanel = null;
+        view.addEventListener("click", async () => {
+          if (detailPanel) {
+            detailPanel.remove();
+            detailPanel = null;
+            view.textContent = "View result details";
+            return;
+          }
+          view.disabled = true;
+          view.textContent = "Loading result…";
+          try {
+            const { data: file, error } = await supabase.storage.from("verification-results").download(row.result_data_path);
+            if (error || !file) throw error || new Error("Saved result is not available yet.");
+            const raw = JSON.parse(await file.text());
+            const source = raw?.identity_data && typeof raw.identity_data === "object" ? { ...raw.identity_data, ...raw } : raw;
+            const safe = safeDisplayData(source || {});
+            detailPanel = document.createElement("div");
+            detailPanel.className = "result-grid";
+            Object.entries(safe).forEach(([key,value]) => {
+              const item = document.createElement("div");
+              item.className = "result-item";
+              const label = document.createElement("span");
+              label.textContent = key.replace(/([A-Z])/g," $1").replace(/^./,c=>c.toUpperCase());
+              const content = document.createElement("strong");
+              content.textContent = String(value);
+              item.append(label,content);
+              detailPanel.append(item);
+            });
+            if (!detailPanel.childElementCount) {
+              const emptyResult = document.createElement("p");
+              emptyResult.className = "request-progress";
+              emptyResult.textContent = "The provider confirmed completion, but did not return displayable identity fields.";
+              detailPanel.append(emptyResult);
+            }
+            card.append(detailPanel);
+            view.textContent = "Hide result details";
+          } catch (error) {
+            view.textContent = "Try viewing result again";
+            message(error?.message || "Could not load your saved result.", "error");
+          } finally { view.disabled = false; }
+        });
+        actions.append(view);
+      }
+      if (row.result_storage_path) {
+        const download = document.createElement("button");
+        download.type = "button";
+        download.className = "request-download";
+        download.textContent = "Download PDF";
+        download.addEventListener("click", async () => {
+          download.disabled = true;
+          download.textContent = "Preparing secure PDF…";
+          try {
+            const { data:file, error } = await supabase.storage.from("verification-results").download(row.result_storage_path);
+            if (error || !file) throw error || new Error("The PDF is not available yet.");
+            const url = URL.createObjectURL(file);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = row.result_filename || "EIS-verification-result.pdf";
+            link.rel = "noopener";
+            document.body.append(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url),60000);
+            download.textContent = "Download PDF";
+          } catch (error) {
+            download.textContent = "Try PDF download again";
+            message(error?.message || "The PDF could not be opened. Please try again.", "error");
+          } finally { download.disabled = false; }
+        });
+        actions.append(download);
+      }
+      if (!row.result_storage_path) {
+        const ready = document.createElement("span");
+        ready.className = "request-progress";
+        ready.textContent = "Your verification result is ready. Contact support if you need a document copy.";
+        actions.append(ready);
+      }
+      card.append(actions);
+    }
+    list.append(card);
+  });
+}
+async function loadRequestHistory() {
+  if (!currentUser) return;
+  const { data, error } = await supabase
+    .from("wallet_verification_requests")
+    .select("id,service_id,service_type,status,progress_message,created_at,updated_at,completed_at,charged_amount,wallet_charged,result_storage_path,result_data_path,result_filename,result_mime_type")
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) {
+    const list = $("request-history-list");
+    if (list) list.textContent = "Your verification history could not be loaded right now. Refresh this page to try again.";
+    console.warn("Verification request history unavailable:", error.message);
+    return;
+  }
+  const rows = Array.isArray(data) ? data : [];
+  const serviceIds = [...new Set(rows.map(row => row.service_id).filter(Boolean))];
+  let names = {};
+  if (serviceIds.length) {
+    const { data: services } = await supabase.from("services").select("id,name").in("id",serviceIds);
+    (services || []).forEach(service => { names[service.id] = service.name; });
+  }
+  rows.forEach(row => { row.service_name = names[row.service_id] || ""; });
+  renderRequestHistory(rows);
+}
+function subscribeRequestHistory() {
+  if (!currentUser) return;
+  supabase.channel("eis-verification-history-" + currentUser.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"wallet_verification_requests",filter:"user_id=eq."+currentUser.id},() => {
+      loadRequestHistory().catch(() => {});
+    })
+    .subscribe();
+  window.setInterval(() => {
+    if (document.visibilityState === "visible") loadRequestHistory().catch(() => {});
+  }, 20000);
+}
+
 async function initialize() {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) {
@@ -938,6 +1160,8 @@ async function initialize() {
   }
   currentUser = user;
   setupWalletBalanceVisibility();
+  await loadRequestHistory();
+  subscribeRequestHistory();
   try {
     const { data: imageSettings, error: imageSettingsError } = await supabase
       .from("site_settings").select("setting_value")

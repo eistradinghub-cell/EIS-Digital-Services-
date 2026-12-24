@@ -84,6 +84,47 @@ async function rpc(name: string, args: Record<string, unknown>, serviceRoleKey: 
   return payload;
 }
 
+async function saveVerificationResult(userId: string, requestId: string, data: unknown, serviceRoleKey: string) {
+  const rawUrl = String(Deno.env.get("SUPABASE_URL") || "");
+  const url = rawUrl.endsWith("/") ? rawUrl.slice(0, -1) : rawUrl;
+  const path = userId + "/" + requestId + "/result.json";
+  const bytes = new TextEncoder().encode(JSON.stringify(data ?? {}));
+  if (bytes.byteLength > 8 * 1024 * 1024) throw new Error("Verification result is too large to store.");
+  const encoded = path.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(url + "/storage/v1/object/verification-results/" + encoded, {
+    method: "POST",
+    headers: {
+      apikey: serviceRoleKey,
+      Authorization: "Bearer " + serviceRoleKey,
+      "Content-Type": "application/json",
+      "x-upsert": "true"
+    },
+    body: bytes,
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!response.ok) throw new Error("Could not securely save the verification result.");
+  const update = await supabaseRest(
+    "wallet_verification_requests?id=eq." + encodeURIComponent(requestId),
+    serviceRoleKey,
+    "PATCH",
+    { result_data_path: path, progress_message: "Your verification is complete. Your result is saved securely." }
+  );
+  if (!update.ok) throw new Error("Could not attach the saved result to your request.");
+  return path;
+}
+
+async function loadVerificationResult(path: string, serviceRoleKey: string) {
+  const rawUrl = String(Deno.env.get("SUPABASE_URL") || "");
+  const url = rawUrl.endsWith("/") ? rawUrl.slice(0, -1) : rawUrl;
+  const encoded = path.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(url + "/storage/v1/object/verification-results/" + encoded, {
+    headers: { apikey: serviceRoleKey, Authorization: "Bearer " + serviceRoleKey },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) return null;
+  try { return await response.json(); } catch { return null; }
+}
+
 async function getPrices(token: string) {
   if (priceCache && priceCache.expiresAt > Date.now()) return priceCache.rows;
   const response = await fetch(`${BASE_URL}/prices`, {
@@ -253,13 +294,16 @@ Deno.serve(async (request: Request) => {
 
     if (action === "status") {
       const lookup = await supabaseRest(
-        `wallet_verification_requests?user_id=eq.${encodeURIComponent(user.id)}&idempotency_key=eq.${encodeURIComponent(idempotencyKey)}&select=id,status,service_type,charged_amount,updated_at,completed_at,failure_code`,
+        `wallet_verification_requests?user_id=eq.${encodeURIComponent(user.id)}&idempotency_key=eq.${encodeURIComponent(idempotencyKey)}&select=id,status,service_type,charged_amount,updated_at,completed_at,failure_code,result_data_path,result_storage_path,result_filename,result_mime_type,progress_message`,
         serviceRoleKey
       );
       if (!lookup.ok) return json({ error: "Could not retrieve verification status." }, 500, origin);
       const rows = await readJson(lookup);
       const row = Array.isArray(rows) ? rows[0] : null;
       if (!row) return json({ error: "Verification request not found." }, 404, origin);
+      const savedData = row.status === "succeeded" && row.result_data_path
+        ? await loadVerificationResult(String(row.result_data_path), serviceRoleKey)
+        : null;
       return json({
         success: true,
         request_id: row.id,
@@ -269,6 +313,12 @@ Deno.serve(async (request: Request) => {
         updated_at: row.updated_at,
         completed_at: row.completed_at,
         failure_code: row.failure_code || null,
+        progress_message: row.progress_message || null,
+        result_data_path: row.result_data_path || null,
+        result_storage_path: row.result_storage_path || null,
+        result_filename: row.result_filename || null,
+        result_mime_type: row.result_mime_type || null,
+        data: savedData,
         refunded: row.status === "failed"
       }, 200, origin);
     }
@@ -446,7 +496,23 @@ Deno.serve(async (request: Request) => {
       providerPayload.data?.reference ||
       ""
     );
-    const safeResult = { provider: "Arewa Smart", service_name: String(service.name), service_type: config.type };
+    let resultDataPath = "";
+    try {
+      resultDataPath = await saveVerificationResult(user.id, requestId, providerPayload.data, serviceRoleKey);
+    } catch {
+      await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
+      return json({
+        success: true, pending: true, status: "unknown", request_id: requestId,
+        charged_amount: retailPrice,
+        message: "The provider completed the verification. EIS is securely saving your result before releasing it. Do not submit again."
+      }, 202, origin);
+    }
+    const safeResult = {
+      provider: "Arewa Smart",
+      service_name: String(service.name),
+      service_type: config.type,
+      result_data_path: resultDataPath
+    };
     let completed = false;
     try {
       completed = Boolean(await rpc("wallet_complete_arewasmart_verification", {
@@ -474,6 +540,7 @@ Deno.serve(async (request: Request) => {
       request_id: requestId,
       charged_amount: retailPrice,
       provider_cost: actualCost,
+      result_data_path: resultDataPath,
       data: providerPayload.data
     }, 200, origin);
   } catch (error) {

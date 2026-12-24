@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#14274e">
+<title>My Verifications | EIS Digital Services</title>
+<style>
+:root{--navy:#14274e;--teal:#16857a;--teal-dark:#116d65;--ink:#263443;--muted:#71808a;--line:#e3ebe9;--surface:#fff;--page:#f4f7f7;--green:#18794e;--green-bg:#eaf7ef;--amber:#95620a;--amber-bg:#fff5df;--red:#a33c37;--red-bg:#fff0ef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif}
+a{color:inherit}
+.topbar{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1100px)/2));gap:16px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--navy);font-weight:800;letter-spacing:-.3px}
+.brand-mark{width:36px;height:36px;border-radius:9px;background:var(--teal);display:grid;place-items:center;color:#fff;font-size:18px}
+.brand small{display:block;font-size:10px;color:var(--muted);font-weight:550;letter-spacing:0}
+.back{display:inline-flex;align-items:center;gap:7px;color:var(--teal-dark);text-decoration:none;font-size:13px;font-weight:700}
+main{width:min(100% - 28px,1060px);margin:34px auto 60px}
+.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:23px}
+h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacing:-.8px}
+.heading p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+.refresh{border:1px solid #d5e2df;background:#fff;color:var(--teal-dark);border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:20px}
+.summary-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.summary-card span{display:block;color:var(--muted);font-size:12px;font-weight:650}
+.summary-card strong{display:block;margin-top:6px;color:var(--navy);font-size:25px;font-weight:800;font-variant-numeric:tabular-nums}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 19px;border-bottom:1px solid var(--line)}
+.toolbar h2{margin:0;color:var(--navy);font-size:16px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filter{border:1px solid transparent;border-radius:7px;background:#f2f6f5;color:#5d6d72;padding:8px 11px;font-size:12px;font-weight:700;cursor:pointer}
+.filter[aria-pressed=true]{background:#e8f4f1;color:var(--teal-dark);border-color:#cce3dd}
+.list{padding:15px;display:grid;gap:12px}
+.request{border:1px solid var(--line);border-radius:11px;padding:17px 18px;background:#fff;min-width:0}
+.request-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.service-name{margin:0 0 5px;color:var(--navy);font-size:15px;font-weight:750}
+.meta{display:flex;flex-wrap:wrap;gap:7px 14px;color:var(--muted);font-size:11px;line-height:1.5}
+.status{flex:0 0 auto;padding:6px 9px;border-radius:20px;font-size:10px;font-weight:800;letter-spacing:.02em;background:var(--amber-bg);color:var(--amber)}
+.status.processing,.status.unknown{background:var(--amber-bg);color:var(--amber)}
+.status.succeeded{background:var(--green-bg);color:var(--green)}
+.status.failed{background:var(--red-bg);color:var(--red)}
+.progress{margin:14px 0 0;padding:11px 12px;border-radius:8px;background:#f6f9f8;color:#52636a;font-size:12px;line-height:1.55}
+.request-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px}
+.amount{color:var(--navy);font-size:12px;font-weight:750}
+.amount small{display:block;margin-top:3px;color:var(--muted);font-size:10px;font-weight:500}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.action{display:inline-flex;align-items:center;justify-content:center;min-height:35px;padding:8px 12px;border-radius:7px;border:1px solid #cbded9;background:#fff;color:var(--teal-dark);text-decoration:none;font-size:11px;font-weight:750;cursor:pointer}
+.action.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.events{margin-top:13px;padding-top:13px;border-top:1px solid #edf1f0}
+.events-title{margin:0 0 10px;color:var(--navy);font-size:11px;font-weight:800}
+.event{position:relative;margin-left:5px;padding:0 0 12px 17px;border-left:1px solid #d7e4e1}
+.event:last-child{padding-bottom:0;border-left-color:transparent}
+.event:before{content:"";position:absolute;left:-4px;top:2px;width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.event p{margin:0;color:#53646b;font-size:11px;line-height:1.5}
+.event time{display:block;margin-top:3px;color:#8a979c;font-size:10px}
+.empty{padding:42px 20px;text-align:center;color:var(--muted)}
+.empty strong{display:block;margin-bottom:7px;color:var(--navy);font-size:15px}
+.empty p{margin:0;font-size:12px;line-height:1.6}
+.loading{padding:30px;text-align:center;color:var(--muted);font-size:13px}
+.notice{margin:0 15px 15px;padding:11px 13px;border-radius:8px;background:#f1f7f6;color:#496761;font-size:11px;line-height:1.55}
+@media(max-width:620px){.topbar{height:60px;padding:0 14px}.brand-mark{width:33px;height:33px}main{margin:23px auto 42px}.heading{align-items:flex-start}.heading p{font-size:12px}.refresh{padding:9px 10px;font-size:11px}.summary{gap:8px}.summary-card{padding:12px 11px;border-radius:10px}.summary-card span{font-size:10px}.summary-card strong{font-size:21px}.toolbar{display:block;padding:14px}.toolbar h2{margin-bottom:12px}.filters{gap:5px}.filter{padding:7px 9px;font-size:10px}.list{padding:10px}.request{padding:14px 13px}.service-name{font-size:13px}.request-top{gap:7px}.status{font-size:9px;padding:5px 7px}.request-bottom{align-items:flex-start;flex-direction:column}.actions{width:100%;justify-content:flex-start}.action{flex:1}.progress{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+.result-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px;padding-top:13px;border-top:1px solid #edf1f0}
+.result-field{min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfc}
+.result-field span{display:block;margin-bottom:4px;color:var(--muted);font-size:9px;font-weight:750;text-transform:uppercase;letter-spacing:.04em}
+.result-field strong{display:block;color:var(--ink);font-size:12px;font-weight:650;overflow-wrap:anywhere}
+@media(max-width:620px){.result-fields{grid-template-columns:1fr 1fr;gap:7px}.result-field{padding:8px}.result-field strong{font-size:11px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="dashboard.html"><span class="brand-mark" aria-hidden="true">E</span><span>EIS<small>Digital Services</small></span></a>
+  <a class="back" href="dashboard.html">← Back to Dashboard</a>
+</header>
+<main>
+  <div class="heading">
+    <div><h1>My Verifications</h1><p>Track your requests and access completed verification results and PDF documents.</p></div>
+    <button class="refresh" id="refresh" type="button">Refresh</button>
+  </div>
+  <section class="summary" aria-label="Verification summary">
+    <div class="summary-card"><span>In progress</span><strong id="count-progress">—</strong></div>
+    <div class="summary-card"><span>Completed</span><strong id="count-completed">—</strong></div>
+    <div class="summary-card"><span>Needs attention</span><strong id="count-attention">—</strong></div>
+  </section>
+  <section class="panel">
+    <div class="toolbar">
+      <h2>Verification history</h2>
+      <div class="filters" role="group" aria-label="Filter verification requests">
+        <button class="filter" data-filter="all" aria-pressed="true" type="button">All</button>
+        <button class="filter" data-filter="progress" aria-pressed="false" type="button">In progress</button>
+        <button class="filter" data-filter="succeeded" aria-pressed="false" type="button">Completed</button>
+        <button class="filter" data-filter="failed" aria-pressed="false" type="button">Needs attention</button>
+      </div>
+    </div>
+    <div class="list" id="requests-list" aria-live="polite"><div class="loading">Loading your verification requests…</div></div>
+    <p class="notice">You do not need to submit the same request again while it is processing. EIS checks the provider automatically and updates this page when the result is ready.</p>
+  </section>
+</main>
+<script type="module">
+import { supabase } from "./js/supabase.js";
+
+const $ = id => document.getElementById(id);
+let currentUser = null;
+let requests = [];
+let serviceNames = {};
+let activeFilter = "all";
+let channel = null;
+const expanded = new Set();
+const expandedResults = new Set();
+
+const TYPE_LABELS = {
+  nin:"NIN Verification", bvn:"BVN Verification", nin_retrieval:"NIN Retrieval",
+  bvn_retrieval:"BVN Retrieval", nin_ipe:"NIN IPE Clearance",
+  nin_personalisation:"NIN Personalisation", nin_slip:"NIN Slip",
+  bvn_slip:"BVN Slip", cac:"CAC Corporate Verification",
+  tin:"TIN Individual Verification", tin_corporate:"TIN Corporate Verification"
+};
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+function statusLabel(status) {
+  return status === "succeeded" ? "Completed" :
+    status === "failed" ? "Needs attention" :
+    status === "unknown" ? "Awaiting provider" : "Processing";
+}
+function statusClass(status) {
+  return ["processing","unknown","succeeded","failed"].includes(status) ? status : "unknown";
+}
+function typeForRequest(row) {
+  if (["bvn","bvn_retrieval","bvn_slip"].includes(row.service_type)) return "bvn";
+  if (row.service_type === "cac") return "cac";
+  if (["tin","tin_corporate"].includes(row.service_type)) return "tin";
+  return "nin";
+}
+function money(value) {
+  return "₦" + Number(value || 0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function date(value) {
+  if (!value) return "—";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"});
+}
+function filteredRows() {
+  if (activeFilter === "progress") return requests.filter(r => ["processing","unknown"].includes(r.status));
+  if (activeFilter === "succeeded") return requests.filter(r => r.status === "succeeded");
+  if (activeFilter === "failed") return requests.filter(r => r.status === "failed");
+  return requests;
+}
+function resultHref(row) {
+  return "verification.html?type=" + encodeURIComponent(typeForRequest(row)) +
+    "&request_id=" + encodeURIComponent(row.id);
+}
+async function downloadPrivatePdf(path,filename) {
+  const {data:file,error} = await supabase.storage.from("verification-results").download(path);
+  if (error || !file) throw error || new Error("PDF is not available.");
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename || "EIS-verification-result.pdf";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url),60000);
+}
+async function loadEvents(requestId) {
+  const {data,error} = await supabase.from("wallet_verification_request_events")
+    .select("id,event_type,message,created_at,old_status,new_status")
+    .eq("request_id",requestId).order("created_at",{ascending:true});
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+async function render() {
+  const list = $("requests-list");
+  const rows = filteredRows();
+  if (!rows.length) {
+    list.innerHTML = '<div class="empty"><strong>No verification requests found</strong><p>Your submitted verification services will appear here. When a request is processing, you can follow its status on this page.</p></div>';
+    return;
+  }
+  list.innerHTML = rows.map(row => {
+    const title = serviceNames[row.service_id] || TYPE_LABELS[row.service_type] || "Verification service";
+    const ref = "EIS-" + String(row.id).replace(/-/g,"").slice(0,12).toUpperCase();
+    const isOpen = expanded.has(row.id);
+    const resultActions = row.status === "succeeded"
+      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(row.result_filename || "EIS-verification-result.pdf") + '" href="#">Download PDF</a>' : '') +
+        (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
+      : "";
+    const resultPanel = expandedResults.has(row.id)
+      ? '<div class="result-fields" data-result-panel="' + escapeHtml(row.id) + '"><div class="loading">Loading saved result…</div></div>'
+      : "";
+    const progress = row.progress_message || (row.status === "failed"
+      ? "The provider could not complete this request. Check your wallet history for the refund."
+      : row.status === "succeeded" ? "Your verification is complete."
+      : "Your request is being checked automatically. Do not submit it again.");
+    return '<article class="request" data-request="' + escapeHtml(row.id) + '">' +
+      '<div class="request-top"><div><h3 class="service-name">' + escapeHtml(title) + '</h3>' +
+      '<div class="meta"><span>Reference: ' + escapeHtml(ref) + '</span><span>Submitted: ' + escapeHtml(date(row.created_at)) + '</span></div></div>' +
+      '<span class="status ' + statusClass(row.status) + '">' + statusLabel(row.status) + '</span></div>' +
+      '<p class="progress">' + escapeHtml(progress) + '</p>' +
+      '<div class="request-bottom"><div class="amount">' + (row.wallet_charged === false ? "No wallet charge" : money(row.charged_amount)) +
+      '<small>' + (row.wallet_charged === false ? "Super Admin exemption" : "EIS service charge") + '</small></div>' +
+      '<div class="actions">' + resultActions +
+      '<button class="action" type="button" data-events="' + escapeHtml(row.id) + '">' + (isOpen ? "Hide updates" : "View updates") + '</button></div></div>' +
+      resultPanel +
+      (isOpen ? '<div class="events" data-events-list="' + escapeHtml(row.id) + '"><p class="events-title">Request timeline</p><div class="loading">Loading updates…</div></div>' : '') +
+      '</article>';
+  }).join("");
+
+  for (const row of rows) {
+    if (expandedResults.has(row.id) && row.result_data_path) {
+      const target = list.querySelector('[data-result-panel="' + CSS.escape(row.id) + '"]');
+      if (!target) continue;
+      try {
+        const {data:file,error} = await supabase.storage.from("verification-results").download(row.result_data_path);
+        if (error || !file) throw error || new Error("Saved result is unavailable.");
+        const raw = JSON.parse(await file.text());
+        const source = raw?.identity_data && typeof raw.identity_data === "object" ? { ...raw.identity_data, ...raw } : raw;
+        const values = {
+          "First name":source?.firstName||source?.first_name||source?.firstname,
+          "Middle name":source?.middleName||source?.middle_name||source?.middlename,
+          "Last name":source?.lastName||source?.last_name||source?.surname,
+          "Date of birth":source?.dateOfBirth||source?.birthDate||source?.birthdate||source?.date_of_birth||source?.dob,
+          "Gender":source?.gender||source?.sex,
+          "Phone number":source?.phoneNumber||source?.phone_number||source?.phone,
+          "NIN":source?.nin||source?.NIN,
+          "BVN":source?.bvn||source?.BVN,
+          "Address":source?.residentialAddress||source?.residential_address||source?.address,
+          "State of origin":source?.stateOfOrigin||source?.state_of_origin,
+          "LGA of origin":source?.lgaOfOrigin||source?.lga_of_origin,
+          "Company name":source?.name||source?.company_name||source?.companyName,
+          "CAC registration number":source?.registration_number||source?.registrationNumber||source?.rc_number,
+          "TIN":source?.tin||source?.TIN,
+          "Email":source?.email,
+          "Reference":source?.reference||source?.transaction_ref||source?.transaction_reference,
+          "Provider status":source?.status||source?.verification_status,
+          "Provider note":source?.comment
+        };
+        target.replaceChildren();
+        Object.entries(values).filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()).forEach(([label,value])=>{
+          const item=document.createElement("div");item.className="result-field";
+          const key=document.createElement("span");key.textContent=label;
+          const content=document.createElement("strong");content.textContent=String(value);
+          item.append(key,content);target.append(item);
+        });
+        if(!target.childElementCount){
+          const note=document.createElement("p");note.className="meta";
+          note.textContent="The provider confirmed completion but returned no displayable identity fields.";
+          target.append(note);
+        }
+      } catch {
+        target.textContent="The saved result could not be loaded. Please refresh and try again.";
+      }
+    }
+  }
+
+  for (const row of rows) {
+    if (expanded.has(row.id)) {
+      const target = list.querySelector('[data-events-list="' + CSS.escape(row.id) + '"]');
+      if (!target) continue;
+      try {
+        const events = await loadEvents(row.id);
+        target.innerHTML = '<p class="events-title">Request timeline</p>' +
+          (events.length ? events.map(event => '<div class="event"><p>' + escapeHtml(event.message) + '</p><time>' + escapeHtml(date(event.created_at)) + '</time></div>').join("") :
+            '<p class="meta">No additional updates have been recorded yet.</p>');
+      } catch {
+        target.innerHTML = '<p class="events-title">Request timeline</p><p class="meta">Updates could not be loaded. Please refresh.</p>';
+      }
+    }
+  }
+}
+async function loadRequests() {
+  const {data,error} = await supabase.from("wallet_verification_requests")
+    .select("id,service_id,service_type,status,charged_amount,wallet_charged,provider_reference,created_at,updated_at,completed_at,progress_message,result_storage_path,result_data_path,result_filename,result_mime_type,last_provider_check_at")
+    .order("created_at",{ascending:false}).limit(100);
+  if (error) throw error;
+  requests = Array.isArray(data) ? data : [];
+  $("count-progress").textContent = requests.filter(r => ["processing","unknown"].includes(r.status)).length;
+  $("count-completed").textContent = requests.filter(r => r.status === "succeeded").length;
+  $("count-attention").textContent = requests.filter(r => r.status === "failed").length;
+  const ids = [...new Set(requests.map(r => r.service_id).filter(Boolean))];
+  if (ids.length) {
+    const {data:services,error:serviceError} = await supabase.from("services").select("id,name").in("id",ids);
+    if (!serviceError) serviceNames = Object.fromEntries((services || []).map(s => [s.id,s.name]));
+  }
+  await render();
+}
+$("refresh").addEventListener("click", async () => {
+  $("refresh").disabled = true;
+  try { await loadRequests(); } catch { $("requests-list").innerHTML = '<div class="empty"><strong>Could not refresh requests</strong><p>Please check your connection and try again.</p></div>'; }
+  finally { $("refresh").disabled = false; }
+});
+document.querySelectorAll("[data-filter]").forEach(button => button.addEventListener("click", async () => {
+  activeFilter = button.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach(b => b.setAttribute("aria-pressed",String(b===button)));
+  await render();
+}));
+$("requests-list").addEventListener("click", async event => {
+  const resultButton = event.target.closest("[data-result]");
+  if (resultButton) {
+    const id = resultButton.dataset.result;
+    if (expandedResults.has(id)) expandedResults.delete(id); else expandedResults.add(id);
+    await render();
+    return;
+  }
+  const toggle = event.target.closest("[data-events]");
+  if (toggle) {
+    const id = toggle.dataset.events;
+    if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
+    await render();
+    return;
+  }
+  const pdf = event.target.closest("[data-pdf]");
+  if (pdf) {
+    event.preventDefault();
+    try {
+      await downloadPrivatePdf(pdf.dataset.pdf,pdf.dataset.filename);
+    } catch {
+      alert("The PDF could not be opened right now. Please refresh and try again.");
+    }
+  }
+});
+
+async function init() {
+  const {data:{user},error} = await supabase.auth.getUser();
+  if (error || !user) { location.replace("index.html"); return; }
+  currentUser = user;
+  try { await loadRequests(); }
+  catch {
+    $("requests-list").innerHTML = '<div class="empty"><strong>Could not load your requests</strong><p>Please refresh this page. Your submitted requests remain saved securely.</p></div>';
+  }
+  channel = supabase.channel("verification-history-" + user.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"wallet_verification_requests",filter:"user_id=eq."+user.id},() => loadRequests().catch(()=>{}))
+    .subscribe();
+  window.addEventListener("beforeunload",() => { if(channel) supabase.removeChannel(channel); });
+  window.setInterval(() => {
+    if (document.visibilityState === "visible") loadRequests().catch(()=>{});
+  },30000);
+}
+init();
+</script>
+</body>
+</html>
