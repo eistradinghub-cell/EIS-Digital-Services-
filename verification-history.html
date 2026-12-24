@@ -185,7 +185,7 @@ async function render() {
     const ref = "EIS-" + String(row.id).replace(/-/g,"").slice(0,12).toUpperCase();
     const isOpen = expanded.has(row.id);
     const resultActions = row.status === "succeeded"
-      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(row.result_filename || "EIS-verification-result.pdf") + '" href="#">Download PDF</a>' : '') +
+      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(row.result_filename || "ArewaSmart-result.pdf") + '" href="#">View / Download PDF</a>' : '') +
         (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
       : "";
     const resultPanel = expandedResults.has(row.id)
@@ -200,6 +200,7 @@ async function render() {
       '<div class="meta"><span>Reference: ' + escapeHtml(ref) + '</span><span>Submitted: ' + escapeHtml(date(row.created_at)) + '</span></div></div>' +
       '<span class="status ' + statusClass(row.status) + '">' + statusLabel(row.status) + '</span></div>' +
       '<p class="progress">' + escapeHtml(progress) + '</p>' +
+      ((row.provider_name === "Arewa Smart" || row.last_provider_status) ? '<div class="provider-live"><span>Arewa Smart status: <strong>' + escapeHtml(String(row.last_provider_status || "submitted").replace(/_/g," ")) + '</strong></span><span>Last checked: ' + escapeHtml(date(row.last_provider_check_at)) + '</span></div>' : '') +
       '<div class="request-bottom"><div class="amount">' + (row.wallet_charged === false ? "No wallet charge" : money(row.charged_amount)) +
       '<small>' + (row.wallet_charged === false ? "Super Admin exemption" : "EIS service charge") + '</small></div>' +
       '<div class="actions">' + resultActions +
@@ -235,8 +236,11 @@ async function render() {
           "TIN":source?.tin||source?.TIN,
           "Email":source?.email,
           "Reference":source?.reference||source?.transaction_ref||source?.transaction_reference,
+          "Tracking ID":source?.tracking_id,
+          "Provider service":source?.service_name||source?.service,
           "Provider status":source?.status||source?.verification_status,
-          "Provider note":source?.comment
+          "Provider note":source?.comment||source?.response||source?.message,
+          "Result document":(source?.file_url||source?.nin_slip_url||source?.pdf_url)?"PDF securely received":undefined
         };
         target.replaceChildren();
         Object.entries(values).filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()).forEach(([label,value])=>{
@@ -273,7 +277,7 @@ async function render() {
 }
 async function loadRequests() {
   const {data,error} = await supabase.from("wallet_verification_requests")
-    .select("id,service_id,service_type,status,charged_amount,wallet_charged,provider_reference,created_at,updated_at,completed_at,progress_message,result_storage_path,result_data_path,result_filename,result_mime_type,last_provider_check_at")
+    .select("id,service_id,service_type,status,charged_amount,wallet_charged,provider_reference,provider_name,last_provider_status,last_provider_check_at,created_at,updated_at,completed_at,progress_message,result_storage_path,result_data_path,result_filename,result_mime_type")
     .order("created_at",{ascending:false}).limit(100);
   if (error) throw error;
   requests = Array.isArray(data) ? data : [];
