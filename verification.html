@@ -237,6 +237,7 @@ let walletBalanceVisible = true;
 let selectedService = null;
 let activeIdempotencyKey = null;
 let activeFingerprint = null;
+let activeVerificationRequestId = null;
 let busy = false;
 
 $("year").textContent = String(new Date().getFullYear());
@@ -488,9 +489,25 @@ async function buildEisNinSlip(data) {
   if(code==="S702"){doc.setDrawColor(...teal);doc.setLineWidth(.5);doc.rect(10,10,190,277);}
   return doc.output("blob");
 }
+async function persistGeneratedVerificationPdf(blob,data,filename) {
+  const requestId=String(data?.request_id||activeVerificationRequestId||"");
+  if(!currentUser?.id||!requestId||!(blob instanceof Blob)||blob.type!=="application/pdf") return false;
+  const path=currentUser.id+"/"+requestId+"/result.pdf";
+  const {error:uploadError}=await supabase.storage.from("verification-results").upload(path,blob,{
+    contentType:"application/pdf",upsert:true,cacheControl:"3600"
+  });
+  if(uploadError) throw uploadError;
+  const {error:attachError}=await supabase.rpc("wallet_attach_customer_verification_pdf",{
+    p_request_id:requestId,p_storage_path:path,p_filename:filename
+  });
+  if(attachError) throw attachError;
+  loadRequestHistory().catch(()=>{});
+  return true;
+}
+
 function addEisSlipDownload(data,container){
   const link=document.createElement("a");link.href="#";link.textContent="Preparing your EIS PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
-  buildEisNinSlip(data).then(blob=>{const url=URL.createObjectURL(blob);link.href=url;link.download="EIS-"+String(data.slip_code||"S701")+"-NIN-information-copy.pdf";link.textContent="Download EIS PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(()=>{link.remove();message("Your verification succeeded, but the PDF could not be prepared. Please refresh and try downloading again.","error");});
+  buildEisNinSlip(data).then(async blob=>{const filename="EIS-"+String(data.slip_code||"S701")+"-NIN-information-copy.pdf";try{await persistGeneratedVerificationPdf(blob,data,filename);}catch(error){console.warn("Generated EIS PDF could not be saved to request history:",error?.message||"storage_error");}const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download EIS PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(()=>{link.remove();message("Your verification succeeded, but the PDF could not be prepared. Please refresh and try downloading again.","error");});
 }
 
 
@@ -531,7 +548,7 @@ async function buildEisIdentityCopyPdf(data){
 }
 function addEisIdentityCopyDownload(data,container){
  const link=document.createElement("a");link.href="#";link.textContent="Preparing your verification PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
- buildEisIdentityCopyPdf(data).then(blob=>{const url=URL.createObjectURL(blob);const kind=/bvn/i.test(String(selectedService?.name||""))?"BVN":"NIN";link.href=url;link.download="EIS-"+kind+"-verification-information.pdf";link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();message("Verification succeeded, but the PDF could not be prepared: "+(error?.message||"Please try again."),"error");});
+ buildEisIdentityCopyPdf(data).then(async blob=>{const kind=/bvn/i.test(String(selectedService?.name||""))?"BVN":"NIN";const filename="EIS-"+kind+"-verification-information.pdf";try{await persistGeneratedVerificationPdf(blob,data,filename);}catch(error){console.warn("Generated verification PDF could not be saved to request history:",error?.message||"storage_error");}const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();message("Verification succeeded, but the PDF could not be prepared: "+(error?.message||"Please try again."),"error");});
 }
 
 const verificationTemplateCache = {};
@@ -606,7 +623,7 @@ async function buildConfiguredTemplatePdf(data,template){
 }
 function addConfiguredTemplateDownload(data,container,template,key){
  const link=document.createElement("a");link.href="#";link.textContent="Preparing your verification PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.marginTop="12px";container.append(link);
- buildConfiguredTemplatePdf(data,template).then(blob=>{const url=URL.createObjectURL(blob);link.href=url;link.download="EIS-"+key+"-verification.pdf";link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();addEisIdentityCopyDownload(data,container);message("The saved PDF design could not be loaded, so an EIS verification PDF has been prepared instead.","info");});
+ buildConfiguredTemplatePdf(data,template).then(async blob=>{const filename="EIS-"+key+"-verification.pdf";try{await persistGeneratedVerificationPdf(blob,data,filename);}catch(error){console.warn("Generated template PDF could not be saved to request history:",error?.message||"storage_error");}const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();addEisIdentityCopyDownload(data,container);message("The saved PDF design could not be loaded, so an EIS verification PDF has been prepared instead.","info");});
 }
 
 function serviceCardArtwork(name, serviceId) {
@@ -913,8 +930,9 @@ $("verification-form").addEventListener("submit", async event => {
       consent: true
     }, key);
     if (result.verified && result.data) {
+      activeVerificationRequestId = String(result.request_id || result.data?.request_id || activeVerificationRequestId || "");
       const displayData = result.data?.eis_generated_slip === true
-        ? { ...result.data, ...result.data.identity_data, ...safeDisplayData(result.data.identity_data || {}) }
+        ? { ...result.data, request_id: activeVerificationRequestId, ...result.data.identity_data, ...safeDisplayData(result.data.identity_data || {}) }
         : config?.name?.includes("Slip") || config?.name === "VNIN Slip (S704)"
           ? result.data
           : safeDisplayData(result.data);
