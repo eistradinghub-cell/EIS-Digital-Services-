@@ -869,7 +869,7 @@ async function checkStatus() {
       const savedKey = "eis_arewa_result_" + currentUser.id + "_" + selectedService.id;
       let saved = null;
       try { saved = JSON.parse(sessionStorage.getItem(savedKey) || "null"); } catch {}
-      const finalData = result.data ? { ...result.data, request_id: activeVerificationRequestId } : saved?.data;
+      const finalData = result.data ? { ...result.data, request_id: activeVerificationRequestId, result_storage_path: result.result_storage_path || result.data.result_storage_path, result_data_path: result.result_data_path || result.data.result_data_path, result_filename: "EIS-verification-result.pdf" } : saved?.data;
       if (finalData) {
         renderResult(finalData);
         sessionStorage.setItem(savedKey, JSON.stringify({ fingerprint: activeFingerprint || saved?.fingerprint || "restored", data: finalData }));
@@ -940,11 +940,12 @@ $("verification-form").addEventListener("submit", async event => {
     }, key);
     if (result.verified && result.data) {
       activeVerificationRequestId = String(result.request_id || result.data?.request_id || activeVerificationRequestId || "");
-      const displayData = result.data?.eis_generated_slip === true
-        ? { ...result.data, request_id: activeVerificationRequestId, ...result.data.identity_data, ...safeDisplayData(result.data.identity_data || {}) }
+      const responseData = { ...result.data, result_storage_path: result.result_storage_path || result.data.result_storage_path, result_data_path: result.result_data_path || result.data.result_data_path, result_filename: "EIS-verification-result.pdf" };
+      const displayData = responseData.eis_generated_slip === true
+        ? { ...responseData, request_id: activeVerificationRequestId, ...responseData.identity_data, ...safeDisplayData(responseData.identity_data || {}) }
         : config?.name?.includes("Slip") || config?.name === "VNIN Slip (S704)"
-          ? result.data
-          : safeDisplayData(result.data);
+          ? responseData
+          : safeDisplayData(responseData);
       sessionStorage.setItem("eis_arewa_result_" + currentUser.id + "_" + selectedService.id,
         JSON.stringify({ fingerprint: activeFingerprint, data: displayData }));
       renderResult(displayData);
