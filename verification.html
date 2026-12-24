@@ -857,6 +857,12 @@ async function checkStatus() {
   try {
     const result = await invoke("status", {}, activeIdempotencyKey);
     if (result.status === "succeeded" || (result.verified && result.data)) {
+      const hasSavedResult = Boolean(result.data || result.result_data_path || result.result_storage_path);
+      if (!hasSavedResult) {
+        message("The provider marked this request complete, but EIS has no saved result file. Please contact EIS support; do not submit or pay for the same request again.", "error");
+        $("check-status-button").hidden = false;
+        return;
+      }
       activeVerificationRequestId = String(result.request_id || result.data?.request_id || activeVerificationRequestId || "");
       const savedKey = "eis_arewa_result_" + currentUser.id + "_" + selectedService.id;
       let saved = null;
@@ -1009,12 +1015,16 @@ function renderRequestHistory(rows) {
     title.textContent = requestServiceName(row);
     const status = document.createElement("span");
     status.className = "request-status";
-    status.dataset.status = String(row.status || "unknown");
-    status.textContent = REQUEST_STATUS_LABELS[row.status] || "In progress";
+    const hasSavedResult = Boolean(row.result_data_path || row.result_storage_path);
+    const resultMissing = row.status === "succeeded" && !hasSavedResult;
+    status.dataset.status = resultMissing ? "unknown" : String(row.status || "unknown");
+    status.textContent = resultMissing ? "Result unavailable" : (REQUEST_STATUS_LABELS[row.status] || "In progress");
     head.append(title,status);
     const progress = document.createElement("p");
     progress.className = "request-progress";
-    progress.textContent = row.progress_message || (row.status === "succeeded" ? "Your result is ready." : "Your request is being processed.");
+    progress.textContent = row.status === "succeeded" && !hasSavedResult
+      ? "The provider previously marked this request complete, but EIS has no saved result file for it. Please contact EIS support before paying for another request."
+      : (row.progress_message || (row.status === "succeeded" ? "Your result is ready." : "Your request is being processed."));
     const meta = document.createElement("div");
     meta.className = "request-meta";
     const ref = document.createElement("span");
