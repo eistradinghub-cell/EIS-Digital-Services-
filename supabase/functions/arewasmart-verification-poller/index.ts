@@ -323,21 +323,35 @@ Deno.serve(async (request: Request) => {
 
     const body = await request.json().catch(() => ({}));
     if (body?.action === "health") {
-      const checked = await providerFetch("/prices", token);
-      if (!checked.response.ok || !checked.payload || !providerSuccess(checked.payload)) {
-        return json({ success: false, provider: "Arewa Smart", prices_endpoint: "unavailable", provider_http_status: checked.response.status }, 502);
+      const [pricesCheck, slipsCheck] = await Promise.all([
+        providerFetch("/prices", token),
+        providerFetch("/slips", token)
+      ]);
+      if (!pricesCheck.response.ok || !pricesCheck.payload || !providerSuccess(pricesCheck.payload)) {
+        return json({ success: false, provider: "Arewa Smart", prices_endpoint: "unavailable", provider_http_status: pricesCheck.response.status }, 502);
       }
-      const priceRows = flattenRows(checked.payload?.data ?? checked.payload);
+      const priceRows = flattenRows(pricesCheck.payload?.data ?? pricesCheck.payload);
       const activeCodes = new Set(priceRows.filter(item =>
         item?.is_active === true || /available|active/i.test(String(item?.status || ""))
       ).map(item => String(item?.code ?? item?.field_code ?? "")).filter(Boolean));
       const requiredCodes = ["V105","801","800","45","002","005","S701","S702","S703","S704","S705","S706","S707","S708","610","V606","600","V600"];
       const serviceAvailability = Object.fromEntries(requiredCodes.map(code => [code, activeCodes.has(code)]));
       const trackedPrices = priceRows
-        .filter(item => ["45","002","005"].includes(String(item?.code ?? item?.field_code ?? "")))
+        .filter(item => ["45","002","005","610","V606","600","V600","801","800"].includes(String(item?.code ?? item?.field_code ?? "")))
         .map(item => ({
           code: String(item.code ?? item.field_code),
           name: String(item.name ?? item.service ?? ""),
+          price: Number(item.price),
+          currency: String(item.currency ?? "NGN"),
+          active: Boolean(item.is_active === true || /available|active/i.test(String(item.status || "")))
+        }));
+      const slipsOk = slipsCheck.response.ok && Boolean(slipsCheck.payload) && providerSuccess(slipsCheck.payload);
+      const slipRows = slipsOk ? flattenRows(slipsCheck.payload?.data ?? slipsCheck.payload) : [];
+      const slipCatalog = slipRows
+        .filter(item => /^S70[1-8]$/i.test(String(item?.field_code ?? item?.code ?? "")))
+        .map(item => ({
+          code: String(item.field_code ?? item.code),
+          name: String(item.name ?? item.slip_name ?? item.service ?? ""),
           price: Number(item.price),
           currency: String(item.currency ?? "NGN"),
           active: Boolean(item.is_active === true || /available|active/i.test(String(item.status || "")))
@@ -346,9 +360,11 @@ Deno.serve(async (request: Request) => {
         success: true,
         provider: "Arewa Smart",
         prices_endpoint: "reachable",
+        slips_endpoint: slipsOk ? "reachable" : "unavailable",
         active_price_count: activeCodes.size,
         service_availability: serviceAvailability,
-        tracked_service_prices: trackedPrices
+        tracked_service_prices: trackedPrices,
+        slip_catalog: slipCatalog
       });
     }
 
