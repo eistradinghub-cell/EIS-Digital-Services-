@@ -306,9 +306,11 @@ Deno.serve(async(req:Request)=>{
       const activePriceCodes=new Set(priceRows.filter(providerRowIsActive).map(x=>String(x?.code??x?.field_code??"").trim().toUpperCase()).filter(Boolean));
       const activeSlipCodes=new Set(slipRows.filter(providerRowIsActive).map(x=>String(x?.field_code??x?.code??"").trim().toUpperCase()).filter(Boolean));
       const serviceResponse=await rest("services?select=name,price",serviceKey);
-      const serviceRows=serviceResponse.ok?await readJson(serviceResponse):null;
+      if(!serviceResponse.ok) return reply({success:false,error:"EIS service pricing could not be confirmed. Please try again shortly."},503,origin);
+      const serviceRows=await readJson(serviceResponse);
+      if(!Array.isArray(serviceRows)||serviceRows.length===0) return reply({success:false,error:"EIS service pricing could not be confirmed. Please try again shortly."},503,origin);
       const retailPrices=new Map<string,number>();
-      for(const row of (Array.isArray(serviceRows)?serviceRows:[])) retailPrices.set(String(row.name),Number(row.price));
+      for(const row of serviceRows) retailPrices.set(String(row.name),Number(row.price));
       const priceFor=(code:string)=>{
         const row=priceRows.find(x=>String(x?.code??x?.field_code??"").trim().toUpperCase()===code&&providerRowIsActive(x));
         const value=Number(row?.price);
