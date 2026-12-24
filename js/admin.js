@@ -747,6 +747,7 @@ const CUSTOMER_CATEGORY_IMAGE_ITEMS = [
  {key:"tin",name:"TIN Verification"}
 ];
 let categoryCardImageSettings = {};
+let categoryCardLogoSizes = {};
 let categoryImageDraft = null;
 let categoryImagePreviewUrl = "";
 function categoryImageFeedback(message,isError=false){
@@ -760,6 +761,9 @@ function categoryImageShowPreview(url,alt="Category image preview"){
  const img=$("category-image-preview-img"),empty=$("category-image-empty");
  if(url){img.src=url;img.alt=alt;img.hidden=false;empty.hidden=true;}
  else{img.removeAttribute("src");img.hidden=true;empty.hidden=false;}
+ const key=categoryImageSelectedItem()?.key;
+ const scale=Number(categoryCardLogoSizes[key]||100);
+ if(img)img.style.transform="scale("+Math.max(50,Math.min(150,scale))/100+")";
 }
 function renderCategoryImageLibrary(){
  const root=$("category-image-library");if(!root)return;
@@ -790,11 +794,16 @@ function loadSelectedCategoryImage(){
 async function loadCategoryImageManager(){
  if(!$("category-image-category")||String(currentProfile?.role||"").toLowerCase()!=="super_admin")return;
  try{
-  const {data,error}=await supabase.from("site_settings").select("setting_value").eq("setting_key","category_card_images").maybeSingle();
-  if(error)throw error;
-  let value=data?.setting_value;
+  const [{data,error},{data:sizeData,error:sizeError}]=await Promise.all([
+   supabase.from("site_settings").select("setting_value").eq("setting_key","category_card_images").maybeSingle(),
+   supabase.from("site_settings").select("setting_value").eq("setting_key","category_card_logo_sizes").maybeSingle()
+  ]);
+  if(error)throw error;if(sizeError)throw sizeError;
+  let value=data?.setting_value,sizes=sizeData?.setting_value;
   if(typeof value==="string"){try{value=JSON.parse(value)}catch{value={}}}
+  if(typeof sizes==="string"){try{sizes=JSON.parse(sizes)}catch{sizes={}}}
   categoryCardImageSettings=value&&typeof value==="object"&&!Array.isArray(value)?value:{};
+  categoryCardLogoSizes=sizes&&typeof sizes==="object"&&!Array.isArray(sizes)?sizes:{};
   const select=$("category-image-category"),previous=select.value;
   select.replaceChildren(new Option("Select a category",""));
   CUSTOMER_CATEGORY_IMAGE_ITEMS.forEach(item=>select.add(new Option(item.name,item.key)));
@@ -807,7 +816,20 @@ async function loadCategoryImageManager(){
 function setupCategoryImageManager(){
  const select=$("category-image-category");if(!select||select.dataset.ready==="true")return;
  select.dataset.ready="true";
- select.addEventListener("change",loadSelectedCategoryImage);
+ select.addEventListener("change",()=>{
+  loadSelectedCategoryImage();
+  const size=Number(categoryCardLogoSizes[categoryImageSelectedItem()?.key]||100);
+  $("category-logo-size").value=String(size);$("category-logo-size-value").textContent=size+"%";
+  $("category-logo-size-save").disabled=true;
+ });
+ $("category-logo-size").addEventListener("input",event=>{
+  const size=Number(event.target.value),item=categoryImageSelectedItem();
+  $("category-logo-size-value").textContent=size+"%";
+  const img=$("category-image-preview-img");
+  if(img&&!img.hidden)img.style.transform="scale("+size/100+")";
+  $("category-logo-size-save").disabled=!item||size===Number(categoryCardLogoSizes[item.key]||100);
+ });
+ $("category-logo-size-save").addEventListener("click",saveCategoryLogoSize);
  $("category-image-file").addEventListener("change",event=>{
   const file=event.target.files?.[0];if(!file)return;
   if(!["image/png","image/jpeg","image/webp"].includes(file.type)){event.target.value="";categoryImageFeedback("Choose a PNG, JPG or WebP image.",true);return;}
@@ -821,6 +843,22 @@ function setupCategoryImageManager(){
  });
  $("category-image-save").addEventListener("click",saveCategoryCardImage);
  $("category-image-remove").addEventListener("click",removeCategoryCardImage);
+}
+async function saveCategoryLogoSize(){
+ const item=categoryImageSelectedItem(),button=$("category-logo-size-save");
+ if(!item)return;
+ const size=Math.max(50,Math.min(150,Number($("category-logo-size").value)||100));
+ button.disabled=true;button.textContent="Saving…";
+ try{
+  const next={...categoryCardLogoSizes,[item.key]:size};
+  const {error}=await supabase.from("site_settings").upsert({setting_key:"category_card_logo_sizes",setting_value:next,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
+  if(error)throw error;
+  categoryCardLogoSizes=next;
+  categoryImageFeedback("Logo size saved at "+size+"% for "+item.name+".");
+ }catch(error){
+  console.error(error);categoryImageFeedback("Could not save logo size: "+error.message,true);
+  button.disabled=false;
+ }finally{button.textContent="Save logo size";}
 }
 async function saveCategoryCardImage(){
  const item=categoryImageSelectedItem(),file=categoryImageDraft,button=$("category-image-save");
