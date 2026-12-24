@@ -127,6 +127,9 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
   let filename = "EIS-verification-result.pdf";
   if (encodedPdf) {
     const bytes = base64Bytes(encodedPdf);
+    if (bytes.length < 5 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46 || bytes[4] !== 0x2d) {
+      throw new Error("Provider returned an invalid PDF file.");
+    }
     if (bytes.byteLength > 14 * 1024 * 1024) throw new Error("Provider PDF exceeds the allowed file size.");
     pdfPath = root + "/result.pdf";
     await uploadObject(pdfPath, bytes, "application/pdf", serviceKey);
