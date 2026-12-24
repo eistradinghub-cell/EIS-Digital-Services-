@@ -374,6 +374,23 @@ function showView(view) {
 
     });
 
+    // Only mark the authentication tab that matches the visible page.
+    const loginTab = $('btn-show-login');
+    const signupTab = $('btn-show-signup');
+
+    [
+        { button: loginTab, active: view === viewLogin },
+        { button: signupTab, active: view === viewSignup }
+    ].forEach(({ button, active }) => {
+        if (!button) return;
+        button.classList.toggle('active', active);
+        if (active) {
+            button.setAttribute('aria-current', 'page');
+        } else {
+            button.removeAttribute('aria-current');
+        }
+    });
+
     window.scrollTo({
         top: 0,
         behavior: 'smooth'
