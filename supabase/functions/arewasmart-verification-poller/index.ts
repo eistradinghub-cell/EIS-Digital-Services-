@@ -356,6 +356,7 @@ Deno.serve(async (request: Request) => {
           currency: String(item.currency ?? "NGN"),
           active: Boolean(item.is_active === true || /available|active/i.test(String(item.status || "")))
         }));
+      for (const item of slipCatalog) serviceAvailability[item.code] = item.active;
       return json({
         success: true,
         provider: "Arewa Smart",
