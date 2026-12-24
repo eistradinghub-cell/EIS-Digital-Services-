@@ -208,10 +208,10 @@ Deno.serve(async(req:Request)=>{
       let checked:any;
       try { checked=await providerFetch(url,token); }
       catch { return reply({success:true,pending:true,status:"unknown",message:"The provider status is temporarily unavailable. Do not submit again."},202,origin); }
-      const p=checked.payload; const d=p?.data&&typeof p.data==="object"?p.data:{};
+      const p=checked.payload; const d=p?.data&&typeof p.data==="object"?p.data:p;
       if(!checked.response.ok||!success(p)) return reply({success:true,pending:true,status:"unknown",message:"The provider has not confirmed a final result yet. Do not submit again."},202,origin);
       const state=String(d.status??p.status??"").toLowerCase();
-      if(["pending","processing","queued","in_progress"].includes(state)) return reply({success:true,pending:true,status:"unknown",message:String(d.comment||p.message||"Your request is still processing.")},202,origin);
+      if(["pending","processing","queued","in_progress","initiated","submitted","awaiting"].includes(state)) return reply({success:true,pending:true,status:"unknown",message:String(d.comment||p.message||"Your request is still processing.")},202,origin);
       if(["failed","rejected","error"].includes(state)) {
         await rpc("wallet_refund_verification",{p_request_id:row.id,p_failure_code:"arewasmart_async_failed"},serviceKey);
         return reply({success:false,refunded:true,status:"failed",message:String(d.comment||p.message||"The request failed and your wallet charge was reversed.")},200,origin);
@@ -249,7 +249,7 @@ Deno.serve(async(req:Request)=>{
     const isVnin=config.code==="S704";
     const isEisGeneratedNinSlip=config.kind==="nin_slip" && ["S701","S702","S703"].includes(config.code);
     const validCac=/^(?:[A-Z]{2,3}[0-9]{5,12}|[0-9]{5,12})$/.test(value);
-    if(config.input==="tracking_id" ? !/^[A-Za-z0-9]{8,40}$/.test(value) : isCac ? !validCac : isTin ? !/^\\d{10}$/.test(value) : isVnin ? !/^[A-Za-z0-9]{16,20}$/.test(value) : !/^\\d{11}$/.test(value)) return reply({error:config.input==="tracking_id"?"Enter a valid enrolment tracking ID (at least 8 letters or numbers).":isCac?"Enter a valid CAC registration number (for example RC123456) or TIN.":isTin?"Enter a valid 10-digit Tax Identification Number (TIN).":isVnin?"Enter a valid 16–20 character VNIN.":"Enter a valid 11-digit NIN or BVN."},400,origin);
+    if(config.input==="tracking_id" ? !/^[A-Za-z0-9]{8,40}$/.test(value) : isCac ? !validCac : isTin ? !/^\\d{10}$/.test(value) : config.input==="phone_number" ? !/^\\d{10,11}$/.test(value) : isVnin ? !/^[A-Za-z0-9]{16,20}$/.test(value) : !/^\\d{11}$/.test(value)) return reply({error:config.input==="tracking_id"?"Enter a valid enrolment tracking ID (at least 8 letters or numbers).":isCac?"Enter a valid CAC registration number (for example RC123456) or TIN.":isTin?"Enter a valid 10-digit Tax Identification Number (TIN).":isVnin?"Enter a valid 16–20 character VNIN.":"Enter a valid 11-digit NIN or BVN."},400,origin);
     let reference="";
     let verificationCost=0;
     if(config.slip && ["nin_slip","bvn_slip"].includes(config.kind)) {
