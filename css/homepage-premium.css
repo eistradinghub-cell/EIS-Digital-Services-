@@ -550,3 +550,13 @@ body:has(#view-home)>.site-header{
   #view-home .home-service-card,#view-home .home-step,#view-home .home-visual-tile,
   #view-home .hero-actions #cta,#view-home .home-help .btn{transition:none!important;transform:none!important}
 }
+/* Keep the preview brand name and descriptor on distinct, readable lines. */
+#view-home .home-visual-brand{display:flex!important;align-items:center!important;gap:10px!important;min-width:0}
+#view-home .home-visual-brand>span:last-child{
+  display:flex!important;min-width:0;flex-direction:column!important;
+  align-items:flex-start!important;justify-content:center!important;gap:3px!important;
+  line-height:1.25!important;
+}
+#view-home .home-visual-brand strong,#view-home .home-visual-brand small{
+  display:block!important;line-height:1.25!important;white-space:normal!important;
+}
