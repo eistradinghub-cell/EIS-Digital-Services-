@@ -220,7 +220,9 @@ async function render() {
         const {data:file,error} = await supabase.storage.from("verification-results").download(row.result_data_path);
         if (error || !file) throw error || new Error("Saved result is unavailable.");
         const raw = JSON.parse(await file.text());
-        const nested = raw?.data && typeof raw.data === "object" ? raw.data : {};\n        const merged = { ...raw, ...nested };\n        const source = merged?.identity_data && typeof merged.identity_data === "object" ? { ...merged.identity_data, ...merged } : merged;
+        const nested = raw?.data && typeof raw.data === "object" ? raw.data : {};
+        const merged = { ...raw, ...nested };
+        const source = merged?.identity_data && typeof merged.identity_data === "object" ? { ...merged.identity_data, ...merged } : merged;
         const values = {
           "First name":source?.firstName||source?.first_name||source?.firstname,
           "Middle name":source?.middleName||source?.middle_name||source?.middlename,
