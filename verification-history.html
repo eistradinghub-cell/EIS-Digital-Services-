@@ -12,7 +12,7 @@ body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,"Segoe U
 a{color:inherit}
 .topbar{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1100px)/2));gap:16px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--navy);font-weight:800;letter-spacing:-.3px}
-.brand-mark{width:36px;height:36px;border-radius:9px;background:var(--teal);display:grid;place-items:center;color:#fff;font-size:18px}
+.brand-mark{width:36px;height:36px;border-radius:9px;background:var(--teal);display:grid;place-items:center;color:#fff;font-size:18px}.brand-mark.site-logo{display:block;object-fit:contain;background:transparent;border-radius:0}
 .brand small{display:block;font-size:10px;color:var(--muted);font-weight:550;letter-spacing:0}
 .back{display:inline-flex;align-items:center;gap:7px;color:var(--teal-dark);text-decoration:none;font-size:13px;font-weight:700}
 main{width:min(100% - 28px,1060px);margin:34px auto 60px}
@@ -208,7 +208,7 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="dashboard.html"><span class="brand-mark" aria-hidden="true">E</span><span>EIS<small>Digital Services</small></span></a>
+  <a class="brand" href="dashboard.html"><span class="brand-mark" id="site-logo-placeholder" aria-hidden="true">E</span><span>EIS<small>Digital Services</small></span></a>
   <a class="back" href="dashboard.html">← Back to Dashboard</a>
 </header>
 <main>
@@ -245,6 +245,48 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
 import { supabase } from "./js/supabase.js";
 
 const $ = id => document.getElementById(id);
+
+async function applyVerificationPageLogo() {
+  const placeholder = document.getElementById("site-logo-placeholder");
+  if (!placeholder) return;
+
+  try {
+    const { data, error } = await supabase
+      .from("site_settings")
+      .select("setting_value")
+      .eq("setting_key", "site_logo")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    let setting = data?.setting_value;
+    if (typeof setting === "string") {
+      try { setting = JSON.parse(setting); } catch (_) {}
+    }
+
+    const logoUrl = typeof setting === "string"
+      ? setting
+      : setting?.url || setting?.publicUrl || setting?.public_url || "";
+
+    if (!logoUrl) return;
+
+    const logo = document.createElement("img");
+    logo.className = "brand-mark site-logo";
+    logo.src = logoUrl;
+    logo.alt = "EIS Digital Services";
+    logo.width = 36;
+    logo.height = 36;
+    logo.style.cssText = "display:block;width:36px;height:36px;object-fit:contain;border-radius:0;background:transparent";
+    logo.addEventListener("error", () => logo.replaceWith(placeholder), { once: true });
+    placeholder.replaceWith(logo);
+  } catch (error) {
+    console.warn("Website logo could not be loaded on verification history:", error);
+  }
+}
+
+applyVerificationPageLogo();
+
+
 let currentUser = null;
 let requests = [];
 let serviceNames = {};
