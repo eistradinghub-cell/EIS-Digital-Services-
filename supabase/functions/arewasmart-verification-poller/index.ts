@@ -43,7 +43,9 @@ async function rpc(name: string, args: Record<string, unknown>, serviceKey: stri
 }
 
 function providerSuccess(payload: any) {
-  return payload?.status === "success" || payload?.status === true || payload?.success === true;
+  const status = String(payload?.status ?? "").toLowerCase();
+  return ["success", "completed", "successful", "approved", "resolved", "true"].includes(status) ||
+    payload?.status === true || payload?.success === true;
 }
 
 function flattenRows(value: any): any[] {
@@ -124,7 +126,14 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
     const remote = String(data?.file_url || data?.nin_slip_url || "").trim();
     if (remote) {
       const url = new URL(remote);
-      if (!["api.arewasmart.com.ng", "arewasmart.com.ng"].includes(url.hostname)) {
+      const allowedHosts = new Set([
+        "api.arewasmart.com.ng",
+        "arewasmart.com.ng",
+        "storage.arewasmart.com",
+        "staff.arewasmart.com"
+      ]);
+      if (url.protocol !== "https:" || url.username || url.password || url.port ||
+          !allowedHosts.has(url.hostname.toLowerCase())) {
         throw new Error("Provider returned an unsupported document host.");
       }
       const response = await fetch(url, {
@@ -196,8 +205,10 @@ async function processRequest(row: any, token: string, serviceKey: string) {
   }
 
   const payload = checked.payload;
-  const data = payload?.data && typeof payload.data === "object" ? payload.data : {};
-  const state = String(data.status ?? payload?.status ?? payload?.success ?? "").toLowerCase();
+  // Some Arewa status endpoints wrap the result in data; NIN IPE may return
+  // its status fields at the top level. Preserve either response shape.
+  const data = payload?.data && typeof payload.data === "object" ? payload.data : payload;
+  const state = String(data?.status ?? payload?.status ?? payload?.success ?? "").toLowerCase();
 
   if (!checked.response.ok || !payload || !providerSuccess(payload)) {
     if (["failed", "rejected", "error", "cancelled", "declined"].includes(state) || payload?.success === false || payload?.status === false) {
