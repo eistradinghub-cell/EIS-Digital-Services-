@@ -308,6 +308,12 @@ Deno.serve(async(req:Request)=>{
       if(!lookup.ok||!row) return reply({error:"Request status could not be found."},404,origin);
       if(row.status==="succeeded") {
         const savedData=row.result_data_path?await loadStoredResult(String(row.result_data_path),serviceKey):null;
+        if(savedData&&typeof savedData==="object") {
+          savedData.request_id=row.id;
+          savedData.result_storage_path=row.result_storage_path||null;
+          savedData.result_filename=row.result_filename||null;
+          savedData.result_mime_type=row.result_mime_type||null;
+        }
         return reply({
           success:true,verified:true,status:"succeeded",request_id:row.id,wallet_charged:row.wallet_charged!==false,
           progress_message:row.progress_message||"Your verification is ready.",
@@ -328,7 +334,14 @@ Deno.serve(async(req:Request)=>{
         if(savedData?.eis_generated_slip===true) {
           try {
             const providerCost=await getProviderPrice({code:"610"},token);
-            const settled=await rpc("wallet_complete_arewasmart_verification",{
+            if(isEisGeneratedNinSlip) {
+      delete resultData.pdf_base64;
+      resultData.request_id=requestId;
+      resultData.result_storage_path=stored.pdfPath;
+      resultData.result_filename=stored.filename;
+      resultData.result_mime_type="application/pdf";
+    }
+    const settled=await rpc("wallet_complete_arewasmart_verification",{
               p_request_id:row.id,
               p_provider_reference:String(row.provider_reference),
               p_provider_cost:providerCost,
