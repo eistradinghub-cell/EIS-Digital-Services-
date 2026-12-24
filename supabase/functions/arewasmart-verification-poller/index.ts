@@ -162,6 +162,7 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
   const patch: Record<string, unknown> = {
     result_data_path: jsonPath,
     last_provider_status: "completed",
+    last_provider_check_at: new Date().toISOString(),
     next_provider_check_at: null,
     updated_at: new Date().toISOString(),
     progress_message: pdfPath ? "Arewa Smart has completed your request. Your PDF result is ready to view and download." : "Arewa Smart has completed your request. Your information result is ready to view."
@@ -187,6 +188,7 @@ async function updatePending(row: any, message: string, providerStatus: string, 
   const patch = {
     last_provider_status: providerStatus.slice(0, 80),
     progress_message: message.slice(0, 300),
+    last_provider_check_at: new Date().toISOString(),
     next_provider_check_at: new Date(Date.now() + delay * 1000).toISOString(),
     updated_at: new Date().toISOString()
   };
