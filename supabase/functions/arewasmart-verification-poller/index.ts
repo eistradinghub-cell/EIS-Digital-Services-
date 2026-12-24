@@ -296,7 +296,7 @@ Deno.serve(async (request: Request) => {
           serviceKey,
           "PATCH",
           {
-            progress_message: "EIS encountered a temporary status-check issue. Your request is محفوظ and will be checked again.",
+            progress_message: "EIS encountered a temporary status-check issue. Your request is safe and will be checked again.",
             next_provider_check_at: new Date(Date.now() + delay * 1000).toISOString()
           }
         ).catch(() => null);
