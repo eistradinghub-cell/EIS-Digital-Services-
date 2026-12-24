@@ -32,13 +32,26 @@ export async function onRequestGet({ request, env }) {
 
     const serviceIds = [...new Set(Object.values(requestDetails)
       .map(item => String(item.service_id || "")).filter(Boolean))];
+    let customerDisplayNames = {};
     if (serviceIds.length) {
       const inList = serviceIds.map(id => encodeURIComponent(id)).join(",");
-      const serviceResponse = await walletRest(env,
-        "services?id=in.(" + inList + ")&select=id,name");
+      const [serviceResponse, displayNameResponse] = await Promise.all([
+        walletRest(env, "services?id=in.(" + inList + ")&select=id,name"),
+        walletRest(env, "site_settings?setting_key=eq.service_display_names&select=setting_value")
+      ]);
       if (serviceResponse.ok) {
         for (const service of await serviceResponse.json()) {
           if (service?.id && service?.name) serviceNames[String(service.id)] = String(service.name);
+        }
+      }
+      if (displayNameResponse.ok) {
+        const settings = await displayNameResponse.json();
+        let value = settings?.[0]?.setting_value;
+        if (typeof value === "string") {
+          try { value = JSON.parse(value); } catch { value = {}; }
+        }
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+          customerDisplayNames = value;
         }
       }
     }
@@ -48,12 +61,14 @@ export async function onRequestGet({ request, env }) {
       transactions: rows.map(row => {
         const requestId = String(row.metadata?.request_id || "");
         const request = requestDetails[requestId];
+        const serviceId = String(request?.service_id || "");
         const serviceName = String(
-          serviceNames[String(request?.service_id || "")] ||
+          customerDisplayNames[serviceId] ||
+          serviceNames[serviceId] ||
           request?.safe_result?.service_name ||
           row.metadata?.service_name ||
           ""
-        ).trim();
+        ).replace(/\\s*\\([^)]*\\)/g, "").replace(/\\s+/g, " ").trim();
         let description = String(row.description || row.entry_type || "Wallet transaction");
 
         if (row.entry_type === "topup") {
