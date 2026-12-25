@@ -204,13 +204,20 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
   .filter{font-size:9px;padding:7px 2px}
 }
 
+.history-back-row{display:flex;align-items:center;justify-content:flex-start;margin:-5px 0 20px}
+.history-back{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 14px;border:1px solid #d7e3e1;border-radius:8px;background:#fff;color:#28615b;text-decoration:none;font-size:13px;font-weight:650;line-height:1.2;transition:background .15s ease,border-color .15s ease,transform .15s ease}
+.history-back:hover{background:#f5faf9;border-color:#b9d2ce;transform:translateX(-2px)}
+.history-back:focus-visible{outline:3px solid rgba(22,132,119,.2);outline-offset:2px}
+.history-back>span:first-child{font-size:17px;line-height:1}
+@media(max-width:620px){.history-back-row{margin:-3px 0 15px}.history-back{min-height:38px;padding:8px 12px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.history-back{transition:none}.history-back:hover{transform:none}}
+
 </style>
     <link rel="stylesheet" href="css/shared-navigation.css?v=4">
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="dashboard.html"><span class="brand-mark" id="site-logo-placeholder" aria-hidden="true">E</span><span>EIS<small>Digital Services</small></span></a>
-  <a class="back" href="dashboard.html">← Back to Dashboard</a>
 </header>
 <main>
   <div class="heading">
@@ -222,6 +229,12 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
     <div class="summary-card"><span>Completed</span><strong id="count-completed">—</strong></div>
     <div class="summary-card"><span>Needs attention</span><strong id="count-attention">—</strong></div>
   </section>
+  <div class="history-back-row">
+    <a class="history-back" href="dashboard.html">
+      <span aria-hidden="true">←</span>
+      <span>Back to Dashboard</span>
+    </a>
+  </div>
   <section class="panel">
     <div class="toolbar">
       <h2>Verification history</h2>
