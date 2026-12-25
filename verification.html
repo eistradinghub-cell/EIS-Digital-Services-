@@ -908,11 +908,21 @@ async function buildIpeClearancePdf(data){
   visit(data);
   const allText=texts.join("\n");
   const pick=(...keys)=>{
+    const groups={
+      firstname:["firstname","givenname","forename"],
+      middlename:["middlename","othername"],
+      lastname:["lastname","surname","familyname"],
+      fullname:["fullname","applicantname","customername","nameonnin"],
+      trackingid:["trackingid","trackingnumber","enrolmenttrackingid","enrollmenttrackingid"]
+    };
     for(const key of keys){
       const normalized=key.toLowerCase().replace(/[^a-z0-9]/g,"");
+      const accepted=[normalized,...(groups[normalized]||[])];
       for(const layer of layers){
         for(const [actual,value] of Object.entries(layer)){
-          if(actual.toLowerCase().replace(/[^a-z0-9]/g,"")===normalized&&value!==null&&value!==undefined&&typeof value!=="object"&&String(value).trim())return String(value).trim();
+          const actualKey=actual.toLowerCase().replace(/[^a-z0-9]/g,"");
+          const matches=accepted.some(alias=>actualKey===alias || (alias.length>5 && actualKey.endsWith(alias)));
+          if(matches&&value!==null&&value!==undefined&&typeof value!=="object"&&String(value).trim())return String(value).trim();
         }
       }
     }
