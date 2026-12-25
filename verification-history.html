@@ -396,6 +396,63 @@ h1{font-size:clamp(27px,4vw,36px);font-weight:800;letter-spacing:-1.15px;line-he
  .summary-card:hover,.request:hover,.action:hover,.refresh:hover{transform:none}
 }
 
+
+
+/* Match Verification History colours to the Verification Services page */
+:root{
+ --navy:#14274e;--teal:#16857a;--teal-dark:#116c63;
+ --ink:#1d3038;--muted:#68777d;--line:#e1e8e7;--surface:#fff;--page:#f5f7f7;
+ --green:#28784f;--green-bg:#edf8f0;
+ --amber:#95620a;--amber-bg:#fff5df;
+ --red:#b42318;--red-bg:#fff1f0;
+}
+body{background:#f5f7f7;color:#1d3038}
+.topbar{border-bottom-color:#e1e8e7}
+.brand{color:#14274e}
+.brand-mark{background:#16857a}
+.back,.refresh{color:#116c63}
+.refresh{border-color:#d7e3e1;background:#fff}
+.refresh:hover{background:#f5faf9;border-color:#b9d2ce}
+.heading h1,.toolbar h2,.service-name,.events-title,.empty strong{color:#14274e}
+.heading p,.meta,.empty,.loading{color:#68777d}
+.summary-card{box-shadow:0 5px 16px rgba(20,39,48,.055)}
+.summary-card:nth-child(1){color:#146e78;background:linear-gradient(135deg,#e9f8f7 0%,#d9f0ef 100%);border-color:#c8e9e5}
+.summary-card:nth-child(1):before{color:#137d82;background:rgba(255,255,255,.72)}
+.summary-card:nth-child(2){color:#18794e;background:linear-gradient(135deg,#effaf2 0%,#dcf3e4 100%);border-color:#ccebd5}
+.summary-card:nth-child(2):before{color:#16834e;background:rgba(255,255,255,.76)}
+.summary-card:nth-child(3){color:#98620c;background:linear-gradient(135deg,#fff8e9 0%,#ffedcf 100%);border-color:#f4dfb7}
+.summary-card:nth-child(3):before{color:#a86c0a;background:rgba(255,255,255,.78)}
+.summary-card:hover{box-shadow:0 9px 20px rgba(20,39,78,.09)}
+.panel{border-color:#e1e8e7;background:#fff}
+.toolbar{border-bottom-color:#e1e8e7}
+.reference-search{border-color:#dce7e4;background:#fbfdfc;color:#116c63}
+.reference-search:focus-within{border-color:#16857a;box-shadow:0 0 0 3px rgba(22,133,122,.10)}
+.filter{background:#f2f6f5;color:#5d6d72;border-color:transparent}
+.filter:hover{background:#f5faf9;border-color:#cbded9}
+.filter[aria-pressed=true]{background:#e8f4f1;color:#116c63;border-color:#cce3dd}
+.request{border-color:#e1e8e7;background:#fff}
+.request:hover{border-color:#b9d2ce;box-shadow:0 8px 20px rgba(20,70,65,.08)}
+.service-name{color:#14274e}
+.status{background:#fff5df;color:#95620a}
+.status.processing,.status.unknown{background:#fff5df;color:#95620a}
+.status.succeeded{background:#eaf7ef;color:#18794e}
+.status.failed{background:#fff0ef;color:#a33c37}
+.progress{background:#f1f7f6;color:#496761}
+.amount{color:#14274e}
+.action{border-color:#cbdad7;color:#116c63;background:#fff}
+.action:hover{background:#f5faf9;border-color:#b9d2ce}
+.action.primary{background:#16857a;border-color:#16857a;color:#fff}
+.action.primary:hover{background:#116c63;border-color:#116c63}
+.events,.result-fields{border-top-color:#e1e8e7}
+.result-field{border-color:#e1e8e7;background:#fbfcfc}
+.result-field span{color:#68777d}
+.result-field strong{color:#1d3038}
+.event{border-left-color:#d7e4e1}
+.event:before{background:#16857a}
+.event p{color:#53646b}
+.event time{color:#8a979c}
+.notice{background:#f1f7f6;color:#496761}
+
 </style>
     <link rel="stylesheet" href="css/shared-navigation.css?v=4">
 </head>
