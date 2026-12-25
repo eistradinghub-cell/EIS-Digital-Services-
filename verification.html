@@ -881,23 +881,116 @@ async function buildEisIdentityCopyPdf(data){
  return doc.output("blob");
 }
 async function buildIpeClearancePdf(data){
- const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
- const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
- const navy=[20,39,78],teal=[22,133,122],muted=[103,115,128],ink=[34,45,59],pale=[244,247,249];
- const pick=(...keys)=>{for(const k of keys){const v=data?.[k];if(v!==undefined&&v!==null&&String(v).trim())return String(v).trim();}return "";};
- const tracking=pick("tracking_id","trackingId","enrolment_tracking_id","enrollment_tracking_id");
- const reference=pick("reference","trx_ref","transaction_ref","provider_reference");
- const note=pick("comment","response","message")||"IPE clearance completed successfully.";
- const completed=pick("completed_at","updated_at","submission_date","created_at")||new Date().toISOString();
- doc.setFillColor(255,255,255);doc.rect(0,0,210,297,"F");doc.setFillColor(...navy);doc.rect(0,0,210,37,"F");doc.setFillColor(...teal);doc.rect(0,37,210,2.2,"F");
- doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(16);doc.text("EIS DIGITAL SERVICES",16,17);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("NIN IPE CLEARANCE",16,25);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("COMPLETED",194,19,{align:"right"});
- doc.setFillColor(235,247,243);doc.roundedRect(16,51,178,25,2,2,"F");doc.setTextColor(...teal);doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text("IPE CLEARANCE COMPLETED",24,66);
- doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text("CLEARANCE DETAILS",18,94);doc.setDrawColor(...teal);doc.setLineWidth(.7);doc.line(18,98,192,98);
- const fields=[["SERVICE","NIN IPE Clearance"],["ENROLMENT TRACKING ID",tracking],["PROVIDER REFERENCE",reference],["PROVIDER","Arewa Smart"],["STATUS","Completed"],["COMPLETION DATE",completed],["PROVIDER UPDATE",note]].filter(([,v])=>v);
- let y=113;for(const [label,value] of fields){doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text(label,20,y);doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(9);const lines=doc.splitTextToSize(String(value),164).slice(0,3);doc.text(lines,20,y+7);y+=Math.max(19,8*lines.length+10);}
- doc.setFillColor(...pale);doc.roundedRect(16,250,178,19,2,2,"F");doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text("EIS REQUEST REFERENCE",22,258);doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(String(pick("request_id")||"Not available").slice(0,64),22,264);
- doc.setTextColor(150,60,52);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("EIS-GENERATED CLEARANCE RECORD — NOT AN OFFICIAL NIMC DOCUMENT",105,282,{align:"center"});doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.text("Generated "+new Date().toLocaleDateString(),194,290,{align:"right"});
- return doc.output("blob");
+  const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
+  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  const C={
+    navy:[20,39,78],teal:[22,133,122],tealDark:[17,108,99],
+    ink:[35,49,60],muted:[105,120,128],line:[224,233,231],
+    pale:[243,248,247],white:[255,255,255],green:[39,120,79],
+    greenPale:[235,247,240],red:[148,72,62]
+  };
+  const W=210,H=297,L=17,R=193,CONTENT=176;
+  const pick=(...keys)=>{
+    for(const key of keys){
+      const value=data?.[key];
+      if(value!==undefined&&value!==null&&String(value).trim()) return String(value).trim();
+    }
+    return "";
+  };
+  const first=pick("firstName","first_name","firstname");
+  const middle=pick("middleName","middle_name","middlename");
+  const last=pick("lastName","last_name","surname");
+  const applicant=pick("applicant_name","full_name","fullName","name") || [first,middle,last].filter(Boolean).join(" ");
+  const tracking=pick("tracking_id","trackingId","enrolment_tracking_id","enrollment_tracking_id");
+  const reference=pick("provider_reference","reference","trx_ref","transaction_ref","transaction_reference");
+  const requestRef=pick("request_reference","eis_reference","request_id") || "Not available";
+  const completedRaw=pick("completed_at","updated_at","submission_date","created_at") || new Date().toISOString();
+  const completedDate=new Date(completedRaw);
+  const completed=Number.isNaN(completedDate.getTime())?completedRaw:completedDate.toLocaleString("en-NG",{dateStyle:"long",timeStyle:"short"});
+  const note=pick("comment","response","message","provider_update") || "The IPE Clearance request was marked as completed.";
+  const mask=(value)=>{const s=String(value||"").replace(/\s/g,"");return s.length>4?"••••••"+s.slice(-4):s;};
+  const nin=pick("nin","NIN");
+  const details=[
+    ["APPLICANT NAME",applicant],
+    ["SERVICE","NIN IPE Clearance"],
+    ["ENROLMENT TRACKING ID",tracking],
+    ["PROVIDER REFERENCE",reference],
+    ["PROVIDER","Arewa Smart"],
+    ["NIN",nin?mask(nin):""],
+    ["COMPLETION DATE",completed],
+    ["EIS REQUEST REFERENCE",requestRef]
+  ].filter(([,v])=>v);
+  const drawHeader=()=>{
+    doc.setFillColor(...C.navy);doc.rect(0,0,W,43,"F");
+    doc.setFillColor(...C.teal);doc.rect(0,43,W,2.2,"F");
+    doc.setFillColor(...C.teal);doc.roundedRect(L,10,16,16,3,3,"F");
+    doc.setTextColor(...C.white);doc.setFont("helvetica","bold");doc.setFontSize(12);
+    doc.text("EIS",L+8,20.5,{align:"center"});
+    doc.setTextColor(...C.white);doc.setFont("helvetica","bold");doc.setFontSize(13);
+    doc.text("EIS DIGITAL SERVICES",38,16);
+    doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(211,225,230);
+    doc.text("IDENTITY SERVICES  |  CLEARANCE RECORD",38,23);
+    doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(210,231,228);
+    doc.text("CUSTOMER DOCUMENT",R,15,{align:"right"});
+    doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(210,231,228);
+    doc.text("IPE CLEARANCE",R,22,{align:"right"});
+  };
+  const drawFooter=(page,total)=>{
+    doc.setDrawColor(...C.line);doc.setLineWidth(.35);doc.line(L,282,R,282);
+    doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(...C.muted);
+    doc.text("EIS Digital Services  |  Customer clearance record",L,288);
+    doc.text("Page "+page+" of "+total,R,288,{align:"right"});
+    doc.setFont("helvetica","bold");doc.setFontSize(6.2);doc.setTextColor(...C.red);
+    doc.text("EIS-GENERATED RECORD - NOT AN OFFICIAL NIMC DOCUMENT",W/2,294,{align:"center"});
+  };
+  const sectionTitle=(label,y)=>{
+    doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(...C.navy);
+    doc.text(label,L,y);
+    doc.setDrawColor(...C.teal);doc.setLineWidth(.65);doc.line(L,y+3,R,y+3);
+  };
+  const drawField=(label,value,y)=>{
+    const valueLines=doc.splitTextToSize(String(value),CONTENT-8);
+    const rowH=Math.max(17,8+valueLines.length*4.5);
+    doc.setFillColor(...C.white);doc.setDrawColor(...C.line);doc.setLineWidth(.25);
+    doc.roundedRect(L,y,CONTENT,rowH,2,2,"FD");
+    doc.setFont("helvetica","bold");doc.setFontSize(6.4);doc.setTextColor(...C.muted);
+    doc.text(label,L+5,y+5.2);
+    doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(...C.ink);
+    doc.text(valueLines,L+5,y+10.3);
+    return y+rowH+3;
+  };
+
+  drawHeader();
+  doc.setFillColor(...C.greenPale);doc.roundedRect(L,55,CONTENT,25,3,3,"F");
+  doc.setFillColor(...C.green);doc.circle(L+10,67.5,4,"F");
+  doc.setDrawColor(...C.white);doc.setLineWidth(.9);
+  doc.line(L+8.1,67.5,L+9.6,69);doc.line(L+9.6,69,L+12.1,65.8);
+  doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(...C.green);
+  doc.text("CLEARANCE COMPLETED",L+19,66.5);
+  doc.setFont("helvetica","normal");doc.setFontSize(7.2);doc.setTextColor(...C.muted);
+  doc.text("Your IPE Clearance request has been marked as completed.",L+19,72.5);
+
+  sectionTitle("CLEARANCE INFORMATION",93);
+  let y=101;
+  for(const [label,value] of details){
+    const lines=doc.splitTextToSize(String(value),CONTENT-10);
+    const h=Math.max(17,8+lines.length*4.5);
+    if(y+h>270){
+      drawFooter(1,2);doc.addPage();drawHeader();y=55;
+      sectionTitle("CLEARANCE INFORMATION - CONTINUED",y);y+=8;
+    }
+    y=drawField(label,value,y);
+  }
+  if(y+25>270){drawFooter(1,2);doc.addPage();drawHeader();y=58;}
+  doc.setFillColor(...C.pale);doc.roundedRect(L,y+2,CONTENT,Math.max(24,Math.min(40,8+doc.splitTextToSize(note,CONTENT-12).length*4.5)),3,3,"F");
+  doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(...C.navy);
+  doc.text("PROVIDER UPDATE",L+6,y+9);
+  doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(...C.ink);
+  const noteLines=doc.splitTextToSize(note,CONTENT-12);
+  doc.text(noteLines.slice(0,5),L+6,y+15);
+  const pages=doc.getNumberOfPages();
+  for(let page=1;page<=pages;page++){doc.setPage(page);drawFooter(page,pages);}
+  return doc.output("blob");
 }
 function addIpeClearanceDownload(data,container){
  const link=document.createElement("a");link.href="#";link.textContent="Preparing IPE Clearance PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
