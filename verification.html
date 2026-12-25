@@ -474,60 +474,6 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
   #request-panel .selected-service-heading h2#selected-service-title{font-size:19px}
 }
 
-
-/* Premium verification-requests access card */
-.requests-access{
-  position:relative;isolation:isolate;overflow:hidden;
-  display:flex;align-items:center;justify-content:space-between;gap:22px;
-  margin:18px 0 20px;padding:22px 24px;
-  border:1px solid #d7e9e4;border-radius:16px;
-  background:linear-gradient(115deg,#ffffff 0%,#f5fbf9 58%,#edf7f4 100%);
-  box-shadow:0 9px 26px rgba(20,55,72,.065);
-  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease
-}
-.requests-access:after{
-  content:"";position:absolute;z-index:-1;right:-48px;top:-78px;
-  width:205px;height:205px;border-radius:50%;
-  background:radial-gradient(circle,rgba(22,133,122,.12),rgba(22,133,122,0) 70%);
-  pointer-events:none
-}
-.requests-access:hover{border-color:#bfded5;box-shadow:0 13px 30px rgba(20,70,65,.09);transform:translateY(-2px)}
-.requests-access-copy{position:relative;min-width:0;padding-left:54px}
-.requests-access-copy:before{
-  content:"↗";position:absolute;left:0;top:2px;
-  display:grid;place-items:center;width:40px;height:40px;
-  border:1px solid #cce7df;border-radius:12px;
-  background:linear-gradient(145deg,#e8f7f3,#d9efe8);
-  color:#14796f;font-size:21px;font-weight:800
-}
-.requests-access h2{margin:0 0 6px;color:#14274e;font-size:17px;font-weight:800;letter-spacing:-.35px;line-height:1.3}
-.requests-access p{max-width:610px;margin:0;color:#687982;font-size:12px;line-height:1.6}
-.requests-access-link{
-  position:relative;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:10px;
-  min-height:43px;padding:0 17px;border:1px solid #16857a;border-radius:10px;
-  background:linear-gradient(135deg,#16857a,#116d65);color:#fff;
-  text-decoration:none;font-size:12px;font-weight:750;white-space:nowrap;
-  box-shadow:0 5px 12px rgba(22,133,122,.17);
-  transition:transform .18s ease,box-shadow .18s ease,background .18s ease
-}
-.requests-access-link:hover{background:linear-gradient(135deg,#11766d,#0e625b);box-shadow:0 8px 17px rgba(22,133,122,.22);transform:translateY(-1px)}
-.requests-access-link svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
-.requests-access-link:hover svg{transform:translateX(3px)}
-.requests-access-link:focus-visible{outline:3px solid rgba(22,133,122,.22);outline-offset:3px}
-@media(max-width:600px){
- .requests-access{align-items:flex-start;flex-direction:column;gap:15px;margin:14px 0;padding:17px 15px;border-radius:14px}
- .requests-access-copy{padding-left:47px}
- .requests-access-copy:before{width:36px;height:36px;border-radius:11px;font-size:19px}
- .requests-access h2{font-size:15px;margin-bottom:5px}
- .requests-access p{font-size:11px;line-height:1.5}
- .requests-access-link{width:100%;min-height:41px;padding:0 14px;font-size:11px}
-}
-@media(max-width:360px){
- .requests-access{padding:15px 12px;gap:13px}
- .requests-access h2{font-size:14px}
- .requests-access p{font-size:10px}
-}
-
 </style>
     <link rel="stylesheet" href="css/shared-navigation.css?v=4">
 </head>
