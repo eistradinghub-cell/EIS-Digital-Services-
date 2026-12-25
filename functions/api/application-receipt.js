@@ -84,8 +84,9 @@ export async function onRequestPost({ request, env }) {
     const submittedAt = new Date(application.created_at).toLocaleString("en-NG", {
       dateStyle: "long",
       timeStyle: "short",
-      timeZone: "Africa/Lagos"
-    });
+      timeZone: "Africa/Lagos",
+      hour12: true
+    }).replace(/\b(am|pm)\b/i, part => part.toUpperCase());
     const serviceName = String(application.service_name || "Requested service");
     const safeName = escapeHtml(customerName);
     const safeService = escapeHtml(serviceName);
