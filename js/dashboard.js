@@ -139,16 +139,40 @@ function preloadVerificationPages() {
                     refreshStyle.textContent = "html,body{overscroll-behavior-y:auto!important;touch-action:pan-y pinch-zoom!important}";
                     frameDocument.head?.appendChild(refreshStyle);
                 }
-                if (!frameDocument || frame.dataset.backHandlerReady === "true") return;
-                frame.dataset.backHandlerReady = "true";
-                frameDocument.querySelectorAll("a.customer-category-back, a.brand[href]").forEach(link => {
-                    link.addEventListener("click", event => {
-                        const href = link.getAttribute("href") || "";
-                        if (!link.classList.contains("customer-category-back") && !/dashboard\.html(?:$|[?#])/.test(href)) return;
-                        event.preventDefault();
-                        event.stopPropagation();
-                        window.parent.EISDashboard?.closeVerificationPage();
-                    });
+                if (!frameDocument || frameDocument.__eisBackNavigationReady) return;
+                frameDocument.__eisBackNavigationReady = true;
+                // Delegate from the document so Back remains active after
+                // BFCache restoration and any later page-content rebuild.
+                frameDocument.addEventListener("click", event => {
+                    const link = event.target.closest("a.customer-category-back, a.brand[href]");
+                    if (!link) return;
+                    const href = link.getAttribute("href") || "";
+                    if (!link.classList.contains("customer-category-back") && !/dashboard\\.html(?:$|[?#])/.test(href)) return;
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    try {
+                        const dashboard = window.parent?.EISDashboard;
+                        if (typeof dashboard?.closeVerificationPage === "function") {
+                            dashboard.closeVerificationPage();
+                            return;
+                        }
+                    } catch (error) {
+                        console.warn("Dashboard Back action is not ready; using direct navigation.", error);
+                    }
+
+                    // Do not swallow the tap if the dashboard API is temporarily
+                    // unavailable while the browser is restoring the page.
+                    try {
+                        window.parent.location.assign(new URL("dashboard.html", window.parent.location.href).href);
+                    } catch (error) {
+                        console.warn("Parent dashboard navigation failed; using the frame fallback.", error);
+                        window.location.assign(new URL("dashboard.html", window.location.href).href);
+                    }
+                });
+                frameDocument.defaultView?.addEventListener("pageshow", () => {
+                    // The delegated click handler remains attached across BFCache.
+                    // The click handler itself checks the parent API at tap time.
                 });
             } catch (error) {
                 console.warn("Verification page navigation could not be connected to the dashboard.", error);
