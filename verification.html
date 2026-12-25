@@ -543,6 +543,7 @@ $("page-copy").textContent = type === "tin" ? "Verify an individual or corporate
 
 let currentUser = null;
 let serviceCardImageSettings = {};
+let serviceCardImagesLoaded = false;
 let serviceDisplayNames = {};
 let walletBalanceValue = "Checking…";
 let walletBalanceVisible = true;
@@ -1013,6 +1014,9 @@ function addConfiguredTemplateDownload(data,container,template,key){
 }
 
 function serviceCardArtwork(name, serviceId) {
+  // Never paint the legacy artwork while the current Supabase image settings
+  // are unknown. The first service-card render happens only after this flag is set.
+  if (!serviceCardImagesLoaded) return null;
   const custom = serviceId ? serviceCardImageSettings[serviceId] : null;
   const key = String(name || "").toLowerCase();
   let src = "";
@@ -1729,36 +1733,47 @@ async function initialize() {
   currentUser = user;
   setupWalletBalanceVisibility();
 
-  // Begin provider and artwork requests immediately without blocking the
-  // first visible service list.
+  // Load the current service artwork settings before rendering any service card.
+  // This prevents legacy/default images from flashing while Supabase is still
+  // returning the images most recently assigned by the Super Admin.
   const providerCatalogPromise = supabase.functions
     .invoke("arewasmart-identity-services", { body: { action: "catalog" } })
     .catch(() => ({ data: null, error: true }));
   const imageSettingsPromise = supabase.from("site_settings").select("setting_value")
     .eq("setting_key", "service_card_images").maybeSingle();
 
-  const [{ data, error: serviceError }, { data: nameSetting, error: nameError }] = await Promise.all([
+  const [
+    { data, error: serviceError },
+    { data: nameSetting, error: nameError },
+    imageSettingsResult
+  ] = await Promise.all([
     supabase.from("services").select("id,name,price,is_enabled").in("name", names),
-    supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle()
+    supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle(),
+    imageSettingsPromise
   ]);
+
   if(nameError) console.warn("Verification display names unavailable:",nameError);
   let nameValue=nameSetting?.setting_value;
   if(typeof nameValue==="string"){try{nameValue=JSON.parse(nameValue)}catch(_){nameValue={}}}
   serviceDisplayNames=nameValue&&typeof nameValue==="object"&&!Array.isArray(nameValue)?nameValue:{};
-  const services = !serviceError && Array.isArray(data) ? data : [];
 
-  // Show actual service names and prices as soon as the first-party database
-  // responds. Provider availability is checked in parallel before enabling use.
-  renderVerificationServiceOptions(services, null, {});
-
-  const [providerCatalog, imageSettingsResult] = await Promise.all([providerCatalogPromise, imageSettingsPromise]);
   if (imageSettingsResult.error) {
-    console.warn("Service card images could not be loaded; using existing artwork:", imageSettingsResult.error);
+    console.warn("Service card images could not be loaded; custom artwork is withheld to avoid showing stale images:", imageSettingsResult.error);
     serviceCardImageSettings = {};
+    serviceCardImagesLoaded = false;
   } else {
     const imageValue = imageSettingsResult.data?.setting_value;
     serviceCardImageSettings = imageValue && typeof imageValue === "object" && !Array.isArray(imageValue) ? imageValue : {};
+    serviceCardImagesLoaded = true;
   }
+
+  const services = !serviceError && Array.isArray(data) ? data : [];
+
+  // Render once the current Supabase artwork mapping is ready. Provider status
+  // is applied in a second pass and never replaces the selected card images.
+  renderVerificationServiceOptions(services, null, {});
+
+  const providerCatalog = await providerCatalogPromise;
   const providerAvailability = providerCatalog?.data?.success === true && providerCatalog.data.availability && typeof providerCatalog.data.availability === "object"
     ? providerCatalog.data.availability
     : Object.fromEntries(serviceCatalog.map(item => [item.name, false]));
@@ -1774,8 +1789,8 @@ async function initialize() {
   $("service-options").removeAttribute("data-load-error");
   await loadBalance();
 }
-// Render the known service choices before authentication and network requests finish.
-renderVerificationServiceOptions([], null, {});
+// Keep the initial loading message visible until the current Supabase image
+// assignments have been loaded; do not pre-render cards with legacy artwork.
 initialize();
 </script>
 </body>
