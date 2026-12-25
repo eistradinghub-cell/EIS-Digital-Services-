@@ -72,12 +72,13 @@ function formatTime(dateValue) {
 
     if (Number.isNaN(date.getTime())) return '';
 
-    return date.toLocaleString([], {
+    return date.toLocaleString('en-NG', {
         hour: '2-digit',
         minute: '2-digit',
         day: 'numeric',
-        month: 'short'
-    });
+        month: 'short',
+        hour12: true
+    }).replace(/\b(am|pm)\b/i, part => part.toUpperCase());
 }
 
 /* =========================================
