@@ -1102,12 +1102,23 @@ async function buildIpeClearancePdf(data){
   return doc.output("blob");
 }
 function addIpeClearanceDownload(data,container){
- const link=document.createElement("a");link.href="#";link.textContent="Preparing IPE Clearance PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
- buildIpeClearancePdf(data).then(async blob=>{
+ const button=document.createElement("button");
+ button.type="button";button.disabled=true;button.textContent="Preparing IPE Clearance PDF…";
+ button.className="primary";button.style.display="block";button.style.textAlign="center";button.style.marginTop="12px";
+ button.setAttribute("aria-live","polite");container.append(button);
+ buildIpeClearancePdf(data).then(blob=>{
   const filename="EIS-IPE-Clearance-"+String(data.request_id||"record").slice(0,8)+".pdf";
-  // Keep any original provider PDF untouched; this EIS clearance record is generated for direct customer download.
-  const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download IPE Clearance PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
- }).catch(()=>{link.remove();message("IPE clearance is complete, but the PDF could not be prepared. Please refresh and try again.","error");});
+  // Do not expose a clickable control until its PDF is ready; the customer's first tap then downloads it.
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download=filename;link.textContent="Download IPE Clearance PDF";
+  link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";
+  link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
+  button.replaceWith(link);
+ }).catch(error=>{
+  button.disabled=false;button.textContent="PDF unavailable — refresh to retry";
+  button.title=error?.message||"The IPE PDF could not be prepared.";
+  message("IPE clearance is complete, but the PDF could not be prepared. Please refresh and try again.","error");
+ });
 }
 function addEisIdentityCopyDownload(data,container){
  const link=document.createElement("a");link.href="#";link.textContent="Preparing your verification PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
