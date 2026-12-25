@@ -1054,10 +1054,10 @@ async function buildIpeClearancePdf(data){
   section("CLEARANCE SUMMARY",220);
   fieldCard("Service","NIN IPE Clearance",L,225,half,25,{fill:C.paper,size:12});
   fieldCard("Completion date",completed,L+half+gap,225,half,25,{fill:C.paper,size:10.5});
-  text("EIS REFERENCE  "+requestRef,L,263,7,C.muted,"bold");
-  doc.setDrawColor(...C.line);doc.setLineWidth(.4);doc.line(L,270,R,270);
-  text("EIS Digital Services  •  Customer clearance record",L,279,7,C.muted,"normal");
-  text("EIS-GENERATED RECORD — NOT AN OFFICIAL NIMC DOCUMENT",W/2,288,6.4,C.muted,"bold","center");
+  fieldCard("EIS Reference",requestRef,L,257,CW,18,{fill:C.white,accent:C.teal,size:10});
+  doc.setDrawColor(...C.line);doc.setLineWidth(.4);doc.line(L,280,R,280);
+  text("EIS Digital Services  •  Customer clearance record",L,287,7,C.muted,"normal");
+  text("EIS-GENERATED RECORD — NOT AN OFFICIAL NIMC DOCUMENT",W/2,294,6.1,C.muted,"bold","center");
   return doc.output("blob");
 }
 function addIpeClearanceDownload(data,container){
