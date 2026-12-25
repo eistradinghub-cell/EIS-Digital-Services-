@@ -3567,7 +3567,6 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
 }
 
 function returnToCustomerCategories(updateHistory = true) {
-    forgetCustomerRoute();
     const legacyForm = $("app-form");
     const genericForm = $("generic-service-form");
     const activeForm = legacyForm?.classList.contains("eis-application-active")
@@ -3583,6 +3582,7 @@ function returnToCustomerCategories(updateHistory = true) {
         activeForm.dataset.paymentConfirmed === "true" || Boolean(currentPaymentReference)
     ))) return;
 
+    forgetCustomerRoute();
     if (applicationModeActive) {
         if (activeForm) saveApplicationDraft();
         deactivateApplicationMode();
