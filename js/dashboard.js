@@ -156,7 +156,7 @@ function preloadVerificationPages() {
                     // iframe. Its Back link must navigate this frame back to the
                     // matching verification page, not close the dashboard overlay.
                     if (link.classList.contains("customer-category-back") &&
-                        /^verification\\.html(?:$|[?#])/.test(href)) {
+                        /^verification\.html(?:$|[?#])/.test(href)) {
                         try {
                             frame.contentWindow.location.assign(
                                 new URL(href, frame.contentWindow.location.href).href
