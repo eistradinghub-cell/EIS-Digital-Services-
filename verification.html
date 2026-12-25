@@ -1236,9 +1236,14 @@ function renderResult(data) {
   const isEisNinSlip = data.eis_generated_slip === true && ["S701","S702","S703"].includes(String(data.slip_code || "").toUpperCase());
   const isIpeClearance = /ipe clearance/i.test(String(selectedService?.name || data.service_name || "")) || String(data.service_type || "") === "nin_ipe";
   const templateKey=templateKeyForResult(data);
-  if (isIpeClearance) {
-    // Always show the redesigned EIS IPE completion record, including for older completed requests.
-    addIpeClearanceDownload(data,container);
+  if (isIpeClearance && data.result_storage_path) {
+    // Use Arewa Smart's original PDF unchanged so its official layout, typography and fields remain intact.
+    addStoredVerificationPdfDownload(data,container);
+  } else if (isIpeClearance) {
+    const note=document.createElement("p");
+    note.className="muted";
+    note.textContent="Arewa Smart has completed the request, but its original PDF has not been attached yet. Please refresh later; EIS will not replace it with a differently designed document.";
+    container.append(note);
   } else if (data.result_storage_path) {
     addStoredVerificationPdfDownload(data,container);
   } else if (isEisNinSlip) {
