@@ -1441,7 +1441,7 @@ function requestDisplayStatus(row) {
 function requestDate(value) {
   if (!value) return "Date unavailable";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString("en-NG",{hour12:true}).replace(/\b(am|pm)\b/i,part=>part.toUpperCase());
 }
 function requestServiceName(row) {
   const fallback = serviceCatalog.find(item => item.name && item.name.toLowerCase().replace(/[^a-z0-9]/g,"") === String(row.service_type||"").toLowerCase().replace(/[^a-z0-9]/g,""))?.name;
