@@ -360,7 +360,7 @@ async function buildIpeClearancePdf(data){
     pale:[243,248,247],white:[255,255,255],green:[39,120,79],
     greenPale:[235,247,240],red:[148,72,62]
   };
-  const W=210,H=297,L=17,R=193,CONTENT=176;
+  const W=210,L=17,R=193,CONTENT=176;
   const pick=(...keys)=>{
     for(const key of keys){
       const value=data?.[key];
@@ -374,16 +374,18 @@ async function buildIpeClearancePdf(data){
   const applicant=pick("applicant_name","full_name","fullName","name") || [first,middle,last].filter(Boolean).join(" ");
   const tracking=pick("tracking_id","trackingId","enrolment_tracking_id","enrollment_tracking_id");
   const reference=pick("provider_reference","reference","trx_ref","transaction_ref","transaction_reference");
-  const requestRef=pick("request_reference","eis_reference","request_id") || "Not available";
+  const rawRequestRef=pick("request_reference","eis_reference","request_id");
+  const requestRef=rawRequestRef ? (/^[0-9a-f-]{30,}$/i.test(rawRequestRef) ? "EIS-"+rawRequestRef.replace(/-/g,"").slice(0,12).toUpperCase() : rawRequestRef) : "Not available";
   const completedRaw=pick("completed_at","updated_at","submission_date","created_at") || new Date().toISOString();
   const completedDate=new Date(completedRaw);
   const completed=Number.isNaN(completedDate.getTime())?completedRaw:completedDate.toLocaleString("en-NG",{dateStyle:"long",timeStyle:"short"});
   const note=pick("comment","response","message","provider_update") || "The IPE Clearance request was marked as completed.";
-  const mask=(value)=>{const s=String(value||"").replace(/\s/g,"");return s.length>4?"••••••"+s.slice(-4):s;};
+  const mask=(value)=>{const s=String(value||"").replace(/\s/g,"");return s.length>4?"******"+s.slice(-4):s;};
   const nin=pick("nin","NIN");
   const details=[
     ["APPLICANT NAME",applicant],
     ["SERVICE","NIN IPE Clearance"],
+    ["STATUS","Completed"],
     ["ENROLMENT TRACKING ID",tracking],
     ["PROVIDER REFERENCE",reference],
     ["PROVIDER","Arewa Smart"],
