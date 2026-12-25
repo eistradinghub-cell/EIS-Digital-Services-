@@ -748,7 +748,7 @@ function money(value) {
 function date(value) {
   if (!value) return "—";
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"});
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short",hour12:true}).replace(/\b(am|pm)\b/i,part=>part.toUpperCase());
 }
 function filteredRows() {
   const rawQuery = $("reference-search")?.value?.trim().toUpperCase() || "";
