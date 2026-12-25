@@ -677,13 +677,29 @@ if (searchInput) {
     searchInput.addEventListener("input", searchProducts);
 }
 
+let marketplaceResumeSync = false;
 document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
         stopAllSliders();
-    } else if (!lightboxOpen) {
+        return;
+    }
+    if (!lightboxOpen) {
         productsContainer
             .querySelectorAll("[data-slider-card]")
             .forEach(startSlider);
+    }
+    // Refresh public prices/availability after Android suspends the page.
+    if (!marketplaceResumeSync) {
+        marketplaceResumeSync = true;
+        loadProducts().catch(error => console.warn("Marketplace resume refresh failed:", error))
+            .finally(() => { marketplaceResumeSync = false; });
+    }
+});
+window.addEventListener("pageshow", event => {
+    if (event.persisted && !marketplaceResumeSync) {
+        marketplaceResumeSync = true;
+        loadProducts().catch(error => console.warn("Marketplace page restore refresh failed:", error))
+            .finally(() => { marketplaceResumeSync = false; });
     }
 });
 
