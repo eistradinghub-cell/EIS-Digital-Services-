@@ -2022,7 +2022,7 @@ async function loadAdminNotifications() {
                         time.dateTime = item.created_at;
                         time.textContent = Number.isNaN(date.getTime())
                             ? ""
-                            : date.toLocaleString();
+                            : date.toLocaleString("en-NG",{hour12:true}).replace(/\b(am|pm)\b/i,part=>part.toUpperCase());
                         article.append(time);
                     }
 
