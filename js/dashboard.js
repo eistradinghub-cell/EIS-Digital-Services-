@@ -95,6 +95,8 @@ async function loadCustomerCategoryImages(){
 }
 let activeServiceCategory = null;
 let verificationPageOverlay = null;
+let verificationHistoryFrame = null;
+let activeVerificationPageType = null;
 const verificationPageFrames = {};
 
 function preloadVerificationPages() {
@@ -141,9 +143,20 @@ function preloadVerificationPages() {
                 }
                 if (!frameDocument || frameDocument.__eisBackNavigationReady) return;
                 frameDocument.__eisBackNavigationReady = true;
-                // Delegate from the document so Back remains active after
-                // BFCache restoration and any later page-content rebuild.
                 frameDocument.addEventListener("click", event => {
+                    const historyLink = event.target.closest("a.requests-access-link");
+                    if (historyLink) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        const requestedUrl = new URL(historyLink.href, frame.contentWindow.location.href);
+                        const requestedType = ["bvn", "nin", "cac", "tin"].includes(requestedUrl.searchParams.get("type"))
+                            ? requestedUrl.searchParams.get("type")
+                            : type;
+                        activeVerificationPageType = requestedType;
+                        openVerificationHistoryPage(requestedUrl.href, requestedType);
+                        return;
+                    }
+
                     const link = event.target.closest("a.customer-category-back, a.brand[href]");
                     if (!link) return;
                     const href = link.getAttribute("href") || "";
@@ -151,36 +164,6 @@ function preloadVerificationPages() {
 
                     event.preventDefault();
                     event.stopPropagation();
-
-                    // Restore the already-open verification document from this iframe's
-                    // navigation history. This preserves its rendered service cards and
-                    // avoids repeating authentication, settings and provider-catalog loads.
-                    if (link.classList.contains("customer-category-back") &&
-                        /^verification\.html(?:$|[?#])/.test(href)) {
-                        try {
-                            const currentFrameUrl = new URL(frame.contentWindow.location.href);
-                            if (currentFrameUrl.pathname.endsWith("/verification-history.html") &&
-                                frame.contentWindow.history.length > 1) {
-                                frame.contentWindow.history.back();
-                                return;
-                            }
-                        } catch (error) {
-                            console.warn("Could not restore the previous verification page from history.", error);
-                        }
-
-                        // Directly opened history pages have no verification page to restore.
-                        // Keep the existing route as a safe fallback for those cases.
-                        try {
-                            frame.contentWindow.location.assign(
-                                new URL(href, frame.contentWindow.location.href).href
-                            );
-                            return;
-                        } catch (error) {
-                            console.warn("Could not return from verification history to its verification page.", error);
-                        }
-                    }
-
-                    // Other Back/dashboard links close the verification overlay.
                     try {
                         const dashboard = window.EISDashboard;
                         if (typeof dashboard?.closeVerificationPage === "function") {
@@ -190,12 +173,7 @@ function preloadVerificationPages() {
                     } catch (error) {
                         console.warn("Dashboard Back action is not ready; using direct navigation.", error);
                     }
-
-                    try {
-                        window.location.assign(new URL("dashboard.html", window.location.href).href);
-                    } catch (error) {
-                        console.warn("Dashboard navigation failed.", error);
-                    }
+                    window.location.assign(new URL("dashboard.html", window.location.href).href);
                 });
             } catch (error) {
                 console.warn("Verification page navigation could not be connected to the dashboard.", error);
@@ -207,6 +185,60 @@ function preloadVerificationPages() {
 
     document.body.appendChild(overlay);
     verificationPageOverlay = overlay;
+
+    // History lives in its own iframe. The original verification iframe remains
+    // mounted and untouched, so returning from History never reruns its startup work.
+    const historyFrame = document.createElement("iframe");
+    historyFrame.id = "eis-verification-history-frame";
+    historyFrame.title = "Verification history";
+    historyFrame.loading = "eager";
+    historyFrame.setAttribute("allow", "clipboard-read; clipboard-write");
+    historyFrame.addEventListener("load", () => {
+        try {
+            const historyDocument = historyFrame.contentDocument;
+            if (!historyDocument || historyDocument.__eisHistoryBackReady) return;
+            historyDocument.__eisHistoryBackReady = true;
+            historyDocument.addEventListener("click", event => {
+                const backLink = event.target.closest("a.customer-category-back");
+                if (backLink) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeVerificationHistoryPage();
+                    return;
+                }
+                const brandLink = event.target.closest("a.brand[href]");
+                if (brandLink && /dashboard\\.html(?:$|[?#])/.test(brandLink.getAttribute("href") || "")) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeVerificationPage();
+                }
+            });
+        } catch (error) {
+            console.warn("Verification history navigation could not be connected.", error);
+        }
+    });
+    overlay.appendChild(historyFrame);
+    verificationHistoryFrame = historyFrame;
+}
+
+function openVerificationHistoryPage(url, type) {
+    if (!verificationPageOverlay || !verificationHistoryFrame) return;
+    activeVerificationPageType = type;
+    Object.values(verificationPageFrames).forEach(frame => frame.classList.remove("is-active"));
+    const nextUrl = new URL(url, window.location.href);
+    const targetUrl = nextUrl.href;
+    if (verificationHistoryFrame.dataset.loadedUrl !== targetUrl) {
+        verificationHistoryFrame.dataset.loadedUrl = targetUrl;
+        verificationHistoryFrame.src = targetUrl;
+    }
+    verificationHistoryFrame.classList.add("is-active");
+}
+
+function closeVerificationHistoryPage() {
+    if (verificationHistoryFrame) verificationHistoryFrame.classList.remove("is-active");
+    const type = activeVerificationPageType;
+    const verificationFrame = verificationPageFrames[type];
+    if (verificationFrame) verificationFrame.classList.add("is-active");
 }
 
 function openVerificationPage(type, updateHistory = true) {
@@ -231,6 +263,8 @@ function openVerificationPage(type, updateHistory = true) {
     document.documentElement.classList.add("eis-verification-spa-active");
     document.body.classList.add("eis-verification-spa-active");
     if (verificationPageOverlay) verificationPageOverlay.hidden = false;
+    activeVerificationPageType = type;
+    if (verificationHistoryFrame) verificationHistoryFrame.classList.remove("is-active");
     Object.entries(verificationPageFrames).forEach(([frameType, frame]) => {
         frame.classList.toggle("is-active", frameType === type);
     });
@@ -240,6 +274,7 @@ function openVerificationPage(type, updateHistory = true) {
 function closeVerificationPage(updateHistory = true) {
     if (verificationPageOverlay) verificationPageOverlay.hidden = true;
     Object.values(verificationPageFrames).forEach(frame => frame.classList.remove("is-active"));
+    if (verificationHistoryFrame) verificationHistoryFrame.classList.remove("is-active");
     document.body.classList.remove("eis-verification-spa-active");
     document.documentElement.classList.remove("eis-verification-spa-active");
 
