@@ -1003,15 +1003,19 @@ async function buildIpeClearancePdf(data){
     doc.setFillColor(...fill);doc.setDrawColor(...stroke);doc.setLineWidth(.22);doc.roundedRect(x,y,w,h,2.2,2.2,"FD");
   };
   const header=()=>{
-    doc.setFillColor(...C.navy);doc.rect(0,0,W,34,"F");
-    doc.setFillColor(...C.teal);doc.rect(0,34,W,1.6,"F");
-    if(logoData){try{doc.addImage(logoData,"PNG",L,6,21,21,undefined,"FAST");}catch{}}
-    text("EIS DIGITAL SERVICES",42,15,12.2,C.white,"bold");
-    text("IDENTITY SERVICES",42,22.5,7,[203,219,229],"normal");
+    // Keep the complete header inside a safe top margin so PDF viewers/printers
+    // cannot trim the logo, brand name, or right-side document label.
+    const headerTop=6;
+    doc.setFillColor(...C.white);doc.rect(0,0,W,headerTop,"F");
+    doc.setFillColor(...C.navy);doc.rect(0,headerTop,W,34,"F");
+    doc.setFillColor(...C.teal);doc.rect(0,headerTop+34,W,1.6,"F");
+    if(logoData){try{doc.addImage(logoData,"PNG",L,headerTop+6,21,21,undefined,"FAST");}catch{}}
+    text("EIS DIGITAL SERVICES",42,headerTop+15,12.2,C.white,"bold");
+    text("IDENTITY SERVICES",42,headerTop+22.5,7,[203,219,229],"normal");
     doc.setDrawColor(104,142,157);doc.setLineWidth(.25);
-    doc.roundedRect(151,7,44,10,1.8,1.8,"S");
-    text("CUSTOMER COPY",173,13.5,6.2,C.white,"bold","center");
-    text("IPE CLEARANCE",R,29,7,[210,228,231],"bold","right");
+    doc.roundedRect(151,headerTop+7,44,10,1.8,1.8,"S");
+    text("CUSTOMER COPY",173,headerTop+13.5,6.2,C.white,"bold","center");
+    text("IPE CLEARANCE",R,headerTop+29,7,[210,228,231],"bold","right");
   };
   const section=(label,y)=>{
     text(label,L,y,7.3,C.navy,"bold");
