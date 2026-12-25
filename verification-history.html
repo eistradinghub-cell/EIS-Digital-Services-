@@ -818,19 +818,19 @@ async function downloadIpePdf(row,button){
           ...(raw?.personalInformation&&typeof raw.personalInformation==="object"?raw.personalInformation:{})
         };
       }catch(readError){
-        console.warn("Could not read saved IPE JSON; using request completion details.",readError?.message||readError);
+        throw new Error("The saved Arewa Smart provider result could not be read. Please try again later.");
       }
+    }else{
+      throw new Error("The Arewa Smart provider result is not attached to this IPE request yet.");
     }
     const pdfData={
-      ...source,
-      ...(row.safe_result&&typeof row.safe_result==="object"?row.safe_result:{}),
-      tracking_id:source.tracking_id||source.trackingId||source.trackingID||source.tracking_number||source.trackingNumber||source.enrolment_tracking_id||source.enrollment_tracking_id||row.provider_reference||row.provider_transaction_ref||"",
-      reference:source.reference||source.trx_ref||source.transaction_ref||row.provider_reference||row.provider_transaction_ref||"",
-      comment:source.comment||source.response||source.message||row.progress_message||"IPE clearance completed successfully.",
-      request_id:row.id,service_type:row.service_type,
-      provider_reference:row.provider_reference||source.reference||"",
-      completed_at:row.completed_at||source.completed_at||"",
-      result_storage_path:row.result_storage_path||""
+      provider_result:source,
+      provider_result_verified:row.safe_result?.provider==="Arewa Smart"&&Boolean(row.result_data_path),
+      provider_name:row.safe_result?.provider||row.provider_name||"",
+      result_data_path:row.result_data_path,
+      provider_pdf_storage_path:row.provider_pdf_storage_path||"",
+      request_id:row.id,
+      completed_at:row.completed_at||""
     };
     // Always generate from the current EIS template. Never reuse an old saved/generated PDF.
     const blob=await buildIpeClearancePdf(pdfData,supabase);
@@ -979,7 +979,7 @@ async function render() {
 }
 async function loadRequests() {
   const {data,error} = await supabase.from("wallet_verification_requests")
-    .select("id,service_id,service_type,status,charged_amount,wallet_charged,provider_reference,provider_transaction_ref,provider_name,last_provider_status,last_provider_check_at,created_at,updated_at,completed_at,progress_message,safe_result,result_storage_path,result_data_path,result_filename,result_mime_type")
+    .select("id,service_id,service_type,status,charged_amount,wallet_charged,provider_reference,provider_transaction_ref,provider_name,last_provider_status,last_provider_check_at,created_at,updated_at,completed_at,progress_message,safe_result,result_storage_path,provider_pdf_storage_path,result_data_path,result_filename,result_mime_type")
     .order("created_at",{ascending:false}).limit(100);
   if (error) throw error;
   requests = Array.isArray(data) ? data : [];
