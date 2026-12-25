@@ -338,7 +338,7 @@ function displayStatus(row) {
 }
 function statusLabel(status) {
   return status === "succeeded" ? "Completed" :
-    status === "failed" ? "Needs attention" :
+    status === "failed" ? "Not completed" :
     status === "unknown" ? "Awaiting update" : "Processing";
 }
 function statusClass(status) {
