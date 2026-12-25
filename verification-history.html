@@ -229,7 +229,7 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
     <div class="summary-card"><span>Needs attention</span><strong id="count-attention">—</strong></div>
   </section>
   <div class="history-back-row">
-    <a class="customer-category-back" href="dashboard.html" target="_top" aria-label="Back to dashboard">
+    <a class="customer-category-back" href="verification.html" aria-label="Back to verification">
       <svg class="customer-category-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>Back</span>
     </a>
@@ -260,6 +260,8 @@ import { supabase } from "./js/supabase.js";
 const $ = id => document.getElementById(id);
 const requestedCategory = new URLSearchParams(window.location.search).get("type");
 const selectedCategory = ["nin", "bvn", "cac", "tin"].includes(requestedCategory) ? requestedCategory : null;
+const backToVerification = document.querySelector(".history-back-row .customer-category-back");
+if (backToVerification && selectedCategory) backToVerification.href = "verification.html?type=" + encodeURIComponent(selectedCategory);
 const categoryTitles = { nin: "NIN", bvn: "BVN", cac: "CAC", tin: "TIN" };
 if (selectedCategory) {
   const categoryName = categoryTitles[selectedCategory];
