@@ -147,7 +147,7 @@ function preloadVerificationPages() {
                     const link = event.target.closest("a.customer-category-back, a.brand[href]");
                     if (!link) return;
                     const href = link.getAttribute("href") || "";
-                    if (!link.classList.contains("customer-category-back") && !/dashboard\\.html(?:$|[?#])/.test(href)) return;
+                    if (!link.classList.contains("customer-category-back") && !/dashboard\.html(?:$|[?#])/.test(href)) return;
 
                     event.preventDefault();
                     event.stopPropagation();
@@ -169,10 +169,6 @@ function preloadVerificationPages() {
                         console.warn("Parent dashboard navigation failed; using the frame fallback.", error);
                         window.location.assign(new URL("dashboard.html", window.location.href).href);
                     }
-                });
-                frameDocument.defaultView?.addEventListener("pageshow", () => {
-                    // The delegated click handler remains attached across BFCache.
-                    // The click handler itself checks the parent API at tap time.
                 });
             } catch (error) {
                 console.warn("Verification page navigation could not be connected to the dashboard.", error);
