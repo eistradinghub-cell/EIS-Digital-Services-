@@ -1031,40 +1031,55 @@ async function buildIpeClearancePdf(data){
   doc.setFillColor(...C.green);doc.circle(151,50.5,2,"F");
   doc.setDrawColor(...C.white);doc.setLineWidth(.65);doc.line(149.8,50.5,150.8,51.5);doc.line(150.8,51.5,152.5,49.3);
   text("COMPLETED",156,53,7.6,C.green,"bold");
-  section("APPLICANT NAME",70);
-  const nameGap=3,nameW=(CW-nameGap*2)/3,nameY=75,nameH=20;
-  fieldCard("First name",nameFirst||"Not available",L,nameY,nameW,nameH,{fill:C.paper,accent:C.teal,size:11.5});
-  fieldCard("Middle name",nameMiddle||"—",L+nameW+nameGap,nameY,nameW,nameH,{fill:C.paper,accent:C.teal,size:9.8});
-  fieldCard("Last name",nameLast||"Not available",L+(nameW+nameGap)*2,nameY,nameW,nameH,{fill:C.paper,accent:C.teal,size:8.8});
-  section("NATIONAL IDENTIFICATION NUMBER",105);
-  card(L,110,CW,28,C.tealPale,[190,225,220]);
-  text("NIN",L+7,119,8,C.tealDeep,"bold");
-  text(nin||"Not available",L+7,132,nin?22:15,nin?C.navy:C.muted,"bold");
+  let contentY=75;
+  const nameParts=[
+    ["First name",nameFirst],
+    ["Middle name",nameMiddle],
+    ["Last name",nameLast]
+  ].filter(([,value])=>Boolean(clean(value)));
+  if(nameParts.length){
+    section("PROVIDER-VERIFIED APPLICANT DETAILS",contentY);
+    const nameGap=3,nameW=(CW-nameGap*(nameParts.length-1))/nameParts.length;
+    nameParts.forEach(([label,value],index)=>{
+      fieldCard(label,value,L+index*(nameW+nameGap),contentY+5,nameW,27,{fill:C.paper,accent:C.teal,size:12});
+    });
+    contentY+=42;
+  }
   if(nin){
+    section("NATIONAL IDENTIFICATION NUMBER",contentY);
+    card(L,contentY+5,CW,34,C.tealPale,[190,225,220]);
+    text("NIN",L+7,contentY+14,8,C.tealDeep,"bold");
+    text(nin,L+7,contentY+31,25,C.navy,"bold");
     const digits=nin.split("");
     const digitW=8.2,startX=R-7-digits.length*digitW;
     digits.forEach((digit,index)=>{
-      doc.setFillColor(...C.white);doc.setDrawColor(210,231,228);doc.roundedRect(startX+index*digitW,117,6.8,8,1,1,"FD");
-      text(digit,startX+index*digitW+3.4,122.8,7.2,C.navy,"bold","center");
+      doc.setFillColor(...C.white);doc.setDrawColor(210,231,228);
+      doc.roundedRect(startX+index*digitW,contentY+12,6.8,9,1,1,"FD");
+      text(digit,startX+index*digitW+3.4,contentY+18.2,8,C.navy,"bold","center");
     });
+    contentY+=49;
   }
-  section("IDENTITY DETAILS",149);
-  const gap=4,half=(CW-gap)/2;
-  fieldCard("Date of birth",dob||"Not available",L,154,half,22,{fill:C.white,accent:C.gold,size:11});
-  fieldCard("Enrolment tracking ID",tracking||"Not available",L+half+gap,154,half,22,{fill:C.white,accent:C.gold,size:10});
-  section("CLEARANCE SUMMARY",187);
-  fieldCard("Service","NIN IPE Clearance",L,192,half,21,{fill:C.paper,size:11});
-  fieldCard("Completion date",completed,L+half+gap,192,half,21,{fill:C.paper,size:9.5});
-  fieldCard("EIS Reference",requestRef,L,219,CW,18,{fill:C.white,accent:C.teal,size:10});
-  card(L,242,CW,30,C.paper,[215,225,230]);
-  doc.setFillColor(...C.teal);doc.roundedRect(L,242,1.1,30,.5,.5,"F");
-  text("PROVIDER UPDATE",L+4,249,6.8,C.muted,"bold");
-  doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...C.ink);
-  const providerUpdateLines=doc.splitTextToSize(providerUpdate,CW-9);
-  doc.text(providerUpdateLines.slice(0,2),L+4,257);
-  doc.setDrawColor(...C.line);doc.setLineWidth(.4);doc.line(L,279,R,279);
-  text("EIS Digital Services  •  Customer clearance record",L,285,7,C.muted,"normal");
-  text("EIS-GENERATED RECORD — NOT AN OFFICIAL NIMC DOCUMENT",W/2,292,6.1,C.muted,"bold","center");
+  section("CLEARANCE SUMMARY",contentY);
+  const gap=4,half=(CW-gap)/2,summaryY=contentY+5;
+  fieldCard("Service","NIN IPE Clearance",L,summaryY,half,27,{fill:C.paper,size:12});
+  fieldCard("Completion date",completed,L+half+gap,summaryY,half,27,{fill:C.paper,size:10.5});
+  contentY+=42;
+  const extraDetails=[["Date of birth",dob],["Enrolment tracking ID",tracking]].filter(([,value])=>Boolean(clean(value)));
+  if(extraDetails.length){
+    section("PROVIDER DETAILS",contentY);
+    const detailGap=4,detailW=(CW-detailGap*(extraDetails.length-1))/extraDetails.length;
+    extraDetails.forEach(([label,value],index)=>{
+      fieldCard(label,value,L+index*(detailW+detailGap),contentY+5,detailW,27,{fill:C.white,accent:C.gold,size:11});
+    });
+    contentY+=42;
+  }
+  if(!nameParts.length){
+    text("Applicant name fields were not included in the provider's IPE completion response. EIS has not guessed or generated a name.",L,contentY+2,8,C.muted,"normal");
+  }
+  text("EIS REFERENCE  "+requestRef,L,263,7,C.muted,"bold");
+  doc.setDrawColor(...C.line);doc.setLineWidth(.4);doc.line(L,270,R,270);
+  text("EIS Digital Services  •  Customer clearance record",L,279,7,C.muted,"normal");
+  text("EIS-GENERATED RECORD — NOT AN OFFICIAL NIMC DOCUMENT",W/2,288,6.4,C.muted,"bold","center");
   return doc.output("blob");
 }
 function addIpeClearanceDownload(data,container){
