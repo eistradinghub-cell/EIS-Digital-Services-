@@ -982,9 +982,9 @@ async function buildIpeClearancePdf(data){
     clean(findText(/(?:TRACKING\s*(?:ID|NUMBER|NO)|ENROLMENT\s*TRACKING\s*ID)\s*[:=\-]\s*([^|,;\n]+)/i));
   const rawRef=clean(pick("request_reference","eis_reference","request_ref","request_id"));
   const requestRef=rawRef?(/^[0-9a-f-]{30,}$/i.test(rawRef)?"EIS-"+rawRef.replace(/-/g,"").slice(0,12).toUpperCase():rawRef):"—";
-  const rawDate=pick("completed_at","updated_at","submission_date","created_at")||new Date().toISOString();
-  const parsedDate=new Date(rawDate);
-  const completed=Number.isNaN(parsedDate.getTime())?clean(rawDate):parsedDate.toLocaleString("en-NG",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  const rawDate=pick("completed_at");
+  const parsedDate=rawDate?new Date(rawDate):null;
+  const completed=parsedDate&&!Number.isNaN(parsedDate.getTime())?parsedDate.toLocaleString("en-NG",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Not recorded";
   const providerUpdate=clean(pick("comment","response","message","provider_update","status_message","description"))||"The IPE Clearance request was marked as completed successfully.";
   let logoData="";
   try{
@@ -1591,9 +1591,15 @@ $("verification-form").addEventListener("submit", async event => {
 const REQUEST_STATUS_LABELS = {
   processing: "Processing",
   unknown: "Awaiting update",
-  succeeded: "Ready",
+  succeeded: "Completed",
   failed: "Not completed"
 };
+function requestDisplayStatus(row) {
+  const status = String(row?.status || "unknown").toLowerCase();
+  const needsAttachedResult = ["nin_personalisation","bvn_retrieval"].includes(row?.service_type);
+  if (status === "succeeded" && needsAttachedResult && !(row?.result_data_path || row?.result_storage_path)) return "unknown";
+  return ["processing","unknown","succeeded","failed"].includes(status) ? status : "unknown";
+}
 function requestDate(value) {
   if (!value) return "Date unavailable";
   const date = new Date(value);
@@ -1624,27 +1630,32 @@ function renderRequestHistory(rows) {
     title.textContent = requestServiceName(row);
     const status = document.createElement("span");
     status.className = "request-status";
-    const hasSavedResult = Boolean(row.result_data_path || row.result_storage_path);
-    const resultMissing = row.status === "succeeded" && !hasSavedResult;
-    status.dataset.status = resultMissing ? "unknown" : String(row.status || "unknown");
-    status.textContent = resultMissing ? "Result unavailable" : (REQUEST_STATUS_LABELS[row.status] || "In progress");
+    const viewStatus = requestDisplayStatus(row);
+    status.dataset.status = viewStatus;
+    status.textContent = REQUEST_STATUS_LABELS[viewStatus] || "Awaiting update";
     head.append(title,status);
     const progress = document.createElement("p");
     progress.className = "request-progress";
-    progress.textContent = customerSafeText(row.status === "succeeded" && !hasSavedResult
-      ? "EIS received a completion update, but the result file is not available yet. Please wait while we check your request."
-      : (row.progress_message || (row.status === "succeeded" ? "Your result is ready." : "Your request is being processed.")));
+    progress.textContent = customerSafeText(row.service_type === "nin_ipe" && viewStatus === "succeeded"
+      ? "Your IPE Clearance is completed. Your EIS clearance PDF is ready to prepare and download."
+      : (viewStatus === "unknown" && row.status === "succeeded"
+        ? "EIS received a completion update. The result document is still being attached securely."
+        : (row.progress_message || (viewStatus === "succeeded" ? "Your verification is completed." : "Your request is being processed."))));
     const meta = document.createElement("div");
     meta.className = "request-meta";
     const ref = document.createElement("span");
     ref.textContent = "Reference: EIS-" + String(row.id || "").slice(0,8).toUpperCase();
     const date = document.createElement("span");
-    date.textContent = requestDate(row.created_at);
+    date.textContent = "Submitted: " + requestDate(row.created_at);
+    const completedDate = document.createElement("span");
+    if (viewStatus === "succeeded" && row.completed_at) completedDate.textContent = "Completed: " + requestDate(row.completed_at);
     const amount = document.createElement("span");
     amount.textContent = row.wallet_charged === false ? "Super Admin exemption" : "₦" + Number(row.charged_amount || 0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
-    meta.append(ref,date,amount);
+    meta.append(ref,date);
+    if (completedDate.textContent) meta.append(completedDate);
+    meta.append(amount);
     card.append(head,progress,meta);
-    if (row.status === "succeeded" && (row.result_storage_path || row.result_data_path || row.service_type === "nin_ipe")) {
+    if (viewStatus === "succeeded" && (row.result_storage_path || row.result_data_path || row.service_type === "nin_ipe")) {
       const actions = document.createElement("div");
       actions.className = "request-actions";
       if (row.result_data_path) {
@@ -1760,7 +1771,7 @@ function renderRequestHistory(rows) {
               request_id: row.id,
               service_type: row.service_type,
               provider_reference: row.provider_reference || source.reference || "",
-              completed_at: row.completed_at || row.updated_at
+              completed_at: row.completed_at || source.completed_at || ""
             };
             const blob = await buildIpeClearancePdf(pdfData);
             const filename = "EIS-IPE-Clearance-" + String(row.id).slice(0,8) + ".pdf";
