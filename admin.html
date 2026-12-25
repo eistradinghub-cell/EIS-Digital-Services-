@@ -1752,29 +1752,56 @@
 <!-- SERVICE AVAILABILITY MANAGER -->
 <section class="admin-section" id="section-service-availability">
  <button type="button" class="admin-section-back customer-category-back" data-admin-back aria-label="Go back"><span>←</span><span>Back</span></button>
- <div class="admin-page-heading"><div><h1>Service Availability</h1><p>Turn individual services on or off for customers. Changes take effect immediately across customer service flows.</p></div></div>
- <div class="admin-panel service-availability-panel">
-  <div class="admin-panel-header"><div><h3>Manage customer services</h3><p>Disabled services display “Temporarily Unavailable from EIS” and cannot receive new requests.</p></div><button type="button" class="admin-secondary-button" id="refresh-service-availability">Refresh</button></div>
-  <div id="service-availability-feedback" class="admin-settings-notice" role="status" aria-live="polite">Loading service availability…</div>
+ <div class="service-availability-hero">
+  <div class="service-availability-heading">
+   <span class="service-availability-eyebrow">SERVICE CONTROL</span>
+   <h1>Service Availability</h1>
+   <p>Control which services are available to customers.</p>
+  </div>
+  <button type="button" class="service-availability-refresh" id="refresh-service-availability"><span aria-hidden="true">↻</span> Refresh</button>
+ </div>
+ <div class="service-availability-panel">
+  <div class="service-availability-panel-head">
+   <div><span class="service-availability-overline">SERVICE MANAGEMENT</span><h2>All services</h2><p>Changes are applied immediately to customer access.</p></div>
+   <div class="service-availability-live"><span></span> Live controls</div>
+  </div>
+  <div id="service-availability-feedback" class="service-availability-feedback" role="status" aria-live="polite">Loading service availability…</div>
   <div id="service-availability-list" class="service-availability-list"><p>Loading services…</p></div>
  </div>
 </section>
 <style id="service-availability-styles">
-#section-service-availability .service-availability-list{display:grid;gap:9px;margin-top:14px}
-#section-service-availability .service-availability-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 15px;border:1px solid #e1e9e7;border-radius:10px;background:#fff}
-#section-service-availability .service-availability-copy{min-width:0}
-#section-service-availability .service-availability-copy strong{display:block;color:#203b43;font-size:13px;font-weight:650;overflow-wrap:anywhere}
-#section-service-availability .service-availability-copy small{display:block;margin-top:4px;color:#788783;font-size:11px}
-#section-service-availability .service-availability-state{display:inline-flex;align-items:center;gap:6px;margin-top:7px;font-size:10px;font-weight:750}
+#section-service-availability{--sa-ink:#142d3b;--sa-muted:#71818a;--sa-teal:#16857a;--sa-line:#e5eceb}
+#section-service-availability .service-availability-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:4px 0 24px;padding:26px 28px;border:1px solid #dce9e6;border-radius:18px;background:linear-gradient(125deg,#f5faf8 0%,#fff 72%);box-shadow:0 8px 26px rgba(20,55,62,.045)}
+#section-service-availability .service-availability-eyebrow,#section-service-availability .service-availability-overline{display:block;color:#16857a;font-size:10px;font-weight:800;letter-spacing:1.35px}
+#section-service-availability .service-availability-heading h1{margin:8px 0 6px;color:#142d3b;font-size:clamp(23px,3vw,30px);font-weight:750;letter-spacing:-.7px}
+#section-service-availability .service-availability-heading p{margin:0;color:#71818a;font-size:13px;line-height:1.6}
+#section-service-availability .service-availability-refresh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border:1px solid #d5e4e0;border-radius:10px;background:#fff;color:#176f67;font:650 12px Inter,Arial,sans-serif;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+#section-service-availability .service-availability-refresh:hover{background:#eff8f5;border-color:#9bc9bd;transform:translateY(-1px)}
+#section-service-availability .service-availability-refresh span{font-size:18px;line-height:1}
+#section-service-availability .service-availability-panel{padding:0 22px 22px;border:1px solid #e3ebe9;border-radius:17px;background:#fff;box-shadow:0 10px 32px rgba(20,45,59,.055)}
+#section-service-availability .service-availability-panel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 2px 18px;border-bottom:1px solid #edf1f0}
+#section-service-availability .service-availability-panel-head h2{margin:6px 0 4px;color:#193642;font-size:17px;font-weight:750;letter-spacing:-.25px}
+#section-service-availability .service-availability-panel-head p{margin:0;color:#7b898e;font-size:12px;line-height:1.5}
+#section-service-availability .service-availability-live{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #dcece6;border-radius:20px;background:#f5faf7;color:#397468;font-size:10px;font-weight:700;white-space:nowrap}
+#section-service-availability .service-availability-live span{width:7px;height:7px;border-radius:50%;background:#239875;box-shadow:0 0 0 3px #e2f2eb}
+#section-service-availability .service-availability-feedback{margin:16px 0 4px;padding:11px 13px;border:1px solid #e6eeec;border-radius:9px;background:#f8fbfa;color:#657a79;font-size:11px;line-height:1.5}
+#section-service-availability .service-availability-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:14px}
+#section-service-availability .service-availability-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:16px;border:1px solid #e7edeb;border-radius:12px;background:#fff;transition:border-color .18s,box-shadow .18s,transform .18s}
+#section-service-availability .service-availability-row:hover{border-color:#c7ddd6;box-shadow:0 7px 20px rgba(26,73,67,.055);transform:translateY(-1px)}
+#section-service-availability .service-availability-copy{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+#section-service-availability .service-availability-copy strong{display:block;color:#203b43;font-size:13px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+#section-service-availability .service-availability-state{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:750;letter-spacing:.1px}
 #section-service-availability .service-availability-state::before{content:"";width:7px;height:7px;border-radius:50%;background:#16857a}
 #section-service-availability .service-availability-state.is-off{color:#b5473c}
 #section-service-availability .service-availability-state.is-off::before{background:#c94d43}
 #section-service-availability .service-availability-state.is-on{color:#16857a}
-#section-service-availability .service-availability-toggle{flex:0 0 auto;min-width:105px;min-height:38px;padding:8px 12px;border:1px solid #d5e3df;border-radius:8px;background:#f4faf8;color:#14786e;font:650 12px/1.2 Arial,sans-serif;cursor:pointer}
-#section-service-availability .service-availability-toggle.is-off{border-color:#cfe4dc;background:#eaf6f1;color:#14786e}
-#section-service-availability .service-availability-toggle.is-on{border-color:#f0d5d1;background:#fff6f5;color:#a53f36}
+#section-service-availability .service-availability-toggle{flex:0 0 auto;min-width:94px;min-height:36px;padding:8px 12px;border:1px solid #d5e3df;border-radius:9px;background:#f4faf8;color:#14786e;font:650 11px Inter,Arial,sans-serif;cursor:pointer;transition:all .18s}
+#section-service-availability .service-availability-toggle.is-off{border-color:#f0d5d1;background:#fff7f6;color:#a53f36}
+#section-service-availability .service-availability-toggle.is-on{border-color:#cfe4dc;background:#eff8f4;color:#14786e}
+#section-service-availability .service-availability-toggle:hover:not(:disabled){filter:brightness(.97);box-shadow:0 3px 9px rgba(20,55,62,.08)}
 #section-service-availability .service-availability-toggle:disabled{opacity:.55;cursor:wait}
-@media(max-width:600px){#section-service-availability .service-availability-row{align-items:flex-start;padding:12px;gap:9px}#section-service-availability .service-availability-toggle{min-width:88px;padding:8px 9px}}
+@media(max-width:760px){#section-service-availability .service-availability-hero{align-items:flex-start;padding:21px 18px}#section-service-availability .service-availability-panel{padding:0 14px 16px}#section-service-availability .service-availability-list{grid-template-columns:1fr}}
+@media(max-width:480px){#section-service-availability .service-availability-hero{flex-direction:column;align-items:stretch;gap:14px;margin-bottom:16px}#section-service-availability .service-availability-refresh{align-self:flex-start}#section-service-availability .service-availability-panel-head{align-items:flex-start}#section-service-availability .service-availability-live{padding:6px 8px;font-size:9px}#section-service-availability .service-availability-row{padding:13px;gap:8px}#section-service-availability .service-availability-toggle{min-width:82px;padding:8px 9px}}
 </style>
 
 <!-- SERVICE CARD IMAGE MANAGER: Super Admin only -->
