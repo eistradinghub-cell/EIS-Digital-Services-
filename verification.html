@@ -900,7 +900,15 @@ function addIpeClearanceDownload(data,container){
   button.disabled=true;
   button.textContent="Preparing IPE PDF…";
   try{
-   const blob=await buildIpeClearancePdf(data,supabase);
+   const blob=await buildIpeClearancePdf({
+    provider_result:data.provider_result&&typeof data.provider_result==="object"?data.provider_result:data,
+    provider_result_verified:data.provider_result_verified===true,
+    provider_name:data.provider_name||"Arewa Smart",
+    result_data_path:data.result_data_path||"",
+    provider_pdf_storage_path:data.provider_pdf_storage_path||"",
+    request_id:data.request_id||"",
+    completed_at:data.completed_at||""
+   },supabase);
    if(!blob||blob.size<1000)throw new Error("The current IPE PDF could not be generated correctly.");
    const url=URL.createObjectURL(blob);
    const link=document.createElement("a");
@@ -1267,6 +1275,9 @@ async function checkStatus(automatic = false) {
       const finalData = {
         ...(result.data && typeof result.data === "object" ? result.data : saved?.data || {}),
         request_id: activeVerificationRequestId,
+        provider_result_verified:result.provider_result_verified===true,
+        provider_name:result.provider_name||"Arewa Smart",
+        provider_pdf_storage_path:result.provider_pdf_storage_path||result.data?.provider_pdf_storage_path||null,
         result_storage_path: result.result_storage_path || result.data?.result_storage_path || saved?.data?.result_storage_path || null,
         result_data_path: result.result_data_path || result.data?.result_data_path || null,
         result_filename: result.result_filename || result.data?.result_filename || saved?.data?.result_filename || null,
@@ -1361,8 +1372,10 @@ $("verification-form").addEventListener("submit", async event => {
       const sourceData = result.data && typeof result.data === "object" ? result.data : {};
       const displayData = {
         ...sourceData,
-        ...(selectedService?.name === "NIN IPE Clearance" ? {tracking_id: identityNumber} : {}),
         request_id: activeVerificationRequestId,
+        provider_result_verified:result.provider_result_verified===true,
+        provider_name:result.provider_name||"Arewa Smart",
+        provider_pdf_storage_path:result.provider_pdf_storage_path||sourceData.provider_pdf_storage_path||null,
         result_storage_path: result.result_storage_path || sourceData.result_storage_path || null,
         result_data_path: result.result_data_path || sourceData.result_data_path || null,
         result_filename: result.result_filename || sourceData.result_filename || null,
