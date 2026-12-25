@@ -880,6 +880,33 @@ async function buildEisIdentityCopyPdf(data){
  doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.text("Generated "+new Date().toLocaleDateString(),194,292,{align:"right"});
  return doc.output("blob");
 }
+function buildIpeClearancePdf(data){
+ const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
+ const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+ const navy=[20,39,78],teal=[22,133,122],muted=[103,115,128],ink=[34,45,59],pale=[244,247,249];
+ const pick=(...keys)=>{for(const k of keys){const v=data?.[k];if(v!==undefined&&v!==null&&String(v).trim())return String(v).trim();}return "";};
+ const tracking=pick("tracking_id","trackingId","enrolment_tracking_id","enrollment_tracking_id");
+ const reference=pick("reference","trx_ref","transaction_ref","provider_reference");
+ const note=pick("comment","response","message")||"IPE clearance completed successfully.";
+ const completed=pick("completed_at","updated_at","submission_date","created_at")||new Date().toISOString();
+ doc.setFillColor(255,255,255);doc.rect(0,0,210,297,"F");doc.setFillColor(...navy);doc.rect(0,0,210,37,"F");doc.setFillColor(...teal);doc.rect(0,37,210,2.2,"F");
+ doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(16);doc.text("EIS DIGITAL SERVICES",16,17);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("NIN IPE CLEARANCE",16,25);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("COMPLETED",194,19,{align:"right"});
+ doc.setFillColor(235,247,243);doc.roundedRect(16,51,178,25,2,2,"F");doc.setTextColor(...teal);doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text("IPE CLEARANCE COMPLETED",24,66);
+ doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text("CLEARANCE DETAILS",18,94);doc.setDrawColor(...teal);doc.setLineWidth(.7);doc.line(18,98,192,98);
+ const fields=[["SERVICE","NIN IPE Clearance"],["ENROLMENT TRACKING ID",tracking],["PROVIDER REFERENCE",reference],["PROVIDER","Arewa Smart"],["STATUS","Completed"],["COMPLETION DATE",completed],["PROVIDER UPDATE",note]].filter(([,v])=>v);
+ let y=113;for(const [label,value] of fields){doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text(label,20,y);doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(9);const lines=doc.splitTextToSize(String(value),164).slice(0,3);doc.text(lines,20,y+7);y+=Math.max(19,8*lines.length+10);}
+ doc.setFillColor(...pale);doc.roundedRect(16,250,178,19,2,2,"F");doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text("EIS REQUEST REFERENCE",22,258);doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(String(pick("request_id")||"Not available").slice(0,64),22,264);
+ doc.setTextColor(150,60,52);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("EIS-GENERATED CLEARANCE RECORD — NOT AN OFFICIAL NIMC DOCUMENT",105,282,{align:"center"});doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.text("Generated "+new Date().toLocaleDateString(),194,290,{align:"right"});
+ return doc.output("blob");
+}
+function addIpeClearanceDownload(data,container){
+ const link=document.createElement("a");link.href="#";link.textContent="Preparing IPE Clearance PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
+ buildIpeClearancePdf(data).then(async blob=>{
+  const filename="EIS-IPE-Clearance-"+String(data.request_id||"record").slice(0,8)+".pdf";
+  try{await persistGeneratedVerificationPdf(blob,{...data,request_id:data.request_id||activeVerificationRequestId},filename);}catch(error){console.warn("IPE clearance PDF could not be attached to request history:",error?.message||"storage_error");}
+  const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download IPE Clearance PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
+ }).catch(()=>{link.remove();message("IPE clearance is complete, but the PDF could not be prepared. Please refresh and try again.","error");});
+}
 function addEisIdentityCopyDownload(data,container){
  const link=document.createElement("a");link.href="#";link.textContent="Preparing your verification PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
  buildEisIdentityCopyPdf(data).then(async blob=>{const kind=/bvn/i.test(String(selectedService?.name||""))?"BVN":"NIN";const filename="EIS-"+kind+"-verification-information.pdf";try{await persistGeneratedVerificationPdf(blob,data,filename);}catch(error){console.warn("Generated verification PDF could not be saved to request history:",error?.message||"storage_error");}const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});}).catch(error=>{link.remove();message("Verification succeeded, but the PDF could not be prepared: "+(error?.message||"Please try again."),"error");});
@@ -1027,10 +1054,13 @@ function renderResult(data) {
   const container = $("result-fields");
   container.replaceChildren();
   const isEisNinSlip = data.eis_generated_slip === true && ["S701","S702","S703"].includes(String(data.slip_code || "").toUpperCase());
+  const isIpeClearance = /ipe clearance/i.test(String(selectedService?.name || data.service_name || "")) || String(data.service_type || "") === "nin_ipe";
   const templateKey=templateKeyForResult(data);
   if (data.result_storage_path) {
     // Prefer the original provider PDF stored securely by the server.
     addStoredVerificationPdfDownload(data,container);
+  } else if (isIpeClearance) {
+    addIpeClearanceDownload(data,container);
   } else if (isEisNinSlip) {
     // Compatibility fallback for older EIS-generated requests only.
     addEisSlipDownload(data, container);
@@ -1314,6 +1344,7 @@ $("verification-form").addEventListener("submit", async event => {
       const sourceData = result.data && typeof result.data === "object" ? result.data : {};
       const displayData = {
         ...sourceData,
+        ...(selectedService?.name === "NIN IPE Clearance" ? {tracking_id: identityNumber} : {}),
         request_id: activeVerificationRequestId,
         result_storage_path: result.result_storage_path || sourceData.result_storage_path || null,
         result_data_path: result.result_data_path || sourceData.result_data_path || null,
