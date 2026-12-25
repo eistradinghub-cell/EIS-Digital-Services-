@@ -381,15 +381,19 @@ async function buildIpeClearancePdf(data){
   const completed=Number.isNaN(completedDate.getTime())?completedRaw:completedDate.toLocaleString("en-NG",{dateStyle:"long",timeStyle:"short"});
   const note=pick("comment","response","message","provider_update") || "The IPE Clearance request was marked as completed.";
   const mask=(value)=>{const s=String(value||"").replace(/\s/g,"");return s.length>4?"******"+s.slice(-4):s;};
-  const nin=pick("nin","NIN");
+  const nin=pick("nin","NIN","nin_number","ninNumber");
+  const dob=pick("date_of_birth","dateOfBirth","dob","DOB","birth_date","birthDate");
+  const primaryDetails=[
+    ["NIN",nin?mask(nin):""],
+    ["NAME",applicant],
+    ["DATE OF BIRTH",dob],
+    ["TRACKING ID",tracking]
+  ].filter(([,v])=>v);
   const details=[
-    ["APPLICANT NAME",applicant],
     ["SERVICE","NIN IPE Clearance"],
     ["STATUS","Completed"],
-    ["ENROLMENT TRACKING ID",tracking],
     ["PROVIDER REFERENCE",reference],
     ["PROVIDER","Arewa Smart"],
-    ["NIN",nin?mask(nin):""],
     ["COMPLETION DATE",completed],
     ["EIS REQUEST REFERENCE",requestRef]
   ].filter(([,v])=>v);
@@ -422,15 +426,27 @@ async function buildIpeClearancePdf(data){
     doc.setDrawColor(...C.teal);doc.setLineWidth(.65);doc.line(L,y+3,R,y+3);
   };
   const drawField=(label,value,y)=>{
-    const valueLines=doc.splitTextToSize(String(value),CONTENT-8);
-    const rowH=Math.max(17,8+valueLines.length*4.5);
-    doc.setFillColor(...C.white);doc.setDrawColor(...C.line);doc.setLineWidth(.25);
-    doc.roundedRect(L,y,CONTENT,rowH,2,2,"FD");
-    doc.setFont("helvetica","bold");doc.setFontSize(6.4);doc.setTextColor(...C.muted);
-    doc.text(label,L+5,y+5.2);
-    doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(...C.ink);
-    doc.text(valueLines,L+5,y+10.3);
-    return y+rowH+3;
+    const valueLines=doc.splitTextToSize(String(value),CONTENT-10);
+    const rowH=Math.max(14,7+valueLines.length*4);
+    doc.setFillColor(...C.white);doc.setDrawColor(...C.line);doc.setLineWidth(.22);
+    doc.roundedRect(L,y,CONTENT,rowH,1.6,1.6,"FD");
+    doc.setFont("helvetica","bold");doc.setFontSize(6.2);doc.setTextColor(...C.muted);
+    doc.text(label,L+4,y+4.8);
+    doc.setFont("helvetica","normal");doc.setFontSize(8.3);doc.setTextColor(...C.ink);
+    doc.text(valueLines,L+4,y+9.3);
+    return y+rowH+2;
+  };
+  const drawPrimaryField=(label,value,y)=>{
+    const lines=doc.splitTextToSize(String(value),112).slice(0,2);
+    const rowH=lines.length>1?13.5:11;
+    doc.setFillColor(...C.white);doc.setDrawColor(...C.line);doc.setLineWidth(.28);
+    doc.roundedRect(L,y,CONTENT,rowH,1.7,1.7,"FD");
+    doc.setFillColor(...C.teal);doc.roundedRect(L,y,1.5,rowH,.7,.7,"F");
+    doc.setFont("helvetica","bold");doc.setFontSize(6.3);doc.setTextColor(...C.muted);
+    doc.text(label,L+5,y+rowH/2+1.2);
+    doc.setFont("helvetica","bold");doc.setFontSize(8.2);doc.setTextColor(...C.ink);
+    doc.text(lines,R-5,y+rowH/2+1.2-(lines.length>1?2:0),{align:"right"});
+    return y+rowH+1.8;
   };
 
   drawHeader();
@@ -443,8 +459,14 @@ async function buildIpeClearancePdf(data){
   doc.setFont("helvetica","normal");doc.setFontSize(7.2);doc.setTextColor(...C.muted);
   doc.text("Your IPE Clearance request has been marked as completed.",L+19,72.5);
 
-  sectionTitle("CLEARANCE INFORMATION",93);
-  let y=101;
+  sectionTitle("APPLICANT DETAILS",89);
+  let y=95;
+  for(const [label,value] of primaryDetails){
+    y=drawPrimaryField(label,value,y);
+  }
+  y+=4;
+  sectionTitle("CLEARANCE INFORMATION",y+1);
+  y+=8;
   for(const [label,value] of details){
     const lines=doc.splitTextToSize(String(value),CONTENT-10);
     const h=Math.max(17,8+lines.length*4.5);
