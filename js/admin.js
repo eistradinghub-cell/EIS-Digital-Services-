@@ -1098,9 +1098,8 @@ function renderServiceAvailabilityManager() {
     const row = document.createElement("div"); row.className = "service-availability-row";
     const copy = document.createElement("div"); copy.className = "service-availability-copy";
     const name = document.createElement("strong"); name.textContent = service.name || "Unnamed service";
-    const description = document.createElement("small"); description.textContent = enabled ? "EIS allows this service. Provider availability is checked separately." : "EIS blocks new customer requests for this service.";
     const state = document.createElement("span"); state.className = "service-availability-state " + (enabled ? "is-on" : "is-off"); state.textContent = enabled ? "Enabled by EIS" : "Disabled by EIS";
-    copy.append(name, description, state);
+    copy.append(name, state);
     const button = document.createElement("button"); button.type = "button"; button.className = "service-availability-toggle " + (enabled ? "is-on" : "is-off"); button.dataset.serviceAvailabilityId = String(service.id); button.dataset.nextEnabled = enabled ? "false" : "true"; button.textContent = enabled ? "Turn off" : "Turn on";
     row.append(copy, button); list.append(row);
   });
