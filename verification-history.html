@@ -607,6 +607,62 @@ async function loadEvents(requestId) {
   if (error) throw error;
   return Array.isArray(data) ? data : [];
 }
+async function prepareIpePdfDownload(row,button){
+  if(!row||!button)return;
+  button.disabled=true;button.textContent="Preparing IPE PDF…";
+  try{
+    let source={};
+    if(row.result_data_path){
+      try{
+        const {data:file,error}=await supabase.storage.from("verification-results").download(row.result_data_path);
+        if(error||!file)throw error||new Error("Saved IPE result is not available.");
+        const raw=JSON.parse(await file.text());
+        source={
+          ...(raw||{}),
+          ...(raw?.data&&typeof raw.data==="object"?raw.data:{}),
+          ...(raw?.result&&typeof raw.result==="object"?raw.result:{}),
+          ...(raw?.identity_data&&typeof raw.identity_data==="object"?raw.identity_data:{}),
+          ...(raw?.data?.identity_data&&typeof raw.data.identity_data==="object"?raw.data.identity_data:{}),
+          ...(raw?.result?.data&&typeof raw.result.data==="object"?raw.result.data:{}),
+          ...(raw?.result?.identity_data&&typeof raw.result.identity_data==="object"?raw.result.identity_data:{}),
+          ...(raw?.response&&typeof raw.response==="object"?raw.response:{}),
+          ...(raw?.response?.data&&typeof raw.response.data==="object"?raw.response.data:{}),
+          ...(raw?.response?.result&&typeof raw.response.result==="object"?raw.response.result:{}),
+          ...(raw?.payload&&typeof raw.payload==="object"?raw.payload:{}),
+          ...(raw?.payload?.data&&typeof raw.payload.data==="object"?raw.payload.data:{}),
+          ...(raw?.details&&typeof raw.details==="object"?raw.details:{}),
+          ...(raw?.personal_information&&typeof raw.personal_information==="object"?raw.personal_information:{}),
+          ...(raw?.personalInformation&&typeof raw.personalInformation==="object"?raw.personalInformation:{})
+        };
+      }catch(readError){
+        console.warn("Could not read saved IPE JSON; using request completion details.",readError?.message||readError);
+      }
+    }
+    const pdfData={
+      ...source,
+      ...(row.safe_result&&typeof row.safe_result==="object"?row.safe_result:{}),
+      tracking_id:source.tracking_id||source.trackingId||source.trackingID||source.tracking_number||source.trackingNumber||source.enrolment_tracking_id||source.enrollment_tracking_id||row.provider_reference||row.provider_transaction_ref||"",
+      reference:source.reference||source.trx_ref||source.transaction_ref||row.provider_reference||row.provider_transaction_ref||"",
+      comment:source.comment||source.response||source.message||row.progress_message||"IPE clearance completed successfully.",
+      request_id:row.id,service_type:row.service_type,
+      provider_reference:row.provider_reference||source.reference||"",
+      completed_at:row.completed_at||source.completed_at||"",
+      result_storage_path:row.result_storage_path||""
+    };
+    const blob=await buildIpeClearancePdf(pdfData);
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.className="action primary";link.href=url;
+    link.download="EIS-IPE-Clearance-"+String(row.id).slice(0,8)+".pdf";
+    link.textContent="Download IPE Clearance PDF";
+    link.title="EIS-generated IPE clearance record. Save it to your device.";
+    link.addEventListener("click",()=>window.setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
+    button.replaceWith(link);
+  }catch(error){
+    button.disabled=false;button.textContent="Try IPE PDF again";
+    button.title=error?.message||"The IPE clearance PDF could not be prepared.";
+    console.warn("IPE PDF preparation failed:",error?.message||error);
+  }
+}
 async function render() {
   const list = $("requests-list");
   const rows = filteredRows();
@@ -663,6 +719,13 @@ async function render() {
       (isOpen ? '<div class="events" data-events-list="' + escapeHtml(row.id) + '"><p class="events-title">Request timeline</p><div class="loading">Loading updates…</div></div>' : '') +
       '</article>';
   }).join("");
+
+  // Prepare IPE PDFs in the background before enabling the customer's download control.
+  // This avoids requiring a first tap to prepare the file and a second tap to download it.
+  await Promise.all(rows.filter(row=>row.service_type==="nin_ipe"&&displayStatus(row)==="succeeded").map(async row=>{
+    const button=list.querySelector('[data-ipe-pdf="'+CSS.escape(row.id)+'"]');
+    if(button)await prepareIpePdfDownload(row,button);
+  }));
 
   for (const row of rows) {
     if (expandedResults.has(row.id) && row.result_data_path) {
@@ -761,68 +824,10 @@ document.querySelectorAll("[data-filter]").forEach(button => button.addEventList
 }));
 $("requests-list").addEventListener("click", async event => {
   const ipeButton = event.target.closest("[data-ipe-pdf]");
-  if (ipeButton) {
-    const row = requests.find(item => item.id === ipeButton.dataset.ipePdf);
-    if (!row) { alert("This IPE request could not be found. Refresh the page and try again."); return; }
-    ipeButton.disabled = true;
-    ipeButton.textContent = "Preparing IPE PDF…";
-    try {
-      let source = {};
-      if (row.result_data_path) {
-        try {
-          const {data:file,error} = await supabase.storage.from("verification-results").download(row.result_data_path);
-          if (error || !file) throw error || new Error("Saved IPE result is not available.");
-          const raw = JSON.parse(await file.text());
-          source = {
-            ...(raw || {}),
-            ...(raw?.data && typeof raw.data === "object" ? raw.data : {}),
-            ...(raw?.result && typeof raw.result === "object" ? raw.result : {}),
-            ...(raw?.identity_data && typeof raw.identity_data === "object" ? raw.identity_data : {}),
-            ...(raw?.data?.identity_data && typeof raw.data.identity_data === "object" ? raw.data.identity_data : {}),
-            ...(raw?.result?.data && typeof raw.result.data === "object" ? raw.result.data : {}),
-            ...(raw?.result?.identity_data && typeof raw.result.identity_data === "object" ? raw.result.identity_data : {}),
-            ...(raw?.response && typeof raw.response === "object" ? raw.response : {}),
-            ...(raw?.response?.data && typeof raw.response.data === "object" ? raw.response.data : {}),
-            ...(raw?.response?.result && typeof raw.response.result === "object" ? raw.response.result : {}),
-            ...(raw?.payload && typeof raw.payload === "object" ? raw.payload : {}),
-            ...(raw?.payload?.data && typeof raw.payload.data === "object" ? raw.payload.data : {}),
-            ...(raw?.details && typeof raw.details === "object" ? raw.details : {}),
-            ...(raw?.personal_information && typeof raw.personal_information === "object" ? raw.personal_information : {}),
-            ...(raw?.personalInformation && typeof raw.personalInformation === "object" ? raw.personalInformation : {})
-          };
-        } catch (readError) {
-          console.warn("Could not read saved IPE JSON; using request completion details.", readError?.message || readError);
-        }
-      }
-      const pdfData = {
-        ...source,
-        ...(row.safe_result && typeof row.safe_result === "object" ? row.safe_result : {}),
-        tracking_id: source.tracking_id || source.trackingId || source.trackingID || source.tracking_number || source.trackingNumber || source.enrolment_tracking_id || source.enrollment_tracking_id || row.provider_reference || row.provider_transaction_ref || "",
-        reference: source.reference || source.trx_ref || source.transaction_ref || row.provider_reference || row.provider_transaction_ref || "",
-        comment: source.comment || source.response || source.message || row.progress_message || "IPE clearance completed successfully.",
-        request_id: row.id,
-        service_type: row.service_type,
-        provider_reference: row.provider_reference || source.reference || "",
-        completed_at: row.completed_at || source.completed_at || "",
-        result_storage_path: row.result_storage_path || ""
-      };
-      const blob = await buildIpeClearancePdf(pdfData);
-      const filename = "EIS-IPE-Clearance-" + String(row.id).slice(0,8) + ".pdf";
-      // Generate this redesigned record for download without replacing the provider's stored PDF.
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.className = "action primary";
-      link.href = url;
-      link.download = filename;
-      link.textContent = "Download IPE Clearance PDF";
-      link.title = "EIS-generated IPE clearance record. Save it to your device.";
-      link.addEventListener("click",() => window.setTimeout(() => URL.revokeObjectURL(url),60000),{once:true});
-      ipeButton.replaceWith(link);
-    } catch (error) {
-      ipeButton.disabled = false;
-      ipeButton.textContent = "Try IPE PDF again";
-      alert(error?.message || "The IPE clearance PDF could not be prepared. Please try again.");
-    }
+  if(ipeButton){
+    const row=requests.find(item=>item.id===ipeButton.dataset.ipePdf);
+    if(!row){alert("This IPE request could not be found. Refresh the page and try again.");return;}
+    await prepareIpePdfDownload(row,ipeButton);
     return;
   }
   const resultButton = event.target.closest("[data-result]");
