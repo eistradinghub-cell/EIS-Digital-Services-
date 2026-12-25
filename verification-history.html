@@ -855,6 +855,13 @@ $("requests-list").addEventListener("click", async event => {
   }
 });
 
+function subscribeToRequestUpdates(){
+  if(!currentUser)return;
+  if(channel){supabase.removeChannel(channel);channel=null;}
+  channel=supabase.channel("verification-history-"+currentUser.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"wallet_verification_requests",filter:"user_id=eq."+currentUser.id},()=>loadRequests().catch(()=>{}))
+    .subscribe();
+}
 async function init() {
   const {data:{user},error} = await supabase.auth.getUser();
   if (error || !user) { location.replace("index.html"); return; }
@@ -863,10 +870,20 @@ async function init() {
   catch {
     $("requests-list").innerHTML = '<div class="empty"><strong>Could not load your requests</strong><p>Please refresh this page. Your submitted requests remain saved securely.</p></div>';
   }
-  channel = supabase.channel("verification-history-" + user.id)
-    .on("postgres_changes",{event:"*",schema:"public",table:"wallet_verification_requests",filter:"user_id=eq."+user.id},() => loadRequests().catch(()=>{}))
-    .subscribe();
-  window.addEventListener("beforeunload",() => { if(channel) supabase.removeChannel(channel); });
+  subscribeToRequestUpdates();
+  window.addEventListener("pagehide",() => {
+    if(channel){supabase.removeChannel(channel);channel=null;}
+  });
+  let resumeSync=false;
+  const resumeHistory=async()=>{
+    if(resumeSync||document.visibilityState!=="visible")return;
+    resumeSync=true;
+    try{await loadRequests();subscribeToRequestUpdates();}
+    catch(error){console.warn("Verification history resume refresh failed:",error);}
+    finally{resumeSync=false;}
+  };
+  window.addEventListener("pageshow",event=>{if(event.persisted)resumeHistory();});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")resumeHistory();});
   window.setInterval(() => {
     if (document.visibilityState === "visible") loadRequests().catch(()=>{});
   },30000);
