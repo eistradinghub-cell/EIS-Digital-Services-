@@ -194,6 +194,9 @@ function preloadVerificationPages() {
     historyFrame.loading = "eager";
     historyFrame.setAttribute("allow", "clipboard-read; clipboard-write");
     historyFrame.addEventListener("load", () => {
+        const loadedUrl = historyFrame.dataset.loadedUrl || historyFrame.src;
+        historyFrame.dataset.readyUrl = loadedUrl;
+        if (historyFrame.dataset.pendingUrl === loadedUrl) activateVerificationHistoryFrame(loadedUrl);
         try {
             const historyDocument = historyFrame.contentDocument;
             if (!historyDocument || historyDocument.__eisHistoryBackReady) return;
@@ -221,17 +224,36 @@ function preloadVerificationPages() {
     verificationHistoryFrame = historyFrame;
 }
 
+function activateVerificationHistoryFrame(targetUrl) {
+    if (!verificationHistoryFrame || verificationHistoryFrame.dataset.readyUrl !== targetUrl) return false;
+    Object.values(verificationPageFrames).forEach(frame => frame.classList.remove("is-active"));
+    verificationHistoryFrame.classList.add("is-active");
+    verificationHistoryFrame.dataset.pendingUrl = "";
+    return true;
+}
+
+function preloadVerificationHistoryForType(type) {
+    if (!verificationHistoryFrame || !["bvn","nin","cac","tin"].includes(type)) return;
+    const targetUrl = new URL("verification-history.html?type=" + encodeURIComponent(type), window.location.href).href;
+    if (verificationHistoryFrame.dataset.loadedUrl !== targetUrl) {
+        verificationHistoryFrame.dataset.loadedUrl = targetUrl;
+        verificationHistoryFrame.dataset.readyUrl = "";
+        verificationHistoryFrame.src = targetUrl;
+    }
+}
+
 function openVerificationHistoryPage(url, type) {
     if (!verificationPageOverlay || !verificationHistoryFrame) return;
     activeVerificationPageType = type;
-    Object.values(verificationPageFrames).forEach(frame => frame.classList.remove("is-active"));
     const nextUrl = new URL(url, window.location.href);
     const targetUrl = nextUrl.href;
     if (verificationHistoryFrame.dataset.loadedUrl !== targetUrl) {
         verificationHistoryFrame.dataset.loadedUrl = targetUrl;
+        verificationHistoryFrame.dataset.readyUrl = "";
         verificationHistoryFrame.src = targetUrl;
     }
-    verificationHistoryFrame.classList.add("is-active");
+    verificationHistoryFrame.dataset.pendingUrl = targetUrl;
+    activateVerificationHistoryFrame(targetUrl);
 }
 
 function closeVerificationHistoryPage() {
@@ -264,7 +286,11 @@ function openVerificationPage(type, updateHistory = true) {
     document.body.classList.add("eis-verification-spa-active");
     if (verificationPageOverlay) verificationPageOverlay.hidden = false;
     activeVerificationPageType = type;
-    if (verificationHistoryFrame) verificationHistoryFrame.classList.remove("is-active");
+    if (verificationHistoryFrame) {
+        verificationHistoryFrame.classList.remove("is-active");
+        verificationHistoryFrame.dataset.pendingUrl = "";
+        preloadVerificationHistoryForType(type);
+    }
     Object.entries(verificationPageFrames).forEach(([frameType, frame]) => {
         frame.classList.toggle("is-active", frameType === type);
     });
