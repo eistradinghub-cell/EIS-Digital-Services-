@@ -205,12 +205,11 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
 }
 
 .history-back-row{display:flex;align-items:center;justify-content:flex-start;margin:-5px 0 20px}
-.history-back{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 14px;border:1px solid #d7e3e1;border-radius:8px;background:#fff;color:#28615b;text-decoration:none;font-size:13px;font-weight:650;line-height:1.2;transition:background .15s ease,border-color .15s ease,transform .15s ease}
-.history-back:hover{background:#f5faf9;border-color:#b9d2ce;transform:translateX(-2px)}
-.history-back:focus-visible{outline:3px solid rgba(22,132,119,.2);outline-offset:2px}
-.history-back>span:first-child{font-size:17px;line-height:1}
-@media(max-width:620px){.history-back-row{margin:-3px 0 15px}.history-back{min-height:38px;padding:8px 12px;font-size:12px}}
-@media(prefers-reduced-motion:reduce){.history-back{transition:none}.history-back:hover{transform:none}}
+.customer-category-back{display:inline-flex;align-items:center;gap:7px;margin:0;padding:9px 13px;background:#fff;border:1px solid #d7e3e1;border-radius:7px;color:#28615b;font-size:13px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s}
+.customer-category-back:hover{background:#f5faf9;border-color:#b9d2ce}
+.customer-category-back:focus-visible{outline:3px solid rgba(22,132,119,.2);outline-offset:2px}
+.customer-category-back-icon{flex:0 0 16px}
+@media(max-width:620px){.history-back-row{margin:-3px 0 15px}.customer-category-back{padding:8px 12px;font-size:12px}}
 
 </style>
     <link rel="stylesheet" href="css/shared-navigation.css?v=4">
@@ -230,9 +229,9 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
     <div class="summary-card"><span>Needs attention</span><strong id="count-attention">—</strong></div>
   </section>
   <div class="history-back-row">
-    <a class="history-back" href="dashboard.html">
-      <span aria-hidden="true">←</span>
-      <span>Back to Dashboard</span>
+    <a class="customer-category-back" href="dashboard.html" target="_top" aria-label="Back to dashboard">
+      <svg class="customer-category-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Back</span>
     </a>
   </div>
   <section class="panel">
@@ -895,7 +894,7 @@ async function init() {
     catch(error){console.warn("Verification history resume refresh failed:",error);}
     finally{resumeSync=false;}
   };
-  window.addEventListener("pageshow",event=>{if(event.persisted)resumeHistory();});
+  window.addEventListener("pageshow",()=>{if(document.visibilityState==="visible")resumeHistory();});
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")resumeHistory();});
   window.setInterval(() => {
     if (document.visibilityState === "visible") loadRequests().catch(()=>{});
