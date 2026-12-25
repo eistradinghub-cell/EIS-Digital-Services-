@@ -474,11 +474,33 @@ async function initializeSupport() {
    CLEANUP
 ========================================= */
 
-window.addEventListener('beforeunload', () => {
+window.addEventListener('pagehide', () => {
     if (realtimeChannel) {
         supabase.removeChannel(realtimeChannel);
         realtimeChannel = null;
     }
+});
+
+// Android browsers may freeze a background tab. Reconnect the live chat when
+// the customer returns, without forcing a full page reload or losing the draft.
+let supportResumeSync = false;
+async function resumeSupportConnection() {
+    if (supportResumeSync || !currentUser || !currentConversation) return;
+    supportResumeSync = true;
+    try {
+        await loadMessages();
+        subscribeToMessages();
+    } catch (error) {
+        console.warn('Support resume sync failed:', error);
+    } finally {
+        supportResumeSync = false;
+    }
+}
+window.addEventListener('pageshow', event => {
+    if (event.persisted) resumeSupportConnection();
+});
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') resumeSupportConnection();
 });
 
 /* =========================================
