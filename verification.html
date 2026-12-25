@@ -1909,6 +1909,53 @@ function subscribeRequestHistory() {
   }, 20000);
 }
 
+function renderVerificationServiceOptions(services = [], providerAvailability = null, providerAvailabilityReasons = {}) {
+  const container = $("service-options");
+  if (!container) return;
+  container.replaceChildren();
+  serviceCatalog.forEach(config => {
+    const service = services.find(item => item.name === config.name);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "service-option";
+    const displayName = String(service ? (serviceDisplayNames[String(service.id)] || config.name) : config.name).replace(/\s*\(S\d+\)/g, "");
+    const title = document.createElement("strong");
+    title.textContent = displayName;
+    const note = document.createElement("small");
+    if (!service) {
+      note.textContent = services.length ? "Not configured in service prices" : config.description;
+      button.disabled = true;
+      const artwork = serviceCardArtwork(config.name, null);
+      if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
+      button.append(title, note);
+      container.append(button);
+      return;
+    }
+    const price = document.createElement("span");
+    price.textContent = currency(service.price);
+    const providerKnown = providerAvailability !== null;
+    const providerUnavailable = providerKnown && providerAvailability[config.name] === false;
+    note.textContent = providerUnavailable
+      ? (providerAvailabilityReasons[config.name] || "Temporarily unavailable")
+      : config.description;
+    const artwork = serviceCardArtwork(config.name, service.id);
+    if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
+    button.append(title, note, price);
+    if (!providerKnown) {
+      button.disabled = true;
+      button.title = "Preparing secure provider availability";
+    } else if (providerUnavailable) {
+      button.disabled = true;
+      button.title = "This service is currently unavailable.";
+    } else {
+      button.dataset.serviceId = service.id;
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", () => selectService({ ...service, handler: config.handler }));
+    }
+    container.append(button);
+  });
+}
+
 async function initialize() {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) {
@@ -1918,76 +1965,51 @@ async function initialize() {
   }
   currentUser = user;
   setupWalletBalanceVisibility();
-  try {
-    const { data: imageSettings, error: imageSettingsError } = await supabase
-      .from("site_settings").select("setting_value")
-      .eq("setting_key", "service_card_images").maybeSingle();
-    if (imageSettingsError) throw imageSettingsError;
-    const imageValue = imageSettings?.setting_value;
-    serviceCardImageSettings = imageValue && typeof imageValue === "object" && !Array.isArray(imageValue) ? imageValue : {};
-  } catch (imageError) {
-    console.warn("Service card images could not be loaded; using existing artwork:", imageError);
-    serviceCardImageSettings = {};
-  }
-  const [{ data, error: serviceError }, { data: nameSetting, error: nameError }, providerCatalog] = await Promise.all([
+
+  // Begin provider and artwork requests immediately without blocking the
+  // first visible service list.
+  const providerCatalogPromise = supabase.functions
+    .invoke("arewasmart-identity-services", { body: { action: "catalog" } })
+    .catch(() => ({ data: null, error: true }));
+  const imageSettingsPromise = supabase.from("site_settings").select("setting_value")
+    .eq("setting_key", "service_card_images").maybeSingle();
+
+  const [{ data, error: serviceError }, { data: nameSetting, error: nameError }] = await Promise.all([
     supabase.from("services").select("id,name,price").in("name", names),
-    supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle(),
-    supabase.functions.invoke("arewasmart-identity-services", { body: { action: "catalog" } }).catch(() => ({ data: null, error: true }))
+    supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle()
   ]);
+  if(nameError) console.warn("Verification display names unavailable:",nameError);
+  let nameValue=nameSetting?.setting_value;
+  if(typeof nameValue==="string"){try{nameValue=JSON.parse(nameValue)}catch(_){nameValue={}}}
+  serviceDisplayNames=nameValue&&typeof nameValue==="object"&&!Array.isArray(nameValue)?nameValue:{};
+  const services = !serviceError && Array.isArray(data) ? data : [];
+
+  // Show actual service names and prices as soon as the first-party database
+  // responds. Provider availability is checked in parallel before enabling use.
+  renderVerificationServiceOptions(services, null, {});
+
+  const [providerCatalog, imageSettingsResult] = await Promise.all([providerCatalogPromise, imageSettingsPromise]);
+  if (imageSettingsResult.error) {
+    console.warn("Service card images could not be loaded; using existing artwork:", imageSettingsResult.error);
+    serviceCardImageSettings = {};
+  } else {
+    const imageValue = imageSettingsResult.data?.setting_value;
+    serviceCardImageSettings = imageValue && typeof imageValue === "object" && !Array.isArray(imageValue) ? imageValue : {};
+  }
   const providerAvailability = providerCatalog?.data?.success === true && providerCatalog.data.availability && typeof providerCatalog.data.availability === "object"
     ? providerCatalog.data.availability
     : Object.fromEntries(serviceCatalog.map(item => [item.name, false]));
   const providerAvailabilityReasons = providerCatalog?.data?.availability_reasons && typeof providerCatalog.data.availability_reasons === "object"
     ? providerCatalog.data.availability_reasons
     : {};
-  if(nameError)console.warn("Verification display names unavailable:",nameError);
-  let nameValue=nameSetting?.setting_value;if(typeof nameValue==="string"){try{nameValue=JSON.parse(nameValue)}catch(_){nameValue={}}}
-  serviceDisplayNames=nameValue&&typeof nameValue==="object"&&!Array.isArray(nameValue)?nameValue:{};
   if (serviceError) {
-    $("service-options").textContent = "Verification services are temporarily unavailable.";
-    return;
+    renderVerificationServiceOptions([], providerAvailability, providerAvailabilityReasons);
+    $("service-options").setAttribute("data-load-error", "true");
+  } else {
+    renderVerificationServiceOptions(services, providerAvailability, providerAvailabilityReasons);
   }
-  const services = Array.isArray(data) ? data : [];
-  const container = $("service-options");
-  container.replaceChildren();
-  serviceCatalog.forEach(config => {
-    const service = services.find(item => item.name === config.name);
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "service-option";
-    const displayName = String(service ? (serviceDisplayNames[String(service.id)] || config.name) : config.name).replace(/\s*\(S\d+\)/g, "");
-    if (!service) {
-      button.disabled = true;
-      const title = document.createElement("strong");
-      title.textContent = displayName;
-      const note = document.createElement("small");
-      note.textContent = "Not configured in service prices";
-      const artwork = serviceCardArtwork(config.name, null); if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
-      button.append(title, note);
-    } else {
-      const title = document.createElement("strong");
-      title.textContent = displayName;
-      const price = document.createElement("span");
-      price.textContent = currency(service.price);
-      const note = document.createElement("small");
-      const providerUnavailable = Boolean(providerAvailability && providerAvailability[config.name] === false);
-      note.textContent = providerUnavailable ? (providerAvailabilityReasons[config.name] || (providerCatalog?.data?.success === true ? "Temporarily unavailable" : "Provider availability could not be confirmed. Try again shortly.")) : config.description;
-      const artwork = serviceCardArtwork(config.name, service.id); if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
-      button.append(title, note, price);
-      if (providerUnavailable) {
-        button.disabled = true;
-        button.title = "This service is currently unavailable.";
-      } else {
-        button.dataset.serviceId = service.id;
-        button.setAttribute("aria-pressed", "false");
-        button.addEventListener("click", () => selectService({ ...service, handler: config.handler }));
-      }
-    }
-    container.append(button);
-  });
-  await loadBalance();
 }
-initialize();
+// Render the known service choices before authentication and network requests finish.\nrenderVerificationServiceOptions([], null, {});\ninitialize();
 </script>
 </body>
 </html>
