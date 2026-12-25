@@ -502,9 +502,9 @@ async function buildIpeClearancePdf(data){
     section("PROVIDER-VERIFIED APPLICANT DETAILS",contentY);
     const nameGap=3,nameW=(CW-nameGap*(nameParts.length-1))/nameParts.length;
     nameParts.forEach(([label,value],index)=>{
-      fieldCard(label,value,L+index*(nameW+nameGap),contentY+5,nameW,27,{fill:C.paper,accent:C.teal,size:12});
+      fieldCard(label,value,L+index*(nameW+nameGap),contentY+5,nameW,22,{fill:C.paper,accent:C.teal,size:11.5});
     });
-    contentY+=36;
+    contentY+=31;
   }
   section("VERIFICATION UPDATE",contentY);
   const updateLines=doc.splitTextToSize(providerUpdate,CW).slice(0,4);
@@ -516,33 +516,34 @@ async function buildIpeClearancePdf(data){
   doc.setDrawColor(...C.teal);
   doc.setLineWidth(.7);
   doc.line(L,contentY-1,R,contentY-1);
+  contentY+=5;
   if(nin){
     section("NATIONAL IDENTIFICATION NUMBER",contentY);
-    card(L,contentY+5,CW,34,C.tealPale,[190,225,220]);
-    text("NIN",L+7,contentY+14,8,C.tealDeep,"bold");
-    text(nin,L+7,contentY+31,25,C.navy,"bold");
+    card(L,contentY+5,CW,28,C.tealPale,[190,225,220]);
+    text("NIN",L+7,contentY+12.5,7.5,C.tealDeep,"bold");
+    text(nin,L+7,contentY+25.5,22,C.navy,"bold");
     const digits=nin.split("");
     const digitW=8.2,startX=R-7-digits.length*digitW;
     digits.forEach((digit,index)=>{
       doc.setFillColor(...C.white);doc.setDrawColor(210,231,228);
-      doc.roundedRect(startX+index*digitW,contentY+12,6.8,9,1,1,"FD");
-      text(digit,startX+index*digitW+3.4,contentY+18.2,8,C.navy,"bold","center");
+      doc.roundedRect(startX+index*digitW,contentY+10,6.8,8,1,1,"FD");
+      text(digit,startX+index*digitW+3.4,contentY+15.8,7.5,C.navy,"bold","center");
     });
-    contentY+=43;
+    contentY+=37;
   }
   section("CLEARANCE SUMMARY",contentY);
   const gap=4,half=(CW-gap)/2,summaryY=contentY+5;
-  fieldCard("Service","NIN IPE Clearance",L,summaryY,half,27,{fill:C.paper,size:12});
-  fieldCard("Completion date",completed,L+half+gap,summaryY,half,27,{fill:C.paper,size:10.5});
-  contentY+=36;
+  fieldCard("Service","NIN IPE Clearance",L,summaryY,half,22,{fill:C.paper,size:11.5});
+  fieldCard("Completion date",completed,L+half+gap,summaryY,half,22,{fill:C.paper,size:10});
+  contentY+=31;
   const extraDetails=[["Date of birth",dob],["Enrolment tracking ID",tracking]].filter(([,value])=>Boolean(clean(value)));
   if(extraDetails.length){
     section("PROVIDER DETAILS",contentY);
     const detailGap=4,detailW=(CW-detailGap*(extraDetails.length-1))/extraDetails.length;
     extraDetails.forEach(([label,value],index)=>{
-      fieldCard(label,value,L+index*(detailW+detailGap),contentY+5,detailW,27,{fill:C.white,accent:C.gold,size:11});
+      fieldCard(label,value,L+index*(detailW+detailGap),contentY+5,detailW,22,{fill:C.white,accent:C.gold,size:10.5});
     });
-    contentY+=36;
+    contentY+=31;
   }
   if(!nameParts.length){
     text("Applicant name fields were not included in the provider's IPE completion response. EIS has not guessed or generated a name.",L,contentY+2,8,C.muted,"normal");
