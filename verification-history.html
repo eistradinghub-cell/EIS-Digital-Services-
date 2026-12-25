@@ -545,10 +545,11 @@ async function render() {
     const viewStatus = displayStatus(row);
     const isAsync = ASYNC_TYPES.has(row.service_type);
     const resultActions = viewStatus === "succeeded"
-      ? (row.result_storage_path
-          ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "EIS-verification-result.pdf")) + '" href="#">View / Download PDF</a>'
-          : row.service_type === "nin_ipe"
-            ? '<button class="action primary" type="button" data-ipe-pdf="' + escapeHtml(row.id) + '">Download IPE Clearance PDF</button>'
+      ? (row.service_type === "nin_ipe"
+          ? '<button class="action primary" type="button" data-ipe-pdf="' + escapeHtml(row.id) + '">Download IPE Clearance PDF</button>' +
+            (row.result_storage_path ? '<a class="action" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "Provider-IPE-result.pdf")) + '" href="#">Download provider PDF</a>' : '')
+          : row.result_storage_path
+            ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "EIS-verification-result.pdf")) + '" href="#">View / Download PDF</a>'
             : '') +
         (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
       : "";
@@ -710,39 +711,16 @@ $("requests-list").addEventListener("click", async event => {
       };
       const blob = await buildIpeClearancePdf(pdfData);
       const filename = "EIS-IPE-Clearance-" + String(row.id).slice(0,8) + ".pdf";
-      let saved = false;
-      const path = currentUser.id + "/" + row.id + "/result.pdf";
-      try {
-        const {error:uploadError} = await supabase.storage.from("verification-results").upload(path,blob,{
-          contentType:"application/pdf",upsert:true,cacheControl:"3600"
-        });
-        if (uploadError) throw uploadError;
-        const {error:attachError} = await supabase.rpc("wallet_attach_customer_verification_pdf",{
-          p_request_id:row.id,p_storage_path:path,p_filename:filename
-        });
-        if (attachError) throw attachError;
-        saved = true;
-        row.result_storage_path = path;
-        row.result_filename = filename;
-        row.result_mime_type = "application/pdf";
-      } catch (saveError) {
-        console.warn("IPE PDF generated but secure history attachment failed; local download remains available.",saveError?.message || saveError);
-      }
+      // Generate this redesigned record for download without replacing the provider's stored PDF.
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.className = "action primary";
       link.href = url;
       link.download = filename;
       link.textContent = "Download IPE Clearance PDF";
-      link.title = saved ? "PDF saved securely to your verification history." : "PDF prepared for download. Save it to your device now.";
+      link.title = "EIS-generated IPE clearance record. Save it to your device.";
       link.addEventListener("click",() => window.setTimeout(() => URL.revokeObjectURL(url),60000),{once:true});
       ipeButton.replaceWith(link);
-      if (!saved) {
-        const note = document.createElement("small");
-        note.className = "meta";
-        note.textContent = "PDF prepared. Download it now to keep a copy on your device.";
-        link.insertAdjacentElement("afterend",note);
-      }
     } catch (error) {
       ipeButton.disabled = false;
       ipeButton.textContent = "Try IPE PDF again";
