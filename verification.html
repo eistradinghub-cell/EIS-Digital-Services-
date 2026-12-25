@@ -763,7 +763,7 @@ async function buildEisNinSlip(data) {
     return doc.output("blob");
   }
   // Regular and Standard retain the existing A4 information-copy format.
-  const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
   const fields=[
     ["NATIONAL IDENTIFICATION NUMBER",nin],["SURNAME",surname],["FIRST NAME",firstName],
     ["MIDDLE NAME",middleName],["DATE OF BIRTH",pick("birthdate","date_of_birth","dateOfBirth","dob","birthDate")],
@@ -902,7 +902,7 @@ async function buildIpeClearancePdf(data){
       }
     }catch(error){console.warn("IPE provider PDF text extraction unavailable; using saved JSON fields.",error?.message||error);}
   }
-  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
   const C={
     navy:[18,38,67],navySoft:[31,57,88],teal:[17,132,120],tealDeep:[12,105,97],
     ink:[28,43,57],muted:[103,119,132],line:[220,229,233],paper:[247,250,251],
