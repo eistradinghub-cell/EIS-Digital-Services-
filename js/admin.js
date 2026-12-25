@@ -59,8 +59,9 @@ return "Date unavailable";
 }
 return date.toLocaleString("en-NG", {
 dateStyle: "medium",
-timeStyle: "short"
-});
+timeStyle: "short",
+hour12: true
+}).replace(/\b(am|pm)\b/i, part => part.toUpperCase());
 }
 
 function formatShortDate(value) {
@@ -299,7 +300,7 @@ function renderArewaVerificationQueue(rows) {
             row.customer_name || "Customer",
             row.customer_email || "",
             arewaCurrency(row.charged_amount),
-            row.created_at ? new Date(row.created_at).toLocaleString("en-NG") : "",
+            row.created_at ? formatDate(row.created_at) : "",
             row.provider_reference ? "Provider ref: " + row.provider_reference : "Provider reference unavailable",
             row.failure_code ? "Reason: " + row.failure_code : ""
         ].filter(Boolean);
@@ -4010,8 +4011,8 @@ function formatMaintenanceDate(value) {
     if (Number.isNaN(date.getTime())) return "";
     return date.toLocaleString("en-NG", {
         day: "numeric", month: "short", year: "numeric",
-        hour: "numeric", minute: "2-digit"
-    });
+        hour: "numeric", minute: "2-digit", hour12: true
+    }).replace(/\b(am|pm)\b/i, part => part.toUpperCase());
 }
 
 function toLocalDateTimeInput(value) {
