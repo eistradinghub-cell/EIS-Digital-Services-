@@ -98,7 +98,7 @@ export async function buildIpeClearancePdf(data,supabaseClient){
   const requestRef=rawRef?(/^[0-9a-f-]{30,}$/i.test(rawRef)?"EIS-"+rawRef.replace(/-/g,"").slice(0,12).toUpperCase():rawRef):"—";
   const rawDate=String(data?.completed_at||"").trim();
   const parsedDate=rawDate?new Date(rawDate):null;
-  const completed=parsedDate&&!Number.isNaN(parsedDate.getTime())?parsedDate.toLocaleString("en-NG",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Not recorded";
+  const completed=parsedDate&&!Number.isNaN(parsedDate.getTime())?parsedDate.toLocaleString("en-NG",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).replace(/\b(am|pm)\b/i,part=>part.toUpperCase()):"Not recorded";
   const providerStatus=clean(pick("status")).toLowerCase();
   const providerUpdate=clean(pick("comment","response","message","provider_update","status_message","description"))||(providerStatus?"Arewa Smart API status: "+providerStatus:"");
   const finalProviderStatuses=["completed","successful","approved","resolved"];
