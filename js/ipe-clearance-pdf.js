@@ -1,4 +1,4 @@
-// Canonical IPE Clearance PDF generator shared by verification and history.
+// Canonical IPE Clearance PDF generator shared by verification and history. Provider identity fields are never fabricated.
 export async function buildIpeClearancePdf(data,supabaseClient){
   const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
   const providerData=data?.provider_result&&typeof data.provider_result==="object"?data.provider_result:null;
@@ -101,7 +101,7 @@ export async function buildIpeClearancePdf(data,supabaseClient){
   const completed=parsedDate&&!Number.isNaN(parsedDate.getTime())?parsedDate.toLocaleString("en-NG",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Not recorded";
   const providerStatus=clean(pick("status"));
   const providerUpdate=clean(pick("comment","response","message","provider_update","status_message","description"))||(providerStatus?"Arewa Smart API status: "+providerStatus:"");
-  const hasProviderIdentityDetails=Boolean(nameParts.length||nin||dob);
+  const hasProviderIdentityDetails=Boolean(nameFirst||nameMiddle||nameLast||nin||dob);
   if(!hasProviderIdentityDetails){
     throw new Error("Arewa Smart completed the request but did not return applicant identity details or an original provider PDF. EIS will not invent verification information.");
   }
