@@ -431,7 +431,7 @@ async function render() {
       ? (row.result_storage_path
           ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "EIS-verification-result.pdf")) + '" href="#">View / Download PDF</a>'
           : row.service_type === "nin_ipe"
-            ? '<button class="action primary" type="button" data-ipe-pdf="' + escapeHtml(row.id) + '">Prepare IPE Clearance PDF</button>'
+            ? '<button class="action primary" type="button" data-ipe-pdf="' + escapeHtml(row.id) + '">Download IPE Clearance PDF</button>'
             : '') +
         (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
       : "";
