@@ -362,26 +362,24 @@ async function buildIpeClearancePdf(data){
   };
   const W=210,L=17,R=193,CONTENT=176;
   // Read identity data from nested provider payloads and historical result formats.
-  const sourceLayers=[];
+  const sourceLayers=[],textValues=[];
   const addLayer=value=>{if(value&&typeof value==="object"&&!Array.isArray(value)&&!sourceLayers.includes(value))sourceLayers.push(value);};
   const visit=(value,depth=0)=>{
     if(depth>6||value==null)return;
     if(typeof value==="string"){
       const trimmed=value.trim();
       if((trimmed.startsWith("{")&&trimmed.endsWith("}"))||(trimmed.startsWith("[")&&trimmed.endsWith("]"))){
-        try{visit(JSON.parse(trimmed),depth+1);}catch{}
+        try{visit(JSON.parse(trimmed),depth+1);return;}catch{}
       }
+      if(trimmed)textValues.push(trimmed);
       return;
     }
     if(typeof value!=="object")return;
     addLayer(value);
-    for(const [key,child] of Object.entries(value)){
-      if(child&&typeof child==="object")visit(child,depth+1);
-      else if(typeof child==="string"&&/(data|result|response|identity|payload|content)/i.test(key))visit(child,depth+1);
-    }
+    for(const child of Object.values(value))if(child&&typeof child==="object"||typeof child==="string")visit(child,depth+1);
   };
   visit(data);
-  const noteText=sourceLayers.flatMap(layer=>Object.values(layer).filter(value=>typeof value==="string")).join("\n");
+  const noteText=[...textValues,...sourceLayers.flatMap(layer=>Object.values(layer).filter(value=>typeof value==="string"))].join("\n");
   const pick=(...keys)=>{
     for(const key of keys){
       for(const layer of sourceLayers){
@@ -396,7 +394,8 @@ async function buildIpeClearancePdf(data){
   const last=pick("lastName","last_name","surname");
   const noteName=noteText.match(/(?:full\s*name|applicant\s*name|customer\s*name|name)\s*[:=\-]\s*([^|,;\n]+?)(?=\s+(?:NIN|DOB|DATE\s+OF\s+BIRTH|TRACKING\s*(?:ID|NO)|PHONE)\s*[:=\-]|[|;\n]|$)/i)?.[1]?.trim();
   const applicant=pick("applicant_name","applicantName","applicant","full_name","fullName","fullname","customer_name","customerName","customer_full_name","customerFullName","fullNameOnNin","name") || [first,middle,last].filter(Boolean).join(" ") || noteName || "";
-  const tracking=pick("tracking_id","trackingId","trackingID","tracking_number","trackingNumber","tracking_no","trackingNo","tracking","enrolment_tracking_id","enrollment_tracking_id","enrolmentTrackingId","enrollmentTrackingId");
+  const trackingFromNote=noteText.match(/(?:TRACKING\s*(?:ID|NUMBER|NO)|ENROLMENT\s*TRACKING\s*ID)\s*[:=\-]\s*([^|,;\n]+)/i)?.[1]?.trim();
+  const tracking=pick("tracking_id","trackingId","trackingID","tracking_number","trackingNumber","tracking_no","trackingNo","tracking","enrolment_tracking_id","enrollment_tracking_id","enrolmentTrackingId","enrollmentTrackingId") || trackingFromNote || "";
   const reference=pick("provider_reference","reference","trx_ref","transaction_ref","transaction_reference");
   const rawRequestRef=pick("request_reference","eis_reference","request_id");
   const requestRef=rawRequestRef ? (/^[0-9a-f-]{30,}$/i.test(rawRequestRef) ? "EIS-"+rawRequestRef.replace(/-/g,"").slice(0,12).toUpperCase() : rawRequestRef) : "Not available";
