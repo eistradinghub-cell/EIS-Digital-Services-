@@ -999,9 +999,11 @@ async function loadEvents(requestId) {
   if (error) throw error;
   return Array.isArray(data) ? data : [];
 }
-async function prepareIpePdfDownload(row,button){
-  if(!row||!button)return;
-  button.disabled=true;button.textContent="Preparing IPE PDF…";
+async function downloadIpePdf(row,button){
+  if(!row||!button||button.dataset.downloading==="true")return;
+  button.dataset.downloading="true";
+  button.disabled=true;
+  button.textContent="Preparing IPE PDF…";
   try{
     let source={};
     if(row.result_data_path){
@@ -1041,18 +1043,27 @@ async function prepareIpePdfDownload(row,button){
       completed_at:row.completed_at||source.completed_at||"",
       result_storage_path:row.result_storage_path||""
     };
+    // Always generate from the current EIS template. Never reuse an old saved/generated PDF.
     const blob=await buildIpeClearancePdf(pdfData);
-    const url=URL.createObjectURL(blob),link=document.createElement("a");
-    link.className="action primary";link.href=url;
+    if(!blob||blob.size<1000)throw new Error("The current IPE PDF could not be generated correctly.");
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
     link.download="EIS-IPE-Clearance-"+String(row.id).slice(0,8)+".pdf";
-    link.textContent="Download IPE Clearance PDF";
-    link.title="EIS-generated IPE clearance record. Save it to your device.";
-    link.addEventListener("click",()=>window.setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
-    button.replaceWith(link);
+    link.rel="noopener";
+    link.style.display="none";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+    button.textContent="Download IPE Clearance PDF";
   }catch(error){
-    button.disabled=false;button.textContent="Try IPE PDF again";
+    button.textContent="Try IPE PDF again";
     button.title=error?.message||"The IPE clearance PDF could not be prepared.";
-    console.warn("IPE PDF preparation failed:",error?.message||error);
+    console.warn("IPE PDF download failed:",error?.message||error);
+  }finally{
+    button.disabled=false;
+    delete button.dataset.downloading;
   }
 }
 async function render() {
@@ -1111,13 +1122,6 @@ async function render() {
       (isOpen ? '<div class="events" data-events-list="' + escapeHtml(row.id) + '"><p class="events-title">Request timeline</p><div class="loading">Loading updates…</div></div>' : '') +
       '</article>';
   }).join("");
-
-  // Prepare IPE PDFs in the background before enabling the customer's download control.
-  // This avoids requiring a first tap to prepare the file and a second tap to download it.
-  await Promise.all(rows.filter(row=>row.service_type==="nin_ipe"&&displayStatus(row)==="succeeded").map(async row=>{
-    const button=list.querySelector('[data-ipe-pdf="'+CSS.escape(row.id)+'"]');
-    if(button)await prepareIpePdfDownload(row,button);
-  }));
 
   for (const row of rows) {
     if (expandedResults.has(row.id) && row.result_data_path) {
@@ -1219,7 +1223,7 @@ $("requests-list").addEventListener("click", async event => {
   if(ipeButton){
     const row=requests.find(item=>item.id===ipeButton.dataset.ipePdf);
     if(!row){alert("This IPE request could not be found. Refresh the page and try again.");return;}
-    await prepareIpePdfDownload(row,ipeButton);
+    await downloadIpePdf(row,ipeButton);
     return;
   }
   const resultButton = event.target.closest("[data-result]");
