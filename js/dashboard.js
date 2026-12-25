@@ -133,6 +133,12 @@ function preloadVerificationPages() {
         frame.addEventListener("load", () => {
             try {
                 const frameDocument = frame.contentDocument;
+                if (frameDocument && !frameDocument.getElementById("eis-embedded-refresh-gesture")) {
+                    const refreshStyle = frameDocument.createElement("style");
+                    refreshStyle.id = "eis-embedded-refresh-gesture";
+                    refreshStyle.textContent = "html,body{overscroll-behavior-y:auto!important;touch-action:pan-y pinch-zoom!important}";
+                    frameDocument.head?.appendChild(refreshStyle);
+                }
                 if (!frameDocument || frame.dataset.backHandlerReady === "true") return;
                 frame.dataset.backHandlerReady = "true";
                 frameDocument.querySelectorAll("a.customer-category-back, a.brand[href]").forEach(link => {
@@ -158,6 +164,7 @@ function preloadVerificationPages() {
 
 function openVerificationPage(type, updateHistory = true) {
     if (!["bvn", "nin", "cac", "tin"].includes(type)) return;
+    rememberCustomerRoute({ verificationType: type });
     preloadVerificationPages();
 
     if (updateHistory) {
@@ -1408,6 +1415,9 @@ document.addEventListener("visibilitychange", () => {
 
 window.addEventListener("pagehide", () => {
     if (applicationModeActive) saveApplicationDraft();
+    // Preserve the current customer view for Android tab suspension/reload.
+    const route = getCustomerRouteFromHash();
+    if (route) rememberCustomerRoute(route);
 });
 
 window.addEventListener("popstate", () => {
@@ -3523,6 +3533,7 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
     const category = CUSTOMER_SERVICE_CATEGORIES[categoryKey];
     if (!category) return;
     activeServiceCategory = categoryKey;
+    rememberCustomerRoute({ category: categoryKey, serviceId: null });
     try { sessionStorage.setItem("eis_customer_active_category", categoryKey); } catch (error) {}
     if (updateHistory) {
         const nextUrl = new URL(window.location.href);
@@ -3556,6 +3567,7 @@ function showCustomerServiceCategory(categoryKey, updateHistory = true, loadData
 }
 
 function returnToCustomerCategories(updateHistory = true) {
+    forgetCustomerRoute();
     const legacyForm = $("app-form");
     const genericForm = $("generic-service-form");
     const activeForm = legacyForm?.classList.contains("eis-application-active")
@@ -3607,6 +3619,7 @@ function returnToCustomerCategories(updateHistory = true) {
 
 function showWalletHistoryPage(updateHistory = true, loadData = true) {
     closeVerificationPage(false);
+    rememberCustomerRoute({ walletHistory: true });
     const page = $("wallet-history-page");
     if (!page) return;
 
@@ -3644,13 +3657,33 @@ function closeWalletHistoryPage(updateHistory = true) {
     returnToCustomerCategories(false);
 }
 
+const CUSTOMER_ROUTE_STORAGE_KEY = "eis_customer_active_route";
+
+function rememberCustomerRoute(route) {
+    try {
+        sessionStorage.setItem(CUSTOMER_ROUTE_STORAGE_KEY, JSON.stringify(route));
+    } catch (error) {}
+}
+
+function forgetCustomerRoute() {
+    try {
+        sessionStorage.removeItem(CUSTOMER_ROUTE_STORAGE_KEY);
+        sessionStorage.removeItem("eis_customer_active_category");
+    } catch (error) {}
+}
+
 function getCustomerRouteFromHash() {
     const hash = window.location.hash;
-    // Some mobile browsers discard the fragment when switching Desktop site
-    // mode and reloading. Keep the last selected service category as a safe
-    // same-tab fallback so the customer returns to the same category.
+    // Some Android browsers lose URL fragments when restoring a tab or
+    // switching Desktop-site mode. Keep the complete last route in this tab.
     if (!hash || hash === "#") {
         try {
+            const savedRoute = JSON.parse(sessionStorage.getItem(CUSTOMER_ROUTE_STORAGE_KEY) || "null");
+            if (savedRoute && (
+                (savedRoute.category && CUSTOMER_SERVICE_CATEGORIES[savedRoute.category]) ||
+                ["bvn", "nin", "cac", "tin"].includes(savedRoute.verificationType) ||
+                savedRoute.walletHistory === true
+            )) return savedRoute;
             const savedCategory = sessionStorage.getItem("eis_customer_active_category");
             if (savedCategory && CUSTOMER_SERVICE_CATEGORIES[savedCategory]) {
                 return { category: savedCategory, serviceId: null };
@@ -3877,6 +3910,9 @@ async function loadServices({ forceRefresh = false } = {}) {
 function openServiceWorkspace(service, shouldScroll = true, updateHistory = true) {
     if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
     selectedService = service;
+    if (activeServiceCategory) {
+        rememberCustomerRoute({ category: activeServiceCategory, serviceId: String(service.id) });
+    }
     if (updateHistory && activeServiceCategory) {
         const nextUrl = new URL(window.location.href);
         nextUrl.hash = `service/${activeServiceCategory}/${encodeURIComponent(String(service.id))}`;
