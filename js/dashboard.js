@@ -151,8 +151,25 @@ function preloadVerificationPages() {
 
                     event.preventDefault();
                     event.stopPropagation();
+
+                    // Verification History is loaded inside this same verification
+                    // iframe. Its Back link must navigate this frame back to the
+                    // matching verification page, not close the dashboard overlay.
+                    if (link.classList.contains("customer-category-back") &&
+                        /^verification\\.html(?:$|[?#])/.test(href)) {
+                        try {
+                            frame.contentWindow.location.assign(
+                                new URL(href, frame.contentWindow.location.href).href
+                            );
+                            return;
+                        } catch (error) {
+                            console.warn("Could not return from verification history to its verification page.", error);
+                        }
+                    }
+
+                    // Other Back/dashboard links close the verification overlay.
                     try {
-                        const dashboard = window.parent?.EISDashboard;
+                        const dashboard = window.EISDashboard;
                         if (typeof dashboard?.closeVerificationPage === "function") {
                             dashboard.closeVerificationPage();
                             return;
@@ -161,13 +178,10 @@ function preloadVerificationPages() {
                         console.warn("Dashboard Back action is not ready; using direct navigation.", error);
                     }
 
-                    // Do not swallow the tap if the dashboard API is temporarily
-                    // unavailable while the browser is restoring the page.
                     try {
-                        window.parent.location.assign(new URL("dashboard.html", window.parent.location.href).href);
-                    } catch (error) {
-                        console.warn("Parent dashboard navigation failed; using the frame fallback.", error);
                         window.location.assign(new URL("dashboard.html", window.location.href).href);
+                    } catch (error) {
+                        console.warn("Dashboard navigation failed.", error);
                     }
                 });
             } catch (error) {
