@@ -880,7 +880,7 @@ async function buildEisIdentityCopyPdf(data){
  doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.text("Generated "+new Date().toLocaleDateString(),194,292,{align:"right"});
  return doc.output("blob");
 }
-function buildIpeClearancePdf(data){
+async function buildIpeClearancePdf(data){
  const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
  const navy=[20,39,78],teal=[22,133,122],muted=[103,115,128],ink=[34,45,59],pale=[244,247,249];
