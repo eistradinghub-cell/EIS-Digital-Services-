@@ -422,7 +422,7 @@ async function buildIpeClearancePdf(data){
   const middle=clean(pick("middle_name","middleName","middlename","middle","mname","other_name","otherNames","othername","othernames","middle_names","middleNameOnNin","applicant_middle_name","applicantMiddleName")||fromProviderLabel(["MIDDLE\\s*NAME","OTHER\\s*NAME"],["SURNAME","LAST\\s*NAME","DATE\\s*OF\\s*BIRTH","DOB","GENDER","NIN"]));
   const last=clean(pick("last_name","lastName","lastname","last","lname","surname","family_name","familyName","familyname","last_name_en","lastname_en","applicant_last_name","applicantLastName","customer_last_name","customerLastName")||fromProviderLabel(["SURNAME","LAST\\s*NAME"],["FIRST\\s*NAME","GIVEN\\s*NAME","MIDDLE\\s*NAME","OTHER\\s*NAME","DATE\\s*OF\\s*BIRTH","DOB","GENDER","NIN"]));
   const fullName=clean(pick("applicant_name","applicantName","customer_name","customerName","customer_full_name","customerFullName","full_name","fullName","fullname","name_on_nin","fullNameOnNin","nin_name","ninName","applicant","name","full_name_on_nin","nameOnNin","customer","applicant_fullname","applicantFullName","customerFullname")||
-    findText(/(?:FULL\\s*NAME|APPLICANT\\s*NAME|CUSTOMER\\s*NAME|NAME\\s*ON\\s*NIN)\\s*[:=\\-]\\s*([^|,;\\n]+)/i));
+    findText(/(?:FULL\\s*NAME|APPLICANT\\s*NAME|CUSTOMER\\s*NAME|NAME\\s*ON\\s*NIN|(?<![A-Z])NAME(?![A-Z]))\\s*[:=\\-]\\s*([^|,;\\n]+)/i));
   const parseFullName=value=>{
     const parts=clean(value).split(" ").filter(Boolean);
     if(parts.length>=3)return {first:parts[0],middle:parts.slice(1,-1).join(" "),last:parts[parts.length-1]};
