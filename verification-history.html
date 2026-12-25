@@ -473,10 +473,7 @@ body{background:#f5f7f7;color:#1d3038}
  box-shadow:0 4px 14px rgba(20,55,72,.035)!important;
  transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease!important
 }
-.request:before{
- content:"";position:absolute;z-index:-1;left:0;top:0;bottom:0;width:3px;
- background:linear-gradient(180deg,#16857a,#b8ddd5);opacity:.85
-}
+.request:before{content:none!important;display:none!important}
 .request:hover{
  border-color:#b9d7d0!important;box-shadow:0 12px 27px rgba(20,70,65,.085)!important;
  transform:translateY(-2px)
