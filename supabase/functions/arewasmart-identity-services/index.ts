@@ -433,7 +433,7 @@ Deno.serve(async(req:Request)=>{
         availability[name]=providerListed&&priceCovered;
         if(!providerListed) {
           if(config.slip&&!slipsAvailable) availabilityReasons[name]="Arewa Smart slip catalog is temporarily unavailable";
-          else if(config.kind==="bvn_slip"&&!activePriceCodes.has("600")) availabilityReasons[name]="Arewa Smart BVN verification prerequisite (code 600) is missing from the live price catalog";
+          else if(config.kind==="bvn_slip"&&!activePriceCodes.has("600")) availabilityReasons[name]="Temporarily unavailable";
           else if(code==="S704"&&!activePriceCodes.has("V606")) availabilityReasons[name]="Arewa Smart NIN V2 verification prerequisite (code V606) is missing from the live price catalog";
           else if(["S701","S702","S703"].includes(code)&&!activePriceCodes.has("610")) availabilityReasons[name]="Arewa Smart NIN verification prerequisite (code 610) is missing from the live price catalog";
           else if(config.slip&&!activeSlipCodes.has(code)) availabilityReasons[name]="This slip code is not active in the Arewa Smart slip catalog";
