@@ -1,9 +1,14 @@
 // Canonical IPE Clearance PDF generator shared by verification and history.
 export async function buildIpeClearancePdf(data,supabaseClient){
   const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
-  // IPE status JSON can be status-only; extract identity labels from the provider PDF when present.
+  const providerData=data?.provider_result&&typeof data.provider_result==="object"?data.provider_result:null;
+  if(data?.provider_result_verified!==true||String(data?.provider_name||"").toLowerCase()!=="arewa smart"||!data?.result_data_path||!providerData||!Object.keys(providerData).length){
+    throw new Error("A verified Arewa Smart provider result is not available. EIS will not create an IPE PDF from guessed or customer-entered details.");
+  }
+  // Only the separately stored original provider PDF is eligible for data extraction.
+  // result_storage_path may contain a previously generated EIS PDF and is never read here.
   let providerPdfText="";
-  const providerPdfPath=String(data?.result_storage_path||data?.provider_pdf_path||"").trim();
+  const providerPdfPath=String(data?.provider_pdf_storage_path||"").trim();
   if(providerPdfPath){
     try{
       const {data:file,error}=await supabaseClient.storage.from("verification-results").download(providerPdfPath);
@@ -44,7 +49,7 @@ export async function buildIpeClearancePdf(data,supabaseClient){
     if(!Array.isArray(value)&&!layers.includes(value))layers.push(value);
     for(const child of Object.values(value))if(child&&typeof child==="object"||typeof child==="string")visit(child,depth+1);
   };
-  visit(data);
+  visit(providerData);
   if(providerPdfText)texts.push(providerPdfText);
   const allText=texts.join("\n");
   const pick=(...keys)=>{
@@ -89,12 +94,20 @@ export async function buildIpeClearancePdf(data,supabaseClient){
     clean(findText(/(?:DATE\s*OF\s*BIRTH|\bDOB\b|BIRTH\s*DATE)\s*[:=\-]\s*([^|,;\n]+)/i));
   const tracking=clean(pick("tracking_id","trackingId","trackingID","tracking_number","trackingNumber","tracking_no","trackingNo","tracking","enrolment_tracking_id","enrollment_tracking_id","enrolmentTrackingId","enrollmentTrackingId","enrolmentTrackingNumber","enrollmentTrackingNumber","trackingIdNumber","tracking_code","trackingCode"))||
     clean(findText(/(?:TRACKING\s*(?:ID|NUMBER|NO)|ENROLMENT\s*TRACKING\s*ID)\s*[:=\-]\s*([^|,;\n]+)/i));
-  const rawRef=clean(pick("request_reference","eis_reference","request_ref","request_id"));
+  const rawRef=String(data?.request_id||"").trim();
   const requestRef=rawRef?(/^[0-9a-f-]{30,}$/i.test(rawRef)?"EIS-"+rawRef.replace(/-/g,"").slice(0,12).toUpperCase():rawRef):"—";
-  const rawDate=pick("completed_at");
+  const rawDate=String(data?.completed_at||"").trim();
   const parsedDate=rawDate?new Date(rawDate):null;
   const completed=parsedDate&&!Number.isNaN(parsedDate.getTime())?parsedDate.toLocaleString("en-NG",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Not recorded";
-  const providerUpdate=clean(pick("comment","response","message","provider_update","status_message","description"))||"The IPE Clearance request was marked as completed successfully.";
+  const providerStatus=clean(pick("status"));
+  const providerUpdate=clean(pick("comment","response","message","provider_update","status_message","description"))||(providerStatus?"Arewa Smart API status: "+providerStatus:"");
+  const hasProviderIdentityDetails=Boolean(nameParts.length||nin||dob);
+  if(!hasProviderIdentityDetails){
+    throw new Error("Arewa Smart completed the request but did not return applicant identity details or an original provider PDF. EIS will not invent verification information.");
+  }
+  if(!providerUpdate){
+    throw new Error("Arewa Smart did not return a provider status update for this IPE request.");
+  }
   let logoData="";
   try{
     const response=await fetch("https://mbihyrbfeatcynspzune.supabase.co/storage/v1/object/public/site-assets/site-settings/logo/1796282335045-ffbc5af4-20d3-4557-9c03-cb40cd9d59bb.png",{mode:"cors",cache:"force-cache"});
@@ -140,6 +153,7 @@ export async function buildIpeClearancePdf(data,supabaseClient){
   header();
   text("IPE Clearance",L,44,18,C.navy,"bold");
   text("Identity clearance record",L,52,8,C.muted,"normal");
+  text("DATA SOURCE: AREWA SMART API",L,59,6.2,C.tealDeep,"bold");
   // Premium completion badge with a clear, prominent status label.
   card(140,44,55,14,C.greenPale,[190,224,207]);
   doc.setFillColor(...C.teal);doc.roundedRect(140,44,1.2,14,.5,.5,"F");
