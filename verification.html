@@ -1529,7 +1529,37 @@ function renderRequestHistory(rows) {
         });
         actions.append(download);
       }
-      if (!row.result_storage_path) {
+      if (!row.result_storage_path && row.service_type === "nin_ipe" && row.result_data_path) {
+        const makePdf = document.createElement("button");
+        makePdf.type = "button";
+        makePdf.className = "request-download";
+        makePdf.textContent = "Generate / Download IPE PDF";
+        makePdf.addEventListener("click", async () => {
+          makePdf.disabled = true;
+          makePdf.textContent = "Preparing IPE PDF…";
+          try {
+            const {data:file,error} = await supabase.storage.from("verification-results").download(row.result_data_path);
+            if (error || !file) throw error || new Error("Saved IPE result is not available.");
+            const raw = JSON.parse(await file.text());
+            const source = raw?.data && typeof raw.data === "object" ? {...raw,...raw.data} : raw;
+            const pdfData = {...source, request_id:row.id, provider_reference:row.provider_reference || source.reference || "", completed_at:row.completed_at || row.updated_at};
+            const blob = await buildIpeClearancePdf(pdfData);
+            const filename = "EIS-IPE-Clearance-" + String(row.id).slice(0,8) + ".pdf";
+            await persistGeneratedVerificationPdf(blob,pdfData,filename);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url; link.download = filename; link.rel = "noopener";
+            document.body.append(link); link.click(); link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url),60000);
+            makePdf.textContent = "Download IPE PDF";
+            loadRequestHistory().catch(()=>{});
+          } catch (error) {
+            makePdf.textContent = "Try IPE PDF again";
+            message(error?.message || "The IPE clearance PDF could not be prepared.", "error");
+          } finally { makePdf.disabled = false; }
+        });
+        actions.append(makePdf);
+      } else if (!row.result_storage_path) {
         const ready = document.createElement("span");
         ready.className = "request-progress";
         ready.textContent = "Your verification result is ready. Contact support if you need a document copy.";
@@ -1544,7 +1574,7 @@ async function loadRequestHistory() {
   if (!currentUser) return;
   const { data, error } = await supabase
     .from("wallet_verification_requests")
-    .select("id,service_id,service_type,status,progress_message,created_at,updated_at,completed_at,charged_amount,wallet_charged,result_storage_path,result_data_path,result_filename,result_mime_type")
+    .select("id,service_id,service_type,status,progress_message,created_at,updated_at,completed_at,charged_amount,wallet_charged,provider_reference,result_storage_path,result_data_path,result_filename,result_mime_type")
     .eq("user_id", currentUser.id)
     .order("created_at", { ascending: false })
     .limit(30);
