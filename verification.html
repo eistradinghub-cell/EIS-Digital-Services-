@@ -763,7 +763,7 @@ async function buildEisNinSlip(data) {
     return doc.output("blob");
   }
   // Regular and Standard retain the existing A4 information-copy format.
-  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
   const fields=[
     ["NATIONAL IDENTIFICATION NUMBER",nin],["SURNAME",surname],["FIRST NAME",firstName],
     ["MIDDLE NAME",middleName],["DATE OF BIRTH",pick("birthdate","date_of_birth","dateOfBirth","dob","birthDate")],
@@ -909,7 +909,7 @@ async function buildIpeClearancePdf(data){
     white:[255,255,255],green:[25,126,83],greenPale:[232,247,239],
     tealPale:[231,245,243],gold:[190,145,65],goldPale:[250,246,235]
   };
-  const W=210,H=297,L=15,R=195,CW=180;
+  const W=297,H=210,L=16,R=281,CW=265;
   const layers=[],texts=[];
   const visit=(value,depth=0)=>{
     if(value==null||depth>7)return;
