@@ -377,6 +377,18 @@ Deno.serve(async(req:Request)=>{
       }
       const priceRows=flattenRows(pricesCheck.payload?.data ?? pricesCheck.payload);
       const slipRows=slipsAvailable?flattenRows(slipsCheck.payload?.data ?? slipsCheck.payload):[];
+      const diagnosticPriceCodes=new Set(["600","V600","45","610","V606","V105","002","005","800","801"]);
+      const diagnosticSlipCodes=new Set(["S701","S702","S703","S704","S705","S706","S707","S708"]);
+      console.info("Arewa Smart live identity catalog diagnostic",{
+        prices_http_status:pricesCheck?.response?.status??null,
+        prices_api_status:pricesCheck?.payload?.status??null,
+        prices_row_count:priceRows.length,
+        identity_prices:priceRows.filter(x=>diagnosticPriceCodes.has(String(x?.code??x?.field_code??"").trim().toUpperCase())).map(x=>({code:String(x?.code??x?.field_code??"").trim().toUpperCase(),price:x?.price,is_active:x?.is_active??x?.active??null,status:x?.status??null})),
+        slips_http_status:slipsCheck?.response?.status??null,
+        slips_api_status:slipsCheck?.payload?.status??null,
+        slips_row_count:slipRows.length,
+        slip_prices:slipRows.filter(x=>diagnosticSlipCodes.has(String(x?.field_code??x?.code??"").trim().toUpperCase())).map(x=>({code:String(x?.field_code??x?.code??"").trim().toUpperCase(),price:x?.price,is_active:x?.is_active??x?.active??null,status:x?.status??null}))
+      });
       const activePriceCodes=new Set(priceRows.filter(providerRowIsActive).map(x=>String(x?.code??x?.field_code??"").trim().toUpperCase()).filter(Boolean));
       const activeSlipCodes=new Set(slipRows.filter(providerRowIsActive).map(x=>String(x?.field_code??x?.code??"").trim().toUpperCase()).filter(Boolean));
       const serviceResponse=await rest("services?select=name,price",serviceKey);
