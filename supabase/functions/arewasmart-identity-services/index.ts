@@ -306,14 +306,18 @@ async function providerSlipFetch(path:string,token:string,body:unknown) {
   return {response,payload};
 }
 function flattenRows(value:any):any[] {
-  if(Array.isArray(value)) return value.flatMap(x=>[x,...flattenRows(x)]);
-  if(value && typeof value==="object") return Object.entries(value).flatMap(([k,v])=>Array.isArray(v)?v.flatMap(x=>[x,...flattenRows(x)]):[]);
-  return [];
+  if(Array.isArray(value)) return value.flatMap(flattenRows);
+  if(!value || typeof value!=="object") return [];
+  const hasCode=value.code!==undefined || value.field_code!==undefined;
+  const hasPrice=value.price!==undefined;
+  const current=hasCode&&hasPrice?[value]:[];
+  return current.concat(Object.values(value).flatMap(flattenRows));
 }
 function providerRowIsActive(row:any):boolean {
-  if(row?.is_active===true) return true;
-  if(row?.is_active===false) return false;
-  const status=String(row?.status??"").trim().toLowerCase();
+  const active=row?.is_active ?? row?.active;
+  if(active===true || active===1 || String(active??"").trim().toLowerCase()==="true" || String(active??"").trim()==="1") return true;
+  if(active===false || active===0 || String(active??"").trim().toLowerCase()==="false" || String(active??"").trim()==="0") return false;
+  const status=String(row?.status??row?.availability??"").trim().toLowerCase();
   return ["active","available","enabled","true","1"].includes(status);
 }
 async function getProviderPrice(config:any,token:string) {
