@@ -902,14 +902,14 @@ async function buildIpeClearancePdf(data){
       }
     }catch(error){console.warn("IPE provider PDF text extraction unavailable; using saved JSON fields.",error?.message||error);}
   }
-  const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
   const C={
     navy:[18,38,67],navySoft:[31,57,88],teal:[17,132,120],tealDeep:[12,105,97],
     ink:[28,43,57],muted:[103,119,132],line:[220,229,233],paper:[247,250,251],
     white:[255,255,255],green:[25,126,83],greenPale:[232,247,239],
     tealPale:[231,245,243],gold:[190,145,65],goldPale:[250,246,235]
   };
-  const W=297,H=210,L=16,R=281,CW=265;
+  const W=210,H=297,L=15,R=195,CW=180;
   const layers=[],texts=[];
   const visit=(value,depth=0)=>{
     if(value==null||depth>7)return;
