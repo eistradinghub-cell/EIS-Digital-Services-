@@ -854,18 +854,19 @@ async function buildIpeClearancePdf(data){
     doc.setFillColor(...fill);doc.setDrawColor(...stroke);doc.setLineWidth(.22);doc.roundedRect(x,y,w,h,2.2,2.2,"FD");
   };
   const header=()=>{
-    // Keep the header inside a safe top margin on the compact PDF page.
-    const headerTop=6;
+    // Compact, balanced brand header with a smaller logo and refined spacing.
+    const headerTop=5;
+    const headerHeight=28;
     doc.setFillColor(...C.white);doc.rect(0,0,W,headerTop,"F");
-    doc.setFillColor(...C.navy);doc.rect(0,headerTop,W,34,"F");
-    doc.setFillColor(...C.teal);doc.rect(0,headerTop+34,W,1.6,"F");
-    if(logoData){try{doc.addImage(logoData,"PNG",L,headerTop+6,21,21,undefined,"FAST");}catch{}}
-    text("EIS DIGITAL SERVICES",42,headerTop+15,12.2,C.white,"bold");
-    text("IDENTITY SERVICES",42,headerTop+22.5,7,[203,219,229],"normal");
+    doc.setFillColor(...C.navy);doc.rect(0,headerTop,W,headerHeight,"F");
+    doc.setFillColor(...C.teal);doc.rect(0,headerTop+headerHeight,W,1.2,"F");
+    if(logoData){try{doc.addImage(logoData,"PNG",L+1,headerTop+6,16,16,undefined,"FAST");}catch{}}
+    text("EIS DIGITAL SERVICES",36,headerTop+13.5,11.8,C.white,"bold");
+    text("IDENTITY SERVICES",36,headerTop+20.5,6.5,[203,219,229],"normal");
     doc.setDrawColor(104,142,157);doc.setLineWidth(.25);
-    doc.roundedRect(151,headerTop+7,44,10,1.8,1.8,"S");
-    text("CUSTOMER COPY",173,headerTop+13.5,6.2,C.white,"bold","center");
-    text("IPE CLEARANCE",R,headerTop+29,7,[210,228,231],"bold","right");
+    doc.roundedRect(151,headerTop+5.5,44,9,1.8,1.8,"S");
+    text("CUSTOMER COPY",173,headerTop+11.5,5.8,C.white,"bold","center");
+    text("IPE CLEARANCE",R,headerTop+24,6.6,[210,228,231],"bold","right");
   };
   const section=(label,y)=>{
     text(label,L,y,7.3,C.navy,"bold");
@@ -881,16 +882,16 @@ async function buildIpeClearancePdf(data){
     doc.text(lines.slice(0,1),x+4,y+12.4);
   };
   header();
-  text("IPE Clearance",L,51,18,C.navy,"bold");
-  text("Identity clearance record",L,59,8,C.muted,"normal");
-  // Compact premium completion badge with stronger, more readable type.
-  card(140,43,55,17,C.greenPale,[190,224,207]);
-  doc.setFillColor(...C.teal);doc.roundedRect(140,43,1.2,17,.5,.5,"F");
-  doc.setFillColor(...C.green);doc.circle(148,51.5,2.6,"F");
+  text("IPE Clearance",L,44,18,C.navy,"bold");
+  text("Identity clearance record",L,52,8,C.muted,"normal");
+  // Premium completion badge with a clear, prominent status label.
+  card(140,42,55,18,C.greenPale,[190,224,207]);
+  doc.setFillColor(...C.teal);doc.roundedRect(140,42,1.2,18,.5,.5,"F");
+  doc.setFillColor(...C.green);doc.circle(148,51,2.6,"F");
   doc.setDrawColor(...C.white);doc.setLineWidth(.8);
-  doc.line(146.5,51.5,147.5,52.5);doc.line(147.5,52.5,149.6,50.1);
-  text("COMPLETED",153,50.8,8.5,C.green,"bold");
-  text("SUCCESSFULLY PROCESSED",153,55.7,5.2,C.tealDeep,"bold");
+  doc.line(146.5,51,147.5,52);doc.line(147.5,52,149.6,49.6);
+  text("COMPLETED",153,50.8,11.5,C.green,"bold");
+  text("SUCCESSFULLY PROCESSED",153,56,5.2,C.tealDeep,"bold");
   let contentY=75;
   const nameParts=[
     ["First name",nameFirst],
