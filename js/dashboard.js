@@ -207,7 +207,7 @@ function preloadVerificationPages() {
                     return;
                 }
                 const brandLink = event.target.closest("a.brand[href]");
-                if (brandLink && /dashboard\\.html(?:$|[?#])/.test(brandLink.getAttribute("href") || "")) {
+                if (brandLink && /dashboard\.html(?:$|[?#])/.test(brandLink.getAttribute("href") || "")) {
                     event.preventDefault();
                     event.stopPropagation();
                     closeVerificationPage();
