@@ -1450,7 +1450,7 @@ function renderRequestHistory(rows) {
     amount.textContent = row.wallet_charged === false ? "Super Admin exemption" : "₦" + Number(row.charged_amount || 0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
     meta.append(ref,date,amount);
     card.append(head,progress,meta);
-    if (row.status === "succeeded" && (row.result_storage_path || row.result_data_path)) {
+    if (row.status === "succeeded" && (row.result_storage_path || row.result_data_path || row.service_type === "nin_ipe")) {
       const actions = document.createElement("div");
       actions.className = "request-actions";
       if (row.result_data_path) {
@@ -1529,32 +1529,52 @@ function renderRequestHistory(rows) {
         });
         actions.append(download);
       }
-      if (!row.result_storage_path && row.service_type === "nin_ipe" && row.result_data_path) {
+      if (!row.result_storage_path && row.service_type === "nin_ipe") {
         const makePdf = document.createElement("button");
         makePdf.type = "button";
         makePdf.className = "request-download";
-        makePdf.textContent = "Generate / Download IPE PDF";
+        makePdf.textContent = "Download IPE Clearance PDF";
         makePdf.addEventListener("click", async () => {
           makePdf.disabled = true;
           makePdf.textContent = "Preparing IPE PDF…";
           try {
-            const {data:file,error} = await supabase.storage.from("verification-results").download(row.result_data_path);
-            if (error || !file) throw error || new Error("Saved IPE result is not available.");
-            const raw = JSON.parse(await file.text());
-            const source = raw?.data && typeof raw.data === "object" ? {...raw,...raw.data} : raw;
-            const pdfData = {...source, request_id:row.id, provider_reference:row.provider_reference || source.reference || "", completed_at:row.completed_at || row.updated_at};
+            let source = {};
+            if (row.result_data_path) {
+              try {
+                const {data:file,error} = await supabase.storage.from("verification-results").download(row.result_data_path);
+                if (error || !file) throw error || new Error("Saved result is not available.");
+                const raw = JSON.parse(await file.text());
+                source = raw?.data && typeof raw.data === "object" ? {...raw,...raw.data} : (raw || {});
+              } catch (readError) {
+                console.warn("IPE result JSON unavailable; preparing a completion-record PDF from request metadata.", readError?.message || readError);
+              }
+            }
+            const pdfData = {
+              ...source,
+              tracking_id: source.tracking_id || source.trackingId || source.enrolment_tracking_id || source.enrollment_tracking_id || row.provider_reference || "",
+              reference: source.reference || source.trx_ref || row.provider_reference || "",
+              comment: source.comment || source.message || row.progress_message || "IPE clearance completed successfully.",
+              request_id: row.id,
+              service_type: row.service_type,
+              provider_reference: row.provider_reference || source.reference || "",
+              completed_at: row.completed_at || row.updated_at
+            };
             const blob = await buildIpeClearancePdf(pdfData);
             const filename = "EIS-IPE-Clearance-" + String(row.id).slice(0,8) + ".pdf";
-            await persistGeneratedVerificationPdf(blob,pdfData,filename);
+            try {
+              await persistGeneratedVerificationPdf(blob,pdfData,filename);
+            } catch (saveError) {
+              console.warn("IPE PDF generated but could not be attached to request history:", saveError?.message || saveError);
+            }
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url; link.download = filename; link.rel = "noopener";
             document.body.append(link); link.click(); link.remove();
             window.setTimeout(() => URL.revokeObjectURL(url),60000);
-            makePdf.textContent = "Download IPE PDF";
+            makePdf.textContent = "Download IPE Clearance PDF";
             loadRequestHistory().catch(()=>{});
           } catch (error) {
-            makePdf.textContent = "Try IPE PDF again";
+            makePdf.textContent = "Try PDF download again";
             message(error?.message || "The IPE clearance PDF could not be prepared.", "error");
           } finally { makePdf.disabled = false; }
         });
