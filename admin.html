@@ -13,7 +13,7 @@
                 const allowed = new Set([
                     "overview", "marketplace", "applications", "payments", "reports",
                     "customers", "customer-care", "prices", "broadcast",
-                    "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates", "category-images", "service-names"
+                    "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates", "category-images", "service-names", "service-availability"
                 ]);
                 const hashMatch = window.location.hash.match(/^#admin\/([a-z-]+)$/);
                 const hashSection = hashMatch ? hashMatch[1] : "";
@@ -48,6 +48,7 @@
         html[data-admin-restore-section="broadcast"] .admin-page #section-broadcast,
         html[data-admin-restore-section="account-security"] .admin-page #section-account-security,
         html[data-admin-restore-section="partnership"] .admin-page #section-partnership,
+        html[data-admin-restore-section="service-availability"] .admin-page #section-service-availability,
         html[data-admin-restore-section="site-settings"] .admin-page #section-site-settings,
         html[data-admin-restore-section="verification-templates"] .admin-page #section-verification-templates,
         html[data-admin-restore-section="category-images"] .admin-page #section-category-images,
@@ -691,6 +692,7 @@
             </button>
 
 
+            <button type="button" class="sidebar-link" data-section="service-availability" id="service-availability-nav"><span class="sidebar-icon">◉</span><span>Service Availability</span></button>
             <button type="button" class="sidebar-link" data-section="verification-templates" id="verification-templates-nav">
                 <span class="sidebar-icon">▧</span><span>Verification Template</span>
             </button>
@@ -1746,6 +1748,34 @@
     </div>
 </section>
 
+
+<!-- SERVICE AVAILABILITY MANAGER -->
+<section class="admin-section" id="section-service-availability">
+ <button type="button" class="admin-section-back customer-category-back" data-admin-back aria-label="Go back"><span>←</span><span>Back</span></button>
+ <div class="admin-page-heading"><div><h1>Service Availability</h1><p>Turn individual services on or off for customers. Changes take effect immediately across the verification service flow.</p></div></div>
+ <div class="admin-panel service-availability-panel">
+  <div class="admin-panel-header"><div><h3>Manage customer services</h3><p>Disabled services display “Temporarily Unavailable from EIS” and cannot receive new requests.</p></div><button type="button" class="admin-secondary-button" id="refresh-service-availability">Refresh</button></div>
+  <div id="service-availability-feedback" class="admin-settings-notice" role="status" aria-live="polite">Loading service availability…</div>
+  <div id="service-availability-list" class="service-availability-list"><p>Loading services…</p></div>
+ </div>
+</section>
+<style id="service-availability-styles">
+#section-service-availability .service-availability-list{display:grid;gap:9px;margin-top:14px}
+#section-service-availability .service-availability-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 15px;border:1px solid #e1e9e7;border-radius:10px;background:#fff}
+#section-service-availability .service-availability-copy{min-width:0}
+#section-service-availability .service-availability-copy strong{display:block;color:#203b43;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+#section-service-availability .service-availability-copy small{display:block;margin-top:4px;color:#788783;font-size:11px}
+#section-service-availability .service-availability-state{display:inline-flex;align-items:center;gap:6px;margin-top:7px;font-size:10px;font-weight:750}
+#section-service-availability .service-availability-state::before{content:"";width:7px;height:7px;border-radius:50%;background:#16857a}
+#section-service-availability .service-availability-state.is-off{color:#b5473c}
+#section-service-availability .service-availability-state.is-off::before{background:#c94d43}
+#section-service-availability .service-availability-state.is-on{color:#16857a}
+#section-service-availability .service-availability-toggle{flex:0 0 auto;min-width:105px;min-height:38px;padding:8px 12px;border:1px solid #d5e3df;border-radius:8px;background:#f4faf8;color:#14786e;font:650 12px inherit;cursor:pointer}
+#section-service-availability .service-availability-toggle.is-off{border-color:#cfe4dc;background:#eaf6f1;color:#14786e}
+#section-service-availability .service-availability-toggle.is-on{border-color:#f0d5d1;background:#fff6f5;color:#a53f36}
+#section-service-availability .service-availability-toggle:disabled{opacity:.55;cursor:wait}
+@media(max-width:600px){#section-service-availability .service-availability-row{align-items:flex-start;padding:12px;gap:9px}#section-service-availability .service-availability-toggle{min-width:88px;padding:8px 9px}}
+</style>
 
 <!-- SERVICE CARD IMAGE MANAGER: Super Admin only -->
 <section class="admin-section" id="section-service-images">
