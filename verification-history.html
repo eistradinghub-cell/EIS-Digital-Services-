@@ -496,15 +496,13 @@ async function buildIpeClearancePdf(data){
     ["First name",nameFirst],
     ["Middle name",nameMiddle],
     ["Last name",nameLast]
-  ].filter(([,value])=>Boolean(clean(value)));
-  if(nameParts.length){
-    section("PROVIDER-VERIFIED APPLICANT DETAILS",contentY);
-    const nameGap=3,nameW=(CW-nameGap*(nameParts.length-1))/nameParts.length;
-    nameParts.forEach(([label,value],index)=>{
-      fieldCard(label,value,L+index*(nameW+nameGap),contentY+5,nameW,27,{fill:C.paper,accent:C.teal,size:12});
-    });
-    contentY+=42;
-  }
+  ];
+  section("APPLICANT NAME",contentY);
+  const nameGap=3,nameW=(CW-nameGap*2)/3;
+  nameParts.forEach(([label,value],index)=>{
+    fieldCard(label,clean(value)||"—",L+index*(nameW+nameGap),contentY+5,nameW,27,{fill:C.paper,accent:C.teal,size:12});
+  });
+  contentY+=42;
   if(nin){
     section("NATIONAL IDENTIFICATION NUMBER",contentY);
     card(L,contentY+5,CW,34,C.tealPale,[190,225,220]);
