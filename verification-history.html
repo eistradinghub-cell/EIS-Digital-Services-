@@ -490,10 +490,14 @@ async function buildIpeClearancePdf(data){
   header();
   text("IPE Clearance",L,51,18,C.navy,"bold");
   text("Identity clearance record",L,59,8,C.muted,"normal");
-  card(143,43,52,15,C.greenPale,[203,231,215]);
-  doc.setFillColor(...C.green);doc.circle(151,50.5,2,"F");
-  doc.setDrawColor(...C.white);doc.setLineWidth(.65);doc.line(149.8,50.5,150.8,51.5);doc.line(150.8,51.5,152.5,49.3);
-  text("COMPLETED",156,53,7.6,C.green,"bold");
+  // Premium completion badge: isolated to the generated IPE PDF.
+  card(132,42,63,20,C.greenPale,[190,224,207]);
+  doc.setFillColor(...C.teal);doc.roundedRect(132,42,1.3,20,.6,.6,"F");
+  doc.setFillColor(...C.green);doc.circle(141,52,3.2,"F");
+  doc.setDrawColor(...C.white);doc.setLineWidth(.85);
+  doc.line(139.2,52,140.4,53.2);doc.line(140.4,53.2,143,50.4);
+  text("COMPLETED",147,50.7,7.4,C.green,"bold");
+  text("SUCCESSFULLY PROCESSED",147,56,4.7,C.tealDeep,"bold");
   let contentY=75;
   const nameParts=[
     ["First name",nameFirst],
