@@ -1,3 +1,21 @@
+/ 
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/index.html
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/admin.html
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/marketplace.html
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/support.html
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/email-confirmed.html
+  Cache-Control: no-store, no-cache, must-revalidate
+
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
