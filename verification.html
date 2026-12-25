@@ -1045,6 +1045,16 @@ async function buildIpeClearancePdf(data){
     });
     contentY+=36;
   }
+  section("VERIFICATION UPDATE",contentY);
+  const updateLines=doc.splitTextToSize(providerUpdate,CW).slice(0,4);
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(8.6);
+  doc.setTextColor(...C.ink);
+  doc.text(updateLines,L,contentY+9,{lineHeightFactor:1.35});
+  contentY+=13+(updateLines.length*4.1);
+  doc.setDrawColor(...C.teal);
+  doc.setLineWidth(.7);
+  doc.line(L,contentY-1,R,contentY-1);
   if(nin){
     section("NATIONAL IDENTIFICATION NUMBER",contentY);
     card(L,contentY+5,CW,34,C.tealPale,[190,225,220]);
@@ -1076,13 +1086,6 @@ async function buildIpeClearancePdf(data){
   if(!nameParts.length){
     text("Applicant name fields were not included in the provider's IPE completion response. EIS has not guessed or generated a name.",L,contentY+2,8,C.muted,"normal");
   }
-  section("VERIFICATION UPDATE",contentY);
-  const updateY=contentY+5;
-  card(L,updateY,CW,25,C.paper,[215,225,230]);
-  const updateLines=doc.splitTextToSize(providerUpdate,CW-12).slice(0,4);
-  doc.setFont("helvetica","normal");doc.setFontSize(8.2);doc.setTextColor(...C.ink);
-  doc.text(updateLines,L+6,updateY+7.5,{lineHeightFactor:1.25});
-  contentY+=36;
   text("EIS REFERENCE  "+requestRef,L,263,7,C.muted,"bold");
   doc.setDrawColor(...C.line);doc.setLineWidth(.4);doc.line(L,270,R,270);
   text("EIS Digital Services  •  Customer clearance record",L,279,7,C.muted,"normal");
