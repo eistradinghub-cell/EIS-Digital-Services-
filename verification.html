@@ -119,20 +119,24 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 
 .request-history{margin:0 0 20px}
 .request-list{display:grid;gap:10px}
-.request-card{padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff}
-.request-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.request-card{position:relative;padding:15px;border:1px solid var(--line);border-radius:12px;background:#fff;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.request-card--completed{border-color:#cfe4dc;background:linear-gradient(115deg,#fff 0%,#fbfefc 100%);box-shadow:inset 3px 0 0 #16857a,0 3px 12px rgba(20,65,55,.035)}
+.request-card--completed:hover{border-color:#a9d2c3;box-shadow:inset 3px 0 0 #16857a,0 7px 18px rgba(20,65,55,.07);transform:translateY(-1px)}
+.request-card-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .request-card-title{min-width:0;font-size:14px;font-weight:750;color:var(--ink);overflow-wrap:anywhere}
-.request-status{flex:0 0 auto;padding:5px 9px;border-radius:30px;background:#eef3f3;color:#52636a;font-size:11px;font-weight:750}
-.request-status[data-status=succeeded]{background:#eaf7ef;color:#28784f}
-.request-status[data-status=failed]{background:#fff0ef;color:#b42318}
-.request-status[data-status=processing],.request-status[data-status=unknown]{background:#fff7e8;color:#946200}
+.request-status{display:inline-flex;flex:0 0 auto;align-items:center;gap:6px;min-height:27px;padding:5px 10px;border:1px solid transparent;border-radius:999px;background:#f0f3f3;color:#52636a;font-size:10px;font-weight:800;letter-spacing:.025em;white-space:nowrap}
+.request-status[data-status=succeeded]{border-color:#cce5d8;background:#eaf6ef;color:#176b4a}
+.request-status[data-status=succeeded]::before{content:"✓";display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#ccebd9;color:#176b4a;font-size:10px;font-weight:900;line-height:1}
+.request-status[data-status=failed]{border-color:#f3d4d1;background:#fff3f1;color:#a52b25}
+.request-status[data-status=processing],.request-status[data-status=unknown]{border-color:#f0dfb8;background:#fff8e9;color:#8a610e}
 .request-progress{margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
 .request-meta{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:9px;color:#78868b;font-size:10px}
 .request-actions{display:flex;gap:8px;margin-top:12px}
 .request-download{min-height:36px;padding:8px 12px;border:1px solid #bcd5d0;border-radius:7px;background:#f5faf9;color:#116c63;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
 .request-download:disabled{opacity:.6;cursor:wait}
 .request-empty{padding:14px;border:1px dashed #d6e2e0;border-radius:9px;color:var(--muted);font-size:12px;line-height:1.6}
-@media(max-width:480px){.request-card{padding:12px}.request-card-head{gap:8px}.request-card-title{font-size:13px}.request-status{font-size:10px;padding:5px 7px}.request-actions{flex-direction:column}.request-download{width:100%}}
+@media(max-width:480px){.request-card{padding:12px}.request-card-head{gap:8px}.request-card-title{font-size:13px}.request-status{min-height:25px;font-size:9px;padding:4px 8px}.request-actions{flex-direction:column}.request-download{width:100%}}
+@media(prefers-reduced-motion:reduce){.request-card{transition:none}.request-card--completed:hover{transform:none}}
 
 /* Compact access card: keep the request-history shortcut visually light above services. */
 .requests-access{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0 14px;padding:12px 16px;border:1px solid #dce7e4;border-radius:10px;background:#fff;box-shadow:0 2px 8px rgba(20,39,48,.025)}
@@ -1622,7 +1626,7 @@ function renderRequestHistory(rows) {
   }
   rows.forEach(row => {
     const card = document.createElement("article");
-    card.className = "request-card";
+    card.className = "request-card" + (viewStatus === "succeeded" ? " request-card--completed" : "");
     const head = document.createElement("div");
     head.className = "request-card-head";
     const title = document.createElement("div");
