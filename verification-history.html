@@ -331,7 +331,7 @@ const ASYNC_TYPES = new Set(["nin_ipe","nin_personalisation","bvn_retrieval"]);
 function displayStatus(row) {
   // Async services are not complete for the customer until the result
   // has been securely attached to the request.
-  if (ASYNC_TYPES.has(row.service_type) && row.status === "succeeded" && !row.result_data_path) return "unknown";
+  if (ASYNC_TYPES.has(row.service_type) && row.service_type !== "nin_ipe" && row.status === "succeeded" && !row.result_data_path) return "unknown";
   return row.status;
 }
 function statusLabel(status) {
@@ -351,6 +351,26 @@ function typeForRequest(row) {
 function money(value) {
   return "₦" + Number(value || 0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
 }
+async function buildIpeClearancePdf(data){
+  const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
+  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  const navy=[20,39,78],teal=[22,133,122],muted=[103,115,128],ink=[34,45,59],pale=[244,247,249];
+  const pick=(...keys)=>{for(const k of keys){const v=data?.[k];if(v!==undefined&&v!==null&&String(v).trim())return String(v).trim();}return "";};
+  const tracking=pick("tracking_id","trackingId","enrolment_tracking_id","enrollment_tracking_id");
+  const reference=pick("reference","trx_ref","transaction_ref","provider_reference");
+  const note=pick("comment","response","message")||"IPE clearance completed successfully.";
+  const completed=pick("completed_at","updated_at","submission_date","created_at")||new Date().toISOString();
+  doc.setFillColor(255,255,255);doc.rect(0,0,210,297,"F");doc.setFillColor(...navy);doc.rect(0,0,210,37,"F");doc.setFillColor(...teal);doc.rect(0,37,210,2.2,"F");
+  doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(16);doc.text("EIS DIGITAL SERVICES",16,17);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("NIN IPE CLEARANCE",16,25);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("COMPLETED",194,19,{align:"right"});
+  doc.setFillColor(235,247,243);doc.roundedRect(16,51,178,25,2,2,"F");doc.setTextColor(...teal);doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text("IPE CLEARANCE COMPLETED",24,66);
+  doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text("CLEARANCE DETAILS",18,94);doc.setDrawColor(...teal);doc.setLineWidth(.7);doc.line(18,98,192,98);
+  const fields=[["SERVICE","NIN IPE Clearance"],["ENROLMENT TRACKING ID",tracking],["PROVIDER REFERENCE",reference],["PROVIDER","Arewa Smart"],["STATUS","Completed"],["COMPLETION DATE",completed],["PROVIDER UPDATE",note]].filter(([,v])=>v);
+  let y=113;for(const [label,value] of fields){if(y>235)break;doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text(label,20,y);doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(9);const lines=doc.splitTextToSize(String(value),164).slice(0,3);doc.text(lines,20,y+7);y+=Math.max(19,8*lines.length+10);}
+  doc.setFillColor(...pale);doc.roundedRect(16,250,178,19,2,2,"F");doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text("EIS REQUEST REFERENCE",22,258);doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(String(pick("request_id")||"Not available").slice(0,64),22,264);
+  doc.setTextColor(150,60,52);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("EIS-GENERATED CLEARANCE RECORD — NOT AN OFFICIAL NIMC DOCUMENT",105,282,{align:"center"});doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.text("Generated "+new Date().toLocaleDateString(),194,290,{align:"right"});
+  return doc.output("blob");
+}
+
 function date(value) {
   if (!value) return "—";
   const d = new Date(value);
@@ -408,25 +428,31 @@ async function render() {
     const viewStatus = displayStatus(row);
     const isAsync = ASYNC_TYPES.has(row.service_type);
     const resultActions = viewStatus === "succeeded"
-      ? (row.result_storage_path ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "EIS-verification-result.pdf")) + '" href="#">View / Download PDF</a>' : '') +
+      ? (row.result_storage_path
+          ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "EIS-verification-result.pdf")) + '" href="#">View / Download PDF</a>'
+          : row.service_type === "nin_ipe"
+            ? '<button class="action primary" type="button" data-ipe-pdf="' + escapeHtml(row.id) + '">Prepare IPE Clearance PDF</button>'
+            : '') +
         (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
       : "";
     const resultPanel = expandedResults.has(row.id)
       ? '<div class="result-fields" data-result-panel="' + escapeHtml(row.id) + '"><div class="loading">Loading saved result…</div></div>'
       : "";
     const defaultProgress = "Your request has been received.";
-    const progress = (isAsync && row.status === "succeeded" && !row.result_data_path)
-      ? "EIS received a completion update, but the result is not securely attached yet. EIS Support will review it. Do not submit again."
-      : (isAsync && (!row.progress_message || row.progress_message === defaultProgress))
-        ? (viewStatus === "failed"
-          ? "EIS could not complete this request. Check your wallet history for the refund."
-          : !row.provider_reference
-            ? "EIS is reviewing this request. Do not submit it again."
-            : "Your request is being processed by EIS. We will show the result here as soon as it is ready.")
-        : row.progress_message || (viewStatus === "failed"
-          ? "EIS could not complete this request. Check your wallet history for the refund."
-          : viewStatus === "succeeded" ? "Your verification is complete and the saved result is ready."
-          : "Your request is being checked automatically. Do not submit it again.");
+    const progress = row.service_type === "nin_ipe" && row.status === "succeeded" && !row.result_storage_path
+      ? "Your IPE Clearance is complete. Use the PDF button below to prepare and download your EIS clearance record."
+      : (isAsync && row.status === "succeeded" && !row.result_data_path)
+        ? "EIS received a completion update. You can still prepare an EIS IPE clearance record PDF below."
+        : (isAsync && (!row.progress_message || row.progress_message === defaultProgress))
+          ? (viewStatus === "failed"
+            ? "EIS could not complete this request. Check your wallet history for the refund."
+            : !row.provider_reference
+              ? "EIS is reviewing this request. Do not submit it again."
+              : "Your request is being processed by EIS. We will show the result here as soon as it is ready.")
+          : row.progress_message || (viewStatus === "failed"
+            ? "EIS could not complete this request. Check your wallet history for the refund."
+            : viewStatus === "succeeded" ? "Your verification is complete and the saved result is ready."
+            : "Your request is being checked automatically. Do not submit it again.");
     return '<article class="request" data-request="' + escapeHtml(row.id) + '">' +
       '<div class="request-top"><div><h3 class="service-name">' + escapeHtml(title) + '</h3>' +
       '<div class="meta"><span>Reference: ' + escapeHtml(ref) + '</span><span>Submitted: ' + escapeHtml(date(row.created_at)) + '</span></div></div>' +
@@ -538,6 +564,75 @@ document.querySelectorAll("[data-filter]").forEach(button => button.addEventList
   await render();
 }));
 $("requests-list").addEventListener("click", async event => {
+  const ipeButton = event.target.closest("[data-ipe-pdf]");
+  if (ipeButton) {
+    const row = requests.find(item => item.id === ipeButton.dataset.ipePdf);
+    if (!row) { alert("This IPE request could not be found. Refresh the page and try again."); return; }
+    ipeButton.disabled = true;
+    ipeButton.textContent = "Preparing IPE PDF…";
+    try {
+      let source = {};
+      if (row.result_data_path) {
+        try {
+          const {data:file,error} = await supabase.storage.from("verification-results").download(row.result_data_path);
+          if (error || !file) throw error || new Error("Saved IPE result is not available.");
+          const raw = JSON.parse(await file.text());
+          source = raw?.data && typeof raw.data === "object" ? {...raw,...raw.data} : (raw || {});
+        } catch (readError) {
+          console.warn("Could not read saved IPE JSON; using request completion details.", readError?.message || readError);
+        }
+      }
+      const pdfData = {
+        ...source,
+        tracking_id: source.tracking_id || source.trackingId || source.enrolment_tracking_id || source.enrollment_tracking_id || row.provider_reference || "",
+        reference: source.reference || source.trx_ref || source.transaction_ref || row.provider_reference || "",
+        comment: source.comment || source.response || source.message || row.progress_message || "IPE clearance completed successfully.",
+        request_id: row.id,
+        provider_reference: row.provider_reference || source.reference || "",
+        completed_at: row.completed_at || row.updated_at || row.created_at
+      };
+      const blob = await buildIpeClearancePdf(pdfData);
+      const filename = "EIS-IPE-Clearance-" + String(row.id).slice(0,8) + ".pdf";
+      let saved = false;
+      const path = currentUser.id + "/" + row.id + "/result.pdf";
+      try {
+        const {error:uploadError} = await supabase.storage.from("verification-results").upload(path,blob,{
+          contentType:"application/pdf",upsert:true,cacheControl:"3600"
+        });
+        if (uploadError) throw uploadError;
+        const {error:attachError} = await supabase.rpc("wallet_attach_customer_verification_pdf",{
+          p_request_id:row.id,p_storage_path:path,p_filename:filename
+        });
+        if (attachError) throw attachError;
+        saved = true;
+        row.result_storage_path = path;
+        row.result_filename = filename;
+        row.result_mime_type = "application/pdf";
+      } catch (saveError) {
+        console.warn("IPE PDF generated but secure history attachment failed; local download remains available.",saveError?.message || saveError);
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.className = "action primary";
+      link.href = url;
+      link.download = filename;
+      link.textContent = "Download IPE Clearance PDF";
+      link.title = saved ? "PDF saved securely to your verification history." : "PDF prepared for download. Save it to your device now.";
+      link.addEventListener("click",() => window.setTimeout(() => URL.revokeObjectURL(url),60000),{once:true});
+      ipeButton.replaceWith(link);
+      if (!saved) {
+        const note = document.createElement("small");
+        note.className = "meta";
+        note.textContent = "PDF prepared. Download it now to keep a copy on your device.";
+        link.insertAdjacentElement("afterend",note);
+      }
+    } catch (error) {
+      ipeButton.disabled = false;
+      ipeButton.textContent = "Try IPE PDF again";
+      alert(error?.message || "The IPE clearance PDF could not be prepared. Please try again.");
+    }
+    return;
+  }
   const resultButton = event.target.closest("[data-result]");
   if (resultButton) {
     const id = resultButton.dataset.result;
