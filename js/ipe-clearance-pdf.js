@@ -99,11 +99,14 @@ export async function buildIpeClearancePdf(data,supabaseClient){
   const rawDate=String(data?.completed_at||"").trim();
   const parsedDate=rawDate?new Date(rawDate):null;
   const completed=parsedDate&&!Number.isNaN(parsedDate.getTime())?parsedDate.toLocaleString("en-NG",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Not recorded";
-  const providerStatus=clean(pick("status"));
+  const providerStatus=clean(pick("status")).toLowerCase();
   const providerUpdate=clean(pick("comment","response","message","provider_update","status_message","description"))||(providerStatus?"Arewa Smart API status: "+providerStatus:"");
-  const hasProviderIdentityDetails=Boolean(nameFirst||nameMiddle||nameLast||nin||dob);
-  if(!hasProviderIdentityDetails){
-    throw new Error("Arewa Smart completed the request but did not return applicant identity details or an original provider PDF. EIS will not invent verification information.");
+  const finalProviderStatuses=["completed","success","successful","approved","resolved","true"];
+  if(!tracking){
+    throw new Error("Arewa Smart has not returned the enrolment tracking ID in its result. EIS will not substitute the customer-entered value.");
+  }
+  if(!finalProviderStatuses.includes(providerStatus)){
+    throw new Error("Arewa Smart has not returned a final completed status for this IPE request.");
   }
   if(!providerUpdate){
     throw new Error("Arewa Smart did not return a provider status update for this IPE request.");
