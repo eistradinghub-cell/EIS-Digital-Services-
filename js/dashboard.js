@@ -1078,7 +1078,7 @@ function enterApplicationPage(form, paymentConfirmed = false) {
 }
 
 function selectService(service) {
-    if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
+    if (!service || service.is_enabled === false || paymentBusy || applicationModeActive || currentPaymentReference) return;
     const different = selectedService && String(selectedService.id) !== String(service.id);
     if (different) {
         removeVerifiedPaymentCard($("app-form"));
@@ -1264,6 +1264,11 @@ async function showBrandedPaymentHandoff() {
     panel.append(kicker, title, description, serviceRow, amountBox, continueButton, error, backButton, secure); overlay.append(panel); document.body.append(overlay); continueButton.focus();
 }
 async function initializePayment() {
+    if (selectedService?.is_enabled === false) {
+        const checkoutError = $("eis-checkout-error");
+        if (checkoutError) { checkoutError.textContent = "Temporarily Unavailable from EIS"; checkoutError.hidden = false; }
+        return;
+    }
     if (paymentBusy || !currentUser || !selectedService) {
         return;
     }
@@ -3895,9 +3900,10 @@ function renderCustomerServices(services) {
         title.textContent = getCustomerServiceName(service);
         title.style.setProperty("color", "#0f8f83", "important");
 
+        const enabled = service.is_enabled !== false;
         const description = document.createElement("div");
         description.className = "service-description";
-        description.textContent = getServiceDescription();
+        description.textContent = enabled ? getServiceDescription() : "Temporarily Unavailable from EIS";
 
         const price = document.createElement("p");
         price.textContent = formatCurrency(service.price);
@@ -3932,18 +3938,27 @@ function renderCustomerServices(services) {
         button.type = "button";
         button.textContent = "View service";
 
-        card.tabIndex = 0;
-        card.setAttribute("aria-label", `Select ${getCustomerServiceName(service)}`);
-        card.addEventListener("click", event => {
-            if (event.target.closest("button")) return;
-            openServiceWorkspace(service);
-        });
-        card.addEventListener("keydown", event => {
-            if (event.target !== card || !["Enter", " "].includes(event.key)) return;
-            event.preventDefault();
-            openServiceWorkspace(service);
-        });
-        button.addEventListener("click", () => openServiceWorkspace(service));
+        card.tabIndex = enabled ? 0 : -1;
+        card.setAttribute("aria-label", enabled ? `Select ${getCustomerServiceName(service)}` : `${getCustomerServiceName(service)}: Temporarily Unavailable from EIS`);
+        if (enabled) {
+            card.addEventListener("click", event => {
+                if (event.target.closest("button")) return;
+                openServiceWorkspace(service);
+            });
+            card.addEventListener("keydown", event => {
+                if (event.target !== card || !["Enter", " "].includes(event.key)) return;
+                event.preventDefault();
+                openServiceWorkspace(service);
+            });
+            button.addEventListener("click", () => openServiceWorkspace(service));
+        } else {
+            card.classList.add("is-service-unavailable");
+            card.setAttribute("aria-disabled", "true");
+            card.style.opacity = "0.78";
+            card.style.cursor = "not-allowed";
+            button.disabled = true;
+            button.textContent = "Temporarily Unavailable from EIS";
+        }
 
         if (providerLogo && activeServiceCategory === "android") {
             // Keep Kegow and Parkway pricing directly below their provider logos.
@@ -3994,7 +4009,7 @@ async function loadServices({ forceRefresh = false } = {}) {
     servicesLoadPromise = (async () => {
         try {
             const [{ data, error }, { data: nameSetting, error: nameError }] = await Promise.all([
-                supabase.from("services").select("id,name,price,form_schema,form_schema_version").order("created_at", { ascending: false }),
+                supabase.from("services").select("id,name,price,is_enabled,form_schema,form_schema_version").order("created_at", { ascending: false }),
                 supabase.from("site_settings").select("setting_value").eq("setting_key", "service_display_names").maybeSingle()
             ]);
             if (error) throw error;
@@ -4018,7 +4033,7 @@ async function loadServices({ forceRefresh = false } = {}) {
 }
 
 function openServiceWorkspace(service, shouldScroll = true, updateHistory = true) {
-    if (!service || paymentBusy || applicationModeActive || currentPaymentReference) return;
+    if (!service || service.is_enabled === false || paymentBusy || applicationModeActive || currentPaymentReference) return;
     selectedService = service;
     if (activeServiceCategory) {
         rememberCustomerRoute({ category: activeServiceCategory, serviceId: String(service.id) });
