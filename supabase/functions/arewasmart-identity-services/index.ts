@@ -8,6 +8,8 @@ const SERVICES: Record<string, any> = {
   "CAC Corporate Verification": { kind:"cac", code:"801", endpoint:"/tin/verify", input:"cac_number", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
   "TIN Individual Verification": { kind:"tin", code:"800", endpoint:"/tin/verify", input:"tin", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
   "TIN Corporate Verification": { kind:"tin_corporate", code:"801", endpoint:"/tin/verify", input:"tin", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
+    "BVN Basic Verification": { kind:"bvn_basic", code:"600", endpoint:"/bvn/verify", input:"bvn", providerInput:"bvn", priceGroup:"verifications", plainBody:true, async:false },
+  "BVN Advanced Verification": { kind:"bvn_advanced", code:"V600", endpoint:"/bvn/v2", input:"bvn", providerInput:"bvn", priceGroup:"verifications", plainBody:true, async:false },
   "BVN Retrieval": { kind:"bvn_retrieval", code:"45", endpoint:"/bvn/phone-search", input:"phone_number", providerInput:"phone_number", priceGroup:"all", fieldCode:true, async:true, statusEndpoint:"/bvn/phone-search" },
   "NIN IPE Clearance": { kind:"nin_ipe", code:"002", endpoint:"/nin/ipe", input:"tracking_id", providerInput:"tracking_id", priceGroup:"ipe", fieldCode:true, async:true, statusEndpoint:"/nin/ipe" },
   "NIN Personalisation": { kind:"nin_personalisation", code:"005", endpoint:"/nin/personalisation", input:"tracking_id", providerInput:"tracking_id", priceGroup:"verifications", fieldCode:true, async:true, statusEndpoint:"/nin/personalisation" },
@@ -418,8 +420,7 @@ Deno.serve(async(req:Request)=>{
         else if(!priceCovered) availabilityReasons[name]="Price review required before this service can be ordered";
       }
       const legacyRequirements:Record<string,string>={
-        "NIN Basic Verification":"610","NIN Advanced Verification":"V606",
-        "BVN Basic Verification":"600","BVN Advanced Verification":"V600"
+        "NIN Basic Verification":"610","NIN Advanced Verification":"V606"
       };
       for(const [name,code] of Object.entries(legacyRequirements)) {
         const providerCost=priceFor(code),retail=retailPrices.get(name);
