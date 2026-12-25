@@ -1398,10 +1398,16 @@ function deactivateApplicationMode() {
     });
 }
 
-window.addEventListener("beforeunload", event => {
-    if (!applicationModeActive) return;
-    event.preventDefault();
-    event.returnValue = "";
+// Persist safe application fields when the browser backgrounds or leaves the page.
+// Do not cancel beforeunload: customers must be able to refresh or close the page normally.
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && applicationModeActive) {
+        saveApplicationDraft();
+    }
+});
+
+window.addEventListener("pagehide", () => {
+    if (applicationModeActive) saveApplicationDraft();
 });
 
 window.addEventListener("popstate", () => {
