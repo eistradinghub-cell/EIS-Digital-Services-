@@ -1104,6 +1104,14 @@ async function buildIpeClearancePdf(data){
   text("EIS Digital Services  •  Customer clearance record",L,footerY+16,7,C.muted,"normal");
   text("EIS-GENERATED RECORD — NOT AN OFFICIAL NIMC DOCUMENT",W/2,footerY+25,6.4,C.muted,"bold","center");
   const fittedPageHeight=footerY+32;
+  // jsPDF converted top-origin drawing coordinates using A4's original 297mm
+  // height. Shortening the MediaBox alone clips the top content. Translate the
+  // finished page content by the removed height so the header stays at the top.
+  const pageCommands=doc.internal.pages?.[1];
+  const pageSaveIndex=Array.isArray(pageCommands)?pageCommands.indexOf("q"):-1;
+  if(pageSaveIndex<0)throw new Error("Unable to safely fit the IPE PDF page content.");
+  const removedHeightPt=(H-fittedPageHeight)*doc.internal.scaleFactor;
+  pageCommands.splice(pageSaveIndex+1,0,"1 0 0 1 0 "+(-removedHeightPt).toFixed(4)+" cm");
   doc.internal.pageSize.setHeight(fittedPageHeight);
   return doc.output("blob");
 }
