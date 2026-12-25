@@ -361,18 +361,33 @@ async function buildIpeClearancePdf(data){
     greenPale:[235,247,240],red:[148,72,62]
   };
   const W=210,L=17,R=193,CONTENT=176;
+  // Older Arewa result JSON may wrap identity fields in data, result or identity_data.
+  // Search each known response layer so historical requests render the same as new requests.
+  const sourceLayers=[];
+  const addLayer=value=>{if(value&&typeof value==="object"&&!Array.isArray(value)&&!sourceLayers.includes(value))sourceLayers.push(value);};
+  addLayer(data);
+  addLayer(data?.data);
+  addLayer(data?.result);
+  addLayer(data?.response);
+  addLayer(data?.identity_data);
+  addLayer(data?.data?.identity_data);
+  addLayer(data?.result?.data);
+  addLayer(data?.result?.identity_data);
+  addLayer(data?.response?.data);
   const pick=(...keys)=>{
     for(const key of keys){
-      const value=data?.[key];
-      if(value!==undefined&&value!==null&&String(value).trim()) return String(value).trim();
+      for(const layer of sourceLayers){
+        const value=layer?.[key];
+        if(value!==undefined&&value!==null&&typeof value!=="object"&&String(value).trim()) return String(value).trim();
+      }
     }
     return "";
   };
   const first=pick("firstName","first_name","firstname");
   const middle=pick("middleName","middle_name","middlename");
   const last=pick("lastName","last_name","surname");
-  const applicant=pick("applicant_name","full_name","fullName","name") || [first,middle,last].filter(Boolean).join(" ");
-  const tracking=pick("tracking_id","trackingId","trackingID","tracking_number","trackingNumber","enrolment_tracking_id","enrollment_tracking_id","enrolmentTrackingId","enrollmentTrackingId");
+  const applicant=pick("applicant_name","applicantName","applicant","full_name","fullName","fullname","customer_name","customerName","name") || [first,middle,last].filter(Boolean).join(" ");
+  const tracking=pick("tracking_id","trackingId","trackingID","tracking_number","trackingNumber","tracking_no","trackingNo","tracking","enrolment_tracking_id","enrollment_tracking_id","enrolmentTrackingId","enrollmentTrackingId");
   const reference=pick("provider_reference","reference","trx_ref","transaction_ref","transaction_reference");
   const rawRequestRef=pick("request_reference","eis_reference","request_id");
   const requestRef=rawRequestRef ? (/^[0-9a-f-]{30,}$/i.test(rawRequestRef) ? "EIS-"+rawRequestRef.replace(/-/g,"").slice(0,12).toUpperCase() : rawRequestRef) : "Not available";
@@ -381,8 +396,8 @@ async function buildIpeClearancePdf(data){
   const completed=Number.isNaN(completedDate.getTime())?completedRaw:completedDate.toLocaleString("en-NG",{dateStyle:"long",timeStyle:"short"});
   const note=pick("comment","response","message","provider_update") || "The IPE Clearance request was marked as completed.";
   const mask=(value)=>{const s=String(value||"").replace(/\s/g,"");return s.length>4?"******"+s.slice(-4):s;};
-  const nin=pick("nin","NIN","nin_number","ninNumber");
-  const dob=pick("date_of_birth","dateOfBirth","dob","DOB","birth_date","birthDate","dateOfBirthFormatted");
+  const nin=pick("nin","NIN","nin_number","ninNumber","nin_no","ninNo","identity_number","identityNumber");
+  const dob=pick("date_of_birth","dateOfBirth","dob","DOB","birth_date","birthDate","birthdate","dateOfBirthFormatted","date_of_birth_formatted");
   // Fixed order and visible fallbacks ensure older completed requests still render all four key fields.
   const primaryDetails=[
     ["NIN",nin?mask(nin):"Not available"],
@@ -556,8 +571,7 @@ async function render() {
     const isAsync = ASYNC_TYPES.has(row.service_type);
     const resultActions = viewStatus === "succeeded"
       ? (row.service_type === "nin_ipe"
-          ? '<button class="action primary" type="button" data-ipe-pdf="' + escapeHtml(row.id) + '">Download IPE Clearance PDF</button>' +
-            (row.result_storage_path ? '<a class="action" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "Provider-IPE-result.pdf")) + '" href="#">Download provider PDF</a>' : '')
+          ? '<button class="action primary" type="button" data-ipe-pdf="' + escapeHtml(row.id) + '">Download IPE Clearance PDF</button>'
           : row.result_storage_path
             ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "EIS-verification-result.pdf")) + '" href="#">View / Download PDF</a>'
             : '') +
@@ -663,7 +677,7 @@ async function render() {
 }
 async function loadRequests() {
   const {data,error} = await supabase.from("wallet_verification_requests")
-    .select("id,service_id,service_type,status,charged_amount,wallet_charged,provider_reference,provider_transaction_ref,provider_name,last_provider_status,last_provider_check_at,created_at,updated_at,completed_at,progress_message,result_storage_path,result_data_path,result_filename,result_mime_type")
+    .select("id,service_id,service_type,status,charged_amount,wallet_charged,provider_reference,provider_transaction_ref,provider_name,last_provider_status,last_provider_check_at,created_at,updated_at,completed_at,progress_message,safe_result,result_storage_path,result_data_path,result_filename,result_mime_type")
     .order("created_at",{ascending:false}).limit(100);
   if (error) throw error;
   requests = Array.isArray(data) ? data : [];
@@ -705,15 +719,24 @@ $("requests-list").addEventListener("click", async event => {
           const {data:file,error} = await supabase.storage.from("verification-results").download(row.result_data_path);
           if (error || !file) throw error || new Error("Saved IPE result is not available.");
           const raw = JSON.parse(await file.text());
-          source = raw?.data && typeof raw.data === "object" ? {...raw,...raw.data} : (raw || {});
+          source = {
+            ...(raw || {}),
+            ...(raw?.data && typeof raw.data === "object" ? raw.data : {}),
+            ...(raw?.result && typeof raw.result === "object" ? raw.result : {}),
+            ...(raw?.identity_data && typeof raw.identity_data === "object" ? raw.identity_data : {}),
+            ...(raw?.data?.identity_data && typeof raw.data.identity_data === "object" ? raw.data.identity_data : {}),
+            ...(raw?.result?.data && typeof raw.result.data === "object" ? raw.result.data : {}),
+            ...(raw?.result?.identity_data && typeof raw.result.identity_data === "object" ? raw.result.identity_data : {})
+          };
         } catch (readError) {
           console.warn("Could not read saved IPE JSON; using request completion details.", readError?.message || readError);
         }
       }
       const pdfData = {
         ...source,
-        tracking_id: source.tracking_id || source.trackingId || source.enrolment_tracking_id || source.enrollment_tracking_id || row.provider_reference || "",
-        reference: source.reference || source.trx_ref || source.transaction_ref || row.provider_reference || "",
+        ...(row.safe_result && typeof row.safe_result === "object" ? row.safe_result : {}),
+        tracking_id: source.tracking_id || source.trackingId || source.trackingID || source.tracking_number || source.trackingNumber || source.enrolment_tracking_id || source.enrollment_tracking_id || row.provider_reference || row.provider_transaction_ref || "",
+        reference: source.reference || source.trx_ref || source.transaction_ref || row.provider_reference || row.provider_transaction_ref || "",
         comment: source.comment || source.response || source.message || row.progress_message || "IPE clearance completed successfully.",
         request_id: row.id,
         provider_reference: row.provider_reference || source.reference || "",
