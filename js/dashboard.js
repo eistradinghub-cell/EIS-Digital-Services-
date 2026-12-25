@@ -152,11 +152,24 @@ function preloadVerificationPages() {
                     event.preventDefault();
                     event.stopPropagation();
 
-                    // Verification History is loaded inside this same verification
-                    // iframe. Its Back link must navigate this frame back to the
-                    // matching verification page, not close the dashboard overlay.
+                    // Restore the already-open verification document from this iframe's
+                    // navigation history. This preserves its rendered service cards and
+                    // avoids repeating authentication, settings and provider-catalog loads.
                     if (link.classList.contains("customer-category-back") &&
                         /^verification\.html(?:$|[?#])/.test(href)) {
+                        try {
+                            const currentFrameUrl = new URL(frame.contentWindow.location.href);
+                            if (currentFrameUrl.pathname.endsWith("/verification-history.html") &&
+                                frame.contentWindow.history.length > 1) {
+                                frame.contentWindow.history.back();
+                                return;
+                            }
+                        } catch (error) {
+                            console.warn("Could not restore the previous verification page from history.", error);
+                        }
+
+                        // Directly opened history pages have no verification page to restore.
+                        // Keep the existing route as a safe fallback for those cases.
                         try {
                             frame.contentWindow.location.assign(
                                 new URL(href, frame.contentWindow.location.href).href
