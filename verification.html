@@ -1692,13 +1692,19 @@ function renderVerificationServiceOptions(services = [], providerAvailability = 
     price.textContent = currency(service.price);
     const providerKnown = providerAvailability !== null;
     const providerUnavailable = providerKnown && providerAvailability[config.name] === false;
-    note.textContent = providerUnavailable
-      ? (providerAvailabilityReasons[config.name] || "Temporarily unavailable")
-      : config.description;
+    const eisUnavailable = service.is_enabled === false;
+    note.textContent = eisUnavailable
+      ? "Temporarily Unavailable from EIS"
+      : providerUnavailable
+        ? (providerAvailabilityReasons[config.name] || "Temporarily unavailable")
+        : config.description;
     const artwork = serviceCardArtwork(config.name, service.id);
     if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
     button.append(title, note, price);
-    if (!providerKnown) {
+    if (eisUnavailable) {
+      button.disabled = true;
+      button.title = "Temporarily Unavailable from EIS";
+    } else if (!providerKnown) {
       button.disabled = true;
       button.title = "Preparing secure provider availability";
     } else if (providerUnavailable) {
@@ -1732,7 +1738,7 @@ async function initialize() {
     .eq("setting_key", "service_card_images").maybeSingle();
 
   const [{ data, error: serviceError }, { data: nameSetting, error: nameError }] = await Promise.all([
-    supabase.from("services").select("id,name,price").in("name", names),
+    supabase.from("services").select("id,name,price,is_enabled").in("name", names),
     supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle()
   ]);
   if(nameError) console.warn("Verification display names unavailable:",nameError);
