@@ -497,7 +497,7 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 
 <script type="module">
 import { supabase } from "./js/supabase.js";
-import { buildIpeClearancePdf } from "./js/ipe-clearance-pdf.js?v=20261225-4";
+import { buildIpeClearancePdf } from "./js/ipe-clearance-pdf.js?v=20261225-5";
 
 const $ = id => document.getElementById(id);
 
@@ -1275,6 +1275,7 @@ async function checkStatus(automatic = false) {
       const finalData = {
         ...(result.data && typeof result.data === "object" ? result.data : saved?.data || {}),
         request_id: activeVerificationRequestId,
+        provider_result:result.data&&typeof result.data==="object"?result.data:(saved?.data?.provider_result||{}),
         provider_result_verified:result.provider_result_verified===true,
         provider_name:result.provider_name||"Arewa Smart",
         provider_pdf_storage_path:result.provider_pdf_storage_path||result.data?.provider_pdf_storage_path||null,
@@ -1372,6 +1373,7 @@ $("verification-form").addEventListener("submit", async event => {
       const sourceData = result.data && typeof result.data === "object" ? result.data : {};
       const displayData = {
         ...sourceData,
+        provider_result:sourceData,
         request_id: activeVerificationRequestId,
         provider_result_verified:result.provider_result_verified===true,
         provider_name:result.provider_name||"Arewa Smart",
