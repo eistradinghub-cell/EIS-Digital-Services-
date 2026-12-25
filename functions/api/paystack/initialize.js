@@ -37,7 +37,7 @@ export async function onRequestPost({ request, env }) {
     if (!serviceId) return json({ error: "Service is required." }, 400);
 
     const serviceResponse = await fetch(
-      `${SUPABASE_URL}/rest/v1/services?id=eq.${encodeURIComponent(serviceId)}&select=id,name,price`,
+      `${SUPABASE_URL}/rest/v1/services?id=eq.${encodeURIComponent(serviceId)}&select=id,name,price,is_enabled`,
       {
         headers: {
           apikey: serviceRoleKey,
@@ -53,7 +53,15 @@ export async function onRequestPost({ request, env }) {
     const services = await serviceResponse.json();
     const service = services[0];
 
-    if (!service || !Number.isFinite(Number(service.price)) || Number(service.price) <= 0) {
+    if (!service) {
+      return json({ error: "Invalid service or price." }, 400);
+    }
+
+    if (service.is_enabled === false) {
+      return json({ error: "Temporarily Unavailable from EIS" }, 403);
+    }
+
+    if (!Number.isFinite(Number(service.price)) || Number(service.price) <= 0) {
       return json({ error: "Invalid service or price." }, 400);
     }
 
