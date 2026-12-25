@@ -509,7 +509,7 @@ async function loadWalletTransactions() {
             title.textContent = String(item.description || item.entry_type || "Wallet transaction");
             const date = document.createElement("time");
             date.dateTime = item.created_at || "";
-            date.textContent = item.created_at ? new Date(item.created_at).toLocaleString("en-NG") : "";
+            date.textContent = item.created_at ? formatDateTime(item.created_at) : "";
             details.append(title, date);
 
             if (item.verification_status) {
@@ -674,8 +674,9 @@ function formatDateTime(date) {
 
     return value.toLocaleString("en-NG", {
         dateStyle: "medium",
-        timeStyle: "short"
-    });
+        timeStyle: "short",
+        hour12: true
+    }).replace(/\b(am|pm)\b/i, part => part.toUpperCase());
 }
 
 function getDraftKey() {
@@ -2330,7 +2331,7 @@ function downloadPaymentReceipt(payment) {
     const service = escapeHtml(payment.service_name);
     const date = escapeHtml(formatDate(payment.created_at));
     const amount = escapeHtml(formatCurrency(payment.amount));
-    const issuedAt = escapeHtml(new Date().toLocaleString());
+    const issuedAt = escapeHtml(formatDateTime(new Date()));
 
     receiptWindow.document.open();
     receiptWindow.document.write(`<!DOCTYPE html>
