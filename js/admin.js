@@ -20,6 +20,7 @@ let auditPage = 1;
 let auditHasNextPage = false;
 const AUDIT_PAGE_SIZE = 25;
 let servicesCache = [];
+let serviceAvailabilityRows = [];
 let conversationsCache = [];
 let serviceUnreadCounts = new Map();
 let serviceUnreadLatestAt = new Map();
@@ -1068,6 +1069,68 @@ function renderServiceNameManagerGroup(group){const box=$("service-names-"+group
 async function loadServiceNameManager(){if(String(currentProfile?.role||"").toLowerCase()!=="super_admin")return;const feedback=$("service-names-feedback");if(feedback)feedback.textContent="Loading services…";try{const [{data:services,error:e1},{data:setting,error:e2}]=await Promise.all([supabase.from("services").select("id,name").order("name"),supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle()]);if(e1)throw e1;if(e2)throw e2;let value=setting?.setting_value;if(typeof value==="string"){try{value=JSON.parse(value)}catch(_){value={}}}serviceNameOverrides=value&&typeof value==="object"&&!Array.isArray(value)?value:{};serviceNameManagerRows=Array.isArray(services)?services:[];["nin","bvn","other"].forEach(renderServiceNameManagerGroup);if(feedback)feedback.textContent="Loaded "+serviceNameManagerRows.length+" services.";}catch(error){console.error("Service name manager load failed:",error);if(feedback)feedback.textContent="Unable to load service names: "+error.message;}}
 async function saveServiceNameManager(){if(String(currentProfile?.role||"").toLowerCase()!=="super_admin"){showNotice("Only the Super Admin can edit service names.","error");return;}const button=$("save-service-names"),feedback=$("service-names-feedback"),next={...serviceNameOverrides};document.querySelectorAll("[data-service-name-id]").forEach(input=>{const id=String(input.dataset.serviceNameId||""),original=serviceNameManagerRows.find(row=>String(row.id)===id);if(!original)return;const value=String(input.value||"").trim();if(!value||value===String(original.name||"").trim())delete next[id];else next[id]=value;});if(button){button.disabled=true;button.textContent="Saving…";}if(feedback)feedback.textContent="Saving changes…";try{const {error}=await supabase.from("site_settings").upsert({setting_key:"service_display_names",setting_value:next,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});if(error)throw error;serviceNameOverrides=next;if(feedback)feedback.textContent="Saved successfully. Refresh customer pages to see the new names.";showNotice("Service names saved successfully.");}catch(error){console.error("Service name save failed:",error);if(feedback)feedback.textContent="Save failed: "+error.message;showNotice("Could not save service names: "+error.message,"error");}finally{if(button){button.disabled=false;button.textContent="Save Service Names";}}}
 
+async function loadServiceAvailabilityManager() {
+  const list = $("service-availability-list");
+  const feedback = $("service-availability-feedback");
+  if (!list) return;
+  list.innerHTML = "<p>Loading services…</p>";
+  if (feedback) feedback.textContent = "Loading current service controls…";
+  try {
+    const { data, error } = await supabase.from("services").select("id,name,is_enabled").order("name");
+    if (error) throw error;
+    serviceAvailabilityRows = Array.isArray(data) ? data : [];
+    renderServiceAvailabilityManager();
+    if (feedback) feedback.textContent = serviceAvailabilityRows.length + " services loaded. Changes are saved immediately.";
+  } catch (error) {
+    console.error("Service availability load failed:", error);
+    list.innerHTML = "<p>Unable to load service controls. Please refresh and try again.</p>";
+    if (feedback) feedback.textContent = "Could not load service availability: " + error.message;
+  }
+}
+
+function renderServiceAvailabilityManager() {
+  const list = $("service-availability-list");
+  if (!list) return;
+  if (!serviceAvailabilityRows.length) { list.innerHTML = "<p>No services are configured.</p>"; return; }
+  list.replaceChildren();
+  serviceAvailabilityRows.forEach(service => {
+    const enabled = service.is_enabled !== false;
+    const row = document.createElement("div"); row.className = "service-availability-row";
+    const copy = document.createElement("div"); copy.className = "service-availability-copy";
+    const name = document.createElement("strong"); name.textContent = service.name || "Unnamed service";
+    const description = document.createElement("small"); description.textContent = enabled ? "Customers can submit new requests." : "New customer requests are blocked by EIS.";
+    const state = document.createElement("span"); state.className = "service-availability-state " + (enabled ? "is-on" : "is-off"); state.textContent = enabled ? "Enabled" : "Disabled by EIS";
+    copy.append(name, description, state);
+    const button = document.createElement("button"); button.type = "button"; button.className = "service-availability-toggle " + (enabled ? "is-on" : "is-off"); button.dataset.serviceAvailabilityId = String(service.id); button.dataset.nextEnabled = enabled ? "false" : "true"; button.textContent = enabled ? "Turn off" : "Turn on";
+    row.append(copy, button); list.append(row);
+  });
+}
+
+async function toggleServiceAvailability(button) {
+  const id = String(button?.dataset.serviceAvailabilityId || "");
+  const service = serviceAvailabilityRows.find(row => String(row.id) === id);
+  if (!service) return;
+  const nextEnabled = button.dataset.nextEnabled === "true";
+  const action = nextEnabled ? "enable" : "disable";
+  if (!confirm((nextEnabled ? "Enable " : "Disable ") + service.name + "?")) return;
+  button.disabled = true; button.textContent = "Saving…";
+  try {
+    const { data, error } = await supabase.from("services").update({ is_enabled: nextEnabled }).eq("id", id).select("id,name,is_enabled").single();
+    if (error) throw error;
+    serviceAvailabilityRows = serviceAvailabilityRows.map(row => String(row.id) === id ? data : row);
+    renderServiceAvailabilityManager();
+    const feedback = $("service-availability-feedback");
+    if (feedback) feedback.textContent = service.name + (nextEnabled ? " is enabled. Customers can use it again." : " is disabled. Customers will see “Temporarily Unavailable from EIS”.");
+    showNotice(service.name + (nextEnabled ? " enabled successfully." : " disabled successfully."));
+  } catch (error) {
+    console.error("Service availability update failed:", error);
+    button.disabled = false; button.textContent = nextEnabled ? "Turn on" : "Turn off";
+    const feedback = $("service-availability-feedback");
+    if (feedback) feedback.textContent = "Could not " + action + " this service: " + error.message;
+    showNotice("Service availability was not changed: " + error.message, "error");
+  }
+}
+
 async function initializeAdmin() {
 try {
 const {
@@ -1120,6 +1183,8 @@ const serviceImagesLink = document.querySelector('[data-section="service-images"
 const serviceImagesSection = $("section-service-images");
 const categoryImagesLink = document.querySelector('[data-section="category-images"]');
 const categoryImagesSection = $("section-category-images");
+const serviceAvailabilityLink = document.querySelector('[data-section="service-availability"]');
+const serviceAvailabilitySection = $("section-service-availability");
 const serviceNamesLink = document.querySelector('[data-section="service-names"]');
 const serviceNamesSection = $("section-service-names");
 const verificationTemplateLink = document.querySelector('[data-section="verification-templates"]');
@@ -1170,6 +1235,7 @@ const allowedSections = new Set([
 "broadcast",
 "account-security",
 "partnership",
+"service-availability",
 ...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log", "verification-templates", "service-images", "category-images"] : [])
 ]);
 const sectionToRestore = allowedSections.has(savedSection) ? savedSection : "overview";
@@ -3580,6 +3646,7 @@ if (sectionName === "verification-templates") loadVerificationTemplateEditor();
 if (sectionName === "service-images") loadServiceImageManager();
 if (sectionName === "category-images") loadCategoryImageManager();
 if (sectionName === "service-names") loadServiceNameManager();
+if (sectionName === "service-availability") loadServiceAvailabilityManager();
 if (sectionName === "audit-log") loadAuditLogs();
 if (sectionName === "account-security") loadAdminSecuritySession();
 
@@ -3605,6 +3672,7 @@ broadcast: "Broadcast Message",
 "service-images": "Service Images",
 "category-images": "Category Images",
 "service-names": "Service Names",
+"service-availability": "Service Availability",
 "staff-management": "Staff & Admin Management",
 "account-security": "Account security",
 "audit-log": "Activity Log"
@@ -4274,6 +4342,11 @@ $("refresh-services")?.addEventListener(
 refreshServices
 );
 $("refresh-service-names")?.addEventListener("click", loadServiceNameManager);
+$("refresh-service-availability")?.addEventListener("click", loadServiceAvailabilityManager);
+$("service-availability-list")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-service-availability-id]");
+  if (button) toggleServiceAvailability(button);
+});
 document.querySelectorAll("[data-service-name-group]").forEach(button=>button.addEventListener("click",()=>selectServiceNameGroup(button.dataset.serviceNameGroup)));
 $("service-names-close")?.addEventListener("click",closeServiceNameGroup);
 $("save-service-names")?.addEventListener("click", saveServiceNameManager);
