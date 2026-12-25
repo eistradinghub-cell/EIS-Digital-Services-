@@ -329,10 +329,12 @@ function escapeHtml(value) {
 }
 const ASYNC_TYPES = new Set(["nin_ipe","nin_personalisation","bvn_retrieval"]);
 function displayStatus(row) {
-  // Async services are not complete for the customer until the result
-  // has been securely attached to the request.
-  if (ASYNC_TYPES.has(row.service_type) && row.service_type !== "nin_ipe" && row.status === "succeeded" && !row.result_data_path) return "unknown";
-  return row.status;
+  // Keep customer status consistent with the verification page.
+  // IPE creates its EIS PDF on demand, so it does not require a stored PDF/result file.
+  const status = String(row?.status || "unknown").toLowerCase();
+  const needsAttachedResult = ["nin_personalisation","bvn_retrieval"].includes(row?.service_type);
+  if (status === "succeeded" && needsAttachedResult && !(row?.result_data_path || row?.result_storage_path)) return "unknown";
+  return ["processing","unknown","succeeded","failed"].includes(status) ? status : "unknown";
 }
 function statusLabel(status) {
   return status === "succeeded" ? "Completed" :
@@ -443,9 +445,9 @@ async function buildIpeClearancePdf(data){
     clean(findText(/(?:TRACKING\s*(?:ID|NUMBER|NO)|ENROLMENT\s*TRACKING\s*ID)\s*[:=\-]\s*([^|,;\n]+)/i));
   const rawRef=clean(pick("request_reference","eis_reference","request_ref","request_id"));
   const requestRef=rawRef?(/^[0-9a-f-]{30,}$/i.test(rawRef)?"EIS-"+rawRef.replace(/-/g,"").slice(0,12).toUpperCase():rawRef):"—";
-  const rawDate=pick("completed_at","updated_at","submission_date","created_at")||new Date().toISOString();
-  const parsedDate=new Date(rawDate);
-  const completed=Number.isNaN(parsedDate.getTime())?clean(rawDate):parsedDate.toLocaleString("en-NG",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  const rawDate=pick("completed_at");
+  const parsedDate=rawDate?new Date(rawDate):null;
+  const completed=parsedDate&&!Number.isNaN(parsedDate.getTime())?parsedDate.toLocaleString("en-NG",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Not recorded";
   const providerUpdate=clean(pick("comment","response","message","provider_update","status_message","description"))||"The IPE Clearance request was marked as completed successfully.";
   let logoData="";
   try{
@@ -622,10 +624,10 @@ async function render() {
       ? '<div class="result-fields" data-result-panel="' + escapeHtml(row.id) + '"><div class="loading">Loading saved result…</div></div>'
       : "";
     const defaultProgress = "Your request has been received.";
-    const progress = row.service_type === "nin_ipe" && row.status === "succeeded" && !row.result_storage_path
-      ? "Your IPE Clearance is complete. Use the PDF button below to prepare and download your EIS clearance record."
-      : (isAsync && row.status === "succeeded" && !row.result_data_path)
-        ? "EIS received a completion update. You can still prepare an EIS IPE clearance record PDF below."
+    const progress = row.service_type === "nin_ipe" && viewStatus === "succeeded"
+      ? "Your IPE Clearance is completed. Your EIS clearance PDF is ready to prepare and download."
+      : (isAsync && viewStatus === "unknown" && row.status === "succeeded")
+        ? "EIS received a completion update. The result document is still being attached securely."
         : (isAsync && (!row.progress_message || row.progress_message === defaultProgress))
           ? (viewStatus === "failed"
             ? "EIS could not complete this request. Check your wallet history for the refund."
@@ -636,9 +638,12 @@ async function render() {
             ? "EIS could not complete this request. Check your wallet history for the refund."
             : viewStatus === "succeeded" ? "Your verification is complete and the saved result is ready."
             : "Your request is being checked automatically. Do not submit it again.");
+    const completedMeta = viewStatus === "succeeded" && row.completed_at
+      ? '<span>Completed: ' + escapeHtml(date(row.completed_at)) + '</span>'
+      : '';
     return '<article class="request" data-request="' + escapeHtml(row.id) + '">' +
       '<div class="request-top"><div><h3 class="service-name">' + escapeHtml(title) + '</h3>' +
-      '<div class="meta"><span>Reference: ' + escapeHtml(ref) + '</span><span>Submitted: ' + escapeHtml(date(row.created_at)) + '</span></div></div>' +
+      '<div class="meta"><span>Reference: ' + escapeHtml(ref) + '</span><span>Submitted: ' + escapeHtml(date(row.created_at)) + '</span>' + completedMeta + '</div></div>' +
       '<span class="status ' + statusClass(viewStatus) + '">' + statusLabel(viewStatus) + '</span></div>' +
       '<p class="progress">' + escapeHtml(customerSafeText(progress)) + '</p>' +
       
@@ -790,7 +795,7 @@ $("requests-list").addEventListener("click", async event => {
         request_id: row.id,
         service_type: row.service_type,
         provider_reference: row.provider_reference || source.reference || "",
-        completed_at: row.completed_at || row.updated_at || row.created_at,
+        completed_at: row.completed_at || source.completed_at || "",
         result_storage_path: row.result_storage_path || ""
       };
       const blob = await buildIpeClearancePdf(pdfData);
