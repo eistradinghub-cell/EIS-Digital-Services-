@@ -919,10 +919,12 @@ async function buildIpeClearancePdf(data){
     return "";
   };
   const clean=value=>String(value??"").replace(/\s+/g," ").trim();
-  const first=clean(pick("first_name","firstName","firstname","given_name","givenName"));
-  const middle=clean(pick("middle_name","middleName","middlename","other_name","otherNames","othername"));
-  const last=clean(pick("last_name","lastName","lastname","surname","family_name","familyName"));
-  const fullName=clean(pick("applicant_name","applicantName","customer_full_name","customerFullName","full_name","fullName","fullname","name_on_nin","fullNameOnNin","name"));
+  const findText=(pattern)=>allText.match(pattern)?.[1]?.trim()||"";
+  const first=clean(pick("first_name","firstName","firstname","first","fname","given_name","givenName","given_names","forename"));
+  const middle=clean(pick("middle_name","middleName","middlename","middle","mname","other_name","otherNames","othername"));
+  const last=clean(pick("last_name","lastName","lastname","last","lname","surname","family_name","familyName"));
+  const fullName=clean(pick("applicant_name","applicantName","customer_name","customerName","customer_full_name","customerFullName","full_name","fullName","fullname","name_on_nin","fullNameOnNin","nin_name","ninName","applicant","name")||
+    findText(/(?:FULL\\s*NAME|APPLICANT\\s*NAME|CUSTOMER\\s*NAME|NAME\\s*ON\\s*NIN)\\s*[:=\\-]\\s*([^|,;\\n]+)/i));
   const parseFullName=value=>{
     const parts=clean(value).split(" ").filter(Boolean);
     if(parts.length>=3)return {first:parts[0],middle:parts.slice(1,-1).join(" "),last:parts[parts.length-1]};
@@ -934,7 +936,6 @@ async function buildIpeClearancePdf(data){
   const nameFirst=first||parsed.first;
   const nameMiddle=middle||parsed.middle;
   const nameLast=last||parsed.last;
-  const findText=(pattern)=>allText.match(pattern)?.[1]?.trim()||"";
   const rawNin=pick("nin","nin_number","ninNumber","nin_no","ninNo","nin_value","ninValue","identity_number","identityNumber","national_identity_number","nationalIdentificationNumber","nationalId")||
     findText(/(?:\bNIN\b|NIN\s*(?:NUMBER|NO)|NATIONAL\s*IDENTITY\s*NUMBER)\s*[:=\-]\s*([0-9\s-]{11,20})/i);
   const nin=String(rawNin||"").replace(/\D/g,"");
@@ -962,15 +963,15 @@ async function buildIpeClearancePdf(data){
     doc.setFillColor(...fill);doc.setDrawColor(...stroke);doc.setLineWidth(.3);doc.roundedRect(x,y,w,h,2.5,2.5,"FD");
   };
   const header=()=>{
-    doc.setFillColor(...C.navy);doc.rect(0,0,W,43,"F");
-    doc.setFillColor(...C.teal);doc.rect(0,43,W,2.2,"F");
-    if(logoData){try{doc.addImage(logoData,"PNG",L,8,27,24,undefined,"FAST");}catch{}}
-    text("EIS DIGITAL SERVICES",49,17,14,C.white,"bold");
-    text("IDENTITY SERVICES",49,24,7.2,[203,219,229],"normal");
-    doc.setFillColor(255,255,255);doc.setDrawColor(255,255,255);doc.setLineWidth(.25);
-    doc.roundedRect(151,11,43,12,2,2,"S");
-    text("CUSTOMER COPY",172.5,18.5,6.8,C.white,"bold","center");
-    text("IPE CLEARANCE",R,33,7.2,[210,228,231],"bold","right");
+    doc.setFillColor(...C.navy);doc.rect(0,0,W,31,"F");
+    doc.setFillColor(...C.teal);doc.rect(0,31,W,1.5,"F");
+    if(logoData){try{doc.addImage(logoData,"PNG",L,6,19,18,undefined,"FAST");}catch{}}
+    text("EIS DIGITAL SERVICES",39,13,11.2,C.white,"bold");
+    text("IDENTITY SERVICES",39,19.5,6.2,[203,219,229],"normal");
+    doc.setDrawColor(104,142,157);doc.setLineWidth(.25);
+    doc.roundedRect(157,7,37,9,1.8,1.8,"S");
+    text("CUSTOMER COPY",175.5,12.8,5.8,C.white,"bold","center");
+    text("IPE CLEARANCE",R,24.5,6.4,[210,228,231],"bold","right");
   };
   const section=(label,y)=>{
     text(label,L,y,7.3,C.navy,"bold");
@@ -986,42 +987,42 @@ async function buildIpeClearancePdf(data){
     doc.text(lines.slice(0,2),x+4,y+13);
   };
   header();
-  text("IPE Clearance",L,58,19,C.navy,"bold");
-  text("Identity clearance record",L,65,8,C.muted,"normal");
-  card(145,52,49,17,C.greenPale,[203,231,215]);
-  doc.setFillColor(...C.green);doc.circle(153,60.5,2.3,"F");
-  doc.setDrawColor(...C.white);doc.setLineWidth(.65);doc.line(151.8,60.5,152.8,61.5);doc.line(152.8,61.5,154.5,59.3);
-  text("COMPLETED",158,62.5,7.3,C.green,"bold");
-  section("APPLICANT NAME",79);
-  const nameGap=3,nameW=(CW-nameGap*2)/3,nameY=84,nameH=22;
+  text("IPE Clearance",L,45,17,C.navy,"bold");
+  text("Identity clearance record",L,52,7.5,C.muted,"normal");
+  card(145,41,49,15,C.greenPale,[203,231,215]);
+  doc.setFillColor(...C.green);doc.circle(153,48.5,2.1,"F");
+  doc.setDrawColor(...C.white);doc.setLineWidth(.65);doc.line(151.8,48.5,152.8,49.5);doc.line(152.8,49.5,154.5,47.3);
+  text("COMPLETED",158,50.5,7.3,C.green,"bold");
+  section("APPLICANT NAME",66);
+  const nameGap=3,nameW=(CW-nameGap*2)/3,nameY=71,nameH=22;
   fieldCard("First name",nameFirst||"Not available",L,nameY,nameW,nameH,{fill:C.paper,accent:C.teal,size:9.2});
   fieldCard("Middle name",nameMiddle||"—",L+nameW+nameGap,nameY,nameW,nameH,{fill:C.paper,accent:C.teal,size:9.2});
   fieldCard("Last name",nameLast||"Not available",L+(nameW+nameGap)*2,nameY,nameW,nameH,{fill:C.paper,accent:C.teal,size:9.2});
-  section("NATIONAL IDENTIFICATION NUMBER",118);
-  card(L,123,CW,31,C.tealPale,[190,225,220]);
-  text("NIN",L+6,131,6.4,C.tealDeep,"bold");
-  text(nin||"Not available",L+6,145,nin?20:12,nin?C.navy:C.muted,"bold");
+  section("NATIONAL IDENTIFICATION NUMBER",105);
+  card(L,110,CW,31,C.tealPale,[190,225,220]);
+  text("NIN",L+6,118,6.4,C.tealDeep,"bold");
+  text(nin||"Not available",L+6,132,nin?20:12,nin?C.navy:C.muted,"bold");
   if(nin){
     const digits=nin.split("");
     const digitW=7.2,startX=R-6-digits.length*digitW;
     digits.forEach((digit,index)=>{
-      doc.setFillColor(...C.white);doc.setDrawColor(210,231,228);doc.roundedRect(startX+index*digitW,128,5.8,8,1,1,"FD");
-      text(digit,startX+index*digitW+2.9,133.6,7.2,C.navy,"bold","center");
+      doc.setFillColor(...C.white);doc.setDrawColor(210,231,228);doc.roundedRect(startX+index*digitW,115,5.8,8,1,1,"FD");
+      text(digit,startX+index*digitW+2.9,120.6,7.2,C.navy,"bold","center");
     });
   }
-  section("IDENTITY DETAILS",166);
+  section("IDENTITY DETAILS",153);
   const gap=4,half=(CW-gap)/2;
-  fieldCard("Date of birth",dob||"Not available",L,171,half,22,{fill:C.white,accent:C.gold,size:9.2});
-  fieldCard("Enrolment tracking ID",tracking||"Not available",L+half+gap,171,half,22,{fill:C.white,accent:C.gold,size:8.6});
-  section("CLEARANCE SUMMARY",204);
-  fieldCard("Service","NIN IPE Clearance",L,209,half,20,{fill:C.paper,size:8.5});
-  fieldCard("Completion date",completed,L+half+gap,209,half,20,{fill:C.paper,size:8});
-  fieldCard("EIS reference",requestRef,L,233,CW,18,{fill:C.white,size:8.5});
-  card(L,257,CW,15,C.goldPale,[238,226,194]);
-  text("Keep this document for your personal records.",W/2,266,7.2,[119,91,43],"bold","center");
-  doc.setDrawColor(...C.line);doc.setLineWidth(.35);doc.line(L,278,R,278);
-  text("EIS Digital Services  •  Customer clearance record",L,284,6.7,C.muted,"normal");
-  text("EIS-GENERATED RECORD — NOT AN OFFICIAL NIMC DOCUMENT",W/2,290,6.3,C.muted,"bold","center");
+  fieldCard("Date of birth",dob||"Not available",L,158,half,22,{fill:C.white,accent:C.gold,size:9.2});
+  fieldCard("Enrolment tracking ID",tracking||"Not available",L+half+gap,158,half,22,{fill:C.white,accent:C.gold,size:8.6});
+  section("CLEARANCE SUMMARY",191);
+  fieldCard("Service","NIN IPE Clearance",L,196,half,20,{fill:C.paper,size:8.5});
+  fieldCard("Completion date",completed,L+half+gap,196,half,20,{fill:C.paper,size:8});
+  fieldCard("EIS reference",requestRef,L,220,CW,18,{fill:C.white,size:8.5});
+  card(L,244,CW,15,C.goldPale,[238,226,194]);
+  text("Keep this document for your personal records.",W/2,253,7.2,[119,91,43],"bold","center");
+  doc.setDrawColor(...C.line);doc.setLineWidth(.35);doc.line(L,265,R,265);
+  text("EIS Digital Services  •  Customer clearance record",L,272,6.7,C.muted,"normal");
+  text("EIS-GENERATED RECORD — NOT AN OFFICIAL NIMC DOCUMENT",W/2,279,6.3,C.muted,"bold","center");
   return doc.output("blob");
 }
 function addIpeClearanceDownload(data,container){
