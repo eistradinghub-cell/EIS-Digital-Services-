@@ -372,7 +372,7 @@ async function buildIpeClearancePdf(data){
   const middle=pick("middleName","middle_name","middlename");
   const last=pick("lastName","last_name","surname");
   const applicant=pick("applicant_name","full_name","fullName","name") || [first,middle,last].filter(Boolean).join(" ");
-  const tracking=pick("tracking_id","trackingId","enrolment_tracking_id","enrollment_tracking_id");
+  const tracking=pick("tracking_id","trackingId","trackingID","tracking_number","trackingNumber","enrolment_tracking_id","enrollment_tracking_id","enrolmentTrackingId","enrollmentTrackingId");
   const reference=pick("provider_reference","reference","trx_ref","transaction_ref","transaction_reference");
   const rawRequestRef=pick("request_reference","eis_reference","request_id");
   const requestRef=rawRequestRef ? (/^[0-9a-f-]{30,}$/i.test(rawRequestRef) ? "EIS-"+rawRequestRef.replace(/-/g,"").slice(0,12).toUpperCase() : rawRequestRef) : "Not available";
@@ -382,13 +382,14 @@ async function buildIpeClearancePdf(data){
   const note=pick("comment","response","message","provider_update") || "The IPE Clearance request was marked as completed.";
   const mask=(value)=>{const s=String(value||"").replace(/\s/g,"");return s.length>4?"******"+s.slice(-4):s;};
   const nin=pick("nin","NIN","nin_number","ninNumber");
-  const dob=pick("date_of_birth","dateOfBirth","dob","DOB","birth_date","birthDate");
+  const dob=pick("date_of_birth","dateOfBirth","dob","DOB","birth_date","birthDate","dateOfBirthFormatted");
+  // Fixed order and visible fallbacks ensure older completed requests still render all four key fields.
   const primaryDetails=[
-    ["NIN",nin?mask(nin):""],
-    ["NAME",applicant],
-    ["DATE OF BIRTH",dob],
-    ["TRACKING ID",tracking]
-  ].filter(([,v])=>v);
+    ["NIN",nin?mask(nin):"Not available"],
+    ["NAME",applicant||"Not available"],
+    ["DATE OF BIRTH (DOB)",dob||"Not available"],
+    ["TRACKING ID",tracking||"Not available"]
+  ];
   const details=[
     ["SERVICE","NIN IPE Clearance"],
     ["STATUS","Completed"],
@@ -436,17 +437,28 @@ async function buildIpeClearancePdf(data){
     doc.text(valueLines,L+4,y+9.3);
     return y+rowH+2;
   };
-  const drawPrimaryField=(label,value,y)=>{
-    const lines=doc.splitTextToSize(String(value),112).slice(0,2);
-    const rowH=lines.length>1?13.5:11;
-    doc.setFillColor(...C.white);doc.setDrawColor(...C.line);doc.setLineWidth(.28);
-    doc.roundedRect(L,y,CONTENT,rowH,1.7,1.7,"FD");
-    doc.setFillColor(...C.teal);doc.roundedRect(L,y,1.5,rowH,.7,.7,"F");
-    doc.setFont("helvetica","bold");doc.setFontSize(6.3);doc.setTextColor(...C.muted);
-    doc.text(label,L+5,y+rowH/2+1.2);
-    doc.setFont("helvetica","bold");doc.setFontSize(8.2);doc.setTextColor(...C.ink);
-    doc.text(lines,R-5,y+rowH/2+1.2-(lines.length>1?2:0),{align:"right"});
-    return y+rowH+1.8;
+  const drawPrimaryGrid=(fields,y)=>{
+    const gap=4,cellW=(CONTENT-gap)/2,leftX=L,rightX=L+cellW+gap;
+    const rows=[fields.slice(0,2),fields.slice(2,4)];
+    for(const pair of rows){
+      const prepared=pair.map(([label,value])=>({
+        label,value:String(value||"Not available"),
+        lines:doc.splitTextToSize(String(value||"Not available"),cellW-12).slice(0,2)
+      }));
+      const rowH=Math.max(...prepared.map(item=>item.lines.length>1?22:18));
+      prepared.forEach((item,index)=>{
+        const x=index===0?leftX:rightX;
+        doc.setFillColor(...C.pale);doc.setDrawColor(...C.line);doc.setLineWidth(.28);
+        doc.roundedRect(x,y,cellW,rowH,2,2,"FD");
+        doc.setFillColor(...C.teal);doc.roundedRect(x,y,1.4,rowH,.6,.6,"F");
+        doc.setFont("helvetica","bold");doc.setFontSize(6.1);doc.setTextColor(...C.muted);
+        doc.text(item.label,x+5,y+6);
+        doc.setFont("helvetica","bold");doc.setFontSize(8.1);doc.setTextColor(...C.ink);
+        doc.text(item.lines,x+5,y+12);
+      });
+      y+=rowH+2.5;
+    }
+    return y;
   };
 
   drawHeader();
@@ -461,10 +473,8 @@ async function buildIpeClearancePdf(data){
 
   sectionTitle("APPLICANT DETAILS",89);
   let y=95;
-  for(const [label,value] of primaryDetails){
-    y=drawPrimaryField(label,value,y);
-  }
-  y+=4;
+  y=drawPrimaryGrid(primaryDetails,y);
+  y+=3;
   sectionTitle("CLEARANCE INFORMATION",y+1);
   y+=8;
   for(const [label,value] of details){
