@@ -1020,7 +1020,7 @@ function addIpeClearanceDownload(data,container){
  const link=document.createElement("a");link.href="#";link.textContent="Preparing IPE Clearance PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
  buildIpeClearancePdf(data).then(async blob=>{
   const filename="EIS-IPE-Clearance-"+String(data.request_id||"record").slice(0,8)+".pdf";
-  try{await persistGeneratedVerificationPdf(blob,{...data,request_id:data.request_id||activeVerificationRequestId},filename);}catch(error){console.warn("IPE clearance PDF could not be attached to request history:",error?.message||"storage_error");}
+  // Keep any original provider PDF untouched; this EIS clearance record is generated for direct customer download.
   const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download IPE Clearance PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
  }).catch(()=>{link.remove();message("IPE clearance is complete, but the PDF could not be prepared. Please refresh and try again.","error");});
 }
@@ -1173,11 +1173,12 @@ function renderResult(data) {
   const isEisNinSlip = data.eis_generated_slip === true && ["S701","S702","S703"].includes(String(data.slip_code || "").toUpperCase());
   const isIpeClearance = /ipe clearance/i.test(String(selectedService?.name || data.service_name || "")) || String(data.service_type || "") === "nin_ipe";
   const templateKey=templateKeyForResult(data);
-  if (data.result_storage_path) {
-    // Prefer the original provider PDF stored securely by the server.
-    addStoredVerificationPdfDownload(data,container);
-  } else if (isIpeClearance) {
+  if (isIpeClearance) {
+    // Always show the redesigned EIS IPE completion record, including for older completed requests.
     addIpeClearanceDownload(data,container);
+    if (data.result_storage_path) addStoredVerificationPdfDownload(data,container);
+  } else if (data.result_storage_path) {
+    addStoredVerificationPdfDownload(data,container);
   } else if (isEisNinSlip) {
     // Compatibility fallback for older EIS-generated requests only.
     addEisSlipDownload(data, container);
@@ -1678,11 +1679,7 @@ function renderRequestHistory(rows) {
             };
             const blob = await buildIpeClearancePdf(pdfData);
             const filename = "EIS-IPE-Clearance-" + String(row.id).slice(0,8) + ".pdf";
-            try {
-              await persistGeneratedVerificationPdf(blob,pdfData,filename);
-            } catch (saveError) {
-              console.warn("IPE PDF generated but could not be attached to request history:", saveError?.message || saveError);
-            }
+            // Keep the provider's original PDF separate from this EIS-generated completion record.
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url; link.download = filename; link.rel = "noopener";
