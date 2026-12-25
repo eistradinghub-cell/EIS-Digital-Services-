@@ -391,10 +391,10 @@ async function buildIpeClearancePdf(data){
   };
   const clean=value=>String(value??"").replace(/\s+/g," ").trim();
   const findText=(pattern)=>allText.match(pattern)?.[1]?.trim()||"";
-  const first=clean(pick("first_name","firstName","firstname","first","fname","given_name","givenName","given_names","forename"));
-  const middle=clean(pick("middle_name","middleName","middlename","middle","mname","other_name","otherNames","othername"));
-  const last=clean(pick("last_name","lastName","lastname","last","lname","surname","family_name","familyName"));
-  const fullName=clean(pick("applicant_name","applicantName","customer_name","customerName","customer_full_name","customerFullName","full_name","fullName","fullname","name_on_nin","fullNameOnNin","nin_name","ninName","applicant","name")||
+  const first=clean(pick("first_name","firstName","firstname","first","fname","given_name","givenName","given_names","forename","givenname","firstnames","first_name_en","firstname_en","applicant_first_name","applicantFirstName","customer_first_name","customerFirstName"));
+  const middle=clean(pick("middle_name","middleName","middlename","middle","mname","other_name","otherNames","othername","othernames","middle_names","middleNameOnNin","applicant_middle_name","applicantMiddleName"));
+  const last=clean(pick("last_name","lastName","lastname","last","lname","surname","family_name","familyName","familyname","last_name_en","lastname_en","applicant_last_name","applicantLastName","customer_last_name","customerLastName"));
+  const fullName=clean(pick("applicant_name","applicantName","customer_name","customerName","customer_full_name","customerFullName","full_name","fullName","fullname","name_on_nin","fullNameOnNin","nin_name","ninName","applicant","name","full_name_on_nin","nameOnNin","customer","applicant_fullname","applicantFullName","customerFullname")||
     findText(/(?:FULL\\s*NAME|APPLICANT\\s*NAME|CUSTOMER\\s*NAME|NAME\\s*ON\\s*NIN)\\s*[:=\\-]\\s*([^|,;\\n]+)/i));
   const parseFullName=value=>{
     const parts=clean(value).split(" ").filter(Boolean);
@@ -407,12 +407,12 @@ async function buildIpeClearancePdf(data){
   const nameFirst=first||parsed.first;
   const nameMiddle=middle||parsed.middle;
   const nameLast=last||parsed.last;
-  const rawNin=pick("nin","nin_number","ninNumber","nin_no","ninNo","nin_value","ninValue","identity_number","identityNumber","national_identity_number","nationalIdentificationNumber","nationalId")||
+  const rawNin=pick("nin","nin_number","ninNumber","nin_no","ninNo","nin_value","ninValue","identity_number","identityNumber","national_identity_number","nationalIdentificationNumber","nationalId","ninNumberValue","national_id_number","nin_number_value")||
     findText(/(?:\bNIN\b|NIN\s*(?:NUMBER|NO)|NATIONAL\s*IDENTITY\s*NUMBER)\s*[:=\-]\s*([0-9\s-]{11,20})/i);
   const nin=String(rawNin||"").replace(/\D/g,"");
-  const dob=clean(pick("date_of_birth","dateOfBirth","dob","birth_date","birthDate","birthdate","dateOfBirthFormatted","date_of_birth_formatted","dob_formatted","dobFormatted"))||
+  const dob=clean(pick("date_of_birth","dateOfBirth","dob","birth_date","birthDate","birthdate","dateOfBirthFormatted","date_of_birth_formatted","dob_formatted","dobFormatted","birthdate_value","applicant_dob","applicantDob","date_of_birth_value"))||
     clean(findText(/(?:DATE\s*OF\s*BIRTH|\bDOB\b|BIRTH\s*DATE)\s*[:=\-]\s*([^|,;\n]+)/i));
-  const tracking=clean(pick("tracking_id","trackingId","trackingID","tracking_number","trackingNumber","tracking_no","trackingNo","tracking","enrolment_tracking_id","enrollment_tracking_id","enrolmentTrackingId","enrollmentTrackingId"))||
+  const tracking=clean(pick("tracking_id","trackingId","trackingID","tracking_number","trackingNumber","tracking_no","trackingNo","tracking","enrolment_tracking_id","enrollment_tracking_id","enrolmentTrackingId","enrollmentTrackingId","enrolmentTrackingNumber","enrollmentTrackingNumber","trackingIdNumber","tracking_code","trackingCode"))||
     clean(findText(/(?:TRACKING\s*(?:ID|NUMBER|NO)|ENROLMENT\s*TRACKING\s*ID)\s*[:=\-]\s*([^|,;\n]+)/i));
   const rawRef=clean(pick("request_reference","eis_reference","request_ref","request_id"));
   const requestRef=rawRef?(/^[0-9a-f-]{30,}$/i.test(rawRef)?"EIS-"+rawRef.replace(/-/g,"").slice(0,12).toUpperCase():rawRef):"—";
@@ -451,10 +451,10 @@ async function buildIpeClearancePdf(data){
   const fieldCard=(label,value,x,y,w,h,opts={})=>{
     card(x,y,w,h,opts.fill||C.white,opts.stroke||[215,225,230]);
     if(opts.accent){doc.setFillColor(...opts.accent);doc.roundedRect(x,y,1.1,h,.5,.5,"F");}
-    text(label.toUpperCase(),x+4,y+5.4,5.7,C.muted,"bold");
+    text(label.toUpperCase(),x+4,y+5.7,6.8,C.muted,"bold");
     const val=String(value||"Not available");
     const lines=doc.splitTextToSize(val,w-9);
-    doc.setFont("helvetica",opts.bold===false?"normal":"bold");doc.setFontSize(opts.size||9.2);doc.setTextColor(...(opts.color||C.ink));
+    doc.setFont("helvetica",opts.bold===false?"normal":"bold");doc.setFontSize(opts.size||11);doc.setTextColor(...(opts.color||C.ink));
     doc.text(lines.slice(0,1),x+4,y+12.4);
   };
   header();
@@ -466,13 +466,13 @@ async function buildIpeClearancePdf(data){
   text("COMPLETED",245,48,7.3,C.green,"bold");
   section("APPLICANT NAME",62);
   const nameGap=3,nameW=(CW-nameGap*2)/3,nameY=67,nameH=20;
-  fieldCard("First name",nameFirst||"Not available",L,nameY,nameW,nameH,{fill:C.paper,accent:C.teal,size:9.2});
+  fieldCard("First name",nameFirst||"Not available",L,nameY,nameW,nameH,{fill:C.paper,accent:C.teal,size:11.5});
   fieldCard("Middle name",nameMiddle||"—",L+nameW+nameGap,nameY,nameW,nameH,{fill:C.paper,accent:C.teal,size:9.2});
   fieldCard("Last name",nameLast||"Not available",L+(nameW+nameGap)*2,nameY,nameW,nameH,{fill:C.paper,accent:C.teal,size:9.2});
   section("NATIONAL IDENTIFICATION NUMBER",94);
   card(L,99,CW,28,C.tealPale,[190,225,220]);
-  text("NIN",L+6,106,6.4,C.tealDeep,"bold");
-  text(nin||"Not available",L+6,124,nin?20:12,nin?C.navy:C.muted,"bold");
+  text("NIN",L+6,106,7.2,C.tealDeep,"bold");
+  text(nin||"Not available",L+6,124,nin?23:14,nin?C.navy:C.muted,"bold");
   if(nin){
     const digits=nin.split("");
     const digitW=7.2,startX=R-6-digits.length*digitW;
@@ -483,11 +483,11 @@ async function buildIpeClearancePdf(data){
   }
   section("IDENTITY DETAILS",134);
   const gap=4,half=(CW-gap)/2;
-  fieldCard("Date of birth",dob||"Not available",L,139,half,20,{fill:C.white,accent:C.gold,size:9.2});
-  fieldCard("Enrolment tracking ID",tracking||"Not available",L+half+gap,139,half,20,{fill:C.white,accent:C.gold,size:8.6});
+  fieldCard("Date of birth",dob||"Not available",L,139,half,20,{fill:C.white,accent:C.gold,size:11});
+  fieldCard("Enrolment tracking ID",tracking||"Not available",L+half+gap,139,half,20,{fill:C.white,accent:C.gold,size:10});
   section("CLEARANCE SUMMARY",166);
-  fieldCard("Service","NIN IPE Clearance",L,171,half,18,{fill:C.paper,size:8.5});
-  fieldCard("Completion date",completed,L+half+gap,171,half,18,{fill:C.paper,size:8});
+  fieldCard("Service","NIN IPE Clearance",L,171,half,18,{fill:C.paper,size:10});
+  fieldCard("Completion date",completed,L+half+gap,171,half,18,{fill:C.paper,size:9.5});
   text("EIS REFERENCE  "+requestRef,L,195,6.2,C.muted,"bold");
   
   doc.setDrawColor(...C.line);doc.setLineWidth(.35);doc.line(L,199,R,199);
@@ -708,7 +708,15 @@ $("requests-list").addEventListener("click", async event => {
             ...(raw?.identity_data && typeof raw.identity_data === "object" ? raw.identity_data : {}),
             ...(raw?.data?.identity_data && typeof raw.data.identity_data === "object" ? raw.data.identity_data : {}),
             ...(raw?.result?.data && typeof raw.result.data === "object" ? raw.result.data : {}),
-            ...(raw?.result?.identity_data && typeof raw.result.identity_data === "object" ? raw.result.identity_data : {})
+            ...(raw?.result?.identity_data && typeof raw.result.identity_data === "object" ? raw.result.identity_data : {}),
+            ...(raw?.response && typeof raw.response === "object" ? raw.response : {}),
+            ...(raw?.response?.data && typeof raw.response.data === "object" ? raw.response.data : {}),
+            ...(raw?.response?.result && typeof raw.response.result === "object" ? raw.response.result : {}),
+            ...(raw?.payload && typeof raw.payload === "object" ? raw.payload : {}),
+            ...(raw?.payload?.data && typeof raw.payload.data === "object" ? raw.payload.data : {}),
+            ...(raw?.details && typeof raw.details === "object" ? raw.details : {}),
+            ...(raw?.personal_information && typeof raw.personal_information === "object" ? raw.personal_information : {}),
+            ...(raw?.personalInformation && typeof raw.personalInformation === "object" ? raw.personalInformation : {})
           };
         } catch (readError) {
           console.warn("Could not read saved IPE JSON; using request completion details.", readError?.message || readError);
@@ -721,6 +729,7 @@ $("requests-list").addEventListener("click", async event => {
         reference: source.reference || source.trx_ref || source.transaction_ref || row.provider_reference || row.provider_transaction_ref || "",
         comment: source.comment || source.response || source.message || row.progress_message || "IPE clearance completed successfully.",
         request_id: row.id,
+        service_type: row.service_type,
         provider_reference: row.provider_reference || source.reference || "",
         completed_at: row.completed_at || row.updated_at || row.created_at
       };
