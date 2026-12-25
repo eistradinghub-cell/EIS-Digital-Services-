@@ -206,8 +206,10 @@ export async function buildIpeClearancePdf(data,supabaseClient){
   }
   section("CLEARANCE SUMMARY",contentY);
   const gap=4,half=(CW-gap)/2,summaryY=contentY+5;
-  fieldCard("Service","NIN IPE Clearance",L,summaryY,half,22,{fill:C.paper,size:11.5});
-  fieldCard("Completion date",completed,L+half+gap,summaryY,half,22,{fill:C.paper,size:10});
+  // These are EIS-issued record metadata, not provider identity fields.
+  // Keep them visible while the four identity fields above/below remain provider-only.
+  fieldCard("EIS service","NIN IPE Clearance",L,summaryY,half,22,{fill:C.paper,size:11.5});
+  fieldCard("EIS completion date",completed,L+half+gap,summaryY,half,22,{fill:C.paper,size:10});
   contentY+=31;
   const extraDetails=[["Date of birth",dob],["Enrolment tracking ID",tracking]].filter(([,value])=>Boolean(clean(value)));
   if(extraDetails.length){
