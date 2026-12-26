@@ -3681,7 +3681,7 @@ function setupAdminMenuSearch() {
     const update = () => {
         const query = String(input.value || "").trim().toLocaleLowerCase();
         links.forEach(link => {
-            const label = String(link.textContent || "").replace(/\\s+/g, " ").trim().toLocaleLowerCase();
+            const label = String(link.textContent || "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
             link.hidden = Boolean(query) && !label.includes(query);
         });
         navs.forEach(nav => {
