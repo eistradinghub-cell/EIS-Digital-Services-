@@ -68,7 +68,7 @@
     <title>Administration | EIS Digital Services</title>
     <link rel="stylesheet" href="css/styles.css?v=28">
     <link rel="stylesheet" href="css/admin.css?v=113">
-    <link rel="stylesheet" href="css/shared-navigation.css?v=3">
+    
     <link rel="stylesheet" href="css/admin-sidebar-light.css?v=22">
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -545,6 +545,7 @@
     <link rel="stylesheet" href="css/admin-layout-spacing.css?v=5">
     <link rel="stylesheet" href="css/admin-section-system.css?v=4">
     <link rel="stylesheet" href="css/footer-layout.css?v=1">
+<link rel="stylesheet" href="css/admin-premium.css?v=1">
 
 <style>
 #section-verification-templates .vt-editor-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20px;align-items:start}
@@ -622,6 +623,14 @@
         </div>
 
         <button type="button" class="admin-sidebar-close" id="close-sidebar" aria-label="Close sidebar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+
+
+    <div class="admin-sidebar-search">
+        <label class="sr-only" for="admin-menu-search">Search admin menu</label>
+        <span class="admin-sidebar-search-icon" aria-hidden="true">⌕</span>
+        <input type="search" id="admin-menu-search" placeholder="Find a section..." autocomplete="off" aria-label="Find an admin section">
+        <kbd>Ctrl K</kbd>
     </div>
 
     <div class="admin-sidebar-content">
@@ -795,6 +804,33 @@
         <button type="button" data-open-section="payments">Payments</button>
         <button type="button" data-open-section="customer-care">Customer messages</button>
     </nav>
+
+
+    <section class="admin-panel admin-system-health" aria-labelledby="admin-system-health-title">
+        <div class="admin-panel-header">
+            <div>
+                <h3 id="admin-system-health-title">System health</h3>
+                <p>Live checks for this admin session and the EIS database.</p>
+            </div>
+            <button type="button" class="admin-secondary-button" id="admin-health-refresh">Run checks</button>
+        </div>
+        <div class="admin-health-grid" aria-live="polite">
+            <div class="admin-health-item" id="admin-health-session">
+                <span class="admin-health-dot is-checking"></span>
+                <div><strong>Admin session</strong><small id="admin-health-session-text">Checking session…</small></div>
+            </div>
+            <div class="admin-health-item" id="admin-health-database">
+                <span class="admin-health-dot is-checking"></span>
+                <div><strong>Database connection</strong><small id="admin-health-database-text">Waiting for check…</small></div>
+            </div>
+            <div class="admin-health-item" id="admin-health-provider">
+                <span class="admin-health-dot is-neutral"></span>
+                <div><strong>Arewa Smart provider</strong><small>Run a safe balance and price check in Partnership.</small></div>
+                <button type="button" class="admin-text-button" data-open-section="partnership">Open checks</button>
+            </div>
+        </div>
+        <p class="admin-health-updated" id="admin-health-updated">No health check has run yet.</p>
+    </section>
 
     <div class="admin-overview-grid overview-content-grid">
         <section class="admin-panel overview-recent-panel">
