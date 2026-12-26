@@ -2803,9 +2803,7 @@
   .admin-page .admin-content { padding: 22px 14px 30px; }
   .admin-page .admin-page-heading h1 { font-size: 22px; }
   .admin-page .admin-panel-header { align-items: center; padding: 14px; }
-  .admin-page .admin-panel-content { padding: 14px; }
-  .admin-page .admin-panel-toggle { min-height: 30px; }
-  .admin-page .admin-stats-grid { gap: 8px; }
+.admin-page .admin-stats-grid { gap: 8px; }
   .admin-page .admin-stat-card { padding: 14px; }
   .admin-page .admin-stat-card h2 { font-size: 24px; }
 }
@@ -3309,7 +3307,6 @@
 .admin-page .admin-report-status-row > div:first-child span { flex-shrink: 0; }
 .admin-page .admin-report-footnote { margin: 13px 2px 0; color: #8491a2; font-size: 10px; line-height: 1.6; }
 .admin-page .admin-report-empty { display: grid; min-height: 170px; place-items: center; padding: 20px; color: #8290a3; font-size: 12px; text-align: center; }
-.admin-page .admin-report-panel .admin-panel-content { min-width: 0; }
 @media (max-width: 900px) { .admin-page .admin-report-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .admin-page .admin-page-heading:has(.admin-report-range) { align-items: flex-start; flex-direction: column; gap: 13px; }
@@ -6626,12 +6623,6 @@
     color: #7b8792;
     font-size: 11px;
 }
-.admin-page #section-overview .overview-content-grid .admin-panel-content {
-    padding: 14px 17px;
-}
-.admin-page #section-overview .overview-content-grid .admin-panel-toggle {
-    color: #14274e;
-}
 .admin-page #section-overview .admin-recent-item {
     min-height: 55px;
     padding: 10px 0;
@@ -6703,9 +6694,6 @@
     }
     .admin-page #section-overview .overview-content-grid .admin-panel-header {
         padding: 13px 14px;
-    }
-    .admin-page #section-overview .overview-content-grid .admin-panel-content {
-        padding: 12px 14px;
     }
 }
 @media (max-width: 420px) {
