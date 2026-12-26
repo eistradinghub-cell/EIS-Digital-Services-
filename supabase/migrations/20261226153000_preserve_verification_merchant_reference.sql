@@ -70,7 +70,7 @@ BEGIN
       last_provider_status=CASE WHEN v_is_async THEN 'completed' ELSE last_provider_status END,
       last_provider_check_at=CASE WHEN v_is_async THEN now() ELSE last_provider_check_at END,
       progress_message=CASE
-        WHEN v_is_async AND result_storage_path IS NOT NULL
+        WHEN v_is_async AND (result_storage_path IS NOT NULL OR provider_pdf_storage_path IS NOT NULL)
           THEN 'Arewa Smart has completed your request. Your PDF result is securely saved and ready.'
         WHEN v_is_async
           THEN 'Arewa Smart has completed your request. Your information result is securely saved and ready.'
