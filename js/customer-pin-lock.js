@@ -17,101 +17,260 @@ function addStyles() {
             visibility: hidden !important;
         }
         #${OVERLAY_ID} {
-            position: fixed; inset: 0; z-index: 2147483000;
-            display: grid; place-items: center; overflow-y: auto;
-            padding: 12px;
-            background: #f2f6f5;
-            font-family: Inter,Arial,sans-serif;
+            position: fixed;
+            inset: 0;
+            z-index: 2147483000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+            padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+            background: #f5f7f8;
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            -webkit-text-size-adjust: 100%;
         }
         #${OVERLAY_ID} * { box-sizing: border-box; }
         .eis-pin-shell {
-            width: min(100%, 410px); margin: auto; padding: 19px 22px 15px;
-            border: 1px solid #e2eae8; border-radius: 15px;
+            width: min(100%, 440px);
+            margin: auto;
+            padding: 27px 30px 22px;
+            border: 1px solid #e3e8eb;
+            border-radius: 12px;
             background: #fff;
-            box-shadow: 0 12px 34px rgba(20,39,78,.09);
-            text-align: left; animation: eisPinEnter .2s ease both;
+            box-shadow: 0 2px 12px rgba(20, 39, 78, .045);
+            color: #253449;
+            text-align: left;
         }
-        @keyframes eisPinEnter { from { opacity:0; transform:translateY(7px) } to { opacity:1; transform:none } }
         .eis-pin-brand {
-            display:flex; justify-content:flex-start; align-items:center; gap:9px;
-            margin:0 0 14px; padding-bottom:12px; border-bottom:1px solid #edf1f0;
+            margin: 0 0 23px;
+            padding: 0 0 15px;
+            border-bottom: 1px solid #edf0f2;
+            color: #14274e;
+            font-size: 13px;
+            font-weight: 750;
+            line-height: 1.3;
+            letter-spacing: .025em;
         }
-        .eis-pin-brand-mark {
-            width:31px;height:31px;display:grid;place-items:center;border-radius:9px;
-            background:#16857a;color:#fff;font-size:15px;font-weight:800;
+        .eis-pin-shell h1 {
+            margin: 0 0 7px;
+            color: #172b4d;
+            font-size: 22px;
+            font-weight: 650;
+            letter-spacing: -.45px;
+            line-height: 1.3;
         }
-        .eis-pin-brand-copy { text-align:left; line-height:1.1; }
-        .eis-pin-brand-copy strong { display:block;color:#14274e;font-size:12px;letter-spacing:.035em; }
-        .eis-pin-brand-copy span { display:block;margin-top:3px;color:#83908e;font-size:9px;font-weight:700;letter-spacing:.09em;text-transform:uppercase; }
-        .eis-pin-shield {
-            width:30px;height:30px;margin:0 0 8px;display:grid;place-items:center;
-            border:1px solid #dcece8;border-radius:9px;background:#f1f8f6;color:#16857a;
+        .eis-pin-copy {
+            max-width: 380px;
+            margin: 0 0 20px;
+            color: #647386;
+            font-size: 13px;
+            font-weight: 400;
+            line-height: 1.55;
         }
-        .eis-pin-shield svg { width:17px;height:17px; }
-        .eis-pin-shell h1 { margin:0 0 5px;color:#14274e;font-size:21px;font-weight:750;letter-spacing:-.025em;line-height:1.2; }
-        .eis-pin-copy { max-width:360px;margin:0 0 13px;color:#75827f;font-size:12px;line-height:1.45; }
-        .eis-pin-form { text-align:left; }
-        .eis-pin-label { display:block;margin:8px 0 5px;color:#3b4b49;font-size:10px;font-weight:750;letter-spacing:.035em; }
+        .eis-pin-form { text-align: left; }
+        .eis-pin-label {
+            display: block;
+            margin: 0 0 7px;
+            color: #344256;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
         .eis-pin-input {
-            display:block;width:100%;height:42px;padding:9px 11px;border:1px solid #dce5e2;border-radius:8px;
-            background:#fbfdfc;color:#14274e;font:700 17px Inter,Arial,sans-serif;letter-spacing:.38em;text-align:center;
-            outline:none;transition:border-color .16s,box-shadow .16s,background .16s;
+            display: block;
+            width: 100%;
+            height: 46px;
+            margin: 0 0 15px;
+            padding: 10px 13px;
+            border: 1px solid #d7dfe5;
+            border-radius: 7px;
+            background: #fff;
+            color: #172b4d;
+            font: 600 17px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            letter-spacing: .42em;
+            text-align: center;
+            outline: none;
+            box-shadow: none;
+            transition: border-color .14s ease, box-shadow .14s ease;
         }
-        .eis-pin-input:focus { border-color:#16857a;background:#fff;box-shadow:0 0 0 3px rgba(22,133,122,.09); }
-        .eis-pin-input.eis-pin-password { text-align:left;letter-spacing:normal;font-size:14px;font-weight:500; }
-        #eis-pin-setup-form { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-items:end; }
+        .eis-pin-input:focus,
+        .eis-pin-input.is-pin-active {
+            border-color: #16857a;
+            box-shadow: 0 0 0 2px rgba(22, 133, 122, .10);
+        }
+        .eis-pin-input.eis-pin-password {
+            margin-bottom: 15px;
+            font-size: 14px;
+            font-weight: 400;
+            letter-spacing: normal;
+            text-align: left;
+        }
+        #eis-pin-setup-form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 14px;
+            align-items: end;
+        }
         #eis-pin-setup-form .eis-pin-keypad-wrap,
-        #eis-pin-setup-form .eis-pin-primary { grid-column:1 / -1; }
-        .eis-pin-keypad-wrap { margin:10px auto 0;max-width:246px; }
-        .eis-pin-keypad-hint { margin:0 0 6px;color:#87928f;font-size:9px;font-weight:700;letter-spacing:.075em;text-align:center;text-transform:uppercase; }
-        .eis-pin-keypad { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px; }
+        #eis-pin-setup-form .eis-pin-primary,
+        #eis-pin-setup-form .eis-pin-message {
+            grid-column: 1 / -1;
+        }
+        .eis-pin-keypad-wrap {
+            width: min(100%, 270px);
+            margin: 2px auto 0;
+        }
+        .eis-pin-keypad-hint {
+            margin: 0 0 8px;
+            color: #687789;
+            font-size: 11px;
+            font-weight: 500;
+            line-height: 1.4;
+            text-align: center;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+        .eis-pin-keypad {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 7px;
+        }
         .eis-pin-key {
-            min-height:35px;border:1px solid #e6ecea;border-radius:7px;background:#fbfcfc;
-            color:#14274e;font:650 15px Inter,Arial,sans-serif;box-shadow:none;
-            cursor:pointer;transition:background .12s,border-color .12s;
-            -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+            min-width: 0;
+            min-height: 42px;
+            border: 1px solid #e0e6ea;
+            border-radius: 7px;
+            background: #fff;
+            color: #25364d;
+            font: 600 16px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            box-shadow: none;
+            cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color .12s ease, border-color .12s ease;
         }
-        .eis-pin-key:hover { border-color:#a8cec7;background:#f2f8f6; }
-        .eis-pin-key:active { background:#e8f3f0; }
-        .eis-pin-key.utility { color:#657571;font-size:10px;font-weight:750;letter-spacing:.02em; }
-        .eis-pin-key:focus-visible { outline:2px solid rgba(22,133,122,.25);outline-offset:1px; }
-        .eis-pin-input[data-pin-entry] { cursor:pointer;background:#fbfdfc; }
-        .eis-pin-input[data-pin-entry].is-pin-active { border-color:#16857a;box-shadow:0 0 0 2px rgba(22,133,122,.08);background:#fff; }
+        .eis-pin-key:hover { border-color: #b9d3ce; background: #f7faf9; }
+        .eis-pin-key:active { background: #eef5f3; }
+        .eis-pin-key.utility {
+            color: #5f6e7e;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0;
+        }
+        .eis-pin-key:focus-visible,
+        .eis-pin-primary:focus-visible,
+        .eis-pin-link:focus-visible,
+        .eis-pin-back:focus-visible {
+            outline: 2px solid rgba(22, 133, 122, .45);
+            outline-offset: 2px;
+        }
+        .eis-pin-input[data-pin-entry] { cursor: pointer; }
         .eis-pin-primary {
-            width:100%;min-height:42px;margin-top:11px;padding:10px 14px;border:0;border-radius:8px;
-            background:#16857a;color:#fff;font-size:13px;font-weight:750;
-            box-shadow:none;cursor:pointer;transition:background .15s;
+            display: block;
+            width: 100%;
+            min-height: 46px;
+            margin: 17px 0 0;
+            padding: 11px 16px;
+            border: 1px solid #16857a;
+            border-radius: 7px;
+            background: #16857a;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 650;
+            cursor: pointer;
+            box-shadow: none;
+            transition: background-color .14s ease, border-color .14s ease;
         }
-        .eis-pin-primary:hover { background:#116d65; }
-        .eis-pin-primary:disabled { opacity:.62;cursor:wait; }
+        .eis-pin-primary:hover { border-color: #116d65; background: #116d65; }
+        .eis-pin-primary:disabled { opacity: .65; cursor: wait; }
         .eis-pin-link {
-            display:block;margin:8px auto 0;padding:4px 8px;border:0;background:transparent;
-            color:#16857a;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer;
+            display: block;
+            margin: 13px auto 0;
+            padding: 4px 8px;
+            border: 0;
+            background: transparent;
+            color: #16796f;
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
         }
-        .eis-pin-link:hover { color:#105d57;text-decoration:underline; }
-        .eis-pin-message { min-height:16px;margin:7px 0 0;color:#b42318;font-size:11px;line-height:1.4;text-align:center; }
-        .eis-pin-message.success { color:#14734f; }
-        .eis-pin-footer { margin-top:9px;padding-top:9px;border-top:1px solid #edf1f0;color:#8a9693;font-size:9px;line-height:1.35;text-align:center; }
-        .eis-pin-back { display:block;width:100%;margin-top:7px;border:0;background:transparent;color:#738196;font-size:11px;font-weight:700;cursor:pointer; }
-        #eis-pin-reset-form .eis-pin-keypad-wrap { margin-top:9px; }
-        @media(max-width:360px) {
-            .eis-pin-shell { padding:16px 14px 12px; }
-            .eis-pin-shell h1 { font-size:19px; }
-            .eis-pin-input { height:39px;font-size:15px; }
-            .eis-pin-key { min-height:32px; }
+        .eis-pin-link:hover { color: #105d57; text-decoration: underline; }
+        .eis-pin-message {
+            min-height: 18px;
+            margin: 10px 0 0;
+            color: #b42318;
+            font-size: 12px;
+            line-height: 1.45;
+            text-align: left;
         }
-        @media(prefers-reduced-motion:reduce) { .eis-pin-shell { animation:none; } }
+        .eis-pin-message.success { color: #14734f; }
+        .eis-pin-footer {
+            margin-top: 14px;
+            padding-top: 13px;
+            border-top: 1px solid #edf0f2;
+            color: #718092;
+            font-size: 11px;
+            line-height: 1.45;
+            text-align: center;
+        }
+        .eis-pin-back {
+            display: block;
+            width: 100%;
+            margin-top: 10px;
+            border: 0;
+            background: transparent;
+            color: #66778a;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        #eis-pin-reset-form .eis-pin-keypad-wrap { margin-top: 2px; }
+        @media (max-width: 520px) {
+            #${OVERLAY_ID} {
+                align-items: center;
+                padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+            }
+            .eis-pin-shell {
+                width: 100%;
+                max-width: 440px;
+                padding: 23px 20px 19px;
+                border-radius: 10px;
+                box-shadow: 0 1px 8px rgba(20, 39, 78, .04);
+            }
+            .eis-pin-brand { margin-bottom: 20px; padding-bottom: 13px; }
+            .eis-pin-shell h1 { font-size: 21px; }
+            .eis-pin-copy { margin-bottom: 18px; font-size: 13px; }
+            #eis-pin-setup-form { grid-template-columns: minmax(0, 1fr); }
+            #eis-pin-setup-form .eis-pin-keypad-wrap,
+            #eis-pin-setup-form .eis-pin-primary,
+            #eis-pin-setup-form .eis-pin-message { grid-column: 1; }
+            .eis-pin-input { height: 45px; margin-bottom: 13px; }
+            .eis-pin-keypad-wrap { width: min(100%, 310px); margin-top: 3px; }
+            .eis-pin-keypad { gap: 8px; }
+            .eis-pin-key { min-height: 45px; font-size: 16px; }
+            .eis-pin-primary { min-height: 46px; margin-top: 16px; }
+        }
+        @media (max-width: 360px) {
+            .eis-pin-shell { padding: 19px 16px 16px; }
+            .eis-pin-brand { margin-bottom: 17px; }
+            .eis-pin-shell h1 { font-size: 20px; }
+            .eis-pin-copy { margin-bottom: 15px; }
+            .eis-pin-keypad { gap: 6px; }
+            .eis-pin-key { min-height: 42px; }
+        }
+        @media (max-height: 700px) and (min-width: 521px) {
+            #${OVERLAY_ID} { align-items: flex-start; }
+            .eis-pin-shell { margin: 12px auto; padding-top: 20px; padding-bottom: 17px; }
+            .eis-pin-brand { margin-bottom: 15px; padding-bottom: 10px; }
+            .eis-pin-copy { margin-bottom: 13px; }
+            .eis-pin-key { min-height: 36px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .eis-pin-input, .eis-pin-key, .eis-pin-primary { transition: none; }
+        }
     `;
     document.head.appendChild(style);
-}
-
-function shieldMarkup() {
-    return `<div class="eis-pin-shield" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3 19 6v5.2c0 4.6-2.9 7.7-7 9.8-4.1-2.1-7-5.2-7-9.8V6l7-3Z"/>
-        <path d="m9 12 2 2 4-4"/>
-      </svg>
-    </div>`;
 }
 
 function getOverlay() {
@@ -138,11 +297,7 @@ function renderShell(title, description, content, footer = "") {
     const overlay = getOverlay();
     overlay.innerHTML = `
       <section class="eis-pin-shell">
-        <div class="eis-pin-brand">
-          <div class="eis-pin-brand-mark">E</div>
-          <div class="eis-pin-brand-copy"><strong>EIS DIGITAL SERVICES</strong><span>Secure customer access</span></div>
-        </div>
-        ${shieldMarkup()}
+        <div class="eis-pin-brand">EIS DIGITAL SERVICES</div>
         <h1>${title}</h1>
         <p class="eis-pin-copy">${description}</p>
         ${content}
@@ -196,7 +351,7 @@ function unlockDashboard() {
 
 function renderSetup() {
     renderShell(
-        "Create your security PIN",
+        "Create your PIN",
         "Protect your EIS dashboard with a private 4-digit PIN. You must create and confirm your PIN before continuing.",
         `<form class="eis-pin-form" id="eis-pin-setup-form" novalidate>
           <label class="eis-pin-label" for="eis-pin-new">Create 4-digit PIN</label>
@@ -204,9 +359,9 @@ function renderSetup() {
           <label class="eis-pin-label" for="eis-pin-confirm">Confirm your PIN</label>
           <input class="eis-pin-input" id="eis-pin-confirm" data-pin-entry type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
           ${pinKeypadMarkup()}
-          <button class="eis-pin-primary" type="submit">Create Secure PIN</button>
+          <button class="eis-pin-primary" type="submit">Create PIN</button>
         </form>`,
-        "Your PIN is encrypted before it is stored. Never share it with anyone."
+        "Keep your PIN private. EIS will never ask you to share it."
     );
     bindDigits();
     document.getElementById("eis-pin-setup-form")?.addEventListener("submit", async event => {
@@ -223,7 +378,7 @@ function renderSetup() {
         } catch (error) {
             setMessage(error.message);
         } finally {
-            setBusy(form, false, "Create Secure PIN");
+            setBusy(form, false, "Create PIN");
         }
     });
     document.getElementById("eis-pin-new")?.focus();
@@ -240,7 +395,7 @@ function renderUnlock() {
           <button class="eis-pin-primary" type="submit">Unlock Dashboard</button>
         </form>
         <button type="button" class="eis-pin-link" id="eis-pin-forgot">Forgot PIN?</button>`,
-        "EIS account protection"
+        "Keep your PIN private. EIS will never ask you to share it."
     );
     bindDigits();
     document.getElementById("eis-pin-unlock-form")?.addEventListener("submit", async event => {
@@ -307,7 +462,7 @@ function renderReset() {
 
 function pinKeypadMarkup() {
     return `<div class="eis-pin-keypad-wrap" aria-label="On-screen PIN keyboard">
-      <p class="eis-pin-keypad-hint">Tap the numbers to enter your PIN</p>
+      <p class="eis-pin-keypad-hint">Use the keypad to enter your PIN</p>
       <div class="eis-pin-keypad">
         <button class="eis-pin-key" type="button" data-pin-key="1" aria-label="1">1</button>
         <button class="eis-pin-key" type="button" data-pin-key="2" aria-label="2">2</button>
