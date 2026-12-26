@@ -50,18 +50,30 @@ function addStyles() {
             display: flex;
             align-items: center;
             justify-content: flex-start;
-            min-height: 44px;
+            gap: 11px;
+            min-width: 0;
+            min-height: 48px;
             margin: 0 0 16px;
-            padding: 0 0 11px;
+            padding: 0 0 12px;
             border-bottom: 1px solid #d5dddc;
         }
         .eis-pin-brand img {
             display: block;
-            width: auto;
-            max-width: min(150px, 100%);
-            height: 42px;
+            flex: 0 0 auto;
+            width: 46px;
+            height: 46px;
             object-fit: contain;
-            object-position: left center;
+            object-position: center;
+        }
+        .eis-pin-brand-name {
+            display: block;
+            min-width: 0;
+            color: #14274e;
+            font-size: 14px;
+            font-weight: 750;
+            line-height: 1.25;
+            letter-spacing: .035em;
+            overflow-wrap: anywhere;
         }
         .eis-pin-shell h1 {
             margin: 0 0 7px;
@@ -313,7 +325,7 @@ function renderShell(title, description, content, footer = "") {
     const overlay = getOverlay();
     overlay.innerHTML = `
       <section class="eis-pin-shell">
-        <div class="eis-pin-brand"><img src="https://mbihyrbfeatcynspzune.supabase.co/storage/v1/object/public/site-assets/site-settings/logo/1796282335045-ffbc5af4-20d3-4557-9c03-cb40cd9d59bb.png" alt="EIS Digital Services" width="150" height="54" decoding="async"></div>
+        <div class="eis-pin-brand"><img src="https://mbihyrbfeatcynspzune.supabase.co/storage/v1/object/public/site-assets/site-settings/logo/1796282335045-ffbc5af4-20d3-4557-9c03-cb40cd9d59bb.png" alt="EIS Digital Services logo" width="150" height="54" decoding="async"><span class="eis-pin-brand-name">EIS DIGITAL SERVICES</span></div>
         <h1>${title}</h1>
         <p class="eis-pin-copy">${description}</p>
         ${content}
