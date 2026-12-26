@@ -33,8 +33,21 @@ function reply(data:Record<string,unknown>, status=200, origin="") {
   return new Response(JSON.stringify(data),{status,headers});
 }
 async function readJson(r:Response) { try { return await r.json(); } catch { return null; } }
-function success(p:any) { return p?.status==="success" || p?.status===true || p?.success===true; }
-function failed(p:any) { return p?.status==="failed" || p?.status==="error" || p?.status===false || p?.success===false || Boolean(p?.error); }
+function providerStatusValues(p:any): unknown[] {
+  const nested=p?.data&&typeof p.data==="object"&&!Array.isArray(p.data)?p.data:null;
+  return [p?.status,nested?.status,p?.success,nested?.success];
+}
+function success(p:any) {
+  if(!p||typeof p!=="object") return false;
+  const values=providerStatusValues(p);
+  if(values.some(value=>value===false||["failed","failure","error","rejected","declined","cancelled","canceled"].includes(String(value??"").toLowerCase()))) return false;
+  return values.some(value=>value===true||["success","successful","completed","approved","resolved","true"].includes(String(value??"").toLowerCase()));
+}
+function failed(p:any) {
+  if(!p||typeof p!=="object") return false;
+  const values=providerStatusValues(p);
+  return values.some(value=>value===false||["failed","failure","error","rejected","declined","cancelled","canceled"].includes(String(value??"").toLowerCase()))||Boolean(p.error);
+}
 async function rest(path:string,key:string,method="GET",body?:unknown) {
   const url=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"");
   return fetch(url+"/rest/v1/"+path,{method,headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"return=representation"},...(body===undefined?{}:{body:JSON.stringify(body)})});
