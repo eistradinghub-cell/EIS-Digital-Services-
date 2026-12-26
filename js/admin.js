@@ -1695,7 +1695,7 @@ if (value === null || value === undefined || value === "") return;
 const label = key
 .replace(/([A-Z])/g, " $1")
 .replace(/[_-]+/g, " ")
-.replace(/\\s+/g, " ")
+.replace(/\s+/g, " ")
 .trim()
 .replace(/\\b\\w/g, character => character.toUpperCase()) + ":";
 addField(label, key);
