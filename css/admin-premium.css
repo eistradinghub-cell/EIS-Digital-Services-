@@ -1,6 +1,8 @@
 /* EIS Premium Admin UI — shared visual system and responsive polish */
 .admin-page {
   --admin-primary: #16857a;
+  --admin-blue: #16857a;
+  --admin-blue-hover: #116d65;
   --admin-primary-dark: #116d65;
   --admin-primary-soft: #eaf5f2;
   --admin-navy: #14274e;
@@ -14,7 +16,7 @@
   color: var(--admin-text);
 }
 .admin-page .admin-sidebar {
-  width: 272px;
+  width: 260px;
   background: #14274e;
   border-right: 1px solid rgba(255,255,255,.07);
   scrollbar-width: thin;
@@ -180,9 +182,7 @@
 .admin-page .admin-sidebar-search input::-webkit-search-cancel-button { filter: grayscale(1) brightness(2); }
 .admin-page .admin-sidebar [hidden] { display: none !important; }
 .admin-page .admin-sidebar-search .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-@media (max-width: 1100px) {
-  .admin-page .admin-sidebar { width: 272px; }
-}
+
 @media (max-width: 760px) {
   .admin-page .admin-content { padding: 14px 12px 24px; }
   .admin-page .admin-topbar { min-height: 58px; padding: 8px 12px; gap: 8px; }
