@@ -608,9 +608,37 @@ Deno.serve(async(req:Request)=>{
 
     let providerBody:any;
     if(config.slip) providerBody={field_code:config.code,reference,[config.providerInput]:value};
+    else if(config.kind==="bvn_advanced") providerBody={[config.providerInput]:value,ref:"EIS-"+requestId};
     else if(config.plainBody) providerBody={[config.providerInput]:value};
     else if(config.fieldCode) providerBody={field_code:config.code,[config.providerInput]:value,description:"EIS customer request EIS-"+requestId};
     else providerBody={[config.providerInput]:value,ref:"EIS-"+requestId};
+    // All non-slip provider calls also receive a durable EIS-side attempt
+    // reference before the upstream request. This covers synchronous APIs that
+    // do not return a reference when they fail or time out.
+    if(!config.slip) {
+      const attemptReference="EIS-"+requestId;
+      const attemptSaved=await rest(
+        "wallet_verification_requests?id=eq."+encodeURIComponent(requestId),
+        serviceKey,
+        "PATCH",
+        {
+          provider_name:"Arewa Smart",
+          provider_transaction_ref:attemptReference,
+          last_provider_status:"provider_submitting",
+          progress_message:"EIS is submitting your verification to Arewa Smart.",
+          updated_at:new Date().toISOString()
+        }
+      ).catch(()=>null);
+      if(!attemptSaved?.ok) {
+        try {
+          await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"provider_tracking_reference_not_saved"},serviceKey);
+          return reply({success:false,refunded:true,status:"failed",error:"EIS could not safely save the provider tracking reference. Your wallet charge was reversed before the provider request was sent."},503,origin);
+        } catch {
+          await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+          return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"EIS could not confirm the provider tracking record. This request is held for support review; do not submit it again."},202,origin);
+        }
+      }
+    }
     let upstream:any;
     let verificationPayload:any=null;
     if(config.slip && ["nin_slip","bvn_slip"].includes(config.kind)) {
@@ -762,7 +790,7 @@ Deno.serve(async(req:Request)=>{
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p.code||"provider_rejected")},serviceKey);
         return reply({success:false,refunded:true,status:"failed",error:String(p.message||"The provider rejected the request. Your wallet charge was reversed.")},422,origin);
       }
-      console.error("Arewa Smart slip/provider response not confirmed",{http_status:upstream.response.status,provider_status:p?.status,provider_success:p?.success,provider_code:p?.code,provider_message:typeof p?.message==="string"?p.message.slice(0,240):null,payload_keys:p&&typeof p==="object"?Object.keys(p):[],data_keys:p?.data&&typeof p.data==="object"?Object.keys(p.data):[]});
+      console.error("Arewa Smart slip/provider response not confirmed",{http_status:upstream.response.status,provider_status:p?.status,provider_success:p?.success,provider_code:p?.code,provider_message:typeof p?.message==="string"?p.message.slice(0,240):null,merchant_reference:"EIS-"+requestId,payload_keys:p&&typeof p==="object"?Object.keys(p):[],data_keys:p?.data&&typeof p.data==="object"?Object.keys(p.data):[]});
       if(config.slip && p && failed(p) && ![408,409,425,429].includes(upstream.response.status)) {
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p?.code||"provider_slip_rejected")},serviceKey);
         return reply({success:false,refunded:true,status:"failed",error:String(p?.message||"Arewa Smart could not generate the slip. Your wallet charge was reversed.")},422,origin);
@@ -772,7 +800,12 @@ Deno.serve(async(req:Request)=>{
         return reply({success:false,refunded:true,status:"failed",error:String(p?.message||"Arewa Smart could not generate the slip. Your wallet charge was reversed.")},422,origin);
       }
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
-      return reply({success:true,pending:true,status:"unknown",message:"Arewa Smart could not confirm the result. Your request is under review. Do not submit it again."},202,origin);
+      await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+        last_provider_status:"provider_http_"+String(upstream.response.status),
+        progress_message:"Arewa Smart did not confirm the result (HTTP "+String(upstream.response.status)+"). EIS saved the merchant reference for reconciliation; do not submit again.",
+        updated_at:new Date().toISOString()
+      }).catch(()=>null);
+      return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart could not confirm the result. EIS saved the provider reference for reconciliation; do not submit again."},202,origin);
     }
     const d=p.data&&typeof p.data==="object"?p.data:{};
     if(config.async && ["pending","processing","queued","in_progress","initiated","submitted","awaiting"].includes(String(d.status||"").toLowerCase())) {
