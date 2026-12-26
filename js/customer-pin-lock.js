@@ -294,8 +294,74 @@ function addStyles() {
             .eis-pin-copy { margin-bottom: 13px; }
             .eis-pin-key { min-height: 36px; }
         }
+        .eis-pin-success {
+            padding: 10px 2px 4px;
+            text-align: center;
+            animation: eis-pin-success-enter .32s ease-out both;
+        }
+        .eis-pin-success-mark {
+            display: grid;
+            width: 66px;
+            height: 66px;
+            margin: 2px auto 17px;
+            place-items: center;
+            border: 1px solid #b9d9ce;
+            border-radius: 50%;
+            background: #e1f0e9;
+            color: #16805f;
+            animation: eis-pin-success-pop .42s cubic-bezier(.2,.8,.2,1) .08s both;
+        }
+        .eis-pin-success-mark svg { display: block; width: 34px; height: 34px; }
+        .eis-pin-success-mark circle {
+            stroke-dasharray: 160;
+            stroke-dashoffset: 160;
+            animation: eis-pin-success-ring .55s ease-out .18s forwards;
+        }
+        .eis-pin-success-mark path {
+            stroke-dasharray: 42;
+            stroke-dashoffset: 42;
+            animation: eis-pin-success-check .32s ease-out .58s forwards;
+        }
+        .eis-pin-success-title {
+            margin: 0 0 7px;
+            color: #14274e;
+            font-size: 19px;
+            font-weight: 650;
+            line-height: 1.35;
+        }
+        .eis-pin-success-copy {
+            max-width: 290px;
+            margin: 0 auto;
+            color: #5e6e7d;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .eis-pin-success-status {
+            margin: 15px 0 0;
+            color: #16805f;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .01em;
+        }
+        @keyframes eis-pin-success-enter {
+            from { opacity: 0; transform: translateY(7px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes eis-pin-success-pop {
+            from { opacity: 0; transform: scale(.82); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes eis-pin-success-ring { to { stroke-dashoffset: 0; } }
+        @keyframes eis-pin-success-check { to { stroke-dashoffset: 0; } }
         @media (prefers-reduced-motion: reduce) {
             .eis-pin-input, .eis-pin-key, .eis-pin-primary { transition: none; }
+            .eis-pin-success, .eis-pin-success-mark,
+            .eis-pin-success-mark circle, .eis-pin-success-mark path {
+                animation: none;
+                opacity: 1;
+                transform: none;
+                stroke-dashoffset: 0;
+            }
         }
     `;
     document.head.appendChild(style);
@@ -332,6 +398,26 @@ function renderShell(title, description, content, footer = "") {
         <p class="eis-pin-message" role="alert" aria-live="polite"></p>
         ${footer ? `<div class="eis-pin-footer">${footer}</div>` : ""}
       </section>`;
+}
+
+function showPinCreationSuccess() {
+    renderShell(
+        "Account setup successful",
+        "Welcome to EIS Digital Services. Your account is ready and your dashboard is being unlocked.",
+        `<div class="eis-pin-success" role="status" aria-live="polite">
+          <div class="eis-pin-success-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="21" stroke="currentColor" stroke-width="2.2" />
+              <path d="M14.5 24.5 21 31l13-14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <h2 class="eis-pin-success-title">PIN created successfully</h2>
+          <p class="eis-pin-success-copy">Your EIS account is now protected with your new 4-digit security PIN.</p>
+          <p class="eis-pin-success-status">Welcome — opening your dashboard…</p>
+        </div>`,
+        "Your PIN is private. Keep it safe and do not share it."
+    );
+    return new Promise(resolve => window.setTimeout(resolve, 1900));
 }
 
 function digitsOnly(input) {
@@ -402,6 +488,7 @@ function renderSetup() {
         setBusy(form, true, "Securing your account...");
         try {
             await invoke("set", { pin });
+            await showPinCreationSuccess();
             unlockDashboard();
         } catch (error) {
             setMessage(error.message);
