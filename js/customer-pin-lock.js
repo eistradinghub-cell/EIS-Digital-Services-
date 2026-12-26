@@ -61,6 +61,21 @@ function addStyles() {
         }
         .eis-pin-input:focus { border-color:#16857a;background:#fff;box-shadow:0 0 0 4px rgba(22,133,122,.11); }
         .eis-pin-input.eis-pin-password { text-align:left;letter-spacing:normal;font-size:15px;font-weight:500; }
+        .eis-pin-keypad-wrap { margin:15px auto 2px;max-width:292px; }
+        .eis-pin-keypad-hint { margin:0 0 10px;color:#8491a2;font-size:10px;font-weight:800;letter-spacing:.12em;text-align:center;text-transform:uppercase; }
+        .eis-pin-keypad { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px; }
+        .eis-pin-key {
+            min-height:49px;border:1px solid #e4eaf0;border-radius:12px;background:linear-gradient(180deg,#fff,#f7f9fb);
+            color:#14274e;font:700 19px Inter,Arial,sans-serif;box-shadow:0 2px 4px rgba(20,39,78,.045);
+            cursor:pointer;transition:transform .12s,border-color .12s,background .12s,box-shadow .12s;
+            -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+        }
+        .eis-pin-key:hover { border-color:#9bcac3;background:#f0f8f6; }
+        .eis-pin-key:active { transform:scale(.96);background:#e4f3f0; }
+        .eis-pin-key.utility { color:#68788c;font-size:11px;font-weight:800;letter-spacing:.035em; }
+        .eis-pin-key:focus-visible { outline:3px solid rgba(22,133,122,.24);outline-offset:2px; }
+        .eis-pin-input[data-pin-entry] { cursor:pointer;background:#f8fbfb; }
+        .eis-pin-input[data-pin-entry].is-pin-active { border-color:#16857a;box-shadow:0 0 0 3px rgba(22,133,122,.10);background:#fff; }
         .eis-pin-primary {
             width:100%;min-height:49px;margin-top:19px;padding:12px 16px;border:0;border-radius:11px;
             background:linear-gradient(105deg,#16857a,#116b63);color:#fff;font-size:14px;font-weight:800;
@@ -182,9 +197,10 @@ function renderSetup() {
         "Protect your EIS dashboard with a private 4-digit PIN. You must create and confirm your PIN before continuing.",
         `<form class="eis-pin-form" id="eis-pin-setup-form" novalidate>
           <label class="eis-pin-label" for="eis-pin-new">Create 4-digit PIN</label>
-          <input class="eis-pin-input" id="eis-pin-new" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+          <input class="eis-pin-input" id="eis-pin-new" data-pin-entry type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
           <label class="eis-pin-label" for="eis-pin-confirm">Confirm your PIN</label>
-          <input class="eis-pin-input" id="eis-pin-confirm" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+          <input class="eis-pin-input" id="eis-pin-confirm" data-pin-entry type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+          ${pinKeypadMarkup()}
           <button class="eis-pin-primary" type="submit">Create Secure PIN</button>
         </form>`,
         "Your PIN is encrypted before it is stored. Never share it with anyone."
@@ -216,7 +232,8 @@ function renderUnlock() {
         "Enter your 4-digit security PIN to unlock your EIS Digital Services dashboard.",
         `<form class="eis-pin-form" id="eis-pin-unlock-form" novalidate>
           <label class="eis-pin-label" for="eis-pin-entry">Your 4-digit PIN</label>
-          <input class="eis-pin-input" id="eis-pin-entry" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+          <input class="eis-pin-input" id="eis-pin-entry" data-pin-entry type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+          ${pinKeypadMarkup()}
           <button class="eis-pin-primary" type="submit">Unlock Dashboard</button>
         </form>
         <button type="button" class="eis-pin-link" id="eis-pin-forgot">Forgot PIN?</button>`,
@@ -252,9 +269,10 @@ function renderReset() {
           <label class="eis-pin-label" for="eis-pin-account-password">EIS account password</label>
           <input class="eis-pin-input eis-pin-password" id="eis-pin-account-password" type="password" autocomplete="current-password" placeholder="Enter your account password" required>
           <label class="eis-pin-label" for="eis-pin-reset-new">New 4-digit PIN</label>
-          <input class="eis-pin-input" id="eis-pin-reset-new" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+          <input class="eis-pin-input" id="eis-pin-reset-new" data-pin-entry type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
           <label class="eis-pin-label" for="eis-pin-reset-confirm">Confirm new PIN</label>
-          <input class="eis-pin-input" id="eis-pin-reset-confirm" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+          <input class="eis-pin-input" id="eis-pin-reset-confirm" data-pin-entry type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+          ${pinKeypadMarkup()}
           <button class="eis-pin-primary" type="submit">Verify Password &amp; Reset PIN</button>
         </form>
         <button type="button" class="eis-pin-back" id="eis-pin-back">Back to PIN entry</button>`,
@@ -284,7 +302,64 @@ function renderReset() {
     document.getElementById("eis-pin-account-password")?.focus();
 }
 
+function pinKeypadMarkup() {
+    return `<div class="eis-pin-keypad-wrap" aria-label="On-screen PIN keyboard">
+      <p class="eis-pin-keypad-hint">Tap the numbers to enter your PIN</p>
+      <div class="eis-pin-keypad">
+        <button class="eis-pin-key" type="button" data-pin-key="1" aria-label="1">1</button>
+        <button class="eis-pin-key" type="button" data-pin-key="2" aria-label="2">2</button>
+        <button class="eis-pin-key" type="button" data-pin-key="3" aria-label="3">3</button>
+        <button class="eis-pin-key" type="button" data-pin-key="4" aria-label="4">4</button>
+        <button class="eis-pin-key" type="button" data-pin-key="5" aria-label="5">5</button>
+        <button class="eis-pin-key" type="button" data-pin-key="6" aria-label="6">6</button>
+        <button class="eis-pin-key" type="button" data-pin-key="7" aria-label="7">7</button>
+        <button class="eis-pin-key" type="button" data-pin-key="8" aria-label="8">8</button>
+        <button class="eis-pin-key" type="button" data-pin-key="9" aria-label="9">9</button>
+        <button class="eis-pin-key utility" type="button" data-pin-key="clear">Clear</button>
+        <button class="eis-pin-key" type="button" data-pin-key="0" aria-label="0">0</button>
+        <button class="eis-pin-key utility" type="button" data-pin-key="backspace" aria-label="Delete last digit">Delete</button>
+      </div>
+    </div>`;
+}
+
 function bindDigits() {
+    const overlay = document.getElementById(OVERLAY_ID);
+    if (!overlay) return;
+    let activeInput = null;
+    const pinInputs = [...overlay.querySelectorAll('input[data-pin-entry]')];
+
+    const activate = input => {
+        if (!input) return;
+        activeInput = input;
+        pinInputs.forEach(item => item.classList.toggle("is-pin-active", item === input));
+    };
+
+    pinInputs.forEach(input => {
+        input.readOnly = true;
+        input.setAttribute("inputmode", "none");
+        input.setAttribute("autocomplete", "off");
+        input.addEventListener("focus", () => activate(input));
+        input.addEventListener("click", () => activate(input));
+    });
+
+    if (pinInputs.length) activate(pinInputs[0]);
+
+    overlay.querySelectorAll("[data-pin-key]").forEach(button => {
+        button.addEventListener("click", () => {
+            if (!activeInput || activeInput.disabled) return;
+            const key = button.dataset.pinKey;
+            if (/^\\d$/.test(key) && activeInput.value.length < 4) {
+                activeInput.value += key;
+            } else if (key === "backspace") {
+                activeInput.value = activeInput.value.slice(0, -1);
+            } else if (key === "clear") {
+                activeInput.value = "";
+            }
+            activeInput.focus({ preventScroll: true });
+            setMessage("");
+        });
+    });
+}
     document.querySelectorAll("#" + OVERLAY_ID + ' input[inputmode="numeric"]').forEach(input => {
         input.addEventListener("input", () => digitsOnly(input));
     });
