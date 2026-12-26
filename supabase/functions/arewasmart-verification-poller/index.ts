@@ -110,10 +110,11 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
   const jsonPath = root + "/result.json";
   const safeData = data && typeof data === "object" ? { ...data } : { result: data ?? null };
   const nestedData = safeData.data && typeof safeData.data === "object" ? { ...safeData.data } : null;
-  const encodedPdf = [
-    safeData.pdf_base64,
-    nestedData?.pdf_base64
-  ].find(value => typeof value === "string" && value.startsWith("JVBER")) || "";
+  const sources = [safeData, nestedData, safeData?.data?.data].filter(value => value && typeof value === "object");
+  const encodedPdf = sources.flatMap(source => [
+    source.pdf_base64, source.file_base64, source.base64_pdf, source.document_base64, source.slip_base64
+  ]).find(value => typeof value === "string" && value.replace(/^data:application\\/pdf;base64,/i, "").replace(/\\s+/g, "").startsWith("JVBER")) || "";
+
   delete safeData.pdf_base64;
   if (nestedData) {
     delete nestedData.pdf_base64;
@@ -135,7 +136,11 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
     await uploadObject(pdfPath, bytes, "application/pdf", serviceKey);
     filename = String(data?.filename || filename).replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 120);
   } else {
-    const remote = String(data?.file_url || data?.nin_slip_url || data?.pdf_url || data?.document_url || data?.download_url || "").trim();
+    const sources = [data, data?.data, data?.data?.data].filter(value => value && typeof value === "object");
+    const remote = String(sources.flatMap(source => [
+      source.file_url, source.nin_slip_url, source.pdf_url, source.document_url,
+      source.download_url, source.slip_url, source.result_url
+    ]).find(value => typeof value === "string" && /^https:\\/\\//i.test(value.trim())) || "").trim();
     if (remote) {
       const url = new URL(remote);
       const allowedHosts = new Set([
@@ -175,7 +180,8 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
     progress_message: pdfPath ? "Arewa Smart has completed your request. Your PDF result is ready to view and download." : "Arewa Smart has completed your request. Your information result is ready to view."
   };
   if (pdfPath) {
-    patch.result_storage_path = pdfPath;
+    if (row.service_type === "nin_ipe") patch.provider_pdf_storage_path = pdfPath;
+    else patch.result_storage_path = pdfPath;
     patch.result_filename = filename;
     patch.result_mime_type = "application/pdf";
   }
