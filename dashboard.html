@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<style id="eis-pin-pending-guard">html.eis-pin-pending body.dashboard-page .site-header,html.eis-pin-pending body.dashboard-page .dashboard-main,html.eis-pin-pending body.dashboard-page footer{visibility:hidden!important}</style>
 <link rel="stylesheet" href="css/page-transitions.css?v=1">
 <script src="js/page-transitions.js?v=1" defer></script>
 <meta charset="UTF-8">
@@ -1337,7 +1338,7 @@ body.dashboard-page{background:var(--eis-page)!important;color:#253342!important
 
 
 <script type="module" src="js/route-guard.js?v=1"></script>
-<script>document.documentElement.classList.add("eis-route-check");</script>
+<script>document.documentElement.classList.add("eis-route-check","eis-pin-pending");</script>
 
 <style id="eis-service-card-responsive">
 /* Service cards: consistent sizing across mobile, tablet and desktop. */
@@ -2490,7 +2491,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=123"></script>
+<script type="module" src="js/dashboard.js?v=124"></script>
 
 
 
