@@ -2502,19 +2502,41 @@ async function loadReports() {
   ["report-revenue", "report-paid-count", "report-application-count", "report-customer-count", "report-revenue-change"].forEach(id => { if ($(id)) $(id).textContent = "—"; });
   if ($("report-revenue-comparison")) $("report-revenue-comparison").textContent = "Compared with the preceding period";
   try {
-    const [payments, applications, customerResult, previousPayments] = await Promise.all([
+    const [payments, applications, customerResult, previousPayments, walletVerifications, previousWalletVerifications] = await Promise.all([
       fetchReportRows("payments", "id,service_name,amount,status,created_at", startISO, endISO, requestId),
       fetchReportRows("applications", "id,service_name,status,created_at", startISO, endISO, requestId),
       supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", startISO).lt("created_at", endISO),
-      fetchReportRows("payments", "id,amount,status,created_at", previousStartISO, startISO, requestId)
+      fetchReportRows("payments", "id,amount,status,created_at", previousStartISO, startISO, requestId),
+      fetchReportRows("wallet_verification_requests", "id,service_id,service_type,charged_amount,status,created_at,wallet_charged", startISO, endISO, requestId),
+      fetchReportRows("wallet_verification_requests", "id,service_id,service_type,charged_amount,status,created_at,wallet_charged", previousStartISO, startISO, requestId)
     ]);
     if (requestId !== reportsLoadSequence) return;
     if (customerResult.error) throw customerResult.error;
-    const reportPayments = payments || [];
     const reportApplications = applications || [];
+    const serviceNames = new Map((servicesCache || []).map(service => [service.id, service.name]));
+    const toWalletReportRow = row => {
+      const walletCharged = row.wallet_charged === true;
+      const rawStatus = normalizeStatus(row.status || "unknown");
+      return {
+        id: row.id,
+        service_name: serviceNames.get(row.service_id) || String(row.service_type || "Verification").replace(/_/g, " "),
+        amount: walletCharged ? Number(row.charged_amount || 0) : 0,
+        status: walletCharged ? (rawStatus === "succeeded" ? "successful" : rawStatus) : "admin_bypass",
+        created_at: row.created_at,
+        source: "wallet_verification"
+      };
+    };
+    const reportPayments = [
+      ...(payments || []).map(row => ({ ...row, source: "legacy_payment" })),
+      ...(walletVerifications || []).map(toWalletReportRow)
+    ];
+    const previousReportPayments = [
+      ...(previousPayments || []),
+      ...(previousWalletVerifications || []).map(toWalletReportRow)
+    ];
     const paidPayments = reportPayments.filter(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status)));
     const revenue = paidPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
-    const previousRevenue = (previousPayments || [])
+    const previousRevenue = previousReportPayments
       .filter(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status)))
       .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
     const revenueChange = previousRevenue > 0
