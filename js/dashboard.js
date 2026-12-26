@@ -27,7 +27,7 @@ function getCustomerServiceName(service){return String(serviceDisplayNames[Strin
 
 const CUSTOMER_SERVICE_CATEGORIES = {
     android: {
-        title: "Android BVN User",
+        title: "Android BVN Users / Licence",
         description: "Choose a Kegow or Parkway BVN user service.",
         matches: name => isBvnUserService(name)
     },
@@ -3980,13 +3980,10 @@ async function loadServices({ forceRefresh = false } = {}) {
 
     const servicesHeading = $("available-services-heading");
     if (servicesHeading) {
-        servicesHeading.textContent = activeServiceCategory === "android"
-            ? "Android BVN Users / Licence"
-            : activeServiceCategory === "bvn"
-                ? "BVN Modifications"
-                : activeServiceCategory === "nin"
-                    ? "NIN Modifications"
-                    : "Available Services";
+        const category = activeServiceCategory
+            ? CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory]
+            : null;
+        servicesHeading.textContent = category?.title || "Available Services";
     }
 
     // Repaint from the in-memory cache immediately when customers switch

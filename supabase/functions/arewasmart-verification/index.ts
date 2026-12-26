@@ -42,13 +42,27 @@ async function readJson(response: Response) {
 }
 
 // Arewa Smart documents both the legacy string envelope ("success") and
-// the unified boolean envelope (true). Treat either as a successful response.
+// the unified boolean envelope (true). Treat either as a successful response,
+// except when the provider explicitly says no verification record exists.
+function providerErrorText(payload: any): string {
+  return [
+    payload?.message, payload?.error, payload?.detail,
+    payload?.data?.message, payload?.data?.error, payload?.data?.detail
+  ].filter((value) => typeof value === "string").join(" ").toLowerCase();
+}
+
+function isNoMatchingVerificationRecord(payload: any): boolean {
+  return /no matching verification record found for your account/.test(providerErrorText(payload));
+}
+
 function providerSucceeded(payload: any) {
-  return payload?.status === "success" || payload?.status === true;
+  return !isNoMatchingVerificationRecord(payload) &&
+    (payload?.status === "success" || payload?.status === true);
 }
 
 function providerFailed(payload: any) {
-  return payload?.status === "failed" || payload?.status === "error" || payload?.status === false;
+  return isNoMatchingVerificationRecord(payload) ||
+    payload?.status === "failed" || payload?.status === "error" || payload?.status === false;
 }
 
 async function hmacSha256(secret: string, value: string) {
@@ -124,6 +138,21 @@ async function loadVerificationResult(path: string, serviceRoleKey: string) {
   });
   if (!response.ok) return null;
   try { return await response.json(); } catch { return null; }
+}
+
+async function loadVerificationPdf(path: string, serviceRoleKey: string) {
+  const rawUrl = String(Deno.env.get("SUPABASE_URL") || "");
+  const url = rawUrl.endsWith("/") ? rawUrl.slice(0, -1) : rawUrl;
+  const encoded = path.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(url + "/storage/v1/object/verification-results/" + encoded, {
+    headers: { apikey: serviceRoleKey, Authorization: "Bearer " + serviceRoleKey },
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) return false;
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  return bytes.length >= 5 &&
+    bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 &&
+    bytes[3] === 0x46 && bytes[4] === 0x2d;
 }
 
 async function getPrices(token: string) {
@@ -244,7 +273,7 @@ Deno.serve(async (request: Request) => {
         return json({ error: "A valid verification request is required." }, 400, origin);
       }
       const requestLookup = await supabaseRest(
-        `wallet_verification_requests?id=eq.${encodeURIComponent(requestId)}&select=id,status,service_type,charged_amount,created_at`,
+        `wallet_verification_requests?id=eq.${encodeURIComponent(requestId)}&select=id,user_id,status,service_type,charged_amount,created_at,result_data_path,result_storage_path`,
         serviceRoleKey
       );
       const requestRows = await readJson(requestLookup);
@@ -274,6 +303,27 @@ Deno.serve(async (request: Request) => {
       if (action === "admin_complete") {
         const providerCost = Number(body?.provider_cost);
         const providerReference = String(body?.provider_reference || "").trim().slice(0, 160);
+        const serviceType = String(targetRequest.service_type || "");
+        const isSlip = ["nin_slip", "bvn_slip"].includes(serviceType);
+        const expectedRoot = String(targetRequest.user_id || "") + "/" + requestId;
+        const expectedJsonPath = expectedRoot + "/result.json";
+        const expectedPdfPath = expectedRoot + "/result.pdf";
+        const resultPathIsValid = String(targetRequest.result_data_path || "") === expectedJsonPath;
+        const pdfPathIsValid = String(targetRequest.result_storage_path || "") === expectedPdfPath;
+        if (!resultPathIsValid || (isSlip && !pdfPathIsValid)) {
+          return json({
+            error: isSlip
+              ? "This slip cannot be marked complete until its result JSON and PDF are saved to the customer's verification record."
+              : "This request cannot be marked complete until its result JSON is saved to the customer's verification record."
+          }, 409, origin);
+        }
+        const savedResult = await loadVerificationResult(expectedJsonPath, serviceRoleKey);
+        if (!savedResult || typeof savedResult !== "object") {
+          return json({ error: "The saved verification result could not be read. The request remains in manual review." }, 409, origin);
+        }
+        if (isSlip && !(await loadVerificationPdf(expectedPdfPath, serviceRoleKey))) {
+          return json({ error: "The saved PDF is missing or is not a valid PDF. The request remains in manual review." }, 409, origin);
+        }
         if (!Number.isFinite(providerCost) || providerCost < 0 || providerCost > Number(targetRequest.charged_amount)) {
           return json({ error: "Enter a valid provider cost that does not exceed the customer charge." }, 400, origin);
         }
@@ -445,9 +495,13 @@ Deno.serve(async (request: Request) => {
     }
 
     if (!providerResponse.ok || !providerPayload || !providerSucceeded(providerPayload)) {
-      const definitiveFailure = providerResponse.status >= 400 &&
-        providerResponse.status < 500 &&
-        providerFailed(providerPayload);
+      // This exact provider message is a definitive negative result even if
+      // Arewa responds with HTTP 200. Refund the EIS customer reservation rather
+      // than leaving the request charged/unknown with no matching record.
+      const definitiveFailure = isNoMatchingVerificationRecord(providerPayload) ||
+        (providerResponse.status >= 400 &&
+          providerResponse.status < 500 &&
+          providerFailed(providerPayload));
       if (!definitiveFailure) {
         await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
         return json({
