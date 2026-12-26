@@ -26,7 +26,9 @@ function addStyles() {
             overflow-x: hidden;
             overflow-y: auto;
             padding: max(14px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-            background: rgba(245, 247, 248, .84);
+            background: rgba(12, 20, 35, .62);
+            -webkit-backdrop-filter: blur(1.5px);
+            backdrop-filter: blur(1.5px);
             font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
             -webkit-text-size-adjust: 100%;
         }
