@@ -720,6 +720,25 @@ Deno.serve(async(req:Request)=>{
         }
         reference=providerReference;
       }
+      // Keep the provider's successful identity reference before requesting the
+      // PDF. If the slip endpoint later returns 404/5xx, support can still find
+      // the underlying verification and reconcile its provider-side charge.
+      const identityReferenceSaved=await rest(
+        "wallet_verification_requests?id=eq."+encodeURIComponent(requestId),
+        serviceKey,
+        "PATCH",
+        {
+          provider_name:"Arewa Smart",
+          provider_reference:reference,
+          last_provider_status:"identity_verification_succeeded",
+          progress_message:"Arewa Smart confirmed the identity. EIS is requesting the selected PDF.",
+          updated_at:new Date().toISOString()
+        }
+      ).catch(()=>null);
+      if(!identityReferenceSaved?.ok) {
+        await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+        return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart confirmed the identity, but EIS could not save its provider reference before requesting the PDF. The request is held for reconciliation; do not submit again."},202,origin);
+      }
       verificationPayload={...vpRaw,data:vd};
       providerBody={field_code:config.code,reference,[config.providerInput]:value};
     }
