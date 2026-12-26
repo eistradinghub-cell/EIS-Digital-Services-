@@ -699,8 +699,11 @@ Deno.serve(async(req:Request)=>{
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:identityField+"_identity_mismatch"},serviceKey);
         return reply({success:false,refunded:true,status:"failed",error:"The provider returned a different "+identityLabel+". No slip was generated and your wallet charge was reversed."},422,origin);
       }
+      // The provider's slip API expects the verification transaction_ref.
+      // BVN V2 returns a distinct data.reference and top-level transaction_ref,
+      // so prefer the explicit transaction reference instead of the data record ID.
       const providerReference=String(
-        vd?.reference||vpData?.reference||vpRaw?.transaction_ref||vpRaw?.reference||""
+        vpRaw?.transaction_ref||vpData?.transaction_ref||vd?.transaction_ref||vd?.reference||vpData?.reference||vpRaw?.reference||""
       ).trim();
       if(isEisGeneratedNinSlip) {
         // EIS creates the S701-S703 PDF locally from the verified identity data.
