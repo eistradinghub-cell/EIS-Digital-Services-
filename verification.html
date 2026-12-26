@@ -933,7 +933,7 @@ function addEisBusinessVerificationDownload(data,container){
  const link=document.createElement("a");link.href="#";link.textContent="Preparing verification PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
  buildEisBusinessVerificationPdf(data).then(async blob=>{
   const filename="EIS-"+(/cac/i.test(String(selectedService?.name||""))?"CAC":"TIN")+"-verification-result.pdf";
-  await persistGeneratedVerificationPdf(blob,data,filename);
+  try{await persistGeneratedVerificationPdf(blob,data,filename);}catch(error){console.warn("Business verification PDF could not be saved to request history:",error?.message||"storage_error");}
   const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
  }).catch(error=>{link.remove();message("Verification succeeded, but its PDF could not be prepared or saved: "+(error?.message||"Please contact support."),"error");});
 }
@@ -966,7 +966,8 @@ function addIpeClearanceDownload(data,container){
    if(!blob||blob.size<1000)throw new Error("The current IPE PDF could not be generated correctly.");
    const filename="EIS-IPE-Clearance-"+String(data.request_id||"record").slice(0,8)+".pdf";
    // Save the latest EIS-generated template separately from the provider's original PDF.
-   await persistGeneratedVerificationPdf(blob,data,filename);
+   let persisted=false;
+   try{persisted=await persistGeneratedVerificationPdf(blob,data,filename);}catch(error){console.warn("IPE PDF download succeeded but its history copy could not be saved:",error?.message||"storage_error");}
    const url=URL.createObjectURL(blob);
    const link=document.createElement("a");
    link.href=url;
@@ -978,6 +979,7 @@ function addIpeClearanceDownload(data,container){
    link.remove();
    window.setTimeout(()=>URL.revokeObjectURL(url),60000);
    button.textContent="Download IPE Clearance PDF";
+   if(!persisted)message("Your IPE PDF was downloaded, but EIS could not save its history copy. Please retry the download later.","error");
   }catch(error){
    button.textContent="Try IPE PDF again";
    button.title=error?.message||"The IPE PDF could not be prepared.";
