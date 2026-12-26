@@ -672,8 +672,17 @@ Deno.serve(async(req:Request)=>{
           return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"EIS could not confirm the provider tracking record. This request is held for support review; do not submit it again."},202,origin);
         }
       }
+      // The NIN V1 /nin/verify contract accepts only { nin }; unlike
+      // NIN V2 and BVN V2 it does not document a merchant `ref` parameter.
+      // Sending an unsupported field can cause the provider to debit and then
+      // fail while building its response. Keep the EIS reference locally, and
+      // pass it upstream only to endpoints that explicitly support it.
+      const verificationRequestBody:Record<string,string>={[identityField]:value};
+      if(verifyPath==="/nin/v2" || verifyPath==="/bvn/v2") {
+        verificationRequestBody.ref=verificationMerchantRef;
+      }
       try {
-        verified=await providerFetch(verifyPath,token,"POST",{[identityField]:value,ref:verificationMerchantRef});
+        verified=await providerFetch(verifyPath,token,"POST",verificationRequestBody);
       } catch {
         await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
         await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
