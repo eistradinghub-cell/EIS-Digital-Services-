@@ -885,6 +885,59 @@ async function buildEisIdentityCopyPdf(data){
  return doc.output("blob");
 }
 
+async function buildEisBusinessVerificationPdf(data){
+ const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
+ const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+ const raw=data&&typeof data==="object"?{...data,...(data.data&&typeof data.data==="object"?data.data:{})}:{};
+ const pick=(...keys)=>{for(const key of keys){const value=raw[key];if(value!==undefined&&value!==null&&String(value).trim())return String(value).trim();}return "";};
+ const serviceName=String(selectedService?.name||"Verification");
+ const isCac=/cac/i.test(serviceName);
+ const entityName=pick("name","company_name","companyName","business_name","businessName","entity_name");
+ const registration=pick("registration_number","registrationNumber","rc_number","rcNumber","cac_number","cacNumber");
+ const tin=pick("tin","TIN","tax_id","taxId");
+ const fields=[
+  ["ENTITY / COMPANY NAME",entityName],
+  ["CAC REGISTRATION NUMBER",registration],
+  ["TAX IDENTIFICATION NUMBER",tin],
+  ["EMAIL ADDRESS",pick("email","email_address","emailAddress")],
+  ["PHONE NUMBER",pick("phone","phone_number","phoneNumber","mobile")],
+  ["TAX OFFICE",pick("tax_office","taxOffice")],
+  ["BUSINESS ADDRESS",pick("address","business_address","businessAddress")],
+  ["PROVIDER REFERENCE",pick("reference","transaction_ref","transaction_reference")],
+  ["VERIFICATION STATUS",pick("status","verification_status")],
+  ["SERVICE MESSAGE",pick("message","comment")]
+ ].filter(([,value])=>value);
+ if(!entityName&&!registration&&!tin)throw new Error("The provider did not return enough company or TIN details to create a result PDF.");
+ const navy=[20,39,78],teal=[22,133,122],muted=[103,115,128],ink=[34,45,59],pale=[244,247,249],line=[220,228,230];
+ doc.setFillColor(255,255,255);doc.rect(0,0,210,297,"F");
+ doc.setFillColor(...navy);doc.rect(0,0,210,36,"F");doc.setFillColor(...teal);doc.rect(0,36,210,2.2,"F");
+ doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(15);doc.text("EIS DIGITAL SERVICES",16,17);
+ doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("CORPORATE & TAX IDENTITY VERIFICATION",16,25);
+ doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text(isCac?"CAC VERIFICATION COPY":"TIN VERIFICATION COPY",194,18,{align:"right"});
+ doc.setFont("helvetica","normal");doc.setFontSize(7);doc.text("SUCCESSFULLY VERIFIED",194,26,{align:"right"});
+ doc.setFillColor(...pale);doc.roundedRect(14,48,182,38,2,2,"F");
+ doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("REGISTERED ENTITY",21,59);
+ doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text(doc.splitTextToSize(entityName||"ENTITY DETAILS",165).slice(0,2),21,70);
+ doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text(isCac?"CAC REGISTRATION NUMBER":"TAX IDENTIFICATION NUMBER",21,80);
+ doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text((isCac?registration:tin)||registration||tin||"Not returned",189,80,{align:"right"});
+ doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("VERIFICATION DETAILS",16,103);
+ doc.setDrawColor(...teal);doc.setLineWidth(.6);doc.line(16,107,194,107);
+ let y=119;
+ for(const [label,value] of fields){doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text(label,18,y);doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(9);const lines=doc.splitTextToSize(String(value),166).slice(0,3);doc.text(lines,18,y+6);y+=Math.max(18,7*lines.length+10);if(y>250)break;}
+ doc.setDrawColor(...line);doc.line(14,270,196,270);
+ doc.setTextColor(150,60,52);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("EIS-GENERATED VERIFICATION COPY — NOT A CAC OR FIRS CERTIFICATE",105,280,{align:"center"});
+ doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.text("Generated "+new Date().toLocaleDateString(),194,289,{align:"right"});
+ return doc.output("blob");
+}
+function addEisBusinessVerificationDownload(data,container){
+ const link=document.createElement("a");link.href="#";link.textContent="Preparing verification PDF…";link.className="primary";link.style.display="block";link.style.textAlign="center";link.style.textDecoration="none";link.style.marginTop="12px";container.append(link);
+ buildEisBusinessVerificationPdf(data).then(async blob=>{
+  const filename="EIS-"+(/cac/i.test(String(selectedService?.name||""))?"CAC":"TIN")+"-verification-result.pdf";
+  await persistGeneratedVerificationPdf(blob,data,filename);
+  const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.textContent="Download verification PDF";link.addEventListener("click",()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
+ }).catch(error=>{link.remove();message("Verification succeeded, but its PDF could not be prepared or saved: "+(error?.message||"Please contact support."),"error");});
+}
+
 function addIpeClearanceDownload(data,container){
  const button=document.createElement("button");
  button.type="button";
@@ -911,10 +964,13 @@ function addIpeClearanceDownload(data,container){
     completed_at:data.completed_at||""
    },supabase);
    if(!blob||blob.size<1000)throw new Error("The current IPE PDF could not be generated correctly.");
+   const filename="EIS-IPE-Clearance-"+String(data.request_id||"record").slice(0,8)+".pdf";
+   // Save the latest EIS-generated template separately from the provider's original PDF.
+   await persistGeneratedVerificationPdf(blob,data,filename);
    const url=URL.createObjectURL(blob);
    const link=document.createElement("a");
    link.href=url;
-   link.download="EIS-IPE-Clearance-"+String(data.request_id||"record").slice(0,8)+".pdf";
+   link.download=filename;
    link.rel="noopener";
    link.style.display="none";
    document.body.append(link);
@@ -1084,12 +1140,15 @@ function renderResult(data) {
   container.replaceChildren();
   const isEisNinSlip = data.eis_generated_slip === true && ["S701","S702","S703"].includes(String(data.slip_code || "").toUpperCase());
   const isIpeClearance = /ipe clearance/i.test(String(selectedService?.name || data.service_name || "")) || String(data.service_type || "") === "nin_ipe";
+  const isBusinessVerification = /^(CAC|TIN)/i.test(String(selectedService?.name || data.service_name || ""));
   const templateKey=templateKeyForResult(data);
   if (isIpeClearance) {
-    // Restore the EIS-designed IPE clearance PDF layout with the three applicant-name cards.
+    // Regenerate from the saved provider result so historical IPE requests use the latest EIS template.
     addIpeClearanceDownload(data,container);
   } else if (data.result_storage_path) {
     addStoredVerificationPdfDownload(data,container);
+  } else if (isBusinessVerification) {
+    addEisBusinessVerificationDownload(data,container);
   } else if (isEisNinSlip) {
     // Compatibility fallback for older EIS-generated requests only.
     addEisSlipDownload(data, container);
