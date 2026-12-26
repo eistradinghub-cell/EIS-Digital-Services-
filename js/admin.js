@@ -1424,21 +1424,36 @@ const container = $("admin-recent-applications");
 if (!container) return;
 
 const recent = applicationsCache.slice(0, 5);
+const count = $("overview-recent-count");
+if (count) count.textContent = `Latest ${recent.length}`;
+
 if (!recent.length) {
-showEmpty("admin-recent-applications", "No applications have been received yet.");
+container.innerHTML = `<tr><td colspan="5"><div class="overview-recent-empty">No applications have been received yet.</div></td></tr>`;
 return;
 }
 
 container.innerHTML = recent.map(app => {
-const status = String(app.status || "In review").replace(/_/g, " ");
+const profile = app.customer || {};
+const accountName = String(profile.full_name || "").trim();
+const customerName = accountName && accountName.toLowerCase() !== "customer"
+    ? accountName
+    : (profile.email || "Customer details unavailable");
+const reference = formatApplicationReference(app.reference_id ?? app.application_id ?? app.id ?? "Unavailable");
+const serviceName = getApplicationServiceDisplayName(app);
+const statusText = String(app.status || "In review").replace(/[_-]+/g, " ").replace(/\b\w/g, part => part.toUpperCase());
+const statusKey = normalizeStatus(app.status);
+const statusClass = statusKey === "completed" ? "is-completed"
+    : statusKey === "in_review" || statusKey === "pending" ? "is-review"
+    : statusKey === "in_progress" || statusKey === "processing" ? "is-progress"
+    : statusKey === "failed" || statusKey === "rejected" ? "is-failed" : "is-neutral";
 return `
-<article class="admin-recent-item">
-<div class="admin-recent-details">
-<strong>${escapeHTML(app.service_name || "Service application")}</strong>
-<span>${escapeHTML(formatShortDate(app.created_at) || "Date unavailable")}</span>
-</div>
-<span class="admin-recent-status">${escapeHTML(status)}</span>
-</article>
+<tr>
+<td><span class="overview-reference">${escapeHTML(reference)}</span></td>
+<td><span class="overview-customer-name">${escapeHTML(customerName)}</span></td>
+<td><span class="overview-service-name">${escapeHTML(serviceName)}</span></td>
+<td><span class="overview-submitted-date">${escapeHTML(formatDate(app.created_at))}</span></td>
+<td><span class="overview-status ${statusClass}">${escapeHTML(statusText)}</span></td>
+</tr>
 `;
 }).join("");
 }
