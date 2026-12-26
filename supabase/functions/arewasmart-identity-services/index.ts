@@ -377,7 +377,7 @@ Deno.serve(async(req:Request)=>{
       }
       const priceRows=flattenRows(pricesCheck.payload?.data ?? pricesCheck.payload);
       const slipRows=slipsAvailable?flattenRows(slipsCheck.payload?.data ?? slipsCheck.payload):[];
-      const diagnosticPriceCodes=new Set(["600","V600","45","610","V606","V105","002","005","800","801"]);
+      const diagnosticPriceCodes=new Set(["600","V600","45","610","V606","605","002","005","800","801"]);
       const diagnosticSlipCodes=new Set(["S701","S702","S703","S704","S705","S706","S707","S708"]);
       console.info("Arewa Smart live identity catalog diagnostic",{
         prices_http_status:pricesCheck?.response?.status??null,
