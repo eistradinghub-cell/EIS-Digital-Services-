@@ -558,7 +558,7 @@ Deno.serve(async(req:Request)=>{
     let verificationCost=0;
     if(config.slip && ["nin_slip","bvn_slip"].includes(config.kind)) {
       const verificationConfig=config.kind==="nin_slip"
-        ? {code:isVnin?"V606":"610",endpoint:isVnin?"/nin/v2":"/nin/verify",input:"nin"}
+        ? {code:"V606",endpoint:"/nin/v2",input:"nin"}
         : {code:"600",endpoint:"/bvn/verify",input:"bvn"};
       try { verificationCost=await getProviderPrice(verificationConfig,token); }
       catch { return reply({error:"Arewa Smart could not confirm the live identity verification price. No wallet debit was made."},409,origin); }
@@ -618,7 +618,7 @@ Deno.serve(async(req:Request)=>{
     let verificationPayload:any=null;
     if(config.slip && ["nin_slip","bvn_slip"].includes(config.kind)) {
       const isNinIdentitySlip=config.kind==="nin_slip";
-      const verifyPath=isNinIdentitySlip?(isVnin?"/nin/v2":"/nin/verify"):"/bvn/verify";
+      const verifyPath=isNinIdentitySlip?"/nin/v2":"/bvn/verify";
       const identityField=isNinIdentitySlip?"nin":"bvn";
       const identityLabel=isNinIdentitySlip?"NIN":"BVN";
       let verified:any;
@@ -626,7 +626,21 @@ Deno.serve(async(req:Request)=>{
       // Arewa Smart documents only the identity number for V1 /nin/verify and /bvn/verify.
       // Sending the optional merchant ref to these V1 endpoints can trigger provider-side
       // errors after a wallet debit. Keep the ref only for the documented NIN V2 endpoint.
-      if(isVnin) verificationBody.ref="EIS-"+requestId+"-VERIFY";
+      const verificationMerchantRef=isNinIdentitySlip?"EIS-"+requestId+"-VERIFY":"";
+      if(isNinIdentitySlip) verificationBody.ref=verificationMerchantRef;
+      if(isNinIdentitySlip) {
+        const savedReference=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+          provider_name:"Arewa Smart",
+          provider_reference:verificationMerchantRef,
+          last_provider_status:"nin_v2_verification_submitting",
+          progress_message:"EIS is submitting your NIN to Arewa Smart V2 with a unique reconciliation reference.",
+          updated_at:new Date().toISOString()
+        }).catch(()=>null);
+        if(!savedReference?.ok) {
+          await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"nin_v2_reference_not_saved"},serviceKey).catch(()=>null);
+          return reply({success:false,refunded:true,status:"failed",error:"EIS could not safely save the NIN provider reference. Your EIS wallet charge was reversed; contact support before retrying."},503,origin);
+        }
+      }
       try { verified=await providerFetch(verifyPath,token,"POST",verificationBody); }
       catch { await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null); return reply({success:true,pending:true,status:"unknown",message:identityLabel+" verification response is uncertain. Do not submit again; contact support if the status does not update."},202,origin); }
       const vpRaw=verified.payload;
@@ -656,7 +670,9 @@ Deno.serve(async(req:Request)=>{
           provider_status:providerStatus||null,
           provider_code:vpRaw?.code??vpData?.code??null,
           payload_keys:vpRaw&&typeof vpRaw==="object"?Object.keys(vpRaw):[],
-          data_keys:vd&&typeof vd==="object"?Object.keys(vd):[]
+          data_keys:vd&&typeof vd==="object"?Object.keys(vd):[],
+          provider_message:typeof vpRaw?.message==="string"?vpRaw.message.slice(0,200):null,
+          reconciliation_reference:isNinIdentitySlip?verificationMerchantRef:null
         });
         const uncertainReference=String(
           vpRaw?.transaction_ref||vpRaw?.reference||vpData?.transaction_ref||vpData?.reference||
