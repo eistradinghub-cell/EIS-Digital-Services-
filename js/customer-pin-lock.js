@@ -39,15 +39,15 @@ function addStyles() {
             padding: 22px 24px 18px;
             border: 1px solid #e3e8eb;
             border-radius: 12px;
-            background: #fff;
-            box-shadow: 0 2px 12px rgba(20, 39, 78, .045);
+            background: #e8edec;
+            box-shadow: 0 3px 14px rgba(20, 39, 78, .09);
             color: #253449;
             text-align: left;
         }
         .eis-pin-brand {
             margin: 0 0 16px;
             padding: 0 0 11px;
-            border-bottom: 1px solid #edf0f2;
+            border-bottom: 1px solid #d5dddc;
             color: #14274e;
             font-size: 13px;
             font-weight: 750;
@@ -87,7 +87,7 @@ function addStyles() {
             padding: 10px 13px;
             border: 1px solid #d7dfe5;
             border-radius: 7px;
-            background: #fff;
+            background: #f4f6f5;
             color: #172b4d;
             font: 600 17px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
             letter-spacing: .42em;
@@ -144,9 +144,9 @@ function addStyles() {
             min-height: 37px;
             min-width: 0;
             padding: 3px;
-            border: 1px solid #e0e6ea;
+            border: 1px solid #d4dcda;
             border-radius: 7px;
-            background: #fff;
+            background: #f5f7f6;
             color: #25364d;
             font: 600 16px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
             box-shadow: none;
@@ -214,7 +214,7 @@ function addStyles() {
         .eis-pin-footer {
             margin-top: 10px;
             padding-top: 10px;
-            border-top: 1px solid #edf0f2;
+            border-top: 1px solid #d5dddc;
             color: #718092;
             font-size: 11px;
             line-height: 1.45;
@@ -243,7 +243,7 @@ function addStyles() {
                 min-width: 0;
                 padding: 18px 17px 15px;
                 border-radius: 10px;
-                box-shadow: 0 1px 8px rgba(20, 39, 78, .04);
+                box-shadow: 0 2px 10px rgba(20, 39, 78, .08);
             }
             .eis-pin-brand { margin-bottom: 14px; padding-bottom: 10px; }
             .eis-pin-shell h1 { font-size: 19px; }
