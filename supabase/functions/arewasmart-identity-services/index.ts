@@ -296,7 +296,7 @@ async function providerFetch(path:string,token:string,method="GET",body?:unknown
 async function providerSlipFetch(path:string,token:string,body:unknown) {
   const response=await fetch(BASE+path,{
     method:"POST",
-    headers:{Authorization:"Bearer "+token,Accept:"application/json, application/pdf","Content-Type":"application/json"},
+    headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},
     // Ask Arewa Smart for its documented JSON/base64 response so PDF handling
     // is deterministic; retain binary-PDF fallback for provider compatibility.
     body:JSON.stringify({...((body&&typeof body==="object")?body:{}),format:"base64"}),
