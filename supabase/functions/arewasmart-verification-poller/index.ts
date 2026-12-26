@@ -180,7 +180,8 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
     progress_message: pdfPath ? "Arewa Smart has completed your request. Your PDF result is ready to view and download." : "Arewa Smart has completed your request. Your information result is ready to view."
   };
   if (pdfPath) {
-    patch.result_storage_path = pdfPath;
+    if (row.service_type === "nin_ipe") patch.provider_pdf_storage_path = pdfPath;
+    else patch.result_storage_path = pdfPath;
     patch.result_filename = filename;
     patch.result_mime_type = "application/pdf";
   }
