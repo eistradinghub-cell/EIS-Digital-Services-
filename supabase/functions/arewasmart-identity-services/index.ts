@@ -553,7 +553,7 @@ Deno.serve(async(req:Request)=>{
     const isVnin=config.code==="S704";
     const isEisGeneratedNinSlip=false; // New NIN slip requests must use Arewa Smart PDFs.
     const validCac=/^(?:[A-Z]{2,3}[0-9]{5,12}|[0-9]{5,12})$/.test(value);
-    if(config.input==="tracking_id" ? !/^[A-Za-z0-9]{8,40}$/.test(value) : isCac ? !validCac : isTin ? !/^\d{10}$/.test(value) : config.input==="phone_number" ? !/^\d{10,11}$/.test(value) : isVnin ? !/^[A-Za-z0-9]{16,20}$/.test(value) : !/^\d{11}$/.test(value)) return reply({error:config.input==="tracking_id"?"Enter a valid enrolment tracking ID (at least 8 letters or numbers).":isCac?"Enter a valid CAC registration number (for example RC123456) or TIN.":isTin?"Enter a valid 10-digit Tax Identification Number (TIN).":isVnin?"Enter a valid 16–20 character VNIN.":"Enter a valid 11-digit NIN or BVN."},400,origin);
+    if(config.input==="tracking_id" ? !/^[A-Za-z0-9]{8,40}$/.test(value) : isCac ? !validCac : isTin ? !/^\d{10}$/.test(value) : config.kind==="nin_retrieval" ? !/^\d{11}$/.test(value) : config.input==="phone_number" ? !/^\d{10,11}$/.test(value) : isVnin ? !/^[A-Za-z0-9]{16,20}$/.test(value) : !/^\d{11}$/.test(value)) return reply({error:config.input==="tracking_id"?"Enter a valid enrolment tracking ID (at least 8 letters or numbers).":isCac?"Enter a valid CAC registration number (for example RC123456) or TIN.":isTin?"Enter a valid 10-digit Tax Identification Number (TIN).":isVnin?"Enter a valid 16–20 character VNIN.":config.kind==="nin_retrieval"?"Enter the 11-digit registered phone number.":"Enter a valid 11-digit NIN or BVN."},400,origin);
     let reference="";
     let verificationCost=0;
     if(config.slip && ["nin_slip","bvn_slip"].includes(config.kind)) {
