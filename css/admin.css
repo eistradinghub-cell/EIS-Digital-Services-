@@ -853,10 +853,6 @@
     min-width: 0;
 }
 
-.admin-page .admin-panel-header h3 .admin-panel-toggle {
-    width: 100%;
-}
-
 .admin-page .admin-panel-header p {
     margin: 6px 0 0;
 
@@ -2757,55 +2753,6 @@
   color: #75848a;
   font-size: 12px;
   line-height: 1.4;
-}
-.admin-page .admin-panel-toggle {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  width: 100%;
-  min-width: 0;
-  min-height: 38px;
-  padding: 7px 9px;
-  border: 1px solid #d9e2e3;
-  border-radius: 5px;
-  background: #fff;
-  color: #42616b;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.admin-page .admin-panel-toggle:focus-visible {
-  outline: 2px solid #168477;
-  outline-offset: 2px;
-}
-.admin-page .admin-panel-toggle-mark {
-  width: 8px;
-  height: 8px;
-  flex: 0 0 8px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg);
-  transition: transform .18s ease;
-}
-.admin-page .admin-panel.is-expanded .admin-panel-toggle-mark {
-  transform: rotate(225deg);
-}
-.admin-page .admin-panel-toggle:hover,
-.admin-page .admin-panel-toggle[aria-expanded="true"] {
-  border-color: #aebfc2;
-  background: #f5f8f8;
-  color: #234b59;
-}
-.admin-page .admin-panel-content {
-  padding: 18px;
-  border-top: 1px solid var(--admin-border);
-}
-.admin-page .admin-panel-content[hidden] { display: none !important; }
-.admin-page .admin-panel.is-expanded .admin-panel-header {
-  padding-bottom: 15px;
-  border-bottom: 0;
 }
 .admin-page .admin-primary-button {
   min-height: 36px;
@@ -6910,4 +6857,40 @@
         padding-right: 10px;
         padding-left: 10px;
     }
+}
+
+
+/* Admin overview: standard always-visible panels and responsive recent-applications table */
+.admin-page #section-overview .overview-content-grid > .admin-panel {
+  min-width: 0;
+  align-self: start;
+}
+.admin-page #section-overview .overview-recent-table-wrap {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+.admin-page #section-overview .overview-recent-table th,
+.admin-page #section-overview .overview-recent-table td {
+  overflow-wrap: normal;
+}
+@media (min-width: 1101px) {
+  .admin-page #section-overview .overview-content-grid {
+    grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
+    align-items: start;
+  }
+}
+@media (max-width: 760px) {
+  .admin-page #section-overview .overview-content-grid { gap: 13px; }
+  .admin-page #section-overview .overview-content-grid > .admin-panel {
+    padding: 0;
+    border-radius: 7px;
+  }
+  .admin-page #section-overview .overview-recent-header {
+    min-height: 62px;
+    padding: 13px 14px;
+    margin-bottom: 0;
+  }
+  .admin-page #section-overview .overview-recent-table-wrap {
+    padding-bottom: 2px;
+  }
 }
