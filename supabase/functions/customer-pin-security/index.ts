@@ -54,6 +54,73 @@ function constantTimeEqual(a: string, b: string) {
   return diff === 0;
 }
 
+function base64UrlEncode(bytes: Uint8Array) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+
+function base64UrlDecode(value: string) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")), char => char.charCodeAt(0));
+}
+
+function readJwtClaims(jwt: string) {
+  const part = jwt.split(".")[1];
+  if (!part) throw new Error("Invalid authenticated session.");
+  return JSON.parse(new TextDecoder().decode(base64UrlDecode(part)));
+}
+
+async function getUnlockSigningKey() {
+  return await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(SERVICE_ROLE_KEY),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"],
+  );
+}
+
+async function issueUnlockToken(userToken: string, userId: string) {
+  const claims = readJwtClaims(userToken);
+  if (claims.sub !== userId || typeof claims.session_id !== "string") {
+    throw new Error("Could not bind PIN access to this browser session.");
+  }
+  const payload = base64UrlEncode(new TextEncoder().encode(JSON.stringify({
+    sub: userId,
+    sid: claims.session_id,
+    exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60,
+  })));
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    await getUnlockSigningKey(),
+    new TextEncoder().encode(payload),
+  );
+  return payload + "." + base64UrlEncode(new Uint8Array(signature));
+}
+
+async function validateUnlockToken(unlockToken: string, userToken: string, userId: string) {
+  try {
+    const [payload, signature, extra] = String(unlockToken || "").split(".");
+    if (!payload || !signature || extra) return false;
+    const validSignature = await crypto.subtle.verify(
+      "HMAC",
+      await getUnlockSigningKey(),
+      base64UrlDecode(signature),
+      new TextEncoder().encode(payload),
+    );
+    if (!validSignature) return false;
+    const stored = JSON.parse(new TextDecoder().decode(base64UrlDecode(payload)));
+    const claims = readJwtClaims(userToken);
+    return stored.sub === userId &&
+      stored.sid === claims.session_id &&
+      claims.sub === userId &&
+      Number(stored.exp) > Math.floor(Date.now() / 1000);
+  } catch {
+    return false;
+  }
+}
+
 async function savePin(userId: string, pin: string, upsert: boolean) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const pin_hash = await hashPin(pin, salt);
@@ -109,7 +176,13 @@ Deno.serve(async (req: Request) => {
     if (lookupError) throw lookupError;
 
     if (action === "status") {
-      return respond(200, { pinConfigured: Boolean(existing?.pin_hash) });
+      const sessionUnlocked = existing?.pin_hash
+        ? await validateUnlockToken(String(body?.unlockToken ?? ""), token, user.id)
+        : false;
+      return respond(200, {
+        pinConfigured: Boolean(existing?.pin_hash),
+        sessionUnlocked,
+      });
     }
 
     if (action === "set" || action === "verify" || action === "reset") {
@@ -120,7 +193,10 @@ Deno.serve(async (req: Request) => {
     if (action === "set") {
       if (existing) return respond(409, { error: "A PIN already exists. Use Forgot PIN to change it." });
       await savePin(user.id, String(body.pin), false);
-      return respond(200, { success: true });
+      return respond(200, {
+        success: true,
+        unlockToken: await issueUnlockToken(token, user.id),
+      });
     }
 
     if (action === "verify") {
@@ -148,7 +224,10 @@ Deno.serve(async (req: Request) => {
         .update({ failed_attempts: 0, locked_until: null, updated_at: new Date().toISOString() })
         .eq("user_id", user.id);
       if (error) throw error;
-      return respond(200, { success: true });
+      return respond(200, {
+        success: true,
+        unlockToken: await issueUnlockToken(token, user.id),
+      });
     }
 
     if (action === "reset") {
@@ -166,7 +245,10 @@ Deno.serve(async (req: Request) => {
 
       await passwordAuth.auth.signOut({ scope: "local" });
       await savePin(user.id, String(body.pin), true);
-      return respond(200, { success: true });
+      return respond(200, {
+        success: true,
+        unlockToken: await issueUnlockToken(token, user.id),
+      });
     }
 
     return respond(400, { error: "Unsupported PIN security action." });
