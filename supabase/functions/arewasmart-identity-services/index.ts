@@ -241,6 +241,14 @@ async function saveResultFiles(userId:string,requestId:string,data:any,token:str
   if(jsonBytes.byteLength>8*1024*1024) throw new Error("Verification result is too large to store.");
   const dataPath=root+"/result.json";
   await uploadVerificationObject(dataPath,jsonBytes,"application/json",key);
+  // Attach the verified identity result before attempting the PDF upload. If
+  // Storage fails for the PDF, the request remains recoverable without losing
+  // the provider result or its reconciliation reference.
+  const dataAttached=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),key,"PATCH",{
+    result_data_path:dataPath,
+    progress_message:"The provider result is saved securely. EIS is preparing the PDF document."
+  });
+  if(!dataAttached.ok) throw new Error("Could not attach the saved verification data to the request.");
 
   let pdfPath:string|null=null;
   let filename=String(data?.filename||data?.file_name||"EIS-verification-result.pdf").replace(/[^a-zA-Z0-9._-]/g,"-").slice(0,120);
@@ -288,8 +296,10 @@ async function providerFetch(path:string,token:string,method="GET",body?:unknown
 async function providerSlipFetch(path:string,token:string,body:unknown) {
   const response=await fetch(BASE+path,{
     method:"POST",
-    headers:{Authorization:"Bearer "+token,Accept:"application/pdf","Content-Type":"application/json"},
-    body:JSON.stringify(body),
+    headers:{Authorization:"Bearer "+token,Accept:"application/json, application/pdf","Content-Type":"application/json"},
+    // Ask Arewa Smart for its documented JSON/base64 response so PDF handling
+    // is deterministic; retain binary-PDF fallback for provider compatibility.
+    body:JSON.stringify({...((body&&typeof body==="object")?body:{}),format:"base64"}),
     signal:AbortSignal.timeout(25000)
   });
   const bytes=new Uint8Array(await response.arrayBuffer());
@@ -716,6 +726,21 @@ Deno.serve(async(req:Request)=>{
           return reply({success:true,pending:true,status:"unknown",message:identityLabel+" verification succeeded but no usable provider reference was returned. Contact support; do not submit again."},202,origin);
         }
         reference=providerReference;
+      }
+      // Save the provider's actual verification reference before the separate
+      // slip-download call. If that call times out, support can reconcile the
+      // already-completed verification using the correct provider reference.
+      const referenceSaved=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+        provider_reference:reference,
+        provider_transaction_ref:reference,
+        provider_name:"Arewa Smart",
+        last_provider_status:"identity_verified_waiting_for_slip",
+        progress_message:"Arewa Smart confirmed the identity verification. EIS is requesting and saving the PDF slip.",
+        updated_at:new Date().toISOString()
+      }).catch(()=>null);
+      if(!referenceSaved?.ok) {
+        await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+        return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart confirmed the identity, but EIS could not save the provider reference safely. The request is held for support reconciliation; do not submit again."},202,origin);
       }
       verificationPayload={...vpRaw,data:vd};
       providerBody={field_code:config.code,reference,[config.providerInput]:value};
