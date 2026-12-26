@@ -4,7 +4,7 @@ import { jsPDF } from "npm:jspdf@2.5.2";
 const BASE = "https://api.arewasmart.com.ng/api/v1";
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
 const SERVICES: Record<string, any> = {
-  "NIN Retrieval": { kind:"nin_retrieval", code:"V105", endpoint:"/nin/phone/v2", input:"phone_number", providerInput:"number", priceGroup:"verifications", async:false },
+  "NIN Retrieval": { kind:"nin_retrieval", code:"605", endpoint:"/nin/phone", input:"phone_number", providerInput:"number", priceGroup:"verifications", async:false },
   "CAC Corporate Verification": { kind:"cac", code:"801", endpoint:"/tin/verify", input:"cac_number", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
   "TIN Individual Verification": { kind:"tin", code:"800", endpoint:"/tin/verify", input:"tin", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
   "TIN Corporate Verification": { kind:"tin_corporate", code:"801", endpoint:"/tin/verify", input:"tin", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
@@ -90,7 +90,7 @@ function generateEisNinSlipPdf(data:any):string {
     return "";
   };
   const code=String(data.slip_code||"S701").toUpperCase();
-  const tier=code==="S703"?"PREMIUM":code==="S702"?"STANDARD":"REGULAR";
+  const tier=code==="NIN-VERIFICATION"?"VERIFICATION":code==="S703"?"PREMIUM":code==="S702"?"STANDARD":"REGULAR";
   const navy=[20,39,78],teal=[22,133,122],pale=[244,247,249],ink=[34,45,59],muted=[103,115,128],line=[214,222,229];
   const surname=pick("surname","last_name","lastName");
   const firstName=pick("firstname","first_name","firstName","given_name");
@@ -377,7 +377,7 @@ Deno.serve(async(req:Request)=>{
       }
       const priceRows=flattenRows(pricesCheck.payload?.data ?? pricesCheck.payload);
       const slipRows=slipsAvailable?flattenRows(slipsCheck.payload?.data ?? slipsCheck.payload):[];
-      const diagnosticPriceCodes=new Set(["600","V600","45","610","V606","V105","002","005","800","801"]);
+      const diagnosticPriceCodes=new Set(["600","V600","45","610","V606","605","002","005","800","801"]);
       const diagnosticSlipCodes=new Set(["S701","S702","S703","S704","S705","S706","S707","S708"]);
       console.info("Arewa Smart live identity catalog diagnostic",{
         prices_http_status:pricesCheck?.response?.status??null,
@@ -762,11 +762,13 @@ Deno.serve(async(req:Request)=>{
     providerPdf=extractProviderPdf(p);
     const resultData=isEisGeneratedNinSlip
       ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,eis_reference:"EIS-"+requestId,request_id:requestId,transaction_ref:ref||reference}
-      : config.slip?{...d,...p,pdf_base64:providerPdf.encoded,file_url:providerPdf.remote,filename:String(p.filename||d.filename||"ArewaSmart-identity-slip.pdf"),slip_name:String(p.slip_name||d.slip_name||service.name),transaction_ref:ref}:d;
+      : config.kind==="nin_retrieval"
+        ? {...d,eis_generated_slip:true,slip_code:"NIN-VERIFICATION",slip_name:"NIN Retrieval Verification Result",identity_data:d,nin:String(d.nin||d.NIN||""),request_id:requestId,transaction_ref:ref||reference}
+        : config.slip?{...d,...p,pdf_base64:providerPdf.encoded,file_url:providerPdf.remote,filename:String(p.filename||d.filename||"ArewaSmart-identity-slip.pdf"),slip_name:String(p.slip_name||d.slip_name||service.name),transaction_ref:ref}:d;
     let stored:any;
     try {
-      if(isEisGeneratedNinSlip) {
-        resultData.filename="EIS-"+config.code+"-NIN-verification-slip.pdf";
+      if(isEisGeneratedNinSlip || config.kind==="nin_retrieval") {
+        resultData.filename=config.kind==="nin_retrieval"?"EIS-NIN-Verification-Result.pdf":"EIS-"+config.code+"-NIN-verification-slip.pdf";
         resultData.pdf_base64=generateEisNinSlipPdf(resultData);
       }
       stored=await saveResultFiles(user.id,requestId,resultData,token,serviceKey);
