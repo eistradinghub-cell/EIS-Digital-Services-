@@ -1291,7 +1291,7 @@ async function loadOverviewBusinessInsights() {
     try {
         const [topupsResult, verificationsResult, customersResult, newCustomersResult] = await Promise.all([
             supabase.from("wallet_topups").select("amount,status"),
-            supabase.from("wallet_verification_requests").select("charged_amount,provider_cost,gross_margin,status"),
+            supabase.from("wallet_verification_requests").select("charged_amount,provider_cost,gross_margin,status,wallet_charged"),
             supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer"),
             supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", monthIso)
         ]);
@@ -1302,7 +1302,7 @@ async function loadOverviewBusinessInsights() {
         const successfulTopups = topups.filter(row => normalizeStatus(row.status) === "successful");
         const topupTotal = successfulTopups.reduce((sum, row) => sum + Number(row.amount || 0), 0);
         const verifications = verificationsResult.data || [];
-        const succeeded = verifications.filter(row => normalizeStatus(row.status) === "succeeded");
+        const succeeded = verifications.filter(row => normalizeStatus(row.status) === "succeeded" && row.wallet_charged === true);
         const verificationRevenue = succeeded.reduce((sum, row) => sum + Number(row.charged_amount || 0), 0);
         const margin = succeeded.reduce((sum, row) => {
             const storedMargin = row.gross_margin;
@@ -1330,7 +1330,7 @@ async function loadOverviewBusinessInsights() {
         set(ids.updated, "Updated " + new Date().toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit", hour12: true }));
         set(ids.note, missingCostCount
             ? "Revenue includes succeeded verification requests only. " + missingCostCount + " completed request(s) have no recorded provider cost, so the margin figure may be understated or incomplete."
-            : "Revenue and margin include succeeded verification requests only. Pending, failed and unresolved requests are excluded.");
+            : "Revenue and margin include succeeded, wallet-charged verification requests only. Super Admin bypass, pending, failed and unresolved requests are excluded.");
     } catch (error) {
         console.warn("Overview business insights could not be loaded:", error);
         [ids.topups, ids.revenue, ids.margin, ids.customers].forEach(id => set(id, "Unavailable"));
