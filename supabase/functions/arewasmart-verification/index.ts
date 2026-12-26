@@ -42,13 +42,27 @@ async function readJson(response: Response) {
 }
 
 // Arewa Smart documents both the legacy string envelope ("success") and
-// the unified boolean envelope (true). Treat either as a successful response.
+// the unified boolean envelope (true). Treat either as a successful response,
+// except when the provider explicitly says no verification record exists.
+function providerErrorText(payload: any): string {
+  return [
+    payload?.message, payload?.error, payload?.detail,
+    payload?.data?.message, payload?.data?.error, payload?.data?.detail
+  ].filter((value) => typeof value === "string").join(" ").toLowerCase();
+}
+
+function isNoMatchingVerificationRecord(payload: any): boolean {
+  return /no matching verification record found for your account/.test(providerErrorText(payload));
+}
+
 function providerSucceeded(payload: any) {
-  return payload?.status === "success" || payload?.status === true;
+  return !isNoMatchingVerificationRecord(payload) &&
+    (payload?.status === "success" || payload?.status === true);
 }
 
 function providerFailed(payload: any) {
-  return payload?.status === "failed" || payload?.status === "error" || payload?.status === false;
+  return isNoMatchingVerificationRecord(payload) ||
+    payload?.status === "failed" || payload?.status === "error" || payload?.status === false;
 }
 
 async function hmacSha256(secret: string, value: string) {
@@ -481,9 +495,13 @@ Deno.serve(async (request: Request) => {
     }
 
     if (!providerResponse.ok || !providerPayload || !providerSucceeded(providerPayload)) {
-      const definitiveFailure = providerResponse.status >= 400 &&
-        providerResponse.status < 500 &&
-        providerFailed(providerPayload);
+      // This exact provider message is a definitive negative result even if
+      // Arewa responds with HTTP 200. Refund the EIS customer reservation rather
+      // than leaving the request charged/unknown with no matching record.
+      const definitiveFailure = isNoMatchingVerificationRecord(providerPayload) ||
+        (providerResponse.status >= 400 &&
+          providerResponse.status < 500 &&
+          providerFailed(providerPayload));
       if (!definitiveFailure) {
         await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
         return json({
