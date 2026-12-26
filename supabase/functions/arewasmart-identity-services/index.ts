@@ -420,20 +420,20 @@ Deno.serve(async(req:Request)=>{
           const verification=priceFor("V606"),slip=slipPriceFor(code);
           providerCost=verification===null||slip===null?null:verification+slip;
         } else if(config.kind==="bvn_slip") {
-          const verification=priceFor("600"),slip=slipPriceFor(code);
+          const verification=priceFor("V600"),slip=slipPriceFor(code);
           providerCost=verification===null||slip===null?null:verification+slip;
         } else providerCost=priceFor(code);
         const retail=retailPrices.get(name);
         const providerListed=["S701","S702","S703"].includes(code)
           ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("610")
           : code==="S704" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
-          : config.kind==="bvn_slip" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("600")
+          : config.kind==="bvn_slip" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V600")
           : activePriceCodes.has(code);
         const priceCovered=providerCost!==null&&Number.isFinite(retail)&&retail>=providerCost;
         availability[name]=providerListed&&priceCovered;
         if(!providerListed) {
           if(config.slip&&!slipsAvailable) availabilityReasons[name]="Arewa Smart slip catalog is temporarily unavailable";
-          else if(config.kind==="bvn_slip"&&!activePriceCodes.has("600")) availabilityReasons[name]="Temporarily unavailable";
+          else if(config.kind==="bvn_slip"&&!activePriceCodes.has("V600")) availabilityReasons[name]="Arewa Smart BVN V2 verification prerequisite (code V600) is missing from the live price catalog";
           else if(code==="S704"&&!activePriceCodes.has("V606")) availabilityReasons[name]="Arewa Smart NIN V2 verification prerequisite (code V606) is missing from the live price catalog";
           else if(["S701","S702","S703"].includes(code)&&!activePriceCodes.has("610")) availabilityReasons[name]="Arewa Smart NIN verification prerequisite (code 610) is missing from the live price catalog";
           else if(config.slip&&!activeSlipCodes.has(code)) availabilityReasons[name]="This slip code is not active in the Arewa Smart slip catalog";
@@ -559,7 +559,7 @@ Deno.serve(async(req:Request)=>{
     if(config.slip && ["nin_slip","bvn_slip"].includes(config.kind)) {
       const verificationConfig=config.kind==="nin_slip"
         ? {code:isVnin?"V606":"610",endpoint:isVnin?"/nin/v2":"/nin/verify",input:"nin"}
-        : {code:"600",endpoint:"/bvn/verify",input:"bvn"};
+        : {code:"V600",endpoint:"/bvn/v2",input:"bvn"};
       try { verificationCost=await getProviderPrice(verificationConfig,token); }
       catch { return reply({error:"Arewa Smart could not confirm the live identity verification price. No wallet debit was made."},409,origin); }
     }
@@ -615,7 +615,7 @@ Deno.serve(async(req:Request)=>{
     let verificationPayload:any=null;
     if(config.slip && ["nin_slip","bvn_slip"].includes(config.kind)) {
       const isNinIdentitySlip=config.kind==="nin_slip";
-      const verifyPath=isNinIdentitySlip?(isVnin?"/nin/v2":"/nin/verify"):"/bvn/verify";
+      const verifyPath=isNinIdentitySlip?(isVnin?"/nin/v2":"/nin/verify"):"/bvn/v2";
       const identityField=isNinIdentitySlip?"nin":"bvn";
       const identityLabel=isNinIdentitySlip?"NIN":"BVN";
       let verified:any;
