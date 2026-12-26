@@ -4,6 +4,7 @@ const STYLE_ID = "eis-customer-pin-lock-styles";
 const OVERLAY_ID = "eis-customer-pin-lock";
 let unlocked = false;
 let starting = false;
+let resolveUnlock = null;
 
 function addStyles() {
     if (document.getElementById(STYLE_ID)) return;
@@ -172,6 +173,7 @@ function unlockDashboard() {
     document.documentElement.classList.remove("eis-pin-pending");
     document.body.classList.add("eis-pin-unlocked");
     document.getElementById(OVERLAY_ID)?.remove();
+    if (resolveUnlock) { resolveUnlock(true); resolveUnlock = null; }
 }
 
 function renderSetup() {
@@ -334,7 +336,9 @@ export async function initializeCustomerPinLock(user) {
     unlocked = false;
     addStyles();
     document.documentElement.classList.add("eis-pin-pending");
-    await startLock();
+    const gate = new Promise(resolve => { resolveUnlock = resolve; });
+    const alreadyUnlocked = await startLock();
+    if (alreadyUnlocked) { resolveUnlock = null; return true; }
 
     window.addEventListener("pagehide", () => {
         if (unlocked) {
@@ -350,5 +354,5 @@ export async function initializeCustomerPinLock(user) {
         }
     });
 
-    return unlocked;
+    return await gate;
 }
