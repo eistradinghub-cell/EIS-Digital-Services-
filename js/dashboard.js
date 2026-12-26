@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { initializeCustomerPinLock } from "./customer-pin-lock.js";
 
 /* =========================================
    EIS DIGITAL SERVICES
@@ -4120,6 +4121,11 @@ async function initializeDashboard() {
     const authenticated = await checkUserSession();
 
     if (!authenticated) return;
+
+    // Do not initialize or fetch customer dashboard data until the mandatory PIN gate is passed.
+    const pinUnlocked = await initializeCustomerPinLock(currentUser);
+    if (!pinUnlocked) return;
+
     loadCustomerCategoryImages();
 
     const initialCustomerRoute = window.__eisInitialCustomerRoute || null;
