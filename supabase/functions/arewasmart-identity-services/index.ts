@@ -568,26 +568,24 @@ Deno.serve(async(req:Request)=>{
     const totalEstimatedCost=providerCost+verificationCost;
     if(totalEstimatedCost>retail) return reply({error:"This service is temporarily unavailable because its EIS price does not cover the current provider charges. No wallet debit was made."},409,origin);
     const reqHash=await hmac(token,user.id+"|"+serviceId+"|"+config.kind+"|"+value+"|"+reference);
-    // If a previous slip request for the same identity is unresolved, never
-    // submit it to Arewa again: the provider may already have debited its wallet
-    // even when its HTTP response was lost or returned a server error.
-    if(config.slip) {
-      const priorLookup=await rest(
-        "wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+
-        "&service_id=eq."+encodeURIComponent(serviceId)+
-        "&request_hash=eq."+encodeURIComponent(reqHash)+
-        "&status=in.(processing,unknown)&select=id,status,progress_message,created_at"+
-        "&order=created_at.desc&limit=1",
-        serviceKey
-      );
-      if(!priorLookup.ok) return reply({error:"EIS could not safely check for an earlier unresolved request. No new provider request was submitted."},503,origin);
-      const priorRows=await readJson(priorLookup);
-      const prior=Array.isArray(priorRows)?priorRows[0]:null;
-      if(prior) return reply({
-        success:true,pending:true,existing:true,status:"unknown",request_id:prior.id,
-        message:"A previous request for this same identity is still being reconciled. It will not be submitted again, to prevent another provider debit."
-      },202,origin);
-    }
+    // Any identity-service request may have reached Arewa even if EIS did not
+    // receive its final response. Block same-user/service/input duplicates while
+    // an earlier request is processing or unknown, not only for slip products.
+    const priorLookup=await rest(
+      "wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+
+      "&service_id=eq."+encodeURIComponent(serviceId)+
+      "&request_hash=eq."+encodeURIComponent(reqHash)+
+      "&status=in.(processing,unknown)&select=id,status,progress_message,created_at"+
+      "&order=created_at.desc&limit=1",
+      serviceKey
+    );
+    if(!priorLookup.ok) return reply({error:"EIS could not safely check for an earlier unresolved request. No new provider request was submitted."},503,origin);
+    const priorRows=await readJson(priorLookup);
+    const prior=Array.isArray(priorRows)?priorRows[0]:null;
+    if(prior) return reply({
+      success:true,pending:true,existing:true,status:"unknown",request_id:prior.id,
+      message:"A previous request for this same identity and service is still being reconciled. It will not be submitted again, to prevent another provider debit."
+    },202,origin);
     let reservation:any;
     try{reservation=await rpc("wallet_reserve_verification",{p_user_id:user.id,p_service_id:serviceId,p_service_type:config.kind,p_idempotency_key:idem,p_request_hash:reqHash,p_amount:retail},serviceKey);}
     catch(e){const m=String((e as Error)?.message||"");if(m.includes("INSUFFICIENT_WALLET_BALANCE"))return reply({error:"Your EIS wallet balance is insufficient."},402,origin);return reply({error:"Could not reserve your EIS wallet balance."},500,origin);}
@@ -675,8 +673,23 @@ Deno.serve(async(req:Request)=>{
           payload_keys:vpRaw&&typeof vpRaw==="object"?Object.keys(vpRaw):[],
           data_keys:vd&&typeof vd==="object"?Object.keys(vd):[]
         });
+        const uncertainReference=String(
+          vpRaw?.transaction_ref||vpRaw?.reference||vpData?.transaction_ref||vpData?.reference||
+          vd?.reference||""
+        ).trim();
+        const uncertainPatch:any={
+          provider_name:"Arewa Smart",
+          last_provider_status:"verification_response_unconfirmed",
+          progress_message:"Arewa Smart has not confirmed the verification result. EIS is holding this request for reconciliation; do not submit it again.",
+          updated_at:new Date().toISOString()
+        };
+        if(/^[A-Za-z0-9_-]{6,100}$/.test(uncertainReference)){
+          uncertainPatch.provider_reference=uncertainReference;
+          uncertainPatch.provider_transaction_ref=uncertainReference;
+        }
+        await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",uncertainPatch).catch(()=>null);
         await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
-        return reply({success:true,pending:true,status:"unknown",message:"Arewa Smart has not confirmed the "+identityLabel+" verification result. Do not submit again."},202,origin);
+        return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart has not confirmed the "+identityLabel+" verification result. EIS is holding the request safely. Do not submit again."},202,origin);
       }
       if(returnedIdentity && !isVnin && returnedIdentity!==value) {
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:identityField+"_identity_mismatch"},serviceKey);
@@ -732,8 +745,20 @@ Deno.serve(async(req:Request)=>{
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p?.code||"provider_slip_rejected")},serviceKey);
         return reply({success:false,refunded:true,status:"failed",error:String(p?.message||"Arewa Smart could not generate the slip. Your wallet charge was reversed.")},422,origin);
       }
+      const uncertainSlipReference=String(p?.transaction_ref||p?.reference||d?.reference||reference||"").trim();
+      const uncertainSlipPatch:any={
+        provider_name:"Arewa Smart",
+        last_provider_status:"slip_response_unconfirmed",
+        progress_message:"Arewa Smart could not confirm the slip response. EIS is reconciling the provider reference; do not submit again.",
+        updated_at:new Date().toISOString()
+      };
+      if(/^[A-Za-z0-9_-]{6,100}$/.test(uncertainSlipReference)){
+        uncertainSlipPatch.provider_reference=uncertainSlipReference;
+        uncertainSlipPatch.provider_transaction_ref=uncertainSlipReference;
+      }
+      await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",uncertainSlipPatch).catch(()=>null);
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
-      return reply({success:true,pending:true,status:"unknown",message:"Arewa Smart could not confirm the result. Your request is under review. Do not submit it again."},202,origin);
+      return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart could not confirm the result. Your request is under review. Do not submit it again."},202,origin);
     }
     const d=p.data&&typeof p.data==="object"?p.data:{};
     if(config.async && ["pending","processing","queued","in_progress","initiated","submitted","awaiting"].includes(String(d.status||"").toLowerCase())) {
@@ -816,6 +841,15 @@ Deno.serve(async(req:Request)=>{
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
       return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:"Your provider result is ready. EIS is saving it securely; do not submit again."},202,origin);
     }
+    // Persist the provider reference before wallet settlement. If settlement
+    // fails after a provider debit, admins can still reconcile the original call.
+    await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+      provider_reference:ref||reference||null,
+      provider_transaction_ref:ref||reference||null,
+      provider_name:"Arewa Smart",
+      last_provider_status:"result_saved_waiting_settlement",
+      updated_at:new Date().toISOString()
+    }).catch(()=>null);
     const settled=await rpc("wallet_complete_arewasmart_verification",{
       p_request_id:requestId,
       p_provider_reference:ref,
