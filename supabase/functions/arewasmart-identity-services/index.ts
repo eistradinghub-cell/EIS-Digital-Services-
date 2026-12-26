@@ -745,7 +745,7 @@ Deno.serve(async(req:Request)=>{
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p?.code||"provider_slip_rejected")},serviceKey);
         return reply({success:false,refunded:true,status:"failed",error:String(p?.message||"Arewa Smart could not generate the slip. Your wallet charge was reversed.")},422,origin);
       }
-      const uncertainSlipReference=String(p?.transaction_ref||p?.reference||d?.reference||reference||"").trim();
+      const uncertainSlipReference=String(p?.transaction_ref||p?.reference||p?.data?.reference||reference||"").trim();
       const uncertainSlipPatch:any={
         provider_name:"Arewa Smart",
         last_provider_status:"slip_response_unconfirmed",
