@@ -19,83 +19,86 @@ function addStyles() {
         #${OVERLAY_ID} {
             position: fixed; inset: 0; z-index: 2147483000;
             display: grid; place-items: center; overflow-y: auto;
-            padding: 22px 15px;
-            background:
-              radial-gradient(circle at 12% 12%, rgba(22,133,122,.28), transparent 34%),
-              radial-gradient(circle at 90% 85%, rgba(37,83,142,.34), transparent 35%),
-              linear-gradient(145deg,#0e1d36 0%,#142b4c 58%,#10243e 100%);
+            padding: 12px;
+            background: #f2f6f5;
             font-family: Inter,Arial,sans-serif;
         }
         #${OVERLAY_ID} * { box-sizing: border-box; }
         .eis-pin-shell {
-            width: min(100%, 440px); margin: auto; padding: 30px 27px 25px;
-            border: 1px solid rgba(255,255,255,.72); border-radius: 23px;
-            background: rgba(255,255,255,.98);
-            box-shadow: 0 28px 90px rgba(0,0,0,.32);
-            text-align: center; animation: eisPinEnter .32s ease both;
+            width: min(100%, 410px); margin: auto; padding: 19px 22px 15px;
+            border: 1px solid #e2eae8; border-radius: 15px;
+            background: #fff;
+            box-shadow: 0 12px 34px rgba(20,39,78,.09);
+            text-align: left; animation: eisPinEnter .2s ease both;
         }
-        @keyframes eisPinEnter { from { opacity:0; transform:translateY(12px) scale(.985) } to { opacity:1; transform:none } }
-        .eis-pin-brand { display:flex; justify-content:center; align-items:center; gap:10px; margin-bottom:24px; }
+        @keyframes eisPinEnter { from { opacity:0; transform:translateY(7px) } to { opacity:1; transform:none } }
+        .eis-pin-brand {
+            display:flex; justify-content:flex-start; align-items:center; gap:9px;
+            margin:0 0 14px; padding-bottom:12px; border-bottom:1px solid #edf1f0;
+        }
         .eis-pin-brand-mark {
-            width:38px;height:38px;display:grid;place-items:center;border-radius:12px;
-            background:linear-gradient(145deg,#16857a,#0f655d);color:#fff;font-size:18px;font-weight:800;
-            box-shadow:0 6px 15px rgba(22,133,122,.23);
+            width:31px;height:31px;display:grid;place-items:center;border-radius:9px;
+            background:#16857a;color:#fff;font-size:15px;font-weight:800;
         }
-        .eis-pin-brand-copy { text-align:left; line-height:1.12; }
-        .eis-pin-brand-copy strong { display:block;color:#14274e;font-size:15px;letter-spacing:.015em; }
-        .eis-pin-brand-copy span { display:block;margin-top:4px;color:#788697;font-size:10px;font-weight:700;letter-spacing:.13em;text-transform:uppercase; }
+        .eis-pin-brand-copy { text-align:left; line-height:1.1; }
+        .eis-pin-brand-copy strong { display:block;color:#14274e;font-size:12px;letter-spacing:.035em; }
+        .eis-pin-brand-copy span { display:block;margin-top:3px;color:#83908e;font-size:9px;font-weight:700;letter-spacing:.09em;text-transform:uppercase; }
         .eis-pin-shield {
-            width:66px;height:66px;margin:0 auto 17px;display:grid;place-items:center;
-            border:1px solid #d7ece8;border-radius:20px;background:linear-gradient(145deg,#eff9f7,#e5f2ef);
-            color:#16857a;
+            width:30px;height:30px;margin:0 0 8px;display:grid;place-items:center;
+            border:1px solid #dcece8;border-radius:9px;background:#f1f8f6;color:#16857a;
         }
-        .eis-pin-shield svg { width:31px;height:31px; }
-        .eis-pin-shell h1 { margin:0 0 9px;color:#14274e;font-size:25px;font-weight:800;letter-spacing:-.035em;line-height:1.2; }
-        .eis-pin-copy { max-width:340px;margin:0 auto 22px;color:#718096;font-size:13px;line-height:1.7; }
+        .eis-pin-shield svg { width:17px;height:17px; }
+        .eis-pin-shell h1 { margin:0 0 5px;color:#14274e;font-size:21px;font-weight:750;letter-spacing:-.025em;line-height:1.2; }
+        .eis-pin-copy { max-width:360px;margin:0 0 13px;color:#75827f;font-size:12px;line-height:1.45; }
         .eis-pin-form { text-align:left; }
-        .eis-pin-label { display:block;margin:14px 0 7px;color:#34445a;font-size:11px;font-weight:800;letter-spacing:.055em;text-transform:uppercase; }
+        .eis-pin-label { display:block;margin:8px 0 5px;color:#3b4b49;font-size:10px;font-weight:750;letter-spacing:.035em; }
         .eis-pin-input {
-            display:block;width:100%;height:52px;padding:12px 14px;border:1.5px solid #dce4eb;border-radius:11px;
-            background:#fbfcfd;color:#14274e;font:700 20px Inter,Arial,sans-serif;letter-spacing:.42em;text-align:center;
-            outline:none;transition:border-color .18s,box-shadow .18s,background .18s;
+            display:block;width:100%;height:42px;padding:9px 11px;border:1px solid #dce5e2;border-radius:8px;
+            background:#fbfdfc;color:#14274e;font:700 17px Inter,Arial,sans-serif;letter-spacing:.38em;text-align:center;
+            outline:none;transition:border-color .16s,box-shadow .16s,background .16s;
         }
-        .eis-pin-input:focus { border-color:#16857a;background:#fff;box-shadow:0 0 0 4px rgba(22,133,122,.11); }
-        .eis-pin-input.eis-pin-password { text-align:left;letter-spacing:normal;font-size:15px;font-weight:500; }
-        .eis-pin-keypad-wrap { margin:15px auto 2px;max-width:292px; }
-        .eis-pin-keypad-hint { margin:0 0 10px;color:#8491a2;font-size:10px;font-weight:800;letter-spacing:.12em;text-align:center;text-transform:uppercase; }
-        .eis-pin-keypad { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px; }
+        .eis-pin-input:focus { border-color:#16857a;background:#fff;box-shadow:0 0 0 3px rgba(22,133,122,.09); }
+        .eis-pin-input.eis-pin-password { text-align:left;letter-spacing:normal;font-size:14px;font-weight:500; }
+        #eis-pin-setup-form { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-items:end; }
+        #eis-pin-setup-form .eis-pin-keypad-wrap,
+        #eis-pin-setup-form .eis-pin-primary { grid-column:1 / -1; }
+        .eis-pin-keypad-wrap { margin:10px auto 0;max-width:246px; }
+        .eis-pin-keypad-hint { margin:0 0 6px;color:#87928f;font-size:9px;font-weight:700;letter-spacing:.075em;text-align:center;text-transform:uppercase; }
+        .eis-pin-keypad { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px; }
         .eis-pin-key {
-            min-height:49px;border:1px solid #e4eaf0;border-radius:12px;background:linear-gradient(180deg,#fff,#f7f9fb);
-            color:#14274e;font:700 19px Inter,Arial,sans-serif;box-shadow:0 2px 4px rgba(20,39,78,.045);
-            cursor:pointer;transition:transform .12s,border-color .12s,background .12s,box-shadow .12s;
+            min-height:35px;border:1px solid #e6ecea;border-radius:7px;background:#fbfcfc;
+            color:#14274e;font:650 15px Inter,Arial,sans-serif;box-shadow:none;
+            cursor:pointer;transition:background .12s,border-color .12s;
             -webkit-tap-highlight-color:transparent;touch-action:manipulation;
         }
-        .eis-pin-key:hover { border-color:#9bcac3;background:#f0f8f6; }
-        .eis-pin-key:active { transform:scale(.96);background:#e4f3f0; }
-        .eis-pin-key.utility { color:#68788c;font-size:11px;font-weight:800;letter-spacing:.035em; }
-        .eis-pin-key:focus-visible { outline:3px solid rgba(22,133,122,.24);outline-offset:2px; }
-        .eis-pin-input[data-pin-entry] { cursor:pointer;background:#f8fbfb; }
-        .eis-pin-input[data-pin-entry].is-pin-active { border-color:#16857a;box-shadow:0 0 0 3px rgba(22,133,122,.10);background:#fff; }
+        .eis-pin-key:hover { border-color:#a8cec7;background:#f2f8f6; }
+        .eis-pin-key:active { background:#e8f3f0; }
+        .eis-pin-key.utility { color:#657571;font-size:10px;font-weight:750;letter-spacing:.02em; }
+        .eis-pin-key:focus-visible { outline:2px solid rgba(22,133,122,.25);outline-offset:1px; }
+        .eis-pin-input[data-pin-entry] { cursor:pointer;background:#fbfdfc; }
+        .eis-pin-input[data-pin-entry].is-pin-active { border-color:#16857a;box-shadow:0 0 0 2px rgba(22,133,122,.08);background:#fff; }
         .eis-pin-primary {
-            width:100%;min-height:49px;margin-top:19px;padding:12px 16px;border:0;border-radius:11px;
-            background:linear-gradient(105deg,#16857a,#116b63);color:#fff;font-size:14px;font-weight:800;
-            box-shadow:0 8px 18px rgba(22,133,122,.2);cursor:pointer;transition:transform .18s,filter .18s;
+            width:100%;min-height:42px;margin-top:11px;padding:10px 14px;border:0;border-radius:8px;
+            background:#16857a;color:#fff;font-size:13px;font-weight:750;
+            box-shadow:none;cursor:pointer;transition:background .15s;
         }
-        .eis-pin-primary:hover { filter:brightness(1.05);transform:translateY(-1px); }
-        .eis-pin-primary:disabled { opacity:.62;cursor:wait;transform:none; }
+        .eis-pin-primary:hover { background:#116d65; }
+        .eis-pin-primary:disabled { opacity:.62;cursor:wait; }
         .eis-pin-link {
-            display:inline-block;margin-top:18px;padding:5px 8px;border:0;background:transparent;
-            color:#16857a;font-size:13px;font-weight:800;text-decoration:none;cursor:pointer;
+            display:block;margin:8px auto 0;padding:4px 8px;border:0;background:transparent;
+            color:#16857a;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer;
         }
         .eis-pin-link:hover { color:#105d57;text-decoration:underline; }
-        .eis-pin-message { min-height:19px;margin:12px 0 0;color:#b42318;font-size:12px;line-height:1.55;text-align:center; }
+        .eis-pin-message { min-height:16px;margin:7px 0 0;color:#b42318;font-size:11px;line-height:1.4;text-align:center; }
         .eis-pin-message.success { color:#14734f; }
-        .eis-pin-footer { margin-top:19px;padding-top:15px;border-top:1px solid #edf0f3;color:#98a3b1;font-size:10px;letter-spacing:.035em; }
-        .eis-pin-back { display:block;width:100%;margin-top:8px;border:0;background:transparent;color:#738196;font-size:12px;font-weight:700;cursor:pointer; }
-        @media(max-width:420px) {
-            .eis-pin-shell { padding:25px 19px 21px;border-radius:19px; }
-            .eis-pin-shell h1 { font-size:23px; }
-            .eis-pin-copy { font-size:12px; }
+        .eis-pin-footer { margin-top:9px;padding-top:9px;border-top:1px solid #edf1f0;color:#8a9693;font-size:9px;line-height:1.35;text-align:center; }
+        .eis-pin-back { display:block;width:100%;margin-top:7px;border:0;background:transparent;color:#738196;font-size:11px;font-weight:700;cursor:pointer; }
+        #eis-pin-reset-form .eis-pin-keypad-wrap { margin-top:9px; }
+        @media(max-width:360px) {
+            .eis-pin-shell { padding:16px 14px 12px; }
+            .eis-pin-shell h1 { font-size:19px; }
+            .eis-pin-input { height:39px;font-size:15px; }
+            .eis-pin-key { min-height:32px; }
         }
         @media(prefers-reduced-motion:reduce) { .eis-pin-shell { animation:none; } }
     `;
