@@ -11,28 +11,28 @@
 ===================================================== */
 
 .admin-page {
-    --admin-navy: #101c36;
-    --admin-navy-light: #192947;
-    --admin-blue: #2864e8;
-    --admin-blue-hover: #1d50c5;
+    --admin-navy: #14274e;
+    --admin-navy-light: #1d355f;
+    --admin-blue: #16857a;
+    --admin-blue-hover: #116b63;
 
-    --admin-bg: #f3f6fb;
+    --admin-bg: #f4f7f6;
     --admin-white: #ffffff;
 
     --admin-text: #17243a;
     --admin-muted: #7b879b;
 
-    --admin-border: #e7ebf2;
+    --admin-border: #e3ebe8;
 
     --admin-green: #16a36a;
     --admin-orange: #e99a27;
     --admin-red: #dc4545;
     --admin-purple: #805ad5;
 
-    --admin-radius: 13px;
+    --admin-radius: 14px;
 
     --admin-shadow:
-        0 4px 18px rgba(16, 28, 54, 0.045);
+        0 5px 20px rgba(20, 39, 78, 0.055);
 
     --admin-transition: 0.25s ease;
 
@@ -70,7 +70,7 @@
 .admin-page input:focus-visible,
 .admin-page textarea:focus-visible,
 .admin-page select:focus-visible {
-    outline: 3px solid rgba(40, 100, 232, 0.35);
+    outline: 3px solid rgba(22, 133, 122, 0.32);
     outline-offset: 3px;
 }
 
