@@ -1397,6 +1397,10 @@ if ($("stat-completed")) {
 $("stat-completed").textContent = completed.toLocaleString();
 }
 
+if ($("stat-products")) {
+$("stat-products").textContent = servicesCache.length.toLocaleString();
+}
+
 renderRecentApplications();
 
 if ($("applications-badge")) {
@@ -3860,20 +3864,17 @@ showNotice("Customer conversations refreshed.");
 
 async function refreshDashboard() {
 const button = $("overview-refresh");
+const label = $("overview-refresh-label");
 
-if (button) {
-button.disabled = true;
-button.textContent = "Refreshing...";
-}
+if (button) button.disabled = true;
+if (label) label.textContent = "Refreshing...";
 
 try {
 await loadAllDashboardData();
 showNotice("Dashboard refreshed successfully.");
 } finally {
-if (button) {
-button.disabled = false;
-button.textContent = "↻ Refresh Data";
-}
+if (button) button.disabled = false;
+if (label) label.textContent = "Refresh data";
 }
 }
 
