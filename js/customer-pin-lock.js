@@ -11,29 +11,32 @@ function addStyles() {
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
-        html.eis-pin-pending body.dashboard-page .site-header,
-        html.eis-pin-pending body.dashboard-page .dashboard-main,
-        html.eis-pin-pending body.dashboard-page footer {
-            visibility: hidden !important;
-        }
         #${OVERLAY_ID} {
             position: fixed;
             inset: 0;
+            left: 0;
+            right: 0;
+            width: auto;
+            max-width: 100%;
+            min-width: 0;
             z-index: 2147483000;
             display: flex;
             align-items: center;
             justify-content: center;
+            overflow-x: hidden;
             overflow-y: auto;
-            padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
-            background: #f5f7f8;
+            padding: max(14px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+            background: rgba(245, 247, 248, .84);
             font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
             -webkit-text-size-adjust: 100%;
         }
         #${OVERLAY_ID} * { box-sizing: border-box; }
         .eis-pin-shell {
-            width: min(100%, 440px);
+            width: 100%;
+            max-width: 390px;
+            min-width: 0;
             margin: auto;
-            padding: 27px 30px 22px;
+            padding: 22px 24px 18px;
             border: 1px solid #e3e8eb;
             border-radius: 12px;
             background: #fff;
@@ -42,8 +45,8 @@ function addStyles() {
             text-align: left;
         }
         .eis-pin-brand {
-            margin: 0 0 23px;
-            padding: 0 0 15px;
+            margin: 0 0 16px;
+            padding: 0 0 11px;
             border-bottom: 1px solid #edf0f2;
             color: #14274e;
             font-size: 13px;
@@ -54,14 +57,14 @@ function addStyles() {
         .eis-pin-shell h1 {
             margin: 0 0 7px;
             color: #172b4d;
-            font-size: 22px;
+            font-size: 20px;
             font-weight: 650;
             letter-spacing: -.45px;
             line-height: 1.3;
         }
         .eis-pin-copy {
             max-width: 380px;
-            margin: 0 0 20px;
+            margin: 0 0 15px;
             color: #647386;
             font-size: 13px;
             font-weight: 400;
@@ -79,8 +82,8 @@ function addStyles() {
         .eis-pin-input {
             display: block;
             width: 100%;
-            height: 46px;
-            margin: 0 0 15px;
+            height: 42px;
+            margin: 0 0 12px;
             padding: 10px 13px;
             border: 1px solid #d7dfe5;
             border-radius: 7px;
@@ -117,8 +120,9 @@ function addStyles() {
             grid-column: 1 / -1;
         }
         .eis-pin-keypad-wrap {
-            width: min(100%, 270px);
-            margin: 2px auto 0;
+            width: min(100%, 260px);
+            min-width: 0;
+            margin: 1px auto 0;
         }
         .eis-pin-keypad-hint {
             margin: 0 0 8px;
@@ -133,11 +137,13 @@ function addStyles() {
         .eis-pin-keypad {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 7px;
+            gap: 6px;
         }
         .eis-pin-key {
             min-width: 0;
-            min-height: 42px;
+            min-height: 37px;
+            min-width: 0;
+            padding: 3px;
             border: 1px solid #e0e6ea;
             border-radius: 7px;
             background: #fff;
@@ -168,8 +174,8 @@ function addStyles() {
         .eis-pin-primary {
             display: block;
             width: 100%;
-            min-height: 46px;
-            margin: 17px 0 0;
+            min-height: 42px;
+            margin: 12px 0 0;
             padding: 11px 16px;
             border: 1px solid #16857a;
             border-radius: 7px;
@@ -206,8 +212,8 @@ function addStyles() {
         }
         .eis-pin-message.success { color: #14734f; }
         .eis-pin-footer {
-            margin-top: 14px;
-            padding-top: 13px;
+            margin-top: 10px;
+            padding-top: 10px;
             border-top: 1px solid #edf0f2;
             color: #718092;
             font-size: 11px;
@@ -229,35 +235,36 @@ function addStyles() {
         @media (max-width: 520px) {
             #${OVERLAY_ID} {
                 align-items: center;
-                padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+                padding: max(10px, env(safe-area-inset-top)) max(9px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(9px, env(safe-area-inset-left));
             }
             .eis-pin-shell {
                 width: 100%;
-                max-width: 440px;
-                padding: 23px 20px 19px;
+                max-width: 360px;
+                min-width: 0;
+                padding: 18px 17px 15px;
                 border-radius: 10px;
                 box-shadow: 0 1px 8px rgba(20, 39, 78, .04);
             }
-            .eis-pin-brand { margin-bottom: 20px; padding-bottom: 13px; }
-            .eis-pin-shell h1 { font-size: 21px; }
-            .eis-pin-copy { margin-bottom: 18px; font-size: 13px; }
+            .eis-pin-brand { margin-bottom: 14px; padding-bottom: 10px; }
+            .eis-pin-shell h1 { font-size: 19px; }
+            .eis-pin-copy { margin-bottom: 13px; font-size: 12px; line-height: 1.5; }
             #eis-pin-setup-form { grid-template-columns: minmax(0, 1fr); }
             #eis-pin-setup-form .eis-pin-keypad-wrap,
             #eis-pin-setup-form .eis-pin-primary,
             #eis-pin-setup-form .eis-pin-message { grid-column: 1; }
-            .eis-pin-input { height: 45px; margin-bottom: 13px; }
-            .eis-pin-keypad-wrap { width: min(100%, 310px); margin-top: 3px; }
-            .eis-pin-keypad { gap: 8px; }
-            .eis-pin-key { min-height: 45px; font-size: 16px; }
-            .eis-pin-primary { min-height: 46px; margin-top: 16px; }
+            .eis-pin-input { height: 40px; margin-bottom: 10px; }
+            .eis-pin-keypad-wrap { width: min(100%, 270px); margin-top: 1px; }
+            .eis-pin-keypad { gap: 5px; }
+            .eis-pin-key { min-height: 38px; font-size: 15px; }
+            .eis-pin-primary { min-height: 42px; margin-top: 12px; }
         }
         @media (max-width: 360px) {
-            .eis-pin-shell { padding: 19px 16px 16px; }
-            .eis-pin-brand { margin-bottom: 17px; }
-            .eis-pin-shell h1 { font-size: 20px; }
-            .eis-pin-copy { margin-bottom: 15px; }
+            .eis-pin-shell { padding: 16px 14px 13px; }
+            .eis-pin-brand { margin-bottom: 12px; }
+            .eis-pin-shell h1 { font-size: 18px; }
+            .eis-pin-copy { margin-bottom: 11px; }
             .eis-pin-keypad { gap: 6px; }
-            .eis-pin-key { min-height: 42px; }
+            .eis-pin-key { min-height: 36px; }
         }
         @media (max-height: 700px) and (min-width: 521px) {
             #${OVERLAY_ID} { align-items: flex-start; }
