@@ -27,7 +27,7 @@ function getCustomerServiceName(service){return String(serviceDisplayNames[Strin
 
 const CUSTOMER_SERVICE_CATEGORIES = {
     android: {
-        title: "Android BVN User",
+        title: "Android BVN Users / Licence",
         description: "Choose a Kegow or Parkway BVN user service.",
         matches: name => isBvnUserService(name)
     },
