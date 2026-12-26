@@ -348,7 +348,7 @@ function bindDigits() {
         button.addEventListener("click", () => {
             if (!activeInput || activeInput.disabled) return;
             const key = button.dataset.pinKey;
-            if (/^\\d$/.test(key) && activeInput.value.length < 4) {
+            if (/^\d$/.test(key) && activeInput.value.length < 4) {
                 activeInput.value += key;
             } else if (key === "backspace") {
                 activeInput.value = activeInput.value.slice(0, -1);
@@ -359,8 +359,8 @@ function bindDigits() {
             setMessage("");
         });
     });
-}
-    document.querySelectorAll("#" + OVERLAY_ID + ' input[inputmode="numeric"]').forEach(input => {
+
+    overlay.querySelectorAll('input[inputmode="numeric"]').forEach(input => {
         input.addEventListener("input", () => digitsOnly(input));
     });
 }
