@@ -13,7 +13,7 @@
                 const allowed = new Set([
                     "overview", "marketplace", "applications", "payments", "reports",
                     "customers", "customer-care", "prices", "broadcast",
-                    "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates", "category-images", "service-names", "service-availability"
+                    "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates", "service-images", "category-images", "service-names", "service-availability"
                 ]);
                 const hashMatch = window.location.hash.match(/^#admin\/([a-z-]+)$/);
                 const hashSection = hashMatch ? hashMatch[1] : "";
@@ -51,6 +51,7 @@
         html[data-admin-restore-section="service-availability"] .admin-page #section-service-availability,
         html[data-admin-restore-section="site-settings"] .admin-page #section-site-settings,
         html[data-admin-restore-section="verification-templates"] .admin-page #section-verification-templates,
+        html[data-admin-restore-section="service-images"] .admin-page #section-service-images,
         html[data-admin-restore-section="category-images"] .admin-page #section-category-images,
         html[data-admin-restore-section="service-names"] .admin-page #section-service-names,
         html[data-admin-restore-section="staff-management"] .admin-page #section-staff-management,
@@ -67,7 +68,7 @@
     </style>
     <title>Administration | EIS Digital Services</title>
     <link rel="stylesheet" href="css/styles.css?v=28">
-    <link rel="stylesheet" href="css/admin.css?v=113">
+    <link rel="stylesheet" href="css/admin.css?v=114">
     <link rel="stylesheet" href="css/shared-navigation.css?v=3">
     <link rel="stylesheet" href="css/admin-sidebar-light.css?v=22">
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
