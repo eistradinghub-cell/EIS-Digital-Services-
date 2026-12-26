@@ -1117,6 +1117,7 @@ if (!isSuperAdmin) {
 
 updateAdminIdentity();
 updateDate();
+loadAdminSystemHealth();
 setupNavigation();
 setupServiceImageManager();
 setupCategoryImageManager();
@@ -1205,6 +1206,50 @@ error.message || "Unable to initialize admin dashboard.",
 "error"
 );
 }
+}
+
+
+async function loadAdminSystemHealth() {
+    const sessionText = $("admin-health-session-text");
+    const databaseText = $("admin-health-database-text");
+    const updated = $("admin-health-updated");
+    const sessionCard = $("admin-health-session");
+    const databaseCard = $("admin-health-database");
+    const setState = (card, state) => {
+        const dot = card?.querySelector(".admin-health-dot");
+        if (dot) dot.className = "admin-health-dot " + state;
+    };
+
+    if (sessionText) sessionText.textContent = "Checking session…";
+    if (databaseText) databaseText.textContent = "Checking database…";
+    setState(sessionCard, "is-checking");
+    setState(databaseCard, "is-checking");
+
+    try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        const active = Boolean(data?.session?.user);
+        if (sessionText) sessionText.textContent = active ? "Authenticated admin session is active." : "No active admin session.";
+        setState(sessionCard, active ? "is-healthy" : "is-warning");
+
+        if (!active) {
+            if (databaseText) databaseText.textContent = "Not checked because the session is inactive.";
+            setState(databaseCard, "is-neutral");
+        } else {
+            const { error: databaseError } = await supabase.from("services").select("id", { head: true, count: "exact" }).limit(1);
+            if (databaseError) throw databaseError;
+            if (databaseText) databaseText.textContent = "EIS database responded successfully.";
+            setState(databaseCard, "is-healthy");
+        }
+    } catch (error) {
+        console.error("Admin system health check failed:", error);
+        if (databaseText) databaseText.textContent = "Database check failed. Check your connection and permissions.";
+        setState(databaseCard, "is-warning");
+        if (sessionText && sessionText.textContent === "Checking session…") sessionText.textContent = "Session status could not be confirmed.";
+        setState(sessionCard, "is-warning");
+    }
+
+    if (updated) updated.textContent = "Last checked: " + formatDate(new Date().toISOString());
 }
 
 function updateAdminIdentity() {
@@ -1650,7 +1695,7 @@ if (value === null || value === undefined || value === "") return;
 const label = key
 .replace(/([A-Z])/g, " $1")
 .replace(/[_-]+/g, " ")
-.replace(/\\s+/g, " ")
+.replace(/\s+/g, " ")
 .trim()
 .replace(/\\b\\w/g, character => character.toUpperCase()) + ":";
 addField(label, key);
@@ -3626,7 +3671,61 @@ resetAdminScroll();
 requestAnimationFrame(resetAdminScroll);
 }
 
+
+function setupAdminMenuSearch() {
+    const input = $("admin-menu-search");
+    if (!input) return;
+
+    const links = Array.from(document.querySelectorAll(".admin-sidebar .sidebar-link"));
+    const navs = Array.from(document.querySelectorAll(".admin-sidebar .admin-sidebar-nav"));
+    const update = () => {
+        const query = String(input.value || "").trim().toLocaleLowerCase();
+        links.forEach(link => {
+            const label = String(link.textContent || "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
+            link.hidden = Boolean(query) && !label.includes(query);
+        });
+        navs.forEach(nav => {
+            const visible = Array.from(nav.querySelectorAll(".sidebar-link")).some(link => !link.hidden);
+            nav.hidden = !visible;
+            const heading = nav.previousElementSibling;
+            if (heading?.classList.contains("sidebar-section-title")) heading.hidden = !visible;
+        });
+    };
+
+    input.addEventListener("input", update);
+    input.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            const first = links.find(link => !link.hidden);
+            if (first) {
+                event.preventDefault();
+                first.click();
+                input.value = "";
+                update();
+                input.blur();
+            }
+        }
+        if (event.key === "Escape") {
+            input.value = "";
+            update();
+            input.blur();
+        }
+    });
+
+    document.addEventListener("keydown", event => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+            event.preventDefault();
+            input.focus();
+            input.select();
+        }
+        if (event.key === "/" && !/input|textarea|select/i.test(document.activeElement?.tagName || "") && !document.activeElement?.isContentEditable) {
+            event.preventDefault();
+            input.focus();
+        }
+    });
+}
+
 function setupNavigation() {
+setupAdminMenuSearch();
 document.querySelectorAll("[data-admin-back]").forEach(button => {
     button.addEventListener("click", () => {
         const destination = previousAdminSection || "overview";
@@ -4139,6 +4238,7 @@ function setupGoogleFormSettings(){const form=$("site-google-form-settings"),inp
 async function sendApplicationToGoogleForm(appId,button){const original=button.innerHTML;button.disabled=true;button.innerHTML='<span class="admin-send-copy"><strong>Sending...</strong><small>Please wait</small></span>';try{const{data,error}=await supabase.functions.invoke("google-form-transfer",{body:{application_id:appId}});if(error)throw error;if(!data?.success)throw new Error(data?.error||"Transfer failed.");showNotice("Application sent successfully. Reference: "+data.reference);button.innerHTML='<span class="admin-send-copy"><strong>Sent</strong><small>to Google Forms</small></span>';button.classList.add("is-sent")}catch(e){console.error(e);showNotice(e.message||"Google Form transfer failed.","error");button.innerHTML=original;button.disabled=false}}
 
 function setupEventListeners() {
+$("admin-health-refresh")?.addEventListener("click", loadAdminSystemHealth);
 $("admin-manage-form")?.addEventListener("submit", event => {
   event.preventDefault();
   setManagedAdminRole($("admin-manage-email")?.value || "", true, $("admin-manage-submit"));
