@@ -1268,6 +1268,80 @@ new Date().getFullYear();
 }
 }
 
+
+async function loadOverviewBusinessInsights() {
+    const ids = {
+        topups: "overview-topups-total",
+        topupsCount: "overview-topups-count",
+        revenue: "overview-verification-revenue",
+        verificationCount: "overview-verification-count",
+        margin: "overview-gross-margin",
+        customers: "overview-customer-total",
+        newCustomers: "overview-customer-new",
+        note: "overview-insights-note",
+        updated: "overview-insights-updated"
+    };
+    if (!$(ids.topups)) return;
+    const set = (id, value) => { const node = $(id); if (node) node.textContent = value; };
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+    const monthIso = startOfMonth.toISOString();
+
+    try {
+        const [topupsResult, verificationsResult, customersResult, newCustomersResult] = await Promise.all([
+            supabase.from("wallet_topups").select("amount,status"),
+            supabase.from("wallet_verification_requests").select("charged_amount,provider_cost,gross_margin,status"),
+            supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer"),
+            supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", monthIso)
+        ]);
+        const firstError = [topupsResult, verificationsResult, customersResult, newCustomersResult].find(result => result.error)?.error;
+        if (firstError) throw firstError;
+
+        const topups = topupsResult.data || [];
+        const successfulTopups = topups.filter(row => normalizeStatus(row.status) === "successful");
+        const topupTotal = successfulTopups.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+        const verifications = verificationsResult.data || [];
+        const succeeded = verifications.filter(row => normalizeStatus(row.status) === "succeeded");
+        const verificationRevenue = succeeded.reduce((sum, row) => sum + Number(row.charged_amount || 0), 0);
+        const margin = succeeded.reduce((sum, row) => {
+            const storedMargin = row.gross_margin;
+            const providerCost = row.provider_cost;
+            if (storedMargin !== null && storedMargin !== undefined && Number.isFinite(Number(storedMargin))) {
+                return sum + Number(storedMargin);
+            }
+            if (providerCost !== null && providerCost !== undefined && Number.isFinite(Number(providerCost))) {
+                return sum + Number(row.charged_amount || 0) - Number(providerCost);
+            }
+            return sum;
+        }, 0);
+        const missingCostCount = succeeded.filter(row =>
+            (row.gross_margin === null || row.gross_margin === undefined) &&
+            (row.provider_cost === null || row.provider_cost === undefined)
+        ).length;
+
+        set(ids.topups, formatCurrency(topupTotal));
+        set(ids.topupsCount, successfulTopups.length.toLocaleString() + " successful top-ups");
+        set(ids.revenue, formatCurrency(verificationRevenue));
+        set(ids.verificationCount, succeeded.length.toLocaleString() + " completed verifications");
+        set(ids.margin, formatCurrency(margin));
+        set(ids.customers, Number(customersResult.count || 0).toLocaleString());
+        set(ids.newCustomers, Number(newCustomersResult.count || 0).toLocaleString() + " joined this month");
+        set(ids.updated, "Updated " + new Date().toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit", hour12: true }));
+        set(ids.note, missingCostCount
+            ? "Revenue includes succeeded verification requests only. " + missingCostCount + " completed request(s) have no recorded provider cost, so the margin figure may be understated or incomplete."
+            : "Revenue and margin include succeeded verification requests only. Pending, failed and unresolved requests are excluded.");
+    } catch (error) {
+        console.warn("Overview business insights could not be loaded:", error);
+        [ids.topups, ids.revenue, ids.margin, ids.customers].forEach(id => set(id, "Unavailable"));
+        set(ids.topupsCount, "Could not load payment records");
+        set(ids.verificationCount, "Could not load verification records");
+        set(ids.newCustomers, "Could not load customer records");
+        set(ids.note, "Business figures are temporarily unavailable. Use the Payments and Customers sections to review individual records.");
+        set(ids.updated, "Data unavailable");
+    }
+}
+
 async function loadAllDashboardData() {
 // Load service schemas before applications so custom fields can be
 // rendered in the exact order configured in the Service Form Builder.
@@ -1278,6 +1352,7 @@ loadConversations()
 await loadApplications();
 
 renderStatistics();
+await loadOverviewBusinessInsights();
 }
 
 function renderStatistics() {
