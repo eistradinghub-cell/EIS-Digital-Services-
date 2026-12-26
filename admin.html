@@ -798,12 +798,15 @@
 
     <div class="admin-overview-grid overview-content-grid">
         <section class="admin-panel overview-recent-panel">
-            <div class="admin-panel-header">
-                <div><h3>Recent applications</h3><p>The latest customer submissions</p></div>
-                <button type="button" class="admin-text-button overview-manage-button" data-open-section="applications">View all</button>
+            <div class="admin-panel-header overview-recent-header">
+                <div><h3>Recent applications</h3><p>Latest submissions received across your services</p></div>
+                <span class="overview-recent-count" id="overview-recent-count">Latest 5</span>
             </div>
-            <div class="admin-recent-list" id="admin-recent-applications">
-                <div class="admin-loading">Loading applications...</div>
+            <div class="overview-recent-table-wrap">
+                <table class="overview-recent-table">
+                    <thead><tr><th>Reference</th><th>Customer</th><th>Service</th><th>Submitted</th><th>Status</th></tr></thead>
+                    <tbody id="admin-recent-applications"><tr><td colspan="5"><div class="admin-loading">Loading applications...</div></td></tr></tbody>
+                </table>
             </div>
         </section>
         <section class="admin-panel overview-services-panel">
