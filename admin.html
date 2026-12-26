@@ -13,7 +13,7 @@
                 const allowed = new Set([
                     "overview", "marketplace", "applications", "payments", "reports",
                     "customers", "customer-care", "prices", "broadcast",
-                    "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates", "category-images", "service-names", "service-availability"
+                    "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates", "service-images", "category-images", "service-names", "service-availability"
                 ]);
                 const hashMatch = window.location.hash.match(/^#admin\/([a-z-]+)$/);
                 const hashSection = hashMatch ? hashMatch[1] : "";
@@ -51,6 +51,7 @@
         html[data-admin-restore-section="service-availability"] .admin-page #section-service-availability,
         html[data-admin-restore-section="site-settings"] .admin-page #section-site-settings,
         html[data-admin-restore-section="verification-templates"] .admin-page #section-verification-templates,
+        html[data-admin-restore-section="service-images"] .admin-page #section-service-images,
         html[data-admin-restore-section="category-images"] .admin-page #section-category-images,
         html[data-admin-restore-section="service-names"] .admin-page #section-service-names,
         html[data-admin-restore-section="staff-management"] .admin-page #section-staff-management,
@@ -67,7 +68,7 @@
     </style>
     <title>Administration | EIS Digital Services</title>
     <link rel="stylesheet" href="css/styles.css?v=28">
-    <link rel="stylesheet" href="css/admin.css?v=113">
+    <link rel="stylesheet" href="css/admin.css?v=116">
     <link rel="stylesheet" href="css/shared-navigation.css?v=3">
     <link rel="stylesheet" href="css/admin-sidebar-light.css?v=22">
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
@@ -116,8 +117,8 @@
         .marketplace-form-grid input:focus,
         .marketplace-form-grid textarea:focus {
             outline: none;
-            border-color: #315fe8;
-            box-shadow: 0 0 0 3px rgba(49,95,232,.1);
+            border-color: #16857a;
+            box-shadow: 0 0 0 3px rgba(22,133,122,.1);
         }
 
         .marketplace-image-preview {
@@ -182,7 +183,7 @@
         }
 
         .marketplace-admin-price {
-            color: #2455d6;
+            color: #16857a;
             font-size: 18px;
             font-weight: 800;
             margin: 8px 0;
@@ -212,7 +213,7 @@
 
         .marketplace-edit-button {
             background: #eaf0ff;
-            color: #2455d6;
+            color: #16857a;
         }
 
         .marketplace-delete-button {
@@ -263,7 +264,7 @@
             align-items: center;
             gap: 10px;
             text-decoration: none;
-            color: #075bff;
+            color: #16857a;
             font-weight: 800;
             font-size: 19px;
         }
@@ -287,7 +288,7 @@
             border: 1px solid #c7dcff;
             border-radius: 50%;
             background: #fff;
-            color: #075bff;
+            color: #16857a;
             display: grid;
             place-items: center;
             font-size: 20px;
@@ -321,7 +322,7 @@
             background: #fff;
             border: 1px solid #dce7f8;
             border-radius: 12px;
-            box-shadow: 0 12px 30px rgba(7,50,110,.16);
+            box-shadow: 0 12px 30px rgba(20,39,78,.16);
             display: none;
         }
 
@@ -329,7 +330,7 @@
 
         .global-admin-notice-dropdown h3 {
             margin: 0 0 10px;
-            color: #075bff;
+            color: #16857a;
             font-size: 15px;
         }
 
@@ -389,10 +390,10 @@
         }
 
         .global-admin-nav a.active {
-            background: #244fe0;
-            border-color: #244fe0;
+            background: #16857a;
+            border-color: #16857a;
             color: #fff;
-            box-shadow: 0 6px 15px rgba(36,79,224,.18);
+            box-shadow: 0 6px 15px rgba(22,133,122,.18);
         }
 
         .global-admin-nav #admin-top-logout { grid-column: 1 / -1; }
@@ -819,6 +820,21 @@
             </div>
         </section>
     </div>
+
+    <section class="admin-overview-insights" aria-labelledby="overview-insights-title">
+        <div class="admin-overview-insights-heading">
+            <div><h2 id="overview-insights-title">Business performance</h2><p>Verified figures from your payment, wallet and customer records.</p></div>
+            <span id="overview-insights-updated">Live account data</span>
+        </div>
+        <div class="admin-overview-insights-grid">
+            <article class="admin-insight-card"><span>Successful wallet top-ups</span><strong id="overview-topups-total">—</strong><small id="overview-topups-count">Awaiting data</small></article>
+            <article class="admin-insight-card"><span>Verification revenue</span><strong id="overview-verification-revenue">—</strong><small id="overview-verification-count">Completed requests only</small></article>
+            <article class="admin-insight-card"><span>Estimated gross margin</span><strong id="overview-gross-margin">—</strong><small>Based on recorded provider costs</small></article>
+            <article class="admin-insight-card"><span>Registered customers</span><strong id="overview-customer-total">—</strong><small id="overview-customer-new">Including recent registrations</small></article>
+        </div>
+        <p class="admin-insights-footnote" id="overview-insights-note" role="status">Financial figures exclude pending, failed and unresolved verification requests.</p>
+    </section>
+
 </section>
 
 <section class="admin-section" id="section-marketplace">
@@ -1028,7 +1044,7 @@
     <div class="admin-page-heading">
         <div>
             <h1>Reports &amp; Analytics</h1>
-            <p>Track payments, customer activity and service performance.</p>
+            <p>Track verified payments, wallet verifications, customer activity and service performance.</p>
         </div>
         <div class="admin-heading-actions">
             <label class="admin-report-range-label" for="report-date-range">Reporting period</label>
@@ -1045,12 +1061,12 @@
         <article class="admin-report-stat">
             <span>Collected revenue</span>
             <strong id="report-revenue">—</strong>
-            <small>Verified successful and used payments</small>
+            <small>Verified payments and charged wallet verifications</small>
         </article>
         <article class="admin-report-stat">
             <span>Paid transactions</span>
             <strong id="report-paid-count">—</strong>
-            <small>Successful and used payments</small>
+            <small>Successful payments and charged verifications</small>
         </article>
         <article class="admin-report-stat">
             <span>Applications received</span>
@@ -1071,7 +1087,7 @@
 
     <div class="admin-panel admin-report-panel">
         <div class="admin-panel-header">
-            <div><h3>Revenue trend</h3><p>Daily verified payment revenue for the selected period.</p></div>
+            <div><h3>Revenue trend</h3><p>Daily verified revenue from payments and completed wallet verifications.</p></div>
         </div>
         <div class="admin-report-chart-wrap">
             <div id="report-revenue-chart" class="admin-report-chart" role="img" aria-label="Revenue trend chart">
@@ -1106,7 +1122,7 @@
             </div>
         </div>
     </div>
-    <p class="admin-report-footnote">Revenue includes only payments marked Successful or Used after verification. Pending and failed payments are excluded. Reports show aggregated figures only and do not display customer personal details.</p>
+    <p class="admin-report-footnote">Revenue includes Successful/Used legacy payments and succeeded wallet verifications only when the customer's wallet was charged. Wallet top-ups, failed or unresolved requests, and Super Admin bypass requests are excluded. Reports show aggregated figures only.</p>
 </section>
 
 <section class="admin-section" id="section-customers">
@@ -2019,7 +2035,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=55"></script>
+<script type="module" src="js/admin.js?v=57"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->

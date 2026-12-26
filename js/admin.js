@@ -1268,6 +1268,80 @@ new Date().getFullYear();
 }
 }
 
+
+async function loadOverviewBusinessInsights() {
+    const ids = {
+        topups: "overview-topups-total",
+        topupsCount: "overview-topups-count",
+        revenue: "overview-verification-revenue",
+        verificationCount: "overview-verification-count",
+        margin: "overview-gross-margin",
+        customers: "overview-customer-total",
+        newCustomers: "overview-customer-new",
+        note: "overview-insights-note",
+        updated: "overview-insights-updated"
+    };
+    if (!$(ids.topups)) return;
+    const set = (id, value) => { const node = $(id); if (node) node.textContent = value; };
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+    const monthIso = startOfMonth.toISOString();
+
+    try {
+        const [topupsResult, verificationsResult, customersResult, newCustomersResult] = await Promise.all([
+            supabase.from("wallet_topups").select("amount,status"),
+            supabase.from("wallet_verification_requests").select("charged_amount,provider_cost,gross_margin,status,wallet_charged"),
+            supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer"),
+            supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", monthIso)
+        ]);
+        const firstError = [topupsResult, verificationsResult, customersResult, newCustomersResult].find(result => result.error)?.error;
+        if (firstError) throw firstError;
+
+        const topups = topupsResult.data || [];
+        const successfulTopups = topups.filter(row => normalizeStatus(row.status) === "successful");
+        const topupTotal = successfulTopups.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+        const verifications = verificationsResult.data || [];
+        const succeeded = verifications.filter(row => normalizeStatus(row.status) === "succeeded" && row.wallet_charged === true);
+        const verificationRevenue = succeeded.reduce((sum, row) => sum + Number(row.charged_amount || 0), 0);
+        const margin = succeeded.reduce((sum, row) => {
+            const storedMargin = row.gross_margin;
+            const providerCost = row.provider_cost;
+            if (storedMargin !== null && storedMargin !== undefined && Number.isFinite(Number(storedMargin))) {
+                return sum + Number(storedMargin);
+            }
+            if (providerCost !== null && providerCost !== undefined && Number.isFinite(Number(providerCost))) {
+                return sum + Number(row.charged_amount || 0) - Number(providerCost);
+            }
+            return sum;
+        }, 0);
+        const missingCostCount = succeeded.filter(row =>
+            (row.gross_margin === null || row.gross_margin === undefined) &&
+            (row.provider_cost === null || row.provider_cost === undefined)
+        ).length;
+
+        set(ids.topups, formatCurrency(topupTotal));
+        set(ids.topupsCount, successfulTopups.length.toLocaleString() + " successful top-ups");
+        set(ids.revenue, formatCurrency(verificationRevenue));
+        set(ids.verificationCount, succeeded.length.toLocaleString() + " completed verifications");
+        set(ids.margin, formatCurrency(margin));
+        set(ids.customers, Number(customersResult.count || 0).toLocaleString());
+        set(ids.newCustomers, Number(newCustomersResult.count || 0).toLocaleString() + " joined this month");
+        set(ids.updated, "Updated " + new Date().toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit", hour12: true }));
+        set(ids.note, missingCostCount
+            ? "Revenue includes succeeded verification requests only. " + missingCostCount + " completed request(s) have no recorded provider cost, so the margin figure may be understated or incomplete."
+            : "Revenue and margin include succeeded, wallet-charged verification requests only. Super Admin bypass, pending, failed and unresolved requests are excluded.");
+    } catch (error) {
+        console.warn("Overview business insights could not be loaded:", error);
+        [ids.topups, ids.revenue, ids.margin, ids.customers].forEach(id => set(id, "Unavailable"));
+        set(ids.topupsCount, "Could not load payment records");
+        set(ids.verificationCount, "Could not load verification records");
+        set(ids.newCustomers, "Could not load customer records");
+        set(ids.note, "Business figures are temporarily unavailable. Use the Payments and Customers sections to review individual records.");
+        set(ids.updated, "Data unavailable");
+    }
+}
+
 async function loadAllDashboardData() {
 // Load service schemas before applications so custom fields can be
 // rendered in the exact order configured in the Service Form Builder.
@@ -1278,6 +1352,7 @@ loadConversations()
 await loadApplications();
 
 renderStatistics();
+await loadOverviewBusinessInsights();
 }
 
 function renderStatistics() {
@@ -2427,19 +2502,41 @@ async function loadReports() {
   ["report-revenue", "report-paid-count", "report-application-count", "report-customer-count", "report-revenue-change"].forEach(id => { if ($(id)) $(id).textContent = "—"; });
   if ($("report-revenue-comparison")) $("report-revenue-comparison").textContent = "Compared with the preceding period";
   try {
-    const [payments, applications, customerResult, previousPayments] = await Promise.all([
+    const [payments, applications, customerResult, previousPayments, walletVerifications, previousWalletVerifications] = await Promise.all([
       fetchReportRows("payments", "id,service_name,amount,status,created_at", startISO, endISO, requestId),
       fetchReportRows("applications", "id,service_name,status,created_at", startISO, endISO, requestId),
       supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", startISO).lt("created_at", endISO),
-      fetchReportRows("payments", "id,amount,status,created_at", previousStartISO, startISO, requestId)
+      fetchReportRows("payments", "id,amount,status,created_at", previousStartISO, startISO, requestId),
+      fetchReportRows("wallet_verification_requests", "id,service_id,service_type,charged_amount,status,created_at,wallet_charged", startISO, endISO, requestId),
+      fetchReportRows("wallet_verification_requests", "id,service_id,service_type,charged_amount,status,created_at,wallet_charged", previousStartISO, startISO, requestId)
     ]);
     if (requestId !== reportsLoadSequence) return;
     if (customerResult.error) throw customerResult.error;
-    const reportPayments = payments || [];
     const reportApplications = applications || [];
+    const serviceNames = new Map((servicesCache || []).map(service => [service.id, service.name]));
+    const toWalletReportRow = row => {
+      const walletCharged = row.wallet_charged === true;
+      const rawStatus = normalizeStatus(row.status || "unknown");
+      return {
+        id: row.id,
+        service_name: serviceNames.get(row.service_id) || String(row.service_type || "Verification").replace(/_/g, " "),
+        amount: walletCharged ? Number(row.charged_amount || 0) : 0,
+        status: walletCharged ? (rawStatus === "succeeded" ? "successful" : rawStatus) : "admin_bypass",
+        created_at: row.created_at,
+        source: "wallet_verification"
+      };
+    };
+    const reportPayments = [
+      ...(payments || []).map(row => ({ ...row, source: "legacy_payment" })),
+      ...(walletVerifications || []).map(toWalletReportRow)
+    ];
+    const previousReportPayments = [
+      ...(previousPayments || []),
+      ...(previousWalletVerifications || []).map(toWalletReportRow)
+    ];
     const paidPayments = reportPayments.filter(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status)));
     const revenue = paidPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
-    const previousRevenue = (previousPayments || [])
+    const previousRevenue = previousReportPayments
       .filter(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status)))
       .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
     const revenueChange = previousRevenue > 0
