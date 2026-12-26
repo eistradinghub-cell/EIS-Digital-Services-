@@ -1670,7 +1670,12 @@ function renderRequestHistory(rows) {
             };
             const blob = await buildIpeClearancePdf(pdfData,supabase);
             const filename = "EIS-IPE-Clearance-" + String(row.id).slice(0,8) + ".pdf";
-            // Keep the provider's original PDF separate from this EIS-generated completion record.
+            // Persist the latest EIS template separately; never overwrite the provider's original PDF.
+            try {
+              await persistGeneratedVerificationPdf(blob,{request_id:row.id},filename);
+            } catch (saveError) {
+              console.warn("Historical IPE PDF download succeeded but its history copy could not be saved:",saveError?.message||"storage_error");
+            }
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url; link.download = filename; link.rel = "noopener";
