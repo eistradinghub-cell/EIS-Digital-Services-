@@ -126,6 +126,21 @@ async function loadVerificationResult(path: string, serviceRoleKey: string) {
   try { return await response.json(); } catch { return null; }
 }
 
+async function loadVerificationPdf(path: string, serviceRoleKey: string) {
+  const rawUrl = String(Deno.env.get("SUPABASE_URL") || "");
+  const url = rawUrl.endsWith("/") ? rawUrl.slice(0, -1) : rawUrl;
+  const encoded = path.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(url + "/storage/v1/object/verification-results/" + encoded, {
+    headers: { apikey: serviceRoleKey, Authorization: "Bearer " + serviceRoleKey },
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) return false;
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  return bytes.length >= 5 &&
+    bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 &&
+    bytes[3] === 0x46 && bytes[4] === 0x2d;
+}
+
 async function getPrices(token: string) {
   if (priceCache && priceCache.expiresAt > Date.now()) return priceCache.rows;
   const response = await fetch(`${BASE_URL}/prices`, {
@@ -244,7 +259,7 @@ Deno.serve(async (request: Request) => {
         return json({ error: "A valid verification request is required." }, 400, origin);
       }
       const requestLookup = await supabaseRest(
-        `wallet_verification_requests?id=eq.${encodeURIComponent(requestId)}&select=id,status,service_type,charged_amount,created_at,result_data_path,result_storage_path`,
+        `wallet_verification_requests?id=eq.${encodeURIComponent(requestId)}&select=id,user_id,status,service_type,charged_amount,created_at,result_data_path,result_storage_path`,
         serviceRoleKey
       );
       const requestRows = await readJson(requestLookup);
@@ -276,12 +291,24 @@ Deno.serve(async (request: Request) => {
         const providerReference = String(body?.provider_reference || "").trim().slice(0, 160);
         const serviceType = String(targetRequest.service_type || "");
         const isSlip = ["nin_slip", "bvn_slip"].includes(serviceType);
-        if (!targetRequest.result_data_path || (isSlip && !targetRequest.result_storage_path)) {
+        const expectedRoot = String(targetRequest.user_id || "") + "/" + requestId;
+        const expectedJsonPath = expectedRoot + "/result.json";
+        const expectedPdfPath = expectedRoot + "/result.pdf";
+        const resultPathIsValid = String(targetRequest.result_data_path || "") === expectedJsonPath;
+        const pdfPathIsValid = String(targetRequest.result_storage_path || "") === expectedPdfPath;
+        if (!resultPathIsValid || (isSlip && !pdfPathIsValid)) {
           return json({
             error: isSlip
-              ? "This slip cannot be marked complete until the provider PDF has been securely saved to the customer's verification record."
-              : "This request cannot be marked complete until the provider result has been securely saved."
+              ? "This slip cannot be marked complete until its result JSON and PDF are saved to the customer's verification record."
+              : "This request cannot be marked complete until its result JSON is saved to the customer's verification record."
           }, 409, origin);
+        }
+        const savedResult = await loadVerificationResult(expectedJsonPath, serviceRoleKey);
+        if (!savedResult || typeof savedResult !== "object") {
+          return json({ error: "The saved verification result could not be read. The request remains in manual review." }, 409, origin);
+        }
+        if (isSlip && !(await loadVerificationPdf(expectedPdfPath, serviceRoleKey))) {
+          return json({ error: "The saved PDF is missing or is not a valid PDF. The request remains in manual review." }, 409, origin);
         }
         if (!Number.isFinite(providerCost) || providerCost < 0 || providerCost > Number(targetRequest.charged_amount)) {
           return json({ error: "Enter a valid provider cost that does not exceed the customer charge." }, 400, origin);
