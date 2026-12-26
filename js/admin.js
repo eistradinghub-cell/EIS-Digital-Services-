@@ -147,96 +147,6 @@ return "";
 return formData[key] ?? "";
 }
 
-function setupAdminPanelDisclosures() {
-  const attachPanels = (root = document) => {
-    const selector = ".admin-section .admin-panel:not(.admin-chat-list-panel):not(.admin-chat-window)";
-    const candidates = [];
-
-    if (root instanceof Element && root.matches(selector)) {
-      candidates.push(root);
-    }
-    if (root.querySelectorAll) {
-      candidates.push(...root.querySelectorAll(selector));
-    }
-
-    candidates.forEach(panel => {
-      if (panel.dataset.disclosureReady === "true") return;
-
-      const header = panel.querySelector(":scope > .admin-panel-header");
-      const titleHeading = header?.querySelector("h2, h3, h4");
-      if (!header || !titleHeading) return;
-
-      const title = titleHeading.textContent.trim() || "Panel";
-      const sectionKey = panel.closest(".admin-section")?.id || "admin";
-      const panelKey = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-      const storageKey = `eis-admin-panel:${sectionKey}:${panelKey}`;
-
-      const body = document.createElement("div");
-      body.className = "admin-panel-content";
-      body.id = `admin-panel-content-${sectionKey}-${panelKey}-${document.querySelectorAll(".admin-panel-content").length + 1}`;
-
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.className = "admin-panel-toggle";
-      toggle.setAttribute("aria-controls", body.id);
-
-      const label = document.createElement("span");
-      label.className = "admin-panel-toggle-label";
-      label.textContent = title;
-
-      const mark = document.createElement("span");
-      mark.className = "admin-panel-toggle-mark";
-      mark.setAttribute("aria-hidden", "true");
-
-      toggle.append(label, mark);
-      titleHeading.replaceChildren(toggle);
-
-      while (header.nextSibling) body.append(header.nextSibling);
-      panel.append(body);
-
-      let expanded = false;
-      try {
-        expanded = localStorage.getItem(storageKey) !== "closed";
-      } catch (_) {}
-
-      const setExpanded = (value, persist = true) => {
-        expanded = value;
-        panel.classList.toggle("is-expanded", expanded);
-        toggle.setAttribute("aria-expanded", String(expanded));
-        body.hidden = !expanded;
-
-        if (persist) {
-          try {
-            localStorage.setItem(storageKey, expanded ? "open" : "closed");
-          } catch (_) {}
-        }
-      };
-
-      toggle.addEventListener("click", () => setExpanded(!expanded));
-      setExpanded(expanded, false);
-      panel.dataset.disclosureReady = "true";
-    });
-  };
-
-  attachPanels();
-
-  if (!window.eisAdminPanelObserver) {
-    window.eisAdminPanelObserver = new MutationObserver(records => {
-      records.forEach(record => {
-        record.addedNodes.forEach(node => {
-          if (node.nodeType === Node.ELEMENT_NODE) attachPanels(node);
-        });
-      });
-    });
-
-    window.eisAdminPanelObserver.observe(
-      document.querySelector(".admin-content") || document.body,
-      { childList: true, subtree: true }
-    );
-  }
-}
-
-
 function setupArewaSmartPanel() {
     const accountButton = $("arewa-account-check");
     const catalogButton = $("arewa-catalog-check");
@@ -1206,7 +1116,6 @@ if (!isSuperAdmin) {
 }
 
 updateAdminIdentity();
-setupAdminPanelDisclosures();
 updateDate();
 setupNavigation();
 setupServiceImageManager();
