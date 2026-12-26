@@ -623,6 +623,13 @@ function bindDigits() {
             const key = button.dataset.pinKey;
             if (/^\d$/.test(key) && activeInput.value.length < 4) {
                 activeInput.value += key;
+                if (
+                    activeInput.id === "eis-pin-new" &&
+                    activeInput.value.length === 4
+                ) {
+                    const confirmInput = document.getElementById("eis-pin-confirm");
+                    if (confirmInput) activate(confirmInput);
+                }
             } else if (key === "backspace") {
                 activeInput.value = activeInput.value.slice(0, -1);
             } else if (key === "clear") {
