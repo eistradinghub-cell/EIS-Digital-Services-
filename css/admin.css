@@ -255,7 +255,7 @@
     color: #ffffff;
 
     box-shadow:
-        0 5px 15px rgba(40,100,232,0.2);
+        0 5px 15px rgba(22,133,122,0.20);
 }
 
 .admin-page .sidebar-icon {
@@ -434,7 +434,7 @@
 
     z-index: 100;
 
-    box-shadow: 0 2px 8px rgba(16,28,54,0.02);
+    box-shadow: 0 2px 8px rgba(20,39,78,0.02);
 }
 
 .admin-page .admin-topbar-left,
@@ -681,7 +681,7 @@
     background: var(--admin-blue-hover);
 
     box-shadow:
-        0 4px 12px rgba(40,100,232,0.18);
+        0 4px 12px rgba(22,133,122,0.18);
 
     transform: translateY(-1px);
 }
@@ -741,7 +741,7 @@
     transform: translateY(-3px);
 
     box-shadow:
-        0 9px 24px rgba(16,28,54,0.07);
+        0 9px 24px rgba(20,39,78,0.07);
 }
 
 .admin-page .stat-card-top {
@@ -1333,7 +1333,7 @@
     outline: none;
 
     box-shadow:
-        0 0 0 3px rgba(40,100,232,0.09);
+        0 0 0 3px rgba(22,133,122,0.09);
 }
 
 .admin-page #add-service-form .admin-primary-button {
@@ -2222,7 +2222,7 @@
     border-left: 4px solid #16a887;
     border-radius: 12px;
     background: #fff;
-    box-shadow: 0 3px 12px rgba(16, 28, 54, .045);
+    box-shadow: 0 3px 12px rgba(20,39,78, .045);
 }
 
 .admin-page .admin-application-card:nth-child(3n + 2) {
@@ -3253,7 +3253,7 @@
 .admin-page .admin-chat-heading-separator { color: #b5bfce; }
 .admin-page .admin-chat-tools { display: grid; grid-template-columns: minmax(0, 1fr) 145px; gap: 8px; margin-bottom: 13px; }
 .admin-page .admin-chat-tools input, .admin-page .admin-chat-tools select { width: 100%; min-width: 0; height: 39px; padding: 0 10px; border: 1px solid var(--admin-border); border-radius: 8px; background: #fff; color: var(--admin-text); font-size: 10px; }
-.admin-page .admin-chat-tools input:focus, .admin-page .admin-chat-tools select:focus { outline: none; border-color: var(--admin-blue); box-shadow: 0 0 0 3px rgba(40,100,232,.08); }
+.admin-page .admin-chat-tools input:focus, .admin-page .admin-chat-tools select:focus { outline: none; border-color: var(--admin-blue); box-shadow: 0 0 0 3px rgba(22,133,122,0.08); }
 .admin-page .admin-conversation-item { align-items: center; gap: 10px; }
 .admin-page .conversation-avatar { width: 36px; height: 36px; display: grid; place-items: center; font-size: 11px; font-weight: 750; }
 .admin-page .conversation-info { display: flex; flex-direction: column; gap: 4px; text-align: left; }
@@ -3512,7 +3512,7 @@
 .admin-page .admin-chat-header .admin-chat-export-button { margin-left: auto; flex-shrink: 0; min-height: 36px; padding: 8px 12px; font-size: 10px; }
 .admin-page .admin-chat-export-button:disabled { opacity: .45; cursor: not-allowed; }
 .admin-page .chat-conversation-activity { display: block; margin-top: 4px; color: #8793a4; font-size: 9px; line-height: 1.4; overflow-wrap: anywhere; }
-.admin-page .chat-attachment-link a { display: inline-flex; padding: 5px 8px; border-radius: 6px; background: rgba(40,100,232,.08); color: #2455a6; font-weight: 650; text-decoration: none; }
+.admin-page .chat-attachment-link a { display: inline-flex; padding: 5px 8px; border-radius: 6px; background: rgba(22,133,122,0.08); color: var(--admin-blue); font-weight: 650; text-decoration: none; }
 @media (max-width: 760px) {
  .admin-page .admin-chat-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
  .admin-page .admin-chat-search-wrap { grid-column: 1 / -1; }
