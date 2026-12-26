@@ -60,8 +60,8 @@ function addStyles() {
         .eis-pin-brand img {
             display: block;
             flex: 0 0 auto;
-            width: 46px;
-            height: 46px;
+            width: 34px;
+            height: 34px;
             object-fit: contain;
             object-position: center;
         }
