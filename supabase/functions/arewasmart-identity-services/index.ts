@@ -619,7 +619,12 @@ Deno.serve(async(req:Request)=>{
       const identityField=isNinIdentitySlip?"nin":"bvn";
       const identityLabel=isNinIdentitySlip?"NIN":"BVN";
       let verified:any;
-      try { verified=await providerFetch(verifyPath,token,"POST",{[identityField]:value,ref:"EIS-"+requestId+"-VERIFY"}); }
+      const verificationBody:any={[identityField]:value};
+      // Arewa Smart documents only the identity number for V1 /nin/verify and /bvn/verify.
+      // Sending the optional merchant ref to these V1 endpoints can trigger provider-side
+      // errors after a wallet debit. Keep the ref only for the documented NIN V2 endpoint.
+      if(isVnin) verificationBody.ref="EIS-"+requestId+"-VERIFY";
+      try { verified=await providerFetch(verifyPath,token,"POST",verificationBody); }
       catch { await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null); return reply({success:true,pending:true,status:"unknown",message:identityLabel+" verification response is uncertain. Do not submit again; contact support if the status does not update."},202,origin); }
       const vpRaw=verified.payload;
       const vpData=vpRaw?.data&&typeof vpRaw.data==="object"?vpRaw.data:{};
