@@ -244,7 +244,7 @@ Deno.serve(async (request: Request) => {
         return json({ error: "A valid verification request is required." }, 400, origin);
       }
       const requestLookup = await supabaseRest(
-        `wallet_verification_requests?id=eq.${encodeURIComponent(requestId)}&select=id,status,service_type,charged_amount,created_at`,
+        `wallet_verification_requests?id=eq.${encodeURIComponent(requestId)}&select=id,status,service_type,charged_amount,created_at,result_data_path,result_storage_path`,
         serviceRoleKey
       );
       const requestRows = await readJson(requestLookup);
@@ -274,6 +274,15 @@ Deno.serve(async (request: Request) => {
       if (action === "admin_complete") {
         const providerCost = Number(body?.provider_cost);
         const providerReference = String(body?.provider_reference || "").trim().slice(0, 160);
+        const serviceType = String(targetRequest.service_type || "");
+        const isSlip = ["nin_slip", "bvn_slip"].includes(serviceType);
+        if (!targetRequest.result_data_path || (isSlip && !targetRequest.result_storage_path)) {
+          return json({
+            error: isSlip
+              ? "This slip cannot be marked complete until the provider PDF has been securely saved to the customer's verification record."
+              : "This request cannot be marked complete until the provider result has been securely saved."
+          }, 409, origin);
+        }
         if (!Number.isFinite(providerCost) || providerCost < 0 || providerCost > Number(targetRequest.charged_amount)) {
           return json({ error: "Enter a valid provider cost that does not exceed the customer charge." }, 400, origin);
         }
