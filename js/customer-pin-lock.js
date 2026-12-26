@@ -2,6 +2,7 @@ import { supabase } from "./supabase.js";
 
 const STYLE_ID = "eis-customer-pin-lock-styles";
 const OVERLAY_ID = "eis-customer-pin-lock";
+const PIN_SESSION_PREFIX = "eis-customer-pin-session:";
 let unlocked = false;
 let starting = false;
 let resolveUnlock = null;
@@ -452,7 +453,33 @@ async function invoke(action, payload = {}) {
         throw new Error(detail || error.message || "Security service is temporarily unavailable.");
     }
     if (data?.error) throw new Error(data.error);
+    if (data?.unlockToken && window.__eisPinUserId) {
+        try {
+            sessionStorage.setItem(
+                PIN_SESSION_PREFIX + window.__eisPinUserId,
+                data.unlockToken
+            );
+        } catch { /* If browser storage is unavailable, require PIN again. */ }
+    }
     return data || {};
+}
+
+function getPinSessionToken() {
+    try {
+        return sessionStorage.getItem(
+            PIN_SESSION_PREFIX + window.__eisPinUserId
+        ) || "";
+    } catch {
+        return "";
+    }
+}
+
+function clearPinSessionToken() {
+    try {
+        sessionStorage.removeItem(
+            PIN_SESSION_PREFIX + window.__eisPinUserId
+        );
+    } catch { /* Storage may be unavailable or disabled. */ }
 }
 
 function unlockDashboard() {
@@ -663,7 +690,13 @@ async function startLock() {
             return true;
         }
 
-        const status = await invoke("status");
+        const unlockToken = getPinSessionToken();
+        const status = await invoke("status", { unlockToken });
+        if (status.sessionUnlocked) {
+            unlockDashboard();
+            return true;
+        }
+        if (unlockToken) clearPinSessionToken();
         if (status.pinConfigured) renderUnlock();
         else renderSetup();
         return false;
@@ -689,6 +722,9 @@ export async function initializeCustomerPinLock(user) {
     if (!user?.id) return false;
     window.__eisPinUserId = user.id;
     unlocked = false;
+    supabase.auth.onAuthStateChange(event => {
+        if (event === "SIGNED_OUT") clearPinSessionToken();
+    });
     addStyles();
     document.documentElement.classList.add("eis-pin-pending");
     const gate = new Promise(resolve => { resolveUnlock = resolve; });
