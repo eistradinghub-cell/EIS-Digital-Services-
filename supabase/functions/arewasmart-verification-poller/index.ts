@@ -338,10 +338,10 @@ Deno.serve(async (request: Request) => {
       const activeCodes = new Set(priceRows.filter(item =>
         item?.is_active === true || /available|active/i.test(String(item?.status || ""))
       ).map(item => String(item?.code ?? item?.field_code ?? "")).filter(Boolean));
-      const requiredCodes = ["V105","801","800","45","002","005","S701","S702","S703","S704","S705","S706","S707","S708","610","V606","600","V600"];
+      const requiredCodes = ["605","801","800","45","002","005","S701","S702","S703","S704","S705","S706","S707","S708","610","V606","600","V600"];
       const serviceAvailability = Object.fromEntries(requiredCodes.map(code => [code, activeCodes.has(code)]));
       const trackedPrices = priceRows
-        .filter(item => ["V105","45","002","005","610","V606","600","V600","801","800"].includes(String(item?.code ?? item?.field_code ?? "")))
+        .filter(item => ["605","45","002","005","610","V606","600","V600","801","800"].includes(String(item?.code ?? item?.field_code ?? "")))
         .map(item => ({
           code: String(item.code ?? item.field_code),
           name: String(item.name ?? item.service ?? ""),
