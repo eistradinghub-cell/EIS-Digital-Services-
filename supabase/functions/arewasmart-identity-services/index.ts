@@ -568,6 +568,26 @@ Deno.serve(async(req:Request)=>{
     const totalEstimatedCost=providerCost+verificationCost;
     if(totalEstimatedCost>retail) return reply({error:"This service is temporarily unavailable because its EIS price does not cover the current provider charges. No wallet debit was made."},409,origin);
     const reqHash=await hmac(token,user.id+"|"+serviceId+"|"+config.kind+"|"+value+"|"+reference);
+    // If a previous slip request for the same identity is unresolved, never
+    // submit it to Arewa again: the provider may already have debited its wallet
+    // even when its HTTP response was lost or returned a server error.
+    if(config.slip) {
+      const priorLookup=await rest(
+        "wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+
+        "&service_id=eq."+encodeURIComponent(serviceId)+
+        "&request_hash=eq."+encodeURIComponent(reqHash)+
+        "&status=in.(processing,unknown)&select=id,status,progress_message,created_at"+
+        "&order=created_at.desc&limit=1",
+        serviceKey
+      );
+      if(!priorLookup.ok) return reply({error:"EIS could not safely check for an earlier unresolved request. No new provider request was submitted."},503,origin);
+      const priorRows=await readJson(priorLookup);
+      const prior=Array.isArray(priorRows)?priorRows[0]:null;
+      if(prior) return reply({
+        success:true,pending:true,existing:true,status:"unknown",request_id:prior.id,
+        message:"A previous request for this same identity is still being reconciled. It will not be submitted again, to prevent another provider debit."
+      },202,origin);
+    }
     let reservation:any;
     try{reservation=await rpc("wallet_reserve_verification",{p_user_id:user.id,p_service_id:serviceId,p_service_type:config.kind,p_idempotency_key:idem,p_request_hash:reqHash,p_amount:retail},serviceKey);}
     catch(e){const m=String((e as Error)?.message||"");if(m.includes("INSUFFICIENT_WALLET_BALANCE"))return reply({error:"Your EIS wallet balance is insufficient."},402,origin);return reply({error:"Could not reserve your EIS wallet balance."},500,origin);}
