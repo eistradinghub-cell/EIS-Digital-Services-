@@ -619,8 +619,42 @@ Deno.serve(async(req:Request)=>{
       const identityField=isNinIdentitySlip?"nin":"bvn";
       const identityLabel=isNinIdentitySlip?"NIN":"BVN";
       let verified:any;
-      try { verified=await providerFetch(verifyPath,token,"POST",{[identityField]:value,ref:"EIS-"+requestId+"-VERIFY"}); }
-      catch { await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null); return reply({success:true,pending:true,status:"unknown",message:identityLabel+" verification response is uncertain. Do not submit again; contact support if the status does not update."},202,origin); }
+      // Persist a merchant-side reference before contacting Arewa Smart. If the
+      // provider debits its wallet but returns HTTP 5xx or the connection drops,
+      // support can reconcile the attempt without submitting it a second time.
+      const verificationMerchantRef="EIS-"+requestId+"-VERIFY";
+      const trackingSaved=await rest(
+        "wallet_verification_requests?id=eq."+encodeURIComponent(requestId),
+        serviceKey,
+        "PATCH",
+        {
+          provider_name:"Arewa Smart",
+          provider_transaction_ref:verificationMerchantRef,
+          last_provider_status:"identity_verification_submitting",
+          progress_message:"EIS is submitting your identity verification to Arewa Smart.",
+          updated_at:new Date().toISOString()
+        }
+      ).catch(()=>null);
+      if(!trackingSaved?.ok) {
+        try {
+          await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"provider_tracking_reference_not_saved"},serviceKey);
+          return reply({success:false,refunded:true,status:"failed",error:"EIS could not safely save the provider tracking reference. Your wallet charge was reversed before the provider request was sent."},503,origin);
+        } catch {
+          await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+          return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"EIS could not confirm the provider tracking record. This request is held for support review; do not submit it again."},202,origin);
+        }
+      }
+      try {
+        verified=await providerFetch(verifyPath,token,"POST",{[identityField]:value,ref:verificationMerchantRef});
+      } catch {
+        await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+        await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+          last_provider_status:"identity_verification_transport_uncertain",
+          progress_message:"The connection to Arewa Smart was interrupted after submission. EIS saved the merchant reference for reconciliation; do not submit again.",
+          updated_at:new Date().toISOString()
+        }).catch(()=>null);
+        return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:identityLabel+" verification response is uncertain. EIS saved the provider reference for reconciliation; do not submit again."},202,origin);
+      }
       const vpRaw=verified.payload;
       const vpData=vpRaw?.data&&typeof vpRaw.data==="object"?vpRaw.data:{};
       const vd=vpData?.data&&typeof vpData.data==="object"?vpData.data:vpData;
@@ -642,16 +676,24 @@ Deno.serve(async(req:Request)=>{
           await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:identityField+"_verification_failed"},serviceKey);
           return reply({success:false,refunded:true,status:"failed",error:String(vpRaw?.message||vpData?.message||identityLabel+" verification failed. Your wallet charge was reversed.")},422,origin);
         }
+        const providerMessage=String(vpRaw?.message||vpData?.message||"").replace(/[\\r\\n\\t]+/g," ").slice(0,200);
         console.warn("Arewa Smart identity verification response was not conclusive",{
           identity_type:identityField,
           http_status:verified.response.status,
           provider_status:providerStatus||null,
           provider_code:vpRaw?.code??vpData?.code??null,
+          provider_message:providerMessage||null,
+          merchant_reference:verificationMerchantRef,
           payload_keys:vpRaw&&typeof vpRaw==="object"?Object.keys(vpRaw):[],
           data_keys:vd&&typeof vd==="object"?Object.keys(vd):[]
         });
         await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
-        return reply({success:true,pending:true,status:"unknown",message:"Arewa Smart has not confirmed the "+identityLabel+" verification result. Do not submit again."},202,origin);
+        await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+          last_provider_status:"provider_http_"+String(verified.response.status),
+          progress_message:"Arewa Smart did not confirm the "+identityLabel+" verification (HTTP "+String(verified.response.status)+"). EIS saved the merchant reference for provider reconciliation; do not submit again.",
+          updated_at:new Date().toISOString()
+        }).catch(()=>null);
+        return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart has not confirmed the "+identityLabel+" verification. EIS saved the provider reference for reconciliation; do not submit again."},202,origin);
       }
       if(returnedIdentity && !isVnin && returnedIdentity!==value) {
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:identityField+"_identity_mismatch"},serviceKey);
