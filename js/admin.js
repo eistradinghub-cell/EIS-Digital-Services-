@@ -1197,6 +1197,7 @@ if (!isSuperAdmin) {
 updateAdminIdentity();
 updateDate();
 setupNavigation();
+setupAdminNavigationSearch();
 setupServiceImageManager();
 setupCategoryImageManager();
 setupSidebar();
@@ -3988,6 +3989,59 @@ button.addEventListener("click", () => {
 openSection(button.dataset.openSection);
 });
 });
+}
+
+
+function setupAdminNavigationSearch() {
+    const input = $("admin-nav-search");
+    const empty = $("admin-nav-search-empty");
+    if (!input) return;
+
+    const links = [...document.querySelectorAll(".admin-sidebar-nav .sidebar-link")];
+    const normalize = value => String(value || "").toLocaleLowerCase().trim();
+
+    const applyFilter = () => {
+        const query = normalize(input.value);
+        let visible = 0;
+        links.forEach(link => {
+            const matches = !query || normalize(link.textContent).includes(query);
+            link.hidden = !matches;
+            if (matches) visible += 1;
+        });
+        document.querySelectorAll(".admin-sidebar-nav").forEach(group => {
+            const hasVisible = [...group.querySelectorAll(".sidebar-link")].some(link => !link.hidden);
+            const heading = group.previousElementSibling;
+            group.hidden = !hasVisible;
+            if (heading?.classList.contains("sidebar-section-title")) heading.hidden = !hasVisible;
+        });
+        if (empty) empty.hidden = visible > 0 || !query;
+    };
+
+    input.addEventListener("input", applyFilter);
+    input.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            input.value = "";
+            applyFilter();
+            input.blur();
+        }
+        if (event.key === "Enter") {
+            const first = links.find(link => !link.hidden);
+            if (first) {
+                first.click();
+                input.value = "";
+                applyFilter();
+                input.blur();
+            }
+        }
+    });
+
+    document.addEventListener("keydown", event => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+            event.preventDefault();
+            input.focus();
+            input.select();
+        }
+    });
 }
 
 function setupSidebar() {
