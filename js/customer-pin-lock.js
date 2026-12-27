@@ -137,6 +137,7 @@ function addStyles() {
         .eis-pin-input.is-pin-active {
             border-color: #16857a;
             box-shadow: 0 0 0 2px rgba(22, 133, 122, .10);
+            caret-color: #16857a;
         }
         .eis-pin-input.eis-pin-password {
             margin-bottom: 15px;
@@ -661,14 +662,23 @@ function bindDigits() {
     };
 
     pinInputs.forEach(input => {
-        input.readOnly = true;
+        input.readOnly = false;
         input.setAttribute("inputmode", "none");
+        input.addEventListener("keydown", event => {
+            if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") event.preventDefault();
+        });
         input.setAttribute("autocomplete", "off");
         input.addEventListener("focus", () => activate(input));
         input.addEventListener("click", () => activate(input));
     });
 
-    if (pinInputs.length) activate(pinInputs[0]);
+    if (pinInputs.length) {
+        activate(pinInputs[0]);
+        if (!overlay.querySelector("#eis-pin-account-password")) {
+            pinInputs[0].focus({ preventScroll: true });
+            pinInputs[0].setSelectionRange(0, 0);
+        }
+    }
 
     overlay.querySelectorAll("[data-pin-key]").forEach(button => {
         button.addEventListener("click", () => {
