@@ -1,0 +1,213 @@
+/* EIS Admin — restrained, conventional business-software finish.
+   Removes decorative effects without changing layout, controls or application behavior. */
+body.admin-page {
+  --eis-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --eis-admin-radius: 8px;
+  --eis-admin-shadow: 0 1px 2px rgba(20, 39, 78, .035);
+  font-family: var(--eis-font-family) !important;
+  -webkit-font-smoothing: auto !important;
+  text-rendering: auto !important;
+}
+body.admin-page :not(svg):not(svg *) {
+  font-family: var(--eis-font-family) !important;
+}
+
+/* Plain, solid surfaces instead of glass or decorative depth. */
+body.admin-page .site-header.global-admin-header,
+body.admin-page .global-admin-header,
+body.admin-page .admin-topbar {
+  background: #fff !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-bottom: 1px solid #dfe6e4 !important;
+}
+body.admin-page .admin-sidebar {
+  background: #142d4e !important;
+  box-shadow: none !important;
+}
+body.admin-page .admin-panel,
+body.admin-page .admin-section .admin-panel,
+body.admin-page .marketplace-admin-card,
+body.admin-page .admin-stat-card,
+body.admin-page .admin-report-stat,
+body.admin-page .admin-overview-card,
+body.admin-page .admin-settings-card,
+body.admin-page .admin-security-item,
+body.admin-page .admin-setting-item,
+body.admin-page .service-name-category-card,
+body.admin-page .service-availability-panel,
+body.admin-page .service-name-editor,
+body.admin-page .service-image-manager,
+body.admin-page .sa-wallet-card,
+body.admin-page .sa-wallet-balance-card,
+body.admin-page .sa-wallet-summary-card {
+  border: 1px solid #dfe6e4 !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  background-image: none !important;
+  box-shadow: var(--eis-admin-shadow) !important;
+}
+
+/* Realistic type hierarchy: normal tracking and moderate weights. */
+body.admin-page .admin-page-heading h1,
+body.admin-page .admin-page-heading h2 {
+  color: #142d4e !important;
+  font-weight: 650 !important;
+  letter-spacing: normal !important;
+  line-height: 1.3 !important;
+}
+body.admin-page .admin-page-heading p,
+body.admin-page .admin-panel-header p {
+  color: #687783 !important;
+  font-size: 13px !important;
+  letter-spacing: normal !important;
+  line-height: 1.5 !important;
+}
+body.admin-page .admin-panel-header h2,
+body.admin-page .admin-panel-header h3,
+body.admin-page .admin-panel-header h4,
+body.admin-page .service-availability-panel-head h2,
+body.admin-page .service-availability-panel-head h3 {
+  color: #253b49 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: normal !important;
+}
+body.admin-page .admin-eyebrow,
+body.admin-page .sidebar-section-title,
+body.admin-page .service-availability-eyebrow,
+body.admin-page .service-availability-overline {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: .02em !important;
+  text-transform: none !important;
+}
+
+/* Keep navigation clear and functional; avoid glow, glass and oversized active states. */
+body.admin-page .sidebar-link {
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  transition: background-color .14s ease, color .14s ease !important;
+}
+body.admin-page .sidebar-link.active {
+  background: #1d4968 !important;
+  border-color: #2c5d78 !important;
+  box-shadow: inset 3px 0 0 #70b7a9 !important;
+}
+body.admin-page .sidebar-link:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* Static cards: no floating, scaling or animated shadow on hover. */
+body.admin-page .admin-stat-card,
+body.admin-page .admin-report-stat,
+body.admin-page .admin-overview-card,
+body.admin-page .admin-settings-card,
+body.admin-page .admin-security-item,
+body.admin-page .admin-setting-item,
+body.admin-page .service-name-category-card,
+body.admin-page .marketplace-admin-card {
+  transform: none !important;
+  transition: border-color .14s ease !important;
+}
+body.admin-page .admin-stat-card:hover,
+body.admin-page .admin-report-stat:hover,
+body.admin-page .admin-overview-card:hover,
+body.admin-page .admin-settings-card:hover,
+body.admin-page .admin-security-item:hover,
+body.admin-page .admin-setting-item:hover,
+body.admin-page .service-name-category-card:hover,
+body.admin-page .marketplace-admin-card:hover {
+  transform: none !important;
+  box-shadow: var(--eis-admin-shadow) !important;
+  border-color: #cbd8d4 !important;
+}
+
+/* Controls look like standard business software, not floating call-to-action tiles. */
+body.admin-page .admin-section button,
+body.admin-page .admin-primary-button,
+body.admin-page .admin-secondary-button,
+body.admin-page .admin-danger-button,
+body.admin-page .admin-section-back,
+body.admin-page .service-availability-refresh,
+body.admin-page .service-image-actions button,
+body.admin-page .maintenance-mode-actions button {
+  min-height: 37px;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+  letter-spacing: normal !important;
+  transform: none !important;
+  transition: background-color .14s ease, border-color .14s ease, color .14s ease !important;
+}
+body.admin-page .admin-section button:hover,
+body.admin-page .admin-primary-button:hover,
+body.admin-page .admin-secondary-button:hover,
+body.admin-page .admin-danger-button:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+body.admin-page .admin-section input:not([type=checkbox]):not([type=radio]),
+body.admin-page .admin-section select,
+body.admin-page .admin-section textarea {
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+/* Less ornamental panel construction and status chips. */
+body.admin-page .admin-panel-header {
+  border-bottom: 1px solid #e9eeec !important;
+  background: #fff !important;
+}
+body.admin-page .admin-panel-content { background: #fff !important; }
+body.admin-page .admin-recent-status,
+body.admin-page .admin-result-count,
+body.admin-page .marketplace-status,
+body.admin-page .sidebar-badge {
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+body.admin-page .admin-section {
+  animation: none !important;
+}
+body.admin-page .admin-stat-card h2,
+body.admin-page .admin-report-stat strong {
+  letter-spacing: normal !important;
+  font-weight: 650 !important;
+}
+body.admin-page .stat-icon {
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+/* Keep mobile spacing practical; no decorative scaling or hover movement. */
+@media (max-width: 760px) {
+  body.admin-page .admin-panel,
+  body.admin-page .admin-stat-card,
+  body.admin-page .admin-report-stat,
+  body.admin-page .admin-overview-card,
+  body.admin-page .admin-settings-card,
+  body.admin-page .admin-security-item,
+  body.admin-page .admin-setting-item,
+  body.admin-page .service-name-category-card,
+  body.admin-page .marketplace-admin-card {
+    border-radius: 7px !important;
+  }
+  body.admin-page .admin-page-heading h1,
+  body.admin-page .admin-page-heading h2 {
+    font-size: 21px !important;
+    letter-spacing: normal !important;
+  }
+  body.admin-page .admin-panel-header h2,
+  body.admin-page .admin-panel-header h3,
+  body.admin-page .admin-panel-header h4 { font-size: 14px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.admin-page *, body.admin-page *::before, body.admin-page *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
