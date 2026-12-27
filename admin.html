@@ -13,7 +13,7 @@
                 const allowed = new Set([
                     "overview", "marketplace", "applications", "payments", "reports",
                     "customers", "customer-care", "prices", "broadcast",
-                    "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates", "category-images", "service-names", "service-availability"
+                    "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates", "category-images", "service-names", "service-availability", "super-admin-wallet"
                 ]);
                 const hashMatch = window.location.hash.match(/^#admin\/([a-z-]+)$/);
                 const hashSection = hashMatch ? hashMatch[1] : "";
@@ -49,6 +49,7 @@
         html[data-admin-restore-section="account-security"] .admin-page #section-account-security,
         html[data-admin-restore-section="partnership"] .admin-page #section-partnership,
         html[data-admin-restore-section="service-availability"] .admin-page #section-service-availability,
+        html[data-admin-restore-section="super-admin-wallet"] .admin-page #section-super-admin-wallet,
         html[data-admin-restore-section="site-settings"] .admin-page #section-site-settings,
         html[data-admin-restore-section="verification-templates"] .admin-page #section-verification-templates,
         html[data-admin-restore-section="category-images"] .admin-page #section-category-images,
