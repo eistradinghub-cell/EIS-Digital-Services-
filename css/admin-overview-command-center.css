@@ -20,3 +20,10 @@ body.admin-page .overview-attention-more{margin:0;padding:11px 20px;border-top:1
 @media(max-width:760px){body.admin-page .overview-attention-header{align-items:flex-start}body.admin-page .overview-attention-actions{width:100%;justify-content:space-between}body.admin-page .overview-attention-row{grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:12px 14px}body.admin-page .overview-attention-row time{grid-column:1;white-space:normal}body.admin-page .overview-attention-status{grid-column:2;grid-row:1/span 2;white-space:normal;text-align:center}}
 @media(max-width:380px){body.admin-page .overview-attention-row{grid-template-columns:minmax(0,1fr)}body.admin-page .overview-attention-status{grid-column:1;grid-row:auto;justify-self:start}body.admin-page .overview-attention-row time{grid-column:1}}
 body.admin-page .overview-attention-status.is-processing{border-color:#d9e5ec;background:#f1f6f9;color:#426477}
+
+/* Compact, native date sorting control for the verification review list. */
+body.admin-page .overview-attention-sort-label{color:#687a80;font-size:11px;font-weight:600;white-space:nowrap}
+body.admin-page .overview-attention-sort{min-height:34px;max-width:190px;padding:6px 28px 6px 9px;border:1px solid #dce5e2;border-radius:5px;background:#fff;color:#344a50;font:inherit;font-size:12px;}
+body.admin-page .overview-attention-sort:focus{outline:2px solid rgba(22,133,122,.2);outline-offset:1px;border-color:#16857a}
+@media(max-width:760px){body.admin-page .overview-attention-sort-label{margin-left:auto}body.admin-page .overview-attention-sort{max-width:170px}}
+@media(max-width:380px){body.admin-page .overview-attention-actions{justify-content:flex-start}body.admin-page .overview-attention-sort-label{margin-left:0}}
