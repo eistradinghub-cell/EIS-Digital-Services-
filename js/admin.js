@@ -433,7 +433,9 @@ async function runArewaSmartCheck(action) {
             : "Checking the provider account securely...";
         feedback.hidden = false;
     }
-    if (status) {
+    // The catalog is a separate read-only lookup; it must not change
+    // the wallet/pricing connection state shown in the main card.
+    if (!isCatalog && status) {
         status.textContent = "Checking";
         status.dataset.state = "checking";
     }
@@ -585,7 +587,7 @@ async function runArewaSmartCheck(action) {
         }
     } catch (error) {
         console.error("Arewa Smart diagnostic failed:", error);
-        if (status) {
+        if (!isCatalog && status) {
             status.textContent = "Check failed";
             status.dataset.state = "error";
         }
