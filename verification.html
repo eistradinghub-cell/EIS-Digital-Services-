@@ -542,6 +542,7 @@ $("page-title").textContent = type === "tin" ? "TIN Verification" : type === "ca
 $("page-copy").textContent = type === "tin" ? "Verify an individual or corporate 10-digit Tax Identification Number (TIN) through EIS Digital Services. The service fee is taken from your EIS wallet." : type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
 
 let currentUser = null;
+let currentProfileRole = "customer";
 let serviceCardImageSettings = {};
 let serviceCardImagesLoaded = false;
 let serviceDisplayNames = {};
@@ -1758,22 +1759,28 @@ function renderVerificationServiceOptions(services = [], providerAvailability = 
       container.append(button);
       return;
     }
+    const superAdminPriceMissing = currentProfileRole === "super_admin" && service.superAdminPriceEnabled !== true;
     const price = document.createElement("span");
-    price.textContent = currency(service.price);
+    price.textContent = superAdminPriceMissing ? "Price not set" : currency(service.price);
     const providerKnown = providerAvailability !== null;
     const providerUnavailable = providerKnown && providerAvailability[config.name] === false;
     const eisUnavailable = service.is_enabled === false;
     note.textContent = eisUnavailable
       ? "Temporarily Unavailable from EIS"
-      : providerUnavailable
-        ? (providerAvailabilityReasons[config.name] || "Temporarily unavailable")
-        : config.description;
+      : superAdminPriceMissing
+        ? "Set your private wallet charge in Admin → Super Admin Wallet"
+        : providerUnavailable
+          ? (providerAvailabilityReasons[config.name] || "Temporarily unavailable")
+          : config.description;
     const artwork = serviceCardArtwork(config.name, service.id);
     if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
     button.append(title, note, price);
     if (eisUnavailable) {
       button.disabled = true;
       button.title = "Temporarily Unavailable from EIS";
+    } else if (superAdminPriceMissing) {
+      button.disabled = true;
+      button.title = "Set and enable your Super Admin wallet charge in Admin.";
     } else if (!providerKnown) {
       button.disabled = true;
       button.title = "Preparing secure provider availability";
@@ -1798,6 +1805,14 @@ async function initialize() {
   }
   currentUser = user;
   setupWalletBalanceVisibility();
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profileError || !profile?.role) {
+    $("service-options").textContent = "Your account permissions could not be confirmed. Refresh the page and try again.";
+    return;
+  }
+  currentProfileRole = String(profile.role).toLowerCase();
 
   // Load the current service artwork settings before rendering any service card.
   // This prevents legacy/default images from flashing while Supabase is still
@@ -1833,7 +1848,26 @@ async function initialize() {
     serviceCardImagesLoaded = true;
   }
 
-  const services = !serviceError && Array.isArray(data) ? data : [];
+  let services = !serviceError && Array.isArray(data) ? data : [];
+  if (currentProfileRole === "super_admin" && !serviceError) {
+    const { data: privatePrices, error: privatePriceError } = await supabase
+      .from("super_admin_service_prices")
+      .select("service_id,charge_amount,is_enabled");
+    if (privatePriceError) {
+      $("service-options").textContent = "Your private Super Admin service prices could not be loaded. Refresh and try again.";
+      return;
+    }
+    const priceMap = new Map((Array.isArray(privatePrices) ? privatePrices : []).map(row => [String(row.service_id), row]));
+    services = services.map(service => {
+      const price = priceMap.get(String(service.id));
+      const active = price?.is_enabled === true && Number(price?.charge_amount) > 0;
+      return {
+        ...service,
+        price: active ? Number(price.charge_amount) : null,
+        superAdminPriceEnabled: active
+      };
+    });
+  }
 
   // Render once the current Supabase artwork mapping is ready. Provider status
   // is applied in a second pass and never replaces the selected card images.
