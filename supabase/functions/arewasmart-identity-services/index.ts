@@ -587,6 +587,7 @@ Deno.serve(async(req:Request)=>{
       const m=String((e as Error)?.message||"");
       if(m.includes("INSUFFICIENT_WALLET_BALANCE"))return reply({error:"Your EIS wallet balance is insufficient."},402,origin);
       if(m.includes("SUPER_ADMIN_SERVICE_PRICE_NOT_CONFIGURED"))return reply({error:"Set and enable this service's Super Admin wallet charge in Admin → Super Admin Wallet before submitting."},409,origin);
+      if(m.includes("SERVICE_DISABLED"))return reply({error:"Temporarily Unavailable from EIS."},403,origin);
       return reply({error:"Could not reserve your EIS wallet balance."},500,origin);
     }
     const requestId=String(reservation?.request_id||""); if(!requestId)return reply({error:"Wallet reservation could not be confirmed."},500,origin);
