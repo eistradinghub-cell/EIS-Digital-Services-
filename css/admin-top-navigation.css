@@ -2,7 +2,7 @@
    Keep the four primary actions in a balanced, predictable reading order. */
 @media (max-width: 760px) {
     body.admin-page {
-        --eis-admin-global-header-height: 154px;
+        --eis-admin-global-header-height: 198px;
     }
 
     body.admin-page .global-admin-header-inner {
@@ -44,11 +44,21 @@
         white-space: nowrap !important;
     }
 
-    /* Logout follows Admin in the second row instead of spanning the whole row. */
-    body.admin-page .global-admin-nav #admin-top-logout {
+    /* Keep the three navigation destinations together; put Logout alone below them. */
+    body.admin-page .global-admin-nav > a {
         grid-column: auto !important;
         grid-row: auto !important;
+    }
+
+    body.admin-page .global-admin-nav > a[href*="admin"] {
+        grid-column: 1 / -1 !important;
+    }
+
+    body.admin-page .global-admin-nav #admin-top-logout {
+        grid-column: 1 / -1 !important;
+        grid-row: auto !important;
         justify-self: stretch !important;
+        margin-top: 2px !important;
     }
 
     /* Prevent the second sticky bar from covering the taller two-row nav. */
@@ -70,6 +80,6 @@
     }
 
     body.admin-page {
-        --eis-admin-global-header-height: 148px;
+        --eis-admin-global-header-height: 190px;
     }
 }
