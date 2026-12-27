@@ -1,0 +1,254 @@
+/* EIS Admin navigation — the single authoritative source for the complete top header.
+   Do not add Admin header/navigation rules to inline styles or other stylesheets. */
+body.admin-page > .global-admin-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 4000 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: rgba(255,255,255,.97) !important;
+  border-bottom: 1px solid #e2e9e7 !important;
+  box-shadow: 0 2px 9px rgba(25,48,55,.045) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+}
+body.admin-page .global-admin-header-inner {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) auto !important;
+  grid-template-rows: 44px 42px !important;
+  align-items: center !important;
+  gap: 6px 12px !important;
+  width: 100% !important;
+  max-width: 1480px !important;
+  min-height: 0 !important;
+  margin: 0 auto !important;
+  padding: 7px 24px 8px !important;
+  box-sizing: border-box !important;
+}
+body.admin-page .global-admin-brand {
+  display: flex !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  align-items: center !important;
+  justify-self: start !important;
+  min-width: 0 !important;
+  gap: 7px !important;
+  color: #173b4b !important;
+  font: 750 17px/1.1 Inter,"Segoe UI",Arial,sans-serif !important;
+  text-decoration: none !important;
+}
+body.admin-page .global-admin-brand small {
+  display: block !important;
+  color: #647782 !important;
+  font-size: 10px !important;
+  font-weight: 550 !important;
+}
+body.admin-page .global-admin-notice-area {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  justify-self: end !important;
+  position: relative !important;
+}
+body.admin-page .global-admin-notice-button {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  border: 1px solid #e2e9e7 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #31534f !important;
+  box-shadow: 0 1px 3px rgba(25,48,55,.04) !important;
+  cursor: pointer !important;
+}
+body.admin-page .global-admin-notice-count {
+  position: absolute !important;
+  top: -5px !important;
+  right: -5px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 4px !important;
+  border: 2px solid #fff !important;
+  border-radius: 20px !important;
+  background: #e33145 !important;
+  color: #fff !important;
+  font-size: 10px !important;
+  display: none;
+  place-items: center !important;
+}
+body.admin-page .global-admin-notice-dropdown {
+  position: absolute !important;
+  top: 50px !important;
+  right: 0 !important;
+  width: min(350px,88vw) !important;
+  max-height: 390px !important;
+  overflow: auto !important;
+  padding: 15px !important;
+  background: #fff !important;
+  border: 1px solid #e2e9e7 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 14px 34px rgba(20,39,78,.12) !important;
+  display: none;
+}
+body.admin-page .global-admin-notice-dropdown.open { display: block !important; }
+body.admin-page .global-admin-notice-dropdown h3 {
+  margin: 0 0 10px !important;
+  color: #173b4b !important;
+  font-size: 15px !important;
+}
+body.admin-page .global-admin-notice-item {
+  padding: 10px 0 !important;
+  border-bottom: 1px solid #edf1f8 !important;
+}
+body.admin-page .global-admin-notice-item:last-child { border-bottom: 0 !important; }
+body.admin-page .global-admin-notice-item strong {
+  display: block !important;
+  color: #174b91 !important;
+  font-size: 13px !important;
+  margin-bottom: 4px !important;
+}
+body.admin-page .global-admin-notice-item p {
+  margin: 0 !important;
+  color: #536b8d !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+  overflow-wrap: anywhere !important;
+}
+body.admin-page .global-admin-notice-item time {
+  display: block !important;
+  margin-top: 5px !important;
+  color: #8495ad !important;
+  font-size: 10px !important;
+}
+
+/* The four actions share one grid definition and one card definition. */
+body.admin-page .global-admin-nav {
+  display: grid !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+  grid-template-rows: 42px !important;
+  grid-auto-flow: row !important;
+  align-items: stretch !important;
+  gap: 7px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+body.admin-page .global-admin-nav > a,
+body.admin-page .global-admin-nav > button {
+  display: flex !important;
+  grid-row: 1 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  justify-self: stretch !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 6px 3px !important;
+  border: 1px solid #dce7e5 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #52616b !important;
+  font: 650 12px/1.15 Inter,"Segoe UI",Arial,sans-serif !important;
+  letter-spacing: -.1px !important;
+  text-align: center !important;
+  text-decoration: none !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background-color .16s ease,color .16s ease,border-color .16s ease !important;
+}
+body.admin-page .global-admin-nav > :nth-child(1) { grid-column: 1 !important; }
+body.admin-page .global-admin-nav > :nth-child(2) { grid-column: 2 !important; }
+body.admin-page .global-admin-nav > :nth-child(3) { grid-column: 3 !important; }
+body.admin-page .global-admin-nav > :nth-child(4) { grid-column: 4 !important; }
+body.admin-page .global-admin-nav > a.active,
+body.admin-page .global-admin-nav > a[aria-current="page"] {
+  background: #edf6f4 !important;
+  border-color: #d8ebe6 !important;
+  color: #116b62 !important;
+  box-shadow: none !important;
+}
+body.admin-page .global-admin-nav > a:hover,
+body.admin-page .global-admin-nav > button:hover {
+  border-color: #c8ded8 !important;
+  background: #f3f7f6 !important;
+  color: #116b62 !important;
+}
+body.admin-page .global-admin-nav > a:focus-visible,
+body.admin-page .global-admin-nav > button:focus-visible {
+  outline: 3px solid rgba(22,133,122,.24) !important;
+  outline-offset: 2px !important;
+}
+body.admin-page .global-admin-nav > #admin-top-logout { color: #875b5b !important; }
+
+/* Keep the rest of the Admin shell aligned to the header height. */
+body.admin-page .admin-topbar {
+  position: relative !important;
+  top: auto !important;
+  z-index: auto !important;
+}
+@media (min-width: 761px) {
+  body.admin-page .admin-sidebar {
+    top: 106px !important;
+    height: calc(100vh - 106px) !important;
+  }
+  body.admin-page .admin-content { min-height: calc(100vh - 106px); }
+}
+@media (max-width: 760px) {
+  body.admin-page .global-admin-header-inner {
+    grid-template-rows: 40px 40px !important;
+    gap: 6px 9px !important;
+    padding: 6px 12px 7px !important;
+  }
+  body.admin-page .global-admin-brand { font-size: 15px !important; }
+  body.admin-page .global-admin-brand small { font-size: 9px !important; }
+  body.admin-page .global-admin-notice-button {
+    width: 36px !important;
+    height: 36px !important;
+  }
+  body.admin-page .global-admin-nav {
+    grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+    grid-template-rows: 40px !important;
+    gap: 5px !important;
+  }
+  body.admin-page .global-admin-nav > a,
+  body.admin-page .global-admin-nav > button {
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 5px 2px !important;
+    border-radius: 9px !important;
+    font-size: clamp(9px,2.8vw,11px) !important;
+    letter-spacing: -.15px !important;
+  }
+  body.admin-page .admin-sidebar {
+    top: 99px !important;
+    height: calc(100dvh - 99px) !important;
+  }
+}
+@media (max-width: 370px) {
+  body.admin-page .global-admin-header-inner {
+    padding-inline: 8px !important;
+    gap: 5px 7px !important;
+  }
+  body.admin-page .global-admin-nav { gap: 4px !important; }
+  body.admin-page .global-admin-nav > a,
+  body.admin-page .global-admin-nav > button {
+    padding-inline: 1px !important;
+    font-size: 9px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.admin-page .global-admin-nav > a,
+  body.admin-page .global-admin-nav > button { transition: none !important; }
+}
