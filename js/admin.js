@@ -3620,11 +3620,11 @@ async function loadSuperAdminWalletPricing() {
         const sign = item.direction === "credit" ? "+" : "−";
         const rawDescription = String(item.description || "");
         const displayDescription = rawDescription === "Super Admin demo wallet deposit"
-          ? "Wallet deposit"
+          ? "Wallet top-up"
           : rawDescription === "Super Admin demo wallet balance reduction"
-            ? "Wallet balance adjustment"
+            ? "Wallet adjustment"
             : rawDescription;
-        return '<div class="sa-history-row"><div><strong>' + escapeHTML(displayDescription || item.entry_type || "Wallet activity") + '</strong><small>' + escapeHTML(dateText) + '</small></div><span class="sa-history-amount ' + (item.direction === "credit" ? "credit" : "debit") + '">' + sign + superAdminMoney(item.amount) + '</span></div>';
+        return '<article class="eis-wallet-transaction"><div class="eis-wallet-transaction-details"><strong>' + escapeHTML(displayDescription || item.entry_type || "Wallet transaction") + '</strong><time>' + escapeHTML(dateText) + '</time></div><strong class="eis-wallet-transaction-amount ' + (item.direction === "credit" ? "credit" : "debit") + '">' + sign + superAdminMoney(item.amount) + '</strong></article>';
       }).join("") : "<p>No wallet activity has been recorded yet.</p>";
     }
     if (feedback) feedback.textContent = "Loaded " + superAdminWalletServiceRows.length + " supported services. Prices are private to your Super Admin account.";
