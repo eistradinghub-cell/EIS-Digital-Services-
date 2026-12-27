@@ -76,6 +76,23 @@ function addStyles() {
             letter-spacing: .035em;
             overflow-wrap: anywhere;
         }
+        .eis-pin-security-icon {
+            display: grid;
+            flex: 0 0 40px;
+            width: 40px;
+            height: 40px;
+            margin-left: auto;
+            place-items: center;
+            border: 1px solid #cfe5e1;
+            border-radius: 10px;
+            background: #eef7f5;
+            color: #16857a;
+        }
+        .eis-pin-security-icon svg {
+            display: block;
+            width: 21px;
+            height: 21px;
+        }
         .eis-pin-shell h1 {
             margin: 0 0 7px;
             color: #1d3038;
@@ -392,7 +409,18 @@ function renderShell(title, description, content, footer = "") {
     const overlay = getOverlay();
     overlay.innerHTML = `
       <section class="eis-pin-shell">
-        <div class="eis-pin-brand"><img src="https://mbihyrbfeatcynspzune.supabase.co/storage/v1/object/public/site-assets/site-settings/logo/1796282335045-ffbc5af4-20d3-4557-9c03-cb40cd9d59bb.png" alt="EIS Digital Services logo" width="150" height="54" decoding="async"><span class="eis-pin-brand-name">EIS DIGITAL SERVICES</span></div>
+        <div class="eis-pin-brand">
+          <img src="https://mbihyrbfeatcynspzune.supabase.co/storage/v1/object/public/site-assets/site-settings/logo/1796282335045-ffbc5af4-20d3-4557-9c03-cb40cd9d59bb.png" alt="EIS Digital Services logo" width="150" height="54" decoding="async">
+          <span class="eis-pin-brand-name">EIS DIGITAL SERVICES</span>
+          <span class="eis-pin-security-icon" role="img" aria-label="Secure PIN protection" title="Secure PIN protection">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="4.5" y="10" width="15" height="11" rx="2.2" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M8 10V7.2a4 4 0 0 1 8 0V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="12" cy="15.4" r="1.25" fill="currentColor"/>
+              <path d="M12 16.7v1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+        </div>
         <h1>${title}</h1>
         <p class="eis-pin-copy">${description}</p>
         ${content}
