@@ -346,10 +346,6 @@ function setWalletStatus(message, type = "") {
     status.className = "eis-wallet-status" + (type ? " " + type : "");
 }
 
-function getWalletVisibilityStorageKey() {
-    return "eis_wallet_balance_visible:" + String(currentUser?.id || "guest");
-}
-
 function renderWalletBalance() {
     const balanceNode = $("eis-wallet-balance");
     const toggle = $("eis-wallet-visibility-toggle");
@@ -376,21 +372,12 @@ function renderWalletBalance() {
 
 function setupWalletBalanceVisibility() {
     const toggle = $("eis-wallet-visibility-toggle");
-    const storageKey = getWalletVisibilityStorageKey();
-    try {
-        const savedPreference = localStorage.getItem(storageKey);
-        walletBalanceVisible = savedPreference !== "false";
-    } catch (error) {
-        walletBalanceVisible = true;
-    }
+    // Privacy-first default: every page load starts masked. A customer may
+    // reveal the amount for the current session with the visibility control.
+    walletBalanceVisible = false;
     renderWalletBalance();
     toggle?.addEventListener("click", () => {
         walletBalanceVisible = !walletBalanceVisible;
-        try {
-            localStorage.setItem(storageKey, String(walletBalanceVisible));
-        } catch (error) {
-            // Keep the control working for this session if storage is unavailable.
-        }
         renderWalletBalance();
         const announcement = $("eis-wallet-visibility-announcement");
         if (announcement) {
