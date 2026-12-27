@@ -181,7 +181,8 @@ async function handleMaintenanceSession(request) {
     }
 
     const accessToken = String(body?.access_token || "");
-    if (!(await verifyCustomerSession(accessToken))) {
+    const authContext = await getAuthenticatedRole(accessToken);
+    if (!authContext.authenticated) {
         return new Response("Invalid session", { status: 401, headers });
     }
 
