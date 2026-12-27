@@ -63,7 +63,7 @@
    GLOBAL ADMIN HEADER
 ===================================================== */
 
-.admin-page .global-admin-header {
+.admin-page .eis-legacy-global-admin-header {
     position: sticky !important;
     top: 0 !important;
     z-index: 3000 !important;
@@ -80,7 +80,7 @@
     box-shadow: 0 2px 10px rgba(20,45,78,.045) !important;
 }
 
-.admin-page .global-admin-header-inner {
+.admin-page .eis-legacy-global-admin-header-inner {
     width: 100% !important;
     max-width: 1200px !important;
 
@@ -98,7 +98,7 @@
 
 /* BRAND */
 
-.admin-page .global-admin-brand {
+.admin-page .eis-legacy-global-admin-brand {
     grid-column: 1 !important;
     grid-row: 1 !important;
 
@@ -115,7 +115,7 @@
     text-decoration: none !important;
 }
 
-.admin-page .global-admin-brand small {
+.admin-page .eis-legacy-global-admin-brand small {
     display: block !important;
 
     margin-top: 2px !important;
@@ -128,7 +128,7 @@
 
 /* TOP NOTIFICATIONS */
 
-.admin-page .global-admin-notice-area {
+.admin-page .eis-legacy-global-admin-notice-area {
     grid-column: 2 !important;
     grid-row: 1 !important;
 
@@ -136,7 +136,7 @@
     justify-self: end !important;
 }
 
-.admin-page .global-admin-notice-button {
+.admin-page .eis-legacy-global-admin-notice-button {
     width: 40px !important;
     height: 40px !important;
 
@@ -158,13 +158,13 @@
     box-shadow: none !important;
 }
 
-.admin-page .global-admin-notice-button:hover {
+.admin-page .eis-legacy-global-admin-notice-button:hover {
     background: #EAF5F2 !important;
     border-color: #C9DFDA !important;
     color: #116B61 !important;
 }
 
-.admin-page .global-admin-notice-count {
+.admin-page .eis-legacy-global-admin-notice-count {
     position: absolute !important;
 
     top: -5px !important;
@@ -190,7 +190,7 @@
 
 /* NOTIFICATION DROPDOWN */
 
-.admin-page .global-admin-notice-dropdown {
+.admin-page .eis-legacy-global-admin-notice-dropdown {
     position: absolute !important;
 
     top: 49px !important;
@@ -213,30 +213,30 @@
     box-shadow: 0 12px 30px rgba(20,45,78,.12) !important;
 }
 
-.admin-page .global-admin-notice-dropdown h3 {
+.admin-page .eis-legacy-global-admin-notice-dropdown h3 {
     color: #142D4E !important;
     font-size: 15px !important;
 }
 
-.admin-page .global-admin-notice-item {
+.admin-page .eis-legacy-global-admin-notice-item {
     border-bottom: 1px solid #EDF1F2 !important;
 }
 
-.admin-page .global-admin-notice-item strong {
+.admin-page .eis-legacy-global-admin-notice-item strong {
     color: #142D4E !important;
 }
 
-.admin-page .global-admin-notice-item p {
+.admin-page .eis-legacy-global-admin-notice-item p {
     color: #687783 !important;
 }
 
-.admin-page .global-admin-notice-item time {
+.admin-page .eis-legacy-global-admin-notice-item time {
     color: #89949D !important;
 }
 
 /* TOP NAVIGATION */
 
-.admin-page .global-admin-nav {
+.admin-page .eis-legacy-global-admin-nav {
     grid-column: 3 !important;
     grid-row: 1 !important;
 
@@ -255,8 +255,8 @@
     margin: 0 !important;
 }
 
-.admin-page .global-admin-nav a,
-.admin-page .global-admin-nav button {
+.admin-page .eis-legacy-global-admin-nav a,
+.admin-page .eis-legacy-global-admin-nav button {
     min-width: 0 !important;
     min-height: 38px !important;
 
@@ -289,14 +289,14 @@
     transition: .2s ease !important;
 }
 
-.admin-page .global-admin-nav a:hover,
-.admin-page .global-admin-nav button:hover {
+.admin-page .eis-legacy-global-admin-nav a:hover,
+.admin-page .eis-legacy-global-admin-nav button:hover {
     background: #EAF5F2 !important;
     border-color: #C9DFDA !important;
     color: #116B61 !important;
 }
 
-.admin-page .global-admin-nav a.active {
+.admin-page .eis-legacy-global-admin-nav a.active {
     background: #168477 !important;
     border-color: #168477 !important;
     color: #ffffff !important;
@@ -961,23 +961,23 @@
         border-top-color: rgba(255,255,255,.12) !important;
     }
 
-    .admin-page .global-admin-header-inner {
+    .admin-page .eis-legacy-global-admin-header-inner {
         grid-template-columns: minmax(0,1fr) auto !important;
         padding: 9px 12px !important;
         gap: 8px 10px !important;
     }
 
-    .admin-page .global-admin-brand {
+    .admin-page .eis-legacy-global-admin-brand {
         grid-column: 1 !important;
         grid-row: 1 !important;
     }
 
-    .admin-page .global-admin-notice-area {
+    .admin-page .eis-legacy-global-admin-notice-area {
         grid-column: 2 !important;
         grid-row: 1 !important;
     }
 
-    .admin-page .global-admin-nav {
+    .admin-page .eis-legacy-global-admin-nav {
         grid-column: auto !important;
         grid-row: 2 !important;
 
@@ -990,8 +990,8 @@
         margin: 0 !important;
     }
 
-    .admin-page .global-admin-nav a,
-    .admin-page .global-admin-nav button {
+    .admin-page .eis-legacy-global-admin-nav a,
+    .admin-page .eis-legacy-global-admin-nav button {
         width: 100% !important;
         min-width: 0 !important;
         min-height: 42px !important;
@@ -1004,7 +1004,7 @@
         white-space: nowrap !important;
     }
 
-    .admin-page .global-admin-nav #admin-top-logout {
+    .admin-page .eis-legacy-global-admin-nav #admin-top-logout {
         grid-column: auto !important;
     }
 
@@ -1052,17 +1052,17 @@
 
 @media (max-width: 370px) {
 
-    .admin-page .global-admin-header-inner {
+    .admin-page .eis-legacy-global-admin-header-inner {
         padding-left: 8px !important;
         padding-right: 8px !important;
     }
 
-    .admin-page .global-admin-nav {
+    .admin-page .eis-legacy-global-admin-nav {
         gap: 5px !important;
     }
 
-    .admin-page .global-admin-nav a,
-    .admin-page .global-admin-nav button {
+    .admin-page .eis-legacy-global-admin-nav a,
+    .admin-page .eis-legacy-global-admin-nav button {
         min-height: 39px !important;
         padding: 6px 2px !important;
         font-size: 11px !important;
