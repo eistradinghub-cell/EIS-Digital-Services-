@@ -711,16 +711,11 @@ supabase.auth.onAuthStateChange((event, session) => {
     updateNavigation(session);
 
     // Keep the HttpOnly edge session aligned with Supabase login, refresh and logout.
-    if (event === "SIGNED_OUT") {
-        fetch("./api/auth/session", { method: "DELETE", credentials: "same-origin" }).catch(() => {});
-    } else if (session?.access_token) {
-        fetch("./api/auth/session", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ access_token: session.access_token })
-        }).catch(error => console.warn("Maintenance session sync failed:", error));
-    }
+    const sessionSync = event === "SIGNED_OUT"
+        ? syncMaintenanceSession(null)
+        : session?.access_token
+            ? syncMaintenanceSession(session)
+            : Promise.resolve();
 
     if (event === 'PASSWORD_RECOVERY' && session) {
         passwordRecoveryVerified = true;
@@ -737,7 +732,12 @@ supabase.auth.onAuthStateChange((event, session) => {
             return;
         }
 
-        goToDashboard();
+        sessionSync.then(() => {
+            goToDashboard();
+        }).catch(error => {
+            console.error("Maintenance session sync failed:", error);
+            showMessage("login-error", "Login succeeded, but the secure session could not be confirmed. Please try again.");
+        });
     }
 
     if (event === 'SIGNED_OUT') {
