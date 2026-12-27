@@ -1,5 +1,5 @@
 import { supabase } from "./supabase.js";
-import { initializeCustomerPinLock } from "./customer-pin-lock.js?v=12";
+import { initializeCustomerPinLock } from "./customer-pin-lock.js?v=13";
 
 /* =========================================
    EIS DIGITAL SERVICES
