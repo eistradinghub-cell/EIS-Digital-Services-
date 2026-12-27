@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>document.documentElement.classList.add("eis-dashboard-role-pending");</script>
 <link rel="stylesheet" href="css/page-transitions.css?v=2">
 <script src="js/page-transitions.js?v=1" defer></script>
 <meta charset="UTF-8">
@@ -2490,7 +2491,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     </div>
 </footer>
 
-<script type="module" src="js/dashboard.js?v=131"></script>
+<script type="module" src="js/dashboard.js?v=132"></script>
 
 
 
@@ -4272,6 +4273,29 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){
   .dashboard-page .nav-links .btn,.dashboard-page .nav-links #nav-logout,
   .dashboard-page .notification-button,.dashboard-page .account-settings-button{transition:none!important}
+}
+</style>
+
+
+<style id="eis-dashboard-admin-nav-stability">
+/* Keep the Admin Panel slot reserved while the verified role is loading.
+   This prevents the Logout button and the mobile navigation grid from
+   shifting when an admin account is confirmed after refresh. */
+html.eis-dashboard-role-pending .dashboard-page .nav-links #nav-admin{
+  display:inline-flex!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+@media(max-width:700px){
+  html.eis-dashboard-role-pending .dashboard-page .nav-links{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  }
+  html.eis-dashboard-role-pending .dashboard-page .nav-links #nav-admin{
+    grid-column:3!important;
+  }
+  html.eis-dashboard-role-pending .dashboard-page .nav-links #nav-logout{
+    grid-column:4!important;
+  }
 }
 </style>
 
