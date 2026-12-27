@@ -1,0 +1,123 @@
+/* Final, single source of truth for the four Admin-page top navigation cards.
+   This file is loaded after legacy inline and shared navigation rules so the
+   Logout ID rule cannot force the fourth card onto a separate row. */
+body.admin-page .global-admin-header-inner {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-rows: 44px 42px !important;
+    align-items: center !important;
+    gap: 6px 12px !important;
+    box-sizing: border-box !important;
+}
+body.admin-page .global-admin-nav {
+    display: grid !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: 42px !important;
+    grid-auto-flow: row !important;
+    align-items: stretch !important;
+    gap: 7px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+body.admin-page .global-admin-nav > a,
+body.admin-page .global-admin-nav > button {
+    display: flex !important;
+    grid-row: 1 !important;
+    align-self: stretch !important;
+    justify-self: stretch !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    margin: 0 !important;
+    padding: 6px 3px !important;
+    border: 1px solid #dce7e5 !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    color: #203b49 !important;
+    font: 650 12px/1.15 Inter, "Segoe UI", Arial, sans-serif !important;
+    letter-spacing: -.1px !important;
+    text-align: center !important;
+    text-decoration: none !important;
+    text-transform: none !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    box-shadow: none !important;
+}
+body.admin-page .global-admin-nav > :nth-child(1) { grid-column: 1 !important; }
+body.admin-page .global-admin-nav > :nth-child(2) { grid-column: 2 !important; }
+body.admin-page .global-admin-nav > :nth-child(3) { grid-column: 3 !important; }
+body.admin-page .global-admin-nav > :nth-child(4),
+body.admin-page .global-admin-nav > #admin-top-logout {
+    grid-column: 4 !important;
+    grid-row: 1 !important;
+    align-self: stretch !important;
+    justify-self: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 42px !important;
+    min-height: 42px !important;
+}
+body.admin-page .global-admin-nav > a.active,
+body.admin-page .global-admin-nav > a[aria-current="page"] {
+    background: #16857a !important;
+    border-color: #16857a !important;
+    color: #fff !important;
+    box-shadow: 0 3px 9px rgba(22,133,122,.16) !important;
+}
+body.admin-page .global-admin-nav > a:hover,
+body.admin-page .global-admin-nav > button:hover {
+    border-color: #9bc9c2 !important;
+    background: #f2f8f6 !important;
+    color: #126d64 !important;
+}
+body.admin-page .global-admin-nav > a.active:hover,
+body.admin-page .global-admin-nav > a[aria-current="page"]:hover {
+    background: #16857a !important;
+    color: #fff !important;
+}
+@media (max-width: 760px) {
+    body.admin-page .global-admin-header-inner {
+        grid-template-rows: 40px 40px !important;
+        gap: 6px 9px !important;
+        padding: 6px 12px 7px !important;
+    }
+    body.admin-page .global-admin-nav {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-template-rows: 40px !important;
+        gap: 5px !important;
+    }
+    body.admin-page .global-admin-nav > a,
+    body.admin-page .global-admin-nav > button,
+    body.admin-page .global-admin-nav > #admin-top-logout {
+        height: 40px !important;
+        min-height: 40px !important;
+        padding: 5px 2px !important;
+        border-radius: 9px !important;
+        font-size: clamp(9px, 2.8vw, 11px) !important;
+        letter-spacing: -.15px !important;
+    }
+}
+@media (max-width: 370px) {
+    body.admin-page .global-admin-header-inner {
+        padding-right: 8px !important;
+        padding-left: 8px !important;
+        gap: 5px 7px !important;
+    }
+    body.admin-page .global-admin-nav { gap: 4px !important; }
+    body.admin-page .global-admin-nav > a,
+    body.admin-page .global-admin-nav > button,
+    body.admin-page .global-admin-nav > #admin-top-logout {
+        padding-right: 1px !important;
+        padding-left: 1px !important;
+        font-size: 9px !important;
+    }
+}
