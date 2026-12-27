@@ -148,7 +148,7 @@ function addStyles() {
         }
         .eis-pin-keypad-hint {
             margin: 0 0 8px;
-            color: #687789;
+            color: #68777d;
             font-size: 11px;
             font-weight: 500;
             line-height: 1.4;
@@ -209,7 +209,7 @@ function addStyles() {
             box-shadow: none;
             transition: background-color .14s ease, border-color .14s ease;
         }
-        .eis-pin-primary:hover { border-color: #116d65; background: #116d65; }
+        .eis-pin-primary:hover { border-color: #116c63; background: #116c63; }
         .eis-pin-primary:disabled { opacity: .65; cursor: wait; }
         .eis-pin-link {
             display: block;
@@ -248,7 +248,7 @@ function addStyles() {
             margin-top: 10px;
             border: 0;
             background: transparent;
-            color: #66778a;
+            color: #116c63;
             font-size: 12px;
             font-weight: 600;
             cursor: pointer;
