@@ -315,32 +315,31 @@ function addStyles() {
             position: relative;
             overflow: hidden;
             margin: 2px -8px 0;
-            padding: 23px 14px 19px;
+            padding: 28px 18px 21px;
             border: 1px solid #dcebe7;
             border-radius: 13px;
             background: linear-gradient(180deg, #ffffff 0%, #f5faf8 100%);
             text-align: center;
             animation: eis-pin-success-enter .65s ease-out both;
         }
-        .eis-pin-success::before {
-            content: "";
-            position: absolute;
-            inset: 0 0 auto;
-            height: 3px;
-            background: linear-gradient(90deg, #16857a, #80b9ae 55%, #d5e9e4);
+        .eis-pin-success-close {
+            position: absolute; top: 9px; right: 9px; display: grid;
+            width: 32px; height: 32px; place-items: center; padding: 0;
+            border: 1px solid #e2eae8; border-radius: 50%; background: #fff;
+            color: #68777d; font: 400 22px/1 Arial, sans-serif; cursor: pointer;
+            transition: background-color .18s ease, color .18s ease, border-color .18s ease;
         }
+        .eis-pin-success-close:hover { background: #f1f7f5; border-color: #cfe4de; color: #116c63; }
+        .eis-pin-success-close:focus-visible { outline: 2px solid rgba(22, 133, 122, .45); outline-offset: 2px; }
         .eis-pin-success-mark {
-            display: grid;
-            width: 58px;
-            height: 58px;
-            margin: 0 auto 15px;
-            place-items: center;
-            border: 1px solid #cfe4de;
-            border-radius: 50%;
-            background: #eef7f5;
-            color: #16857a;
+            display: grid; width: 62px; height: 62px; margin: 0 auto 15px;
+            place-items: center; border: 1px solid #cfe4de; border-radius: 50%;
+            background: #eef7f5; color: #16857a;
+            animation: eis-pin-check-pop .55s cubic-bezier(.2,.8,.2,1) both;
         }
-        .eis-pin-success-mark svg { display: block; width: 29px; height: 29px; }
+        .eis-pin-success-mark svg { display: block; width: 34px; height: 34px; overflow: visible; }
+        .eis-pin-success-mark circle { stroke-dasharray: 132; stroke-dashoffset: 132; animation: eis-pin-check-circle .65s ease-out .12s forwards; }
+        .eis-pin-success-mark path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: eis-pin-check-draw .38s ease-out .62s forwards; }
         .eis-pin-success-title {
             margin: 0 0 7px;
             color: #14274e;
@@ -366,9 +365,17 @@ function addStyles() {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
         }
+        @keyframes eis-pin-check-pop {
+            0% { opacity: 0; transform: scale(.72); }
+            65% { opacity: 1; transform: scale(1.08); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes eis-pin-check-circle { to { stroke-dashoffset: 0; } }
+        @keyframes eis-pin-check-draw { to { stroke-dashoffset: 0; } }
         @media (prefers-reduced-motion: reduce) {
-            .eis-pin-input, .eis-pin-key, .eis-pin-primary { transition: none; }
-            .eis-pin-success { animation: none; opacity: 1; transform: none; }
+            .eis-pin-input, .eis-pin-key, .eis-pin-primary, .eis-pin-success-close { transition: none; }
+            .eis-pin-success, .eis-pin-success-mark { animation: none; opacity: 1; transform: none; }
+            .eis-pin-success-mark circle, .eis-pin-success-mark path { animation: none; stroke-dashoffset: 0; }
         }
     `;
     document.head.appendChild(style);
@@ -423,6 +430,7 @@ function showPinCreationSuccess() {
         "Account created successfully",
         "Welcome to EIS Digital Services. Your account is ready to use.",
         `<div class="eis-pin-success" role="status" aria-live="polite">
+          <button class="eis-pin-success-close" id="eis-pin-success-close" type="button" aria-label="Close success message" title="Close">×</button>
           <div class="eis-pin-success-mark" aria-hidden="true">
             <svg viewBox="0 0 48 48" fill="none">
               <circle cx="24" cy="24" r="21" stroke="currentColor" stroke-width="2.2" />
@@ -435,7 +443,12 @@ function showPinCreationSuccess() {
         </div>`,
         "Your PIN is private. Keep it safe and do not share it."
     );
-    return new Promise(resolve => window.setTimeout(resolve, 6000));
+    return new Promise(resolve => {
+        const closeButton = document.getElementById("eis-pin-success-close");
+        if (!closeButton) return;
+        closeButton.focus({ preventScroll: true });
+        closeButton.addEventListener("click", () => resolve(), { once: true });
+    });
 }
 
 function digitsOnly(input) {
