@@ -583,7 +583,12 @@ Deno.serve(async(req:Request)=>{
     // request remains in history for reconciliation; provider charges may repeat.
     let reservation:any;
     try{reservation=await rpc("wallet_reserve_verification",{p_user_id:user.id,p_service_id:serviceId,p_service_type:config.kind,p_idempotency_key:idem,p_request_hash:reqHash,p_amount:retail},serviceKey);}
-    catch(e){const m=String((e as Error)?.message||"");if(m.includes("INSUFFICIENT_WALLET_BALANCE"))return reply({error:"Your EIS wallet balance is insufficient."},402,origin);return reply({error:"Could not reserve your EIS wallet balance."},500,origin);}
+    catch(e){
+      const m=String((e as Error)?.message||"");
+      if(m.includes("INSUFFICIENT_WALLET_BALANCE"))return reply({error:"Your EIS wallet balance is insufficient."},402,origin);
+      if(m.includes("SUPER_ADMIN_SERVICE_PRICE_NOT_CONFIGURED"))return reply({error:"Set and enable this service's Super Admin wallet charge in Admin → Super Admin Wallet before submitting."},409,origin);
+      return reply({error:"Could not reserve your EIS wallet balance."},500,origin);
+    }
     const requestId=String(reservation?.request_id||""); if(!requestId)return reply({error:"Wallet reservation could not be confirmed."},500,origin);
     if(reservation.existing) {
       if(reservation.status==="failed")return reply({success:false,refunded:true,status:"failed",message:"This request previously failed and its wallet charge was reversed. Start a new request to try again."},200,origin);
@@ -804,7 +809,7 @@ Deno.serve(async(req:Request)=>{
       const saved=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",patch).catch(()=>null);
       if(!saved?.ok){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart accepted the request. EIS is retrying the tracking record; do not submit again."},202,origin);}
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
-      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:String(d.comment||d.response||p.message||"Your request has been accepted and is processing. EIS will check Arewa Smart automatically; do not submit again.")},202,origin);
+      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:Number(reservation.charged_amount),message:String(d.comment||d.response||p.message||"Your request has been accepted and is processing. EIS will check Arewa Smart automatically; do not submit again.")},202,origin);
     }
     if(config.async && !["completed","success","successful","approved","resolved","true"].includes(String(d.status||"").toLowerCase())) {
       const trackingService=["nin_ipe","nin_personalisation"].includes(config.kind);
@@ -816,7 +821,7 @@ Deno.serve(async(req:Request)=>{
       const saved=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",patch).catch(()=>null);
       if(!saved?.ok){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Your request is awaiting provider confirmation. EIS will retry status tracking; do not submit again."},202,origin);}
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
-      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:String(d.comment||d.response||p.message||"Your request is accepted but awaiting final provider confirmation. Do not submit again.")},202,origin);
+      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:Number(reservation.charged_amount),message:String(d.comment||d.response||p.message||"Your request is accepted but awaiting final provider confirmation. Do not submit again.")},202,origin);
     }
     let providerPdf:any;
     try { providerPdf=extractProviderPdf(p); }
@@ -865,7 +870,7 @@ Deno.serve(async(req:Request)=>{
       }
       await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{provider_reference:ref||reference||null,provider_name:"Arewa Smart",progress_message:"Arewa Smart completed the request. EIS is saving the result securely before releasing it."}).catch(()=>null);
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
-      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:retail,message:"Your provider result is ready. EIS is saving it securely; do not submit again."},202,origin);
+      return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:Number(reservation.charged_amount),message:"Your provider result is ready. EIS is saving it securely; do not submit again."},202,origin);
     }
     // Persist the provider reference before wallet settlement. If settlement
     // fails after a provider debit, admins can still reconcile the original call.
@@ -894,7 +899,7 @@ Deno.serve(async(req:Request)=>{
     }
     return reply({
       success:true,verified:true,status:"succeeded",request_id:requestId,
-      charged_amount:retail,wallet_charged:reservation.wallet_charged!==false,
+      charged_amount:Number(reservation.charged_amount),wallet_charged:reservation.wallet_charged!==false,
       result_data_path:stored.dataPath,result_storage_path:stored.pdfPath,result_filename:stored.filename,
       data:resultData
     },200,origin);
