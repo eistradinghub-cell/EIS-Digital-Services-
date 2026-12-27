@@ -3556,35 +3556,27 @@ async function loadSuperAdminWalletPricing() {
   const feedback = $("sa-wallet-price-feedback");
   const history = $("sa-wallet-history");
   if (!rowsNode) return;
-  rowsNode.innerHTML = '<tr><td colspan="4">Loading supported services…</td></tr>';
-  if (feedback) feedback.textContent = "Loading your private service prices…";
+  rowsNode.innerHTML = '<tr><td colspan="2">Loading service catalogue…</td></tr>';
+  if (feedback) feedback.textContent = "Loading the same service prices shown to customer accounts…";
   try {
-    const [serviceResult, priceResult, sessionResult] = await Promise.all([
-      supabase.from("services").select("id,name,price").in("name", Object.keys(SUPER_ADMIN_SERVICE_TYPES)).order("name"),
-      supabase.from("super_admin_service_prices").select("service_id,service_type,charge_amount,is_enabled,updated_at"),
+    const [serviceResult, sessionResult] = await Promise.all([
+      supabase.from("services").select("id,name,price,is_enabled").in("name", Object.keys(SUPER_ADMIN_SERVICE_TYPES)).order("name"),
       supabase.auth.getSession()
     ]);
     if (serviceResult.error) throw serviceResult.error;
-    if (priceResult.error) throw priceResult.error;
     superAdminWalletServiceRows = Array.isArray(serviceResult.data) ? serviceResult.data : [];
-    const priceMap = new Map((Array.isArray(priceResult.data) ? priceResult.data : []).map(row => [String(row.service_id), row]));
-    const configured = [...priceMap.values()].filter(row => Number(row.charge_amount) > 0);
-    const enabled = configured.filter(row => row.is_enabled === true);
-    if ($("sa-wallet-configured-count")) $("sa-wallet-configured-count").textContent = String(configured.length) + " / " + String(superAdminWalletServiceRows.length);
-    if ($("sa-wallet-enabled-count")) $("sa-wallet-enabled-count").textContent = String(enabled.length) + " active service prices";
+    const priced = superAdminWalletServiceRows.filter(service => Number(service.price) > 0);
+    if ($("sa-wallet-configured-count")) $("sa-wallet-configured-count").textContent = String(priced.length) + " / " + String(superAdminWalletServiceRows.length);
+    if ($("sa-wallet-enabled-count")) $("sa-wallet-enabled-count").textContent = "Shared EIS catalogue prices";
     if (!superAdminWalletServiceRows.length) {
-      rowsNode.innerHTML = '<tr><td colspan="4">No supported verification services were found in the service catalogue.</td></tr>';
+      rowsNode.innerHTML = '<tr><td colspan="2">No supported verification services were found in the service catalogue.</td></tr>';
     } else {
       rowsNode.innerHTML = superAdminWalletServiceRows.map(service => {
-        const price = priceMap.get(String(service.id)) || {};
-        const amount = price.charge_amount === null || price.charge_amount === undefined ? "" : String(price.charge_amount);
-        const active = price.is_enabled === true && Number(price.charge_amount) > 0;
         const type = SUPER_ADMIN_SERVICE_TYPES[service.name] || "";
+        const available = Number(service.price) > 0;
         return '<tr data-sa-service-row="' + escapeHTML(service.id) + '">' +
           '<td><span class="sa-service-name">' + escapeHTML(service.name) + '</span><span class="sa-service-type">' + escapeHTML(type.replaceAll("_"," ").toUpperCase()) + '</span></td>' +
-          '<td class="sa-catalog-price">' + superAdminMoney(service.price) + '</td>' +
-          '<td><input class="sa-price-input" type="number" min="0.01" max="5000000" step="0.01" inputmode="decimal" aria-label="Super Admin wallet charge for ' + escapeHTML(service.name) + '" data-sa-price="' + escapeHTML(service.id) + '" value="' + escapeHTML(amount) + '" placeholder="Enter amount"></td>' +
-          '<td><label class="sa-enabled-toggle"><input type="checkbox" data-sa-enabled="' + escapeHTML(service.id) + '"' + (active ? " checked" : "") + '> Enabled</label></td>' +
+          '<td class="sa-catalog-price">' + (available ? superAdminMoney(service.price) : "Price unavailable") + '</td>' +
           '</tr>';
       }).join("");
     }
@@ -3628,10 +3620,10 @@ async function loadSuperAdminWalletPricing() {
         return '<article class="eis-wallet-transaction"><div class="eis-wallet-transaction-details"><strong>' + escapeHTML(displayDescription || item.entry_type || "Wallet transaction") + '</strong><time>' + escapeHTML(dateText) + '</time></div><strong class="eis-wallet-transaction-amount ' + (item.direction === "credit" ? "credit" : "debit") + '">' + sign + superAdminMoney(item.amount) + '</strong></article>';
       }).join("") : "<p>No wallet activity has been recorded yet.</p>";
     }
-    if (feedback) feedback.textContent = "Loaded " + superAdminWalletServiceRows.length + " supported services. Prices are private to your Super Admin account.";
+    if (feedback) feedback.textContent = "Loaded " + superAdminWalletServiceRows.length + " supported services. Super Admin verification uses the same catalogue prices as customer accounts.";
   } catch (error) {
-    console.error("Super Admin wallet pricing load failed:", error);
-    if (feedback) feedback.textContent = "Could not load wallet pricing: " + (error.message || "Please refresh and try again.");
+    console.error("Super Admin wallet load failed:", error);
+    if (feedback) feedback.textContent = "Could not load wallet details: " + (error.message || "Please refresh and try again.");
     if (history) history.textContent = "Wallet activity is temporarily unavailable.";
     if ($("sa-wallet-balance")) $("sa-wallet-balance").textContent = "Unavailable";
   }
@@ -3729,62 +3721,6 @@ async function clearSuperAdminDemoBalance() {
   const clearButton = $("sa-demo-clear-balance");
   if (clearButton) { clearButton.disabled = true; clearButton.textContent = "Clearing…"; }
   await reduceSuperAdminDemoBalance(amount);
-}
-
-async function saveSuperAdminWalletPricing(event) {
-  event?.preventDefault();
-  if (String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
-    showNotice("Only the Super Admin can change these service charges.", "error");
-    return;
-  }
-  const button = $("sa-wallet-save-prices");
-  const feedback = $("sa-wallet-price-feedback");
-  const rows = [];
-  for (const service of superAdminWalletServiceRows) {
-    const id = String(service.id);
-    const input = document.querySelector('[data-sa-price="' + CSS.escape(id) + '"]');
-    const enabledInput = document.querySelector('[data-sa-enabled="' + CSS.escape(id) + '"]');
-    if (!input || !enabledInput) continue;
-    const raw = String(input.value || "").trim();
-    const amount = raw === "" ? null : Number(raw);
-    if (amount !== null && (!Number.isFinite(amount) || amount <= 0 || amount > 5000000)) {
-      if (feedback) feedback.textContent = "Enter a valid amount greater than ₦0 and not above ₦5,000,000 for " + service.name + ".";
-      input.focus();
-      return;
-    }
-    if (enabledInput.checked && amount === null) {
-      if (feedback) feedback.textContent = "Enter a price before enabling " + service.name + ".";
-      input.focus();
-      return;
-    }
-    rows.push({
-      service_id: id,
-      service_type: SUPER_ADMIN_SERVICE_TYPES[service.name],
-      charge_amount: amount,
-      is_enabled: enabledInput.checked && amount !== null,
-      updated_by: currentUser.id,
-      updated_at: new Date().toISOString()
-    });
-  }
-  if (!rows.length) {
-    if (feedback) feedback.textContent = "There are no supported services to save.";
-    return;
-  }
-  if (button) { button.disabled = true; button.textContent = "Saving…"; }
-  if (feedback) feedback.textContent = "Saving your private service charges…";
-  try {
-    const { error } = await supabase.from("super_admin_service_prices").upsert(rows, { onConflict: "service_id" });
-    if (error) throw error;
-    if (feedback) feedback.textContent = "Saved " + rows.length + " service prices. New Super Admin requests will use these charges.";
-    showNotice("Super Admin service charges saved successfully.");
-    await loadSuperAdminWalletPricing();
-  } catch (error) {
-    console.error("Super Admin service charge save failed:", error);
-    if (feedback) feedback.textContent = "Save failed: " + (error.message || "Please try again.");
-    showNotice("Could not save Super Admin service charges: " + (error.message || "Please try again."), "error");
-  } finally {
-    if (button) { button.disabled = false; button.textContent = "Save service charges"; }
-  }
 }
 
 let previousAdminSection = null;
@@ -4471,7 +4407,6 @@ refreshApplications
 );
 $("refresh-payments")?.addEventListener("click", refreshPayments);
 $("refresh-reports")?.addEventListener("click", loadReports);
-$("sa-wallet-pricing-form")?.addEventListener("submit", saveSuperAdminWalletPricing);
 $("sa-demo-deposit-form")?.addEventListener("submit", submitSuperAdminDemoDeposit);
 $("sa-demo-reduce-form")?.addEventListener("submit", (event) => { event.preventDefault(); reduceSuperAdminDemoBalance(); });
 $("sa-demo-clear-balance")?.addEventListener("click", clearSuperAdminDemoBalance);
