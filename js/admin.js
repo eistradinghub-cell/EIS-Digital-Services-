@@ -426,8 +426,13 @@ async function runArewaSmartCheck(action) {
             body: { action }
         });
         if (error) throw error;
-        if (!data || data.success === false) {
+        // Account diagnostics are useful even when only one provider endpoint fails.
+        // Do not discard successful wallet/pricing data because the sibling check failed.
+        if (!data || (isCatalog && data.success === false)) {
             throw new Error(data?.error || "The provider check did not complete.");
+        }
+        if (!isCatalog && !Array.isArray(data.checks)) {
+            throw new Error(data.error || "The provider returned an unexpected account-check response.");
         }
 
         if (isCatalog) {
@@ -441,10 +446,6 @@ async function runArewaSmartCheck(action) {
                 if (feedback) {
                     feedback.textContent = "Catalog endpoint responded. No customer request or transaction was submitted.";
                     feedback.hidden = false;
-                }
-                if (status) {
-                    status.textContent = "Catalog checked";
-                    status.dataset.state = "live";
                 }
                 return;
             }
@@ -474,10 +475,8 @@ async function runArewaSmartCheck(action) {
                     : "Catalog loaded, but S703 Premium NIN Slip was not found. No customer request or transaction was submitted.";
                 feedback.hidden = false;
             }
-            if (status) {
-                status.textContent = premiumItem ? "Catalog checked · S703 found" : "Catalog checked";
-                status.dataset.state = premiumItem ? "live" : "warning";
-            }
+            // Catalog availability is separate from account connectivity.
+            // Keep the main connection badge owned by the balance/prices check.
         } else {
             if (!Array.isArray(data.checks)) {
                 throw new Error("The provider returned an unexpected account-check response.");
@@ -535,10 +534,15 @@ async function runArewaSmartCheck(action) {
                 pricesList.hidden = false;
             }
 
-            const allOk = Boolean(wallet?.ok && prices?.ok);
+            const passedChecks = Number(Boolean(wallet?.ok)) + Number(Boolean(prices?.ok));
+            const allOk = passedChecks === 2;
             if (status) {
-                status.textContent = allOk ? "Connected" : "Partially connected";
-                status.dataset.state = allOk ? "live" : "warning";
+                status.textContent = allOk
+                    ? "Connected"
+                    : passedChecks === 1
+                        ? "Partially connected"
+                        : "Connection check failed";
+                status.dataset.state = allOk ? "live" : passedChecks === 1 ? "warning" : "error";
             }
             if (feedback) {
                 feedback.textContent = allOk
