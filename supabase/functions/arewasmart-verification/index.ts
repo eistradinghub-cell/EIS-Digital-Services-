@@ -439,6 +439,9 @@ Deno.serve(async (request: Request) => {
       if (message.includes("INSUFFICIENT_WALLET_BALANCE")) {
         return json({ error: "Your EIS wallet balance is insufficient for this service." }, 402, origin);
       }
+      if (message.includes("SUPER_ADMIN_SERVICE_PRICE_NOT_CONFIGURED")) {
+        return json({ error: "Set and enable this service's Super Admin wallet charge in Admin → Super Admin Wallet before submitting." }, 409, origin);
+      }
       if (message.includes("Idempotency key was reused")) {
         return json({ error: "This request reference was already used for different details. Start a new request." }, 409, origin);
       }
@@ -489,7 +492,7 @@ Deno.serve(async (request: Request) => {
       await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
       return json({
         success: true, pending: true, status: "unknown", request_id: requestId,
-        charged_amount: retailPrice,
+        charged_amount: Number(reservation.charged_amount),
         message: "The provider response is uncertain. Your request is being reconciled. Do not submit it again."
       }, 202, origin);
     }
@@ -506,7 +509,7 @@ Deno.serve(async (request: Request) => {
         await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
         return json({
           success: true, pending: true, status: "unknown", request_id: requestId,
-          charged_amount: retailPrice,
+          charged_amount: Number(reservation.charged_amount),
           message: "Arewa Smart could not confirm the result. Your request is under review. Do not submit it again."
         }, 202, origin);
       }
@@ -524,7 +527,7 @@ Deno.serve(async (request: Request) => {
       await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
       return json({
         success: true, pending: true, status: "unknown", request_id: requestId,
-        charged_amount: retailPrice,
+        charged_amount: Number(reservation.charged_amount),
         message: "The provider response needs reconciliation. Do not submit this request again."
       }, 202, origin);
     }
@@ -540,7 +543,7 @@ Deno.serve(async (request: Request) => {
       await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
       return json({
         success: true, pending: true, status: "unknown", request_id: requestId,
-        charged_amount: retailPrice,
+        charged_amount: Number(reservation.charged_amount),
         message: "The provider charge differs from the safe EIS price limit. Your request is under review. Do not submit it again."
       }, 202, origin);
     }
@@ -558,7 +561,7 @@ Deno.serve(async (request: Request) => {
       await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
       return json({
         success: true, pending: true, status: "unknown", request_id: requestId,
-        charged_amount: retailPrice,
+        charged_amount: Number(reservation.charged_amount),
         message: "The provider completed the verification. EIS is securely saving your result before releasing it. Do not submit again."
       }, 202, origin);
     }
@@ -582,7 +585,7 @@ Deno.serve(async (request: Request) => {
       await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
       return json({
         success: true, pending: true, status: "unknown", request_id: requestId,
-        charged_amount: retailPrice,
+        charged_amount: Number(reservation.charged_amount),
         message: "The provider completed the verification, but wallet settlement is being reconciled."
       }, 202, origin);
     }
@@ -593,7 +596,7 @@ Deno.serve(async (request: Request) => {
       verified: true,
       status: "succeeded",
       request_id: requestId,
-      charged_amount: retailPrice,
+      charged_amount: Number(reservation.charged_amount),
       provider_cost: actualCost,
       result_data_path: resultDataPath,
       data: providerPayload.data
