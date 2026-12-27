@@ -1,0 +1,289 @@
+/* EIS Admin — consistent card geometry for desktop, tablet and Android.
+   Presentation-only rules: existing section IDs, data bindings and actions remain unchanged. */
+body.admin-page {
+  --admin-card-border: #e1e9e6;
+  --admin-card-radius: 11px;
+  --admin-card-shadow: 0 2px 8px rgba(23, 49, 55, .045);
+  --admin-card-gap: 16px;
+  --admin-page-gutter: clamp(18px, 2.2vw, 32px);
+}
+
+/* One consistent outer rhythm across every Admin destination. */
+body.admin-page .admin-content {
+  padding-inline: var(--admin-page-gutter) !important;
+}
+body.admin-page .admin-section > .admin-panel,
+body.admin-page .admin-section .admin-panel {
+  min-width: 0;
+  border: 1px solid var(--admin-card-border) !important;
+  border-radius: var(--admin-card-radius) !important;
+  background: #fff !important;
+  box-shadow: var(--admin-card-shadow) !important;
+}
+body.admin-page .admin-section > .admin-panel {
+  margin-bottom: var(--admin-card-gap) !important;
+}
+body.admin-page .admin-panel-header {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px;
+  border-bottom: 1px solid #edf1ef;
+}
+body.admin-page .admin-panel-header > * { min-width: 0; }
+body.admin-page .admin-panel-header h3,
+body.admin-page .admin-panel-header h4 {
+  margin: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+body.admin-page .admin-panel-content {
+  min-width: 0;
+  padding: 18px;
+}
+body.admin-page .admin-panel-content > :last-child { margin-bottom: 0; }
+
+/* Equal, predictable card grids. */
+body.admin-page .admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+body.admin-page .admin-overview-grid,
+body.admin-page .overview-content-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+body.admin-page .admin-report-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+body.admin-page .admin-report-detail-grid,
+body.admin-page .admin-security-grid,
+body.admin-page .admin-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+body.admin-page .service-name-category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 14px;
+}
+body.admin-page .marketplace-products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+
+/* Consistent metric and management card sizing. */
+body.admin-page .admin-stat-card,
+body.admin-page .admin-report-stat,
+body.admin-page .admin-overview-card,
+body.admin-page .admin-settings-card,
+body.admin-page .service-name-category-card,
+body.admin-page .marketplace-admin-card {
+  min-width: 0;
+  height: 100%;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--admin-card-shadow);
+}
+body.admin-page .admin-stat-card,
+body.admin-page .admin-report-stat,
+body.admin-page .admin-overview-card,
+body.admin-page .admin-settings-card,
+body.admin-page .service-name-category-card {
+  padding: 17px;
+}
+body.admin-page .admin-stat-card h2,
+body.admin-page .admin-report-stat strong {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+body.admin-page .admin-app-item,
+body.admin-page .admin-payment-item,
+body.admin-page .admin-customer-item,
+body.admin-page .admin-staff-row {
+  min-width: 0;
+  border-radius: 9px;
+}
+body.admin-page .admin-app-item *,
+body.admin-page .admin-payment-item *,
+body.admin-page .admin-customer-item *,
+body.admin-page .admin-staff-row * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Forms and controls must shrink within their card, never widen the page. */
+body.admin-page .admin-form,
+body.admin-page .admin-form-grid,
+body.admin-page .marketplace-form-grid,
+body.admin-page .admin-settings-grid,
+body.admin-page .admin-security-grid {
+  min-width: 0;
+}
+body.admin-page .admin-form-group,
+body.admin-page .admin-form-group > *,
+body.admin-page .admin-settings-grid > *,
+body.admin-page .admin-security-grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
+body.admin-page .admin-panel input,
+body.admin-page .admin-panel select,
+body.admin-page .admin-panel textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+body.admin-page .admin-panel button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Wide data remains readable inside its own panel on narrow screens. */
+body.admin-page .admin-panel-content:has(> table),
+body.admin-page .admin-panel-content .table-responsive,
+body.admin-page .admin-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+body.admin-page .admin-panel-content table,
+body.admin-page .admin-table-wrap table {
+  min-width: 620px;
+}
+
+/* Large desktop: balanced columns and a little more breathing room. */
+@media (min-width: 1200px) {
+  body.admin-page .admin-content { max-width: 1600px; }
+  body.admin-page .admin-stats-grid,
+  body.admin-page .admin-report-summary-grid { gap: 16px; }
+  body.admin-page .admin-panel-content { padding: 20px; }
+}
+
+/* Tablet and compact laptop. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  body.admin-page .admin-stats-grid,
+  body.admin-page .admin-report-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.admin-page .admin-overview-grid,
+  body.admin-page .overview-content-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.admin-page .service-name-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.admin-page .admin-report-detail-grid,
+  body.admin-page .admin-security-grid,
+  body.admin-page .admin-settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Android / mobile: two compact metric cards per row, one column for
+   full-width operational panels, and no clipped content or horizontal page scroll. */
+@media (max-width: 760px) {
+  body.admin-page {
+    --admin-card-gap: 12px;
+    --admin-page-gutter: 13px;
+  }
+  body.admin-page .admin-content {
+    padding: 14px var(--admin-page-gutter) 28px !important;
+  }
+  body.admin-page .admin-page-heading {
+    gap: 9px;
+    margin-bottom: 15px !important;
+  }
+  body.admin-page .admin-page-heading h1 {
+    font-size: clamp(21px, 5.6vw, 25px);
+    line-height: 1.25;
+  }
+  body.admin-page .admin-panel-header {
+    min-height: 54px;
+    padding: 12px 13px;
+    gap: 8px;
+  }
+  body.admin-page .admin-panel-header h3,
+  body.admin-page .admin-panel-header h4 { font-size: 14px; }
+  body.admin-page .admin-panel-content { padding: 13px; }
+  body.admin-page .admin-stats-grid,
+  body.admin-page .admin-report-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  body.admin-page .admin-stat-card,
+  body.admin-page .admin-report-stat {
+    padding: 12px;
+    border-radius: 9px;
+  }
+  body.admin-page .admin-stat-card h2 { font-size: clamp(20px, 6vw, 24px); }
+  body.admin-page .admin-stat-card p,
+  body.admin-page .admin-stat-card small { line-height: 1.4; }
+  body.admin-page .admin-overview-grid,
+  body.admin-page .overview-content-grid,
+  body.admin-page .admin-report-detail-grid,
+  body.admin-page .admin-security-grid,
+  body.admin-page .admin-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+  body.admin-page .service-name-category-grid,
+  body.admin-page .marketplace-products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  body.admin-page .admin-overview-card,
+  body.admin-page .admin-settings-card,
+  body.admin-page .service-name-category-card {
+    padding: 13px;
+  }
+  body.admin-page .admin-app-item,
+  body.admin-page .admin-payment-item,
+  body.admin-page .admin-customer-item {
+    padding: 12px;
+  }
+  body.admin-page .admin-panel-content table,
+  body.admin-page .admin-table-wrap table { min-width: 580px; }
+  body.admin-page .admin-form-grid,
+  body.admin-page .marketplace-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.admin-page .admin-form-grid > *,
+  body.admin-page .marketplace-form-grid > * {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Very small Android screens: avoid squeezing text into narrow card columns. */
+@media (max-width: 380px) {
+  body.admin-page { --admin-page-gutter: 11px; }
+  body.admin-page .admin-panel-header { padding-inline: 11px; }
+  body.admin-page .admin-panel-content { padding: 11px; }
+  body.admin-page .service-name-category-grid,
+  body.admin-page .marketplace-products-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.admin-page .admin-stat-card,
+  body.admin-page .admin-report-stat { padding: 10px; }
+}
+
+/* Respect accessibility settings. */
+@media (prefers-reduced-motion: reduce) {
+  body.admin-page *, body.admin-page *::before, body.admin-page *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
