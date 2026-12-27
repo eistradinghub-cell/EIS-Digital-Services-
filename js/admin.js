@@ -58,6 +58,7 @@ let chatMessagesReloadTimer = null;
 let realtimeChannels = [];
 let noticeTimer = null;
 let isSendingMessage = false;
+let overviewAttentionLoadSequence = 0;
 
 function escapeHTML(value) {
 return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -1305,6 +1306,7 @@ loadServices(),
 loadConversations()
 ]);
 await loadApplications();
+await loadOverviewAttention();
 
 renderStatistics();
 }
@@ -1340,7 +1342,6 @@ $("stat-products").textContent = servicesCache.length.toLocaleString();
 }
 
 renderRecentApplications();
-renderOverviewAttention();
 
 if ($("applications-badge")) {
 const seen = getSeenApplicationIds();
@@ -1397,30 +1398,49 @@ return `
 }).join("");
 }
 
-function renderOverviewAttention() {
+async function loadOverviewAttention() {
 const container = $("overview-attention-list");
 if (!container) return;
-const known = new Set(["in_review","in_progress","completed","pending","processing","approved","rejected","failed","cancelled","canceled"]);
-const items = applicationsCache.filter(app => {
-const status = normalizeStatus(app.status);
-return status === "failed" || status === "rejected" || !known.has(status);
-});
-const count = $("overview-attention-count");
-if (count) count.textContent = items.length.toLocaleString() + (items.length === 1 ? " item" : " items");
-if (!items.length) {
-container.innerHTML = '<div class="overview-attention-empty"><strong>No application issues identified</strong><span>No failed or unrecognised statuses were found in the currently loaded records.</span></div>';
+const role = String(currentProfile?.role || "").toLowerCase();
+if (!currentUser || !["admin", "super_admin"].includes(role)) {
+container.textContent = "Administrator permission is required to view verification requests.";
 return;
 }
-container.innerHTML = items.slice(0,6).map(app => {
-const status = normalizeStatus(app.status);
-const failed = status === "failed" || status === "rejected";
-const label = String(app.status || "Unrecognised status").replace(/[_-]+/g, " ").replace(/\b\w/g, part => part.toUpperCase());
-const ref = formatApplicationReference(app.reference_id ?? app.application_id ?? app.id ?? "Unavailable");
-const service = getApplicationServiceDisplayName(app);
-const customer = String(app.customer?.full_name || app.customer?.email || "Customer details unavailable");
-return '<article class="overview-attention-row"><span class="overview-attention-indicator ' + (failed ? 'is-failure' : 'is-unclassified') + '" aria-hidden="true"></span><div class="overview-attention-main"><strong>' + escapeHTML(ref) + '</strong><span>' + escapeHTML(service) + ' · ' + escapeHTML(customer) + '</span></div><span class="overview-attention-status ' + (failed ? 'is-failure' : 'is-unclassified') + '">' + escapeHTML(label) + '</span><time datetime="' + escapeHTML(app.created_at || '') + '">' + escapeHTML(formatShortDate(app.created_at) || 'Date unavailable') + '</time></article>';
+const loadId = ++overviewAttentionLoadSequence;
+const count = $("overview-attention-count");
+if (count) count.textContent = "Loading…";
+container.innerHTML = '<div class="admin-loading">Loading verification requests...</div>';
+try {
+const result = await invokeArewaAdminAction({ action: "admin_list" });
+if (loadId !== overviewAttentionLoadSequence) return;
+const requests = Array.isArray(result.requests) ? result.requests : [];
+if (count) count.textContent = requests.length.toLocaleString() + (requests.length === 1 ? " open request" : " open requests");
+if (!requests.length) {
+container.innerHTML = '<div class="overview-attention-empty"><strong>No verification requests need review</strong><span>There are currently no requests awaiting provider confirmation or manual reconciliation.</span></div>';
+return;
+}
+container.innerHTML = requests.slice(0, 6).map(row => {
+const status = String(row.status || "unknown").toLowerCase();
+const statusLabel = status.replace(/[_-]+/g, " ").replace(/\b\w/g, part => part.toUpperCase());
+const requestId = String(row.id || "").slice(0, 8).toUpperCase() || "Unavailable";
+const customerName = String(row.customer_name || "Customer");
+const customerEmail = String(row.customer_email || "");
+const customer = customerEmail ? customerName + " · " + customerEmail : customerName;
+const serviceName = String(row.service_name || "Identity verification");
+const amount = formatCurrency(row.charged_amount);
+const date = formatShortDate(row.updated_at || row.created_at) || "Date unavailable";
+const statusClass = status === "processing" ? "is-processing" : "is-unclassified";
+return '<article class="overview-attention-row"><span class="overview-attention-indicator ' + statusClass + '" aria-hidden="true"></span><div class="overview-attention-main"><strong>' + escapeHTML(serviceName) + '</strong><span>' + escapeHTML(customer) + ' · Request ' + escapeHTML(requestId) + ' · ' + escapeHTML(amount) + '</span></div><span class="overview-attention-status ' + statusClass + '">' + escapeHTML(statusLabel) + '</span><time>' + escapeHTML(date) + '</time></article>';
 }).join('');
-if (items.length > 6) container.insertAdjacentHTML('beforeend', '<p class="overview-attention-more">' + (items.length - 6).toLocaleString() + ' more items are available in Applications.</p>');
+if (requests.length > 6) {
+container.insertAdjacentHTML("beforeend", '<p class="overview-attention-more">' + (requests.length - 6).toLocaleString() + " more requests are available in the verification queue.</p>");
+}
+} catch (error) {
+if (loadId !== overviewAttentionLoadSequence) return;
+if (count) count.textContent = "Unavailable";
+container.innerHTML = '<div class="overview-attention-empty"><strong>Verification requests could not be loaded</strong><span>Refresh the dashboard or open the Partnership section to retry the verification queue.</span></div>';
+console.warn("Overview verification queue error:", error);
+}
 }
 function captureApplicationListPosition() {
 const cards = [...document.querySelectorAll("[data-application-card]")];
@@ -4707,6 +4727,15 @@ loadApplications();
 .subscribe();
 
 realtimeChannels.push(applicationsChannel);
+
+const verificationRequestsChannel = supabase
+ .channel("admin-verification-requests-live")
+ .on("postgres_changes", { event: "*", schema: "public", table: "wallet_verification_requests" }, () => {
+    loadOverviewAttention();
+    if ($("section-partnership")?.classList.contains("active")) loadArewaVerificationQueue();
+ })
+ .subscribe();
+realtimeChannels.push(verificationRequestsChannel);
 
 const paymentsChannel = supabase
 .channel("admin-payments-live")
