@@ -435,7 +435,7 @@ function showPinCreationSuccess() {
         </div>`,
         "Your PIN is private. Keep it safe and do not share it."
     );
-    return new Promise(resolve => window.setTimeout(resolve, 4200));
+    return new Promise(resolve => window.setTimeout(resolve, 6000));
 }
 
 function digitsOnly(input) {
