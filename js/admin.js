@@ -1682,14 +1682,14 @@ const dateB = new Date(b.created_at || 0).getTime();
 return dateB - dateA;
 });
 initializeServiceApplicationSeenBaseline();
-await loadApplicationCustomers();
+const customerDetailsLoaded = await loadApplicationCustomers();
 await refreshServiceUnreadCounts();
 updateApplicationServiceOptions();
 renderApplications();
 restoreApplicationListPosition(listPosition);
 if ($("section-applications")?.classList.contains("active")) markApplicationsAsSeen();
 renderStatistics();
-return true;
+return customerDetailsLoaded;
 }
 
 async function loadApplicationCustomers() {
@@ -1701,7 +1701,7 @@ applicationsCache
 )
 ];
 
-if (!userIds.length) return;
+if (!userIds.length) return true;
 
 const { data, error } = await supabase
 .rpc("admin_get_application_customers", {
@@ -1710,7 +1710,7 @@ p_user_ids: userIds
 
 if (error) {
 console.warn("Could not load application customers:", error);
-return;
+return false;
 }
 
 const profileMap = new Map(
@@ -1721,6 +1721,7 @@ applicationsCache = applicationsCache.map(app => ({
 ...app,
 customer: profileMap.get(app.user_id) || null
 }));
+return true;
 }
 
 function getApplicationFields(app) {
@@ -4105,8 +4106,13 @@ showNotice(
 }
 
 async function refreshApplications() {
-await loadApplications();
-showNotice("Applications refreshed.");
+const loaded = await loadApplications();
+showNotice(
+loaded
+? "Applications refreshed."
+: "Applications loaded, but some customer details could not be retrieved. Please retry.",
+loaded ? "success" : "error"
+);
 }
 
 async function refreshServices() {
