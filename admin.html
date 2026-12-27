@@ -1363,9 +1363,9 @@
         @media(max-width:380px){.arewa-queue-toolbar{grid-template-columns:minmax(0,1fr)}.arewa-queue-toolbar .arewa-queue-count,.arewa-queue-toolbar button{grid-column:1}.arewa-queue-toolbar select{width:100%}}
         /* Consistent Verification requests sizing across desktop, tablet and Android. */
         #arewa-verification-queue{width:100%;min-width:0}
-        #arewa-verification-queue .arewa-queue-header{display:flex;align-items:center;justify-content:flex-start;gap:12px 22px;padding:17px 20px!important}
-        #arewa-verification-queue .arewa-queue-header>div:first-child{flex:0 1 360px;min-width:0}
-        #arewa-verification-queue .arewa-queue-toolbar{flex:0 1 auto;justify-content:flex-start}
+        #arewa-verification-queue .arewa-queue-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-content:stretch;column-gap:22px;row-gap:12px;padding:17px 20px!important}
+        #arewa-verification-queue .arewa-queue-header>div:first-child{min-width:0;flex:none}
+        #arewa-verification-queue .arewa-queue-toolbar{min-width:0;max-width:100%;flex:none;justify-content:flex-end}
         #arewa-verification-queue .arewa-queue-header h3{font-size:15px!important;line-height:1.35}
         #arewa-verification-queue .arewa-queue-header p{font-size:12px!important;line-height:1.5}
         #arewa-verification-queue .arewa-queue-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
@@ -1383,7 +1383,9 @@
         #arewa-verification-queue .arewa-queue-actions{justify-content:flex-end;gap:7px}
         #arewa-verification-queue .arewa-queue-actions button{min-height:35px;padding:7px 11px;font-size:11px;white-space:nowrap}
         @media(min-width:761px) and (max-width:1100px){
-            #arewa-verification-queue .arewa-queue-header{align-items:flex-start;flex-direction:column}
+            /* Keep the title at natural height when the header stacks on tablet/small desktop. */
+            #arewa-verification-queue .arewa-queue-header{grid-template-columns:minmax(0,1fr);align-items:start;row-gap:12px}
+            #arewa-verification-queue .arewa-queue-header>div:first-child{min-height:0}
             #arewa-verification-queue .arewa-queue-toolbar{width:100%;justify-content:flex-start;flex-wrap:wrap}
         }
         @media(max-width:760px){
