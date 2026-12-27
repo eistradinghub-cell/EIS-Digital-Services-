@@ -1309,9 +1309,9 @@
     </div>
 
     <div class="admin-panel" id="arewa-verification-queue">
-        <div class="admin-panel-header">
+        <div class="admin-panel-header arewa-queue-header">
             <div><h3>Verification requests</h3><p>Review provider requests that need a manual status check.</p></div>
-            <button type="button" class="admin-secondary-button" id="arewa-refresh-requests">Refresh requests</button>
+            <div class="arewa-queue-toolbar"><span id="arewa-queue-count" class="arewa-queue-count">Loading…</span><label for="arewa-queue-sort">Sort by date</label><select id="arewa-queue-sort" aria-label="Sort verification requests by date"><option value="newest">Newest first (Z–A)</option><option value="oldest">Oldest first (A–Z)</option></select><button type="button" class="admin-secondary-button" id="arewa-refresh-requests">Refresh requests</button></div>
         </div>
         <div id="arewa-verification-queue-list" class="arewa-queue-list" aria-live="polite">
             <p class="maintenance-mode-updated">Loading verification requests…</p>
@@ -1341,6 +1341,12 @@
         </form>
     </dialog>
     <style id="arewa-verification-queue-styles">
+        .arewa-queue-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+        .arewa-queue-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+        .arewa-queue-count{padding:6px 9px;border:1px solid #e1e9e6;border-radius:6px;background:#f7faf9;color:#40575b;font-size:11px;white-space:nowrap}
+        .arewa-queue-toolbar label{color:#687a80;font-size:11px;font-weight:600;white-space:nowrap}
+        .arewa-queue-toolbar select{min-height:36px;min-width:158px;padding:7px 28px 7px 10px;border:1px solid #dce5e2;border-radius:6px;background:#fff;color:#344a50;font:inherit;font-size:12px}
+        .arewa-queue-toolbar select:focus{outline:2px solid rgba(22,133,122,.2);outline-offset:1px;border-color:#16857a}
         .arewa-queue-list{display:grid;gap:10px;margin-top:14px}
         .arewa-queue-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px;border:1px solid #e1e8e7;border-radius:9px;background:#fff}
         .arewa-queue-row h4{margin:0 0 6px;color:#243744;font-size:14px}
@@ -1353,6 +1359,8 @@
         .arewa-settlement-dialog::backdrop{background:rgba(18,34,42,.45)}
         .arewa-settlement-dialog h3{margin:0 0 8px}
         .arewa-settlement-dialog>form>p{color:#68777d;font-size:12px;line-height:1.6}
+        @media(max-width:760px){.arewa-queue-header{align-items:stretch}.arewa-queue-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-content:stretch}.arewa-queue-count{grid-column:1/-1;justify-self:start}.arewa-queue-toolbar label{justify-self:start}.arewa-queue-toolbar select{width:100%;min-width:0}.arewa-queue-toolbar button{grid-column:1/-1;width:100%}}
+        @media(max-width:380px){.arewa-queue-toolbar{grid-template-columns:minmax(0,1fr)}.arewa-queue-toolbar .arewa-queue-count,.arewa-queue-toolbar button{grid-column:1}.arewa-queue-toolbar select{width:100%}}
         @media(max-width:650px){.arewa-queue-row{grid-template-columns:1fr}.arewa-queue-actions button{flex:1}.arewa-settlement-dialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:18px}}
     </style>
 </section>
