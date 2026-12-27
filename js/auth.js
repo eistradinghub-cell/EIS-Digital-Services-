@@ -939,7 +939,7 @@ $('form-signup')?.addEventListener('submit', async event => {
         event.target.reset();
         updatePasswordMatch();
 
-        goToDashboard();
+        // The SIGNED_IN listener completes the verified session sync before redirecting.
 
     } catch (error) {
 
@@ -1007,7 +1007,7 @@ $('form-email-otp')?.addEventListener('submit', async event => {
 
         sessionStorage.removeItem('eis-pending-verification-email');
         pendingVerificationEmail = '';
-        goToDashboard();
+        // The SIGNED_IN listener completes the verified session sync before redirecting.
 
     } catch (error) {
         console.error('Email OTP verification error:', error);
@@ -1232,7 +1232,11 @@ $('btn-logout')?.addEventListener('click', async () => {
 
     try {
 
-        await syncMaintenanceSession(null);
+        try {
+            await syncMaintenanceSession(null);
+        } catch (sessionError) {
+            console.warn("Could not clear the maintenance session cookie:", sessionError);
+        }
 
         const { error } =
             await supabase.auth.signOut();
