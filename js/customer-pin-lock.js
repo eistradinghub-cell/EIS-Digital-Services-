@@ -77,21 +77,19 @@ function addStyles() {
             overflow-wrap: anywhere;
         }
         .eis-pin-security-icon {
-            display: grid;
-            flex: 0 0 40px;
-            width: 40px;
-            height: 40px;
+            display: flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 24px;
             margin-left: auto;
-            place-items: center;
-            border: 1px solid #cfe5e1;
-            border-radius: 10px;
-            background: #eef7f5;
-            color: #16857a;
+            color: #71817f;
         }
         .eis-pin-security-icon svg {
             display: block;
-            width: 21px;
-            height: 21px;
+            width: 17px;
+            height: 17px;
         }
         .eis-pin-shell h1 {
             margin: 0 0 7px;
@@ -414,10 +412,10 @@ function renderShell(title, description, content, footer = "") {
           <span class="eis-pin-brand-name">EIS DIGITAL SERVICES</span>
           <span class="eis-pin-security-icon" role="img" aria-label="Secure PIN protection" title="Secure PIN protection">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="4.5" y="10" width="15" height="11" rx="2.2" stroke="currentColor" stroke-width="1.8"/>
-              <path d="M8 10V7.2a4 4 0 0 1 8 0V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-              <circle cx="12" cy="15.4" r="1.25" fill="currentColor"/>
-              <path d="M12 16.7v1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <rect x="5.5" y="10.5" width="13" height="10" rx="1.6" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              <circle cx="12" cy="15.2" r="1" fill="currentColor"/>
+              <path d="M12 16.2v1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
             </svg>
           </span>
         </div>
