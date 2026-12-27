@@ -130,7 +130,7 @@ begin
   );
 end;
 $function$
-
+;
 
 revoke all on function public.wallet_reserve_verification(uuid,uuid,text,text,text,numeric) from public, anon, authenticated;
 grant execute on function public.wallet_reserve_verification(uuid,uuid,text,text,text,numeric) to service_role;
