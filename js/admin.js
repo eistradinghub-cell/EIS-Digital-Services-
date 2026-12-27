@@ -1696,7 +1696,7 @@ let display = value;
 if (typeof display === "object") {
 try { display = JSON.stringify(display, null, 2); } catch { display = String(display); }
 }
-const label = key.replace(/([A-Z])/g, " $1").replace(/[_-]+/g, " ").replace(/\\s+/g, " ").trim().replace(/\b\w/g, character => character.toUpperCase()) + ":";
+const label = key.replace(/([A-Z])/g, " $1").replace(/[_-]+/g, " ").replace(/\\s+/g, " ").trim().replace(/\\b\\w/g, character => character.toUpperCase()) + ":";
 fields.push({ label, value: String(display) });
 });
 return fields;
@@ -1748,7 +1748,7 @@ const label = key
 .replace(/[_-]+/g, " ")
 .replace(/\\s+/g, " ")
 .trim()
-.replace(/\b\w/g, character => character.toUpperCase()) + ":";
+.replace(/\\b\\w/g, character => character.toUpperCase()) + ":";
 addField(label, key);
 });
 return fields;
