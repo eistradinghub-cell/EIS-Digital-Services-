@@ -497,7 +497,14 @@ async function loadWalletTransactions() {
             const details = document.createElement("div");
             details.className = "eis-wallet-transaction-details";
             const title = document.createElement("strong");
-            title.textContent = String(item.description || item.entry_type || "Wallet transaction");
+            const rawDescription = String(item.description || "").trim();
+            const normalizedDescription = rawDescription.toLowerCase().replace(/\s+/g, " ");
+            const displayDescription = normalizedDescription.includes("demo wallet deposit")
+                ? "Wallet top-up"
+                : normalizedDescription.includes("demo wallet balance reduction")
+                    ? "Wallet adjustment"
+                    : rawDescription || item.entry_type || "Wallet transaction";
+            title.textContent = displayDescription;
             const date = document.createElement("time");
             date.dateTime = item.created_at || "";
             date.textContent = item.created_at ? formatDateTime(item.created_at) : "";
