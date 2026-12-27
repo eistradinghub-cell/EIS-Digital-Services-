@@ -178,6 +178,11 @@ function setupArewaSmartPanel() {
     const accountButton = $("arewa-account-check");
     const catalogButton = $("arewa-catalog-check");
     const refreshButton = $("arewa-refresh-requests");
+    const sortControl = $("arewa-queue-sort");
+    if (sortControl && sortControl.dataset.ready !== "true") {
+        sortControl.dataset.ready = "true";
+        sortControl.addEventListener("change", () => renderArewaVerificationQueue());
+    }
     if (accountButton && accountButton.dataset.ready !== "true") {
         accountButton.dataset.ready = "true";
         accountButton.addEventListener("click", () => runArewaSmartCheck("account_check"));
@@ -214,11 +219,22 @@ function arewaCurrency(value) {
     }).format(Number(value) || 0);
 }
 
-function renderArewaVerificationQueue(rows) {
+let arewaVerificationQueueRows = [];
+
+function renderArewaVerificationQueue(rows = arewaVerificationQueueRows) {
     const container = $("arewa-verification-queue-list");
+    const sort = $("arewa-queue-sort");
+    const count = $("arewa-queue-count");
+    const direction = sort?.value === "oldest" ? 1 : -1;
+    const sortedRows = [...rows].sort((a, b) => {
+        const aDate = Date.parse(a.created_at || "") || 0;
+        const bDate = Date.parse(b.created_at || "") || 0;
+        return (aDate - bDate) * direction;
+    });
+    if (count) count.textContent = sortedRows.length.toLocaleString() + (sortedRows.length === 1 ? " request" : " requests");
     if (!container) return;
     container.replaceChildren();
-    if (!rows.length) {
+    if (!sortedRows.length) {
         const empty = document.createElement("p");
         empty.className = "maintenance-mode-updated";
         empty.textContent = "No verification requests need reconciliation.";
@@ -226,7 +242,7 @@ function renderArewaVerificationQueue(rows) {
         return;
     }
 
-    rows.forEach(row => {
+    sortedRows.forEach(row => {
         const card = document.createElement("article");
         card.className = "arewa-queue-row";
         const details = document.createElement("div");
@@ -324,7 +340,8 @@ async function loadArewaVerificationQueue() {
     setArewaQueueMessage("");
     try {
         const data = await invokeArewaAdminAction({ action: "admin_list" });
-        renderArewaVerificationQueue(Array.isArray(data.requests) ? data.requests : []);
+        arewaVerificationQueueRows = Array.isArray(data.requests) ? data.requests : [];
+        renderArewaVerificationQueue();
     } catch (error) {
         setArewaQueueMessage(error.message || "Could not load verification requests.", true);
         container.textContent = "Verification request list is unavailable.";
