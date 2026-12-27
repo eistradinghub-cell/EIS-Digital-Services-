@@ -59,6 +59,7 @@ let realtimeChannels = [];
 let noticeTimer = null;
 let isSendingMessage = false;
 let overviewAttentionLoadSequence = 0;
+let overviewAttentionRequests = [];
 
 function escapeHTML(value) {
 return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -1398,23 +1399,16 @@ return `
 }).join("");
 }
 
-async function loadOverviewAttention() {
+function renderOverviewAttentionRequests() {
 const container = $("overview-attention-list");
 if (!container) return;
-const role = String(currentProfile?.role || "").toLowerCase();
-if (!currentUser || !["admin", "super_admin"].includes(role)) {
-container.textContent = "Administrator permission is required to view verification requests.";
-return;
-}
-const loadId = ++overviewAttentionLoadSequence;
-const count = $("overview-attention-count");
-if (count) count.textContent = "Loading…";
-container.innerHTML = '<div class="admin-loading">Loading verification requests...</div>';
-try {
-const result = await invokeArewaAdminAction({ action: "admin_list" });
-if (loadId !== overviewAttentionLoadSequence) return;
-const requests = Array.isArray(result.requests) ? result.requests : [];
-if (count) count.textContent = requests.length.toLocaleString() + (requests.length === 1 ? " open request" : " open requests");
+const sort = $("overview-attention-sort");
+const direction = sort?.value === "oldest" ? 1 : -1;
+const requests = [...overviewAttentionRequests].sort((a, b) => {
+const aDate = Date.parse(a.created_at || a.updated_at || "") || 0;
+const bDate = Date.parse(b.created_at || b.updated_at || "") || 0;
+return (aDate - bDate) * direction;
+});
 if (!requests.length) {
 container.innerHTML = '<div class="overview-attention-empty"><strong>No verification requests need review</strong><span>There are currently no requests awaiting provider confirmation or manual reconciliation.</span></div>';
 return;
@@ -1428,20 +1422,47 @@ const customerEmail = String(row.customer_email || "");
 const customer = customerEmail ? customerName + " · " + customerEmail : customerName;
 const serviceName = String(row.service_name || "Identity verification");
 const amount = formatCurrency(row.charged_amount);
-const date = formatShortDate(row.updated_at || row.created_at) || "Date unavailable";
+const date = formatShortDate(row.created_at || row.updated_at) || "Date unavailable";
 const statusClass = status === "processing" ? "is-processing" : "is-unclassified";
 return '<article class="overview-attention-row"><div class="overview-attention-main"><strong>' + escapeHTML(serviceName) + '</strong><span>' + escapeHTML(customer) + ' · Request ' + escapeHTML(requestId) + ' · ' + escapeHTML(amount) + '</span></div><span class="overview-attention-status ' + statusClass + '">' + escapeHTML(statusLabel) + '</span><time>' + escapeHTML(date) + '</time></article>';
-}).join('');
+}).join("");
 if (requests.length > 6) {
 container.insertAdjacentHTML("beforeend", '<p class="overview-attention-more">' + (requests.length - 6).toLocaleString() + " more requests are available in the verification queue.</p>");
 }
+}
+
+async function loadOverviewAttention() {
+const container = $("overview-attention-list");
+if (!container) return;
+const role = String(currentProfile?.role || "").toLowerCase();
+if (!currentUser || !["admin", "super_admin"].includes(role)) {
+container.textContent = "Administrator permission is required to view verification requests.";
+return;
+}
+const loadId = ++overviewAttentionLoadSequence;
+const count = $("overview-attention-count");
+const sort = $("overview-attention-sort");
+if (sort && !sort.dataset.bound) {
+sort.addEventListener("change", renderOverviewAttentionRequests);
+sort.dataset.bound = "true";
+}
+if (count) count.textContent = "Loading…";
+container.innerHTML = '<div class="admin-loading">Loading verification requests...</div>';
+try {
+const result = await invokeArewaAdminAction({ action: "admin_list" });
+if (loadId !== overviewAttentionLoadSequence) return;
+overviewAttentionRequests = Array.isArray(result.requests) ? result.requests : [];
+if (count) count.textContent = overviewAttentionRequests.length.toLocaleString() + (overviewAttentionRequests.length === 1 ? " open request" : " open requests");
+renderOverviewAttentionRequests();
 } catch (error) {
 if (loadId !== overviewAttentionLoadSequence) return;
+overviewAttentionRequests = [];
 if (count) count.textContent = "Unavailable";
 container.innerHTML = '<div class="overview-attention-empty"><strong>Verification requests could not be loaded</strong><span>Refresh the dashboard or open the Partnership section to retry the verification queue.</span></div>';
 console.warn("Overview verification queue error:", error);
 }
 }
+
 function captureApplicationListPosition() {
 const cards = [...document.querySelectorAll("[data-application-card]")];
 const anchor = cards.find(card => {
