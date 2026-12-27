@@ -246,8 +246,6 @@ export async function onRequest(context) {
                 headers: { ...headers, "Content-Type": "application/json; charset=utf-8" }
             });
         }
-        // Do not replace stylesheets, scripts, images, fonts or other static assets.
-        if (/\\.[a-z0-9]{1,8}$/i.test(path)) return context.next();
 
         const logoUrl = await readSiteLogo(context.request);
         return new Response(maintenancePage(status, logoUrl), {
