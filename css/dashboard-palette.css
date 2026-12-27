@@ -1,0 +1,94 @@
+/* Customer dashboard palette refresh.
+   Deliberately excludes the wallet card and the dynamically injected PIN lock. */
+body.dashboard-page{
+  background:#f1f5f7!important;
+  color:#263747!important;
+}
+.dashboard-page .dashboard-main{
+  background:transparent!important;
+}
+.dashboard-page .dashboard-main .customer-category-card,
+.dashboard-page #services-container .service-card,
+.dashboard-page .dashboard-overview .overview-stat,
+.dashboard-page .customer-care-banner,
+.dashboard-page .payment-history-section,
+.dashboard-page .customer-applications-table-wrap{
+  border-color:#dce7e8!important;
+  box-shadow:0 3px 12px rgba(16,31,61,.055)!important;
+}
+.dashboard-page .customer-category-card,
+.dashboard-page #services-container .service-card,
+.dashboard-page .dashboard-overview .overview-stat,
+.dashboard-page .customer-care-banner,
+.dashboard-page .payment-history-section,
+.dashboard-page .customer-applications-table-wrap{
+  background:#fff!important;
+}
+.dashboard-page .customer-category-card:hover,
+.dashboard-page #services-container .service-card:hover,
+.dashboard-page .dashboard-overview .overview-stat:hover{
+  border-color:#a9cfca!important;
+  box-shadow:0 8px 20px rgba(20,60,75,.09)!important;
+}
+.dashboard-page .customer-category-card-title,
+.dashboard-page .dashboard-overview .overview-stat strong,
+.dashboard-page .payment-history-toggle strong,
+.dashboard-page .customer-applications-table th{
+  color:#142c4b!important;
+}
+.dashboard-page .customer-category-card:after,
+.dashboard-page #services-container .service-card.is-selected::after{
+  color:#168f82!important;
+}
+.dashboard-page .dashboard-main button:not(.eis-pin-primary),
+.dashboard-page .dashboard-main a.button,
+.dashboard-page .dashboard-main .btn-primary,
+.dashboard-page .customer-care-banner a,
+.dashboard-page .customer-applications-table .application-track-button,
+.dashboard-page .payment-history-action{
+  border-color:#145d5b!important;
+  background:linear-gradient(112deg,#101f3d 0%,#142c4b 56%,#145d5b 100%)!important;
+  color:#fff!important;
+  box-shadow:0 3px 9px rgba(16,31,61,.13)!important;
+  transition:filter .18s ease,transform .18s ease,box-shadow .18s ease!important;
+}
+.dashboard-page .dashboard-main button:not(.eis-pin-primary):hover,
+.dashboard-page .dashboard-main a.button:hover,
+.dashboard-page .dashboard-main .btn-primary:hover,
+.dashboard-page .customer-care-banner a:hover,
+.dashboard-page .customer-applications-table .application-track-button:hover,
+.dashboard-page .payment-history-action:hover{
+  filter:brightness(1.08)!important;
+  transform:translateY(-1px);
+  box-shadow:0 6px 14px rgba(16,31,61,.18)!important;
+}
+.dashboard-page .dashboard-main button:focus-visible,
+.dashboard-page .customer-care-banner a:focus-visible,
+.dashboard-page .customer-applications-table .application-track-button:focus-visible,
+.dashboard-page .payment-history-action:focus-visible{
+  outline:2px solid rgba(53,169,149,.55)!important;
+  outline-offset:3px!important;
+}
+.dashboard-page .dashboard-main button:disabled{
+  filter:saturate(.45);
+  opacity:.62;
+  cursor:not-allowed;
+}
+.dashboard-page .payment-history-toggle{
+  border-color:#dce7e8!important;
+  background:#f8fbfb!important;
+}
+.dashboard-page .customer-applications-table thead{
+  background:#eef4f5!important;
+}
+.dashboard-page .customer-applications-table tbody tr:hover td{
+  background:#f4f9f8!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .dashboard-page .dashboard-main button,
+  .dashboard-page .dashboard-main a,
+  .dashboard-page .customer-category-card,
+  .dashboard-page #services-container .service-card{
+    transition:none!important;
+  }
+}
