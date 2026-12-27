@@ -68,7 +68,7 @@
     </style>
     <title>Administration | EIS Digital Services</title>
     <link rel="stylesheet" href="css/styles.css?v=28">
-    <link rel="stylesheet" href="css/admin.css?v=113">
+    <link rel="stylesheet" href="css/admin.css?v=114">
     <link rel="stylesheet" href="css/shared-navigation.css?v=3">
     <link rel="stylesheet" href="css/admin-sidebar-light.css?v=22">
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
@@ -1682,9 +1682,14 @@
         </form>
     </div>
 
-    <div class="admin-panel" style="margin-top:18px">
-        <div class="admin-panel-header"><div><h3>Wallet activity</h3><p>Recent credits, service deductions and refunds recorded against your wallet.</p></div></div>
-        <div id="sa-wallet-history" class="sa-history-list" aria-live="polite"><p>Loading wallet activity…</p></div>
+    <div class="admin-panel sa-wallet-history-panel" style="margin-top:18px">
+        <div class="wallet-history-toolbar sa-wallet-history-toolbar">
+            <div><h2>All transactions</h2><p>Your wallet activity, with the newest transactions first.</p></div>
+            <button type="button" id="sa-wallet-refresh" class="eis-wallet-refresh">Refresh</button>
+        </div>
+        <div id="sa-wallet-history" class="eis-wallet-transactions-list sa-wallet-history-list" aria-live="polite">
+            <p class="eis-wallet-empty">Your wallet history will appear here.</p>
+        </div>
     </div>
 </section>
 
