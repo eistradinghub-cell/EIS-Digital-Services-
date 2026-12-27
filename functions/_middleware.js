@@ -80,6 +80,92 @@ async function readSiteLogo(request) {
     }
 }
 
+const MAINTENANCE_SESSION_COOKIE = "__Host-eis-customer-session";
+
+function getCookie(request, name) {
+    const header = request.headers.get("Cookie") || "";
+    const match = header.split(";").map(part => part.trim()).find(part => part.startsWith(name + "="));
+    return match ? match.slice(name.length + 1) : "";
+}
+
+function cookieExpiry(accessToken) {
+    try {
+        const payload = accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        const claims = JSON.parse(atob(payload));
+        const remaining = Number(claims.exp) - Math.floor(Date.now() / 1000);
+        return Number.isFinite(remaining) ? Math.max(0, Math.min(remaining, 86400)) : 0;
+    } catch (_) {
+        return 0;
+    }
+}
+
+async function verifyCustomerSession(accessToken) {
+    if (!accessToken || accessToken.length > 8192) return false;
+    try {
+        const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+            headers: {
+                "apikey": SUPABASE_PUBLIC_KEY,
+                "Authorization": "Bearer " + accessToken,
+                "Accept": "application/json"
+            }
+        });
+        if (!response.ok) return false;
+        const user = await response.json();
+        return Boolean(user && user.id && user.aud === "authenticated" && user.is_anonymous !== true);
+    } catch (_) {
+        return false;
+    }
+}
+
+async function handleMaintenanceSession(request) {
+    const headers = {
+        "Cache-Control": "no-store",
+        "Vary": "Cookie"
+    };
+
+    if (request.method === "DELETE") {
+        return new Response(null, {
+            status: 204,
+            headers: {
+                ...headers,
+                "Set-Cookie": MAINTENANCE_SESSION_COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+            }
+        });
+    }
+
+    if (request.method !== "POST") {
+        return new Response("Method Not Allowed", {
+            status: 405,
+            headers: { ...headers, "Allow": "POST, DELETE" }
+        });
+    }
+
+    let body;
+    try {
+        body = await request.json();
+    } catch (_) {
+        return new Response("Invalid session payload", { status: 400, headers });
+    }
+
+    const accessToken = String(body?.access_token || "");
+    if (!(await verifyCustomerSession(accessToken))) {
+        return new Response("Invalid session", { status: 401, headers });
+    }
+
+    const maxAge = cookieExpiry(accessToken);
+    if (!maxAge) {
+        return new Response("Expired session", { status: 401, headers });
+    }
+
+    return new Response(null, {
+        status: 204,
+        headers: {
+            ...headers,
+            "Set-Cookie": MAINTENANCE_SESSION_COOKIE + "=" + encodeURIComponent(accessToken) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge
+        }
+    });
+}
+
 async function readMaintenanceStatus(request) {
     const cacheKey = new Request(new URL("/__eis-internal/maintenance-status-cache", request.url).toString());
     try {
@@ -115,13 +201,30 @@ export async function onRequest(context) {
     const url = new URL(context.request.url);
     const path = url.pathname.toLowerCase();
 
+    // Session bridge is available before the maintenance gate so login/logout can
+    // establish or clear the server-verified customer session cookie.
+    if (path === "/api/auth/session") {
+        return handleMaintenanceSession(context.request);
+    }
+
     // Keep the administrator workspace and the payment provider's webhook online.
     if (path === "/admin.html" || path === "/admin" || path.startsWith("/admin/") || path === "/api/paystack/webhook") {
         return context.next();
     }
 
-    // Allows administrators to reach the existing sign-in page during maintenance.
+    // Allow the explicit administrator sign-in route during maintenance.
     if ((path === "/index.html" || path === "/") && url.searchParams.get("admin_access") === "1") {
+        return context.next();
+    }
+
+    // Static assets are never replaced by the maintenance document.
+    if (/\.(?:css|js|mjs|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|map)$/i.test(path)) return context.next();
+
+    // Public visitors must always be able to reach the homepage and sign-in flow.
+    const accessToken = getCookie(context.request, MAINTENANCE_SESSION_COOKIE);
+    let verifiedAccessToken = "";
+    try { verifiedAccessToken = decodeURIComponent(accessToken); } catch (_) {}
+    if (!verifiedAccessToken || !(await verifyCustomerSession(verifiedAccessToken))) {
         return context.next();
     }
 
@@ -143,6 +246,7 @@ export async function onRequest(context) {
                 headers: { ...headers, "Content-Type": "application/json; charset=utf-8" }
             });
         }
+
         const logoUrl = await readSiteLogo(context.request);
         return new Response(maintenancePage(status, logoUrl), {
             status: 503,

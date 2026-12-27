@@ -416,6 +416,19 @@ function updateNavigation(session) {
    DASHBOARD REDIRECT
 ========================================= */
 
+async function syncMaintenanceSession(session) {
+    const response = await fetch("./api/auth/session", {
+        method: session?.access_token ? "POST" : "DELETE",
+        credentials: "same-origin",
+        headers: session?.access_token ? { "Content-Type": "application/json" } : {},
+        body: session?.access_token ? JSON.stringify({ access_token: session.access_token }) : undefined
+    });
+
+    if (!response.ok) {
+        throw new Error("Could not securely update the maintenance login session.");
+    }
+}
+
 function goToDashboard() {
 
     if (redirecting) return;
@@ -620,6 +633,12 @@ async function initializeAuth() {
 
             updateNavigation(session);
 
+            try {
+                await syncMaintenanceSession(session);
+            } catch (sessionError) {
+                console.warn("Could not synchronize the existing login session:", sessionError);
+            }
+
             goToDashboard();
 
             return;
@@ -697,6 +716,13 @@ supabase.auth.onAuthStateChange((event, session) => {
 
     updateNavigation(session);
 
+    // Keep the HttpOnly edge session aligned with Supabase login, refresh and logout.
+    const sessionSync = event === "SIGNED_OUT"
+        ? syncMaintenanceSession(null)
+        : session?.access_token
+            ? syncMaintenanceSession(session)
+            : Promise.resolve();
+
     if (event === 'PASSWORD_RECOVERY' && session) {
         passwordRecoveryVerified = true;
         redirecting = false;
@@ -712,7 +738,12 @@ supabase.auth.onAuthStateChange((event, session) => {
             return;
         }
 
-        goToDashboard();
+        sessionSync.then(() => {
+            goToDashboard();
+        }).catch(error => {
+            console.error("Maintenance session sync failed:", error);
+            showMessage("login-error", "Login succeeded, but the secure session could not be confirmed. Please try again.");
+        });
     }
 
     if (event === 'SIGNED_OUT') {
@@ -905,7 +936,7 @@ $('form-signup')?.addEventListener('submit', async event => {
         event.target.reset();
         updatePasswordMatch();
 
-        goToDashboard();
+        // The SIGNED_IN listener completes the verified session sync before redirecting.
 
     } catch (error) {
 
@@ -973,7 +1004,7 @@ $('form-email-otp')?.addEventListener('submit', async event => {
 
         sessionStorage.removeItem('eis-pending-verification-email');
         pendingVerificationEmail = '';
-        goToDashboard();
+        // The SIGNED_IN listener completes the verified session sync before redirecting.
 
     } catch (error) {
         console.error('Email OTP verification error:', error);
@@ -1169,7 +1200,7 @@ $('form-login')?.addEventListener('submit', async event => {
 
         pendingVerificationEmail = '';
 
-        goToDashboard();
+        // The SIGNED_IN listener waits for the server-verified maintenance session before redirecting.
 
     } catch (error) {
 
@@ -1197,6 +1228,12 @@ $('btn-logout')?.addEventListener('click', async () => {
     if (button) button.disabled = true;
 
     try {
+
+        try {
+            await syncMaintenanceSession(null);
+        } catch (sessionError) {
+            console.warn("Could not clear the maintenance session cookie:", sessionError);
+        }
 
         const { error } =
             await supabase.auth.signOut();
