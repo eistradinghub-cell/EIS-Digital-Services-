@@ -416,6 +416,19 @@ function updateNavigation(session) {
    DASHBOARD REDIRECT
 ========================================= */
 
+async function syncMaintenanceSession(session) {
+    const response = await fetch("./api/auth/session", {
+        method: session?.access_token ? "POST" : "DELETE",
+        credentials: "same-origin",
+        headers: session?.access_token ? { "Content-Type": "application/json" } : {},
+        body: session?.access_token ? JSON.stringify({ access_token: session.access_token }) : undefined
+    });
+
+    if (!response.ok) {
+        throw new Error("Could not securely update the maintenance login session.");
+    }
+}
+
 function goToDashboard() {
 
     if (redirecting) return;
@@ -696,6 +709,18 @@ $('form-password-recovery')?.addEventListener('submit', async event => {
 supabase.auth.onAuthStateChange((event, session) => {
 
     updateNavigation(session);
+
+    // Keep the HttpOnly edge session aligned with Supabase login, refresh and logout.
+    if (event === "SIGNED_OUT") {
+        fetch("./api/auth/session", { method: "DELETE", credentials: "same-origin" }).catch(() => {});
+    } else if (session?.access_token) {
+        fetch("./api/auth/session", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ access_token: session.access_token })
+        }).catch(error => console.warn("Maintenance session sync failed:", error));
+    }
 
     if (event === 'PASSWORD_RECOVERY' && session) {
         passwordRecoveryVerified = true;
@@ -1169,6 +1194,7 @@ $('form-login')?.addEventListener('submit', async event => {
 
         pendingVerificationEmail = '';
 
+        await syncMaintenanceSession(data.session);
         goToDashboard();
 
     } catch (error) {
@@ -1197,6 +1223,8 @@ $('btn-logout')?.addEventListener('click', async () => {
     if (button) button.disabled = true;
 
     try {
+
+        await syncMaintenanceSession(null);
 
         const { error } =
             await supabase.auth.signOut();
