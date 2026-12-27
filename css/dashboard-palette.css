@@ -40,9 +40,9 @@ body.dashboard-page{
 .dashboard-page #services-container .service-card.is-selected::after{
   color:#168f82!important;
 }
-.dashboard-page .dashboard-main button:not(.eis-pin-primary),
-.dashboard-page .dashboard-main a.button,
-.dashboard-page .dashboard-main .btn-primary,
+.dashboard-page .dashboard-main button:not(.eis-pin-primary):not(#eis-wallet-card button),
+.dashboard-page .dashboard-main a.button:not(#eis-wallet-card a),
+.dashboard-page .dashboard-main .btn-primary:not(#eis-wallet-card .btn-primary),
 .dashboard-page .customer-care-banner a,
 .dashboard-page .customer-applications-table .application-track-button,
 .dashboard-page .payment-history-action{
@@ -52,9 +52,9 @@ body.dashboard-page{
   box-shadow:0 3px 9px rgba(16,31,61,.13)!important;
   transition:filter .18s ease,transform .18s ease,box-shadow .18s ease!important;
 }
-.dashboard-page .dashboard-main button:not(.eis-pin-primary):hover,
-.dashboard-page .dashboard-main a.button:hover,
-.dashboard-page .dashboard-main .btn-primary:hover,
+.dashboard-page .dashboard-main button:not(.eis-pin-primary):not(#eis-wallet-card button):hover,
+.dashboard-page .dashboard-main a.button:not(#eis-wallet-card a):hover,
+.dashboard-page .dashboard-main .btn-primary:not(#eis-wallet-card .btn-primary):hover,
 .dashboard-page .customer-care-banner a:hover,
 .dashboard-page .customer-applications-table .application-track-button:hover,
 .dashboard-page .payment-history-action:hover{
@@ -62,14 +62,14 @@ body.dashboard-page{
   transform:translateY(-1px);
   box-shadow:0 6px 14px rgba(16,31,61,.18)!important;
 }
-.dashboard-page .dashboard-main button:focus-visible,
+.dashboard-page .dashboard-main button:not(#eis-wallet-card button):focus-visible,
 .dashboard-page .customer-care-banner a:focus-visible,
 .dashboard-page .customer-applications-table .application-track-button:focus-visible,
 .dashboard-page .payment-history-action:focus-visible{
   outline:2px solid rgba(53,169,149,.55)!important;
   outline-offset:3px!important;
 }
-.dashboard-page .dashboard-main button:disabled{
+.dashboard-page .dashboard-main button:not(#eis-wallet-card button):disabled{
   filter:saturate(.45);
   opacity:.62;
   cursor:not-allowed;
