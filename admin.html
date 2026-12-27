@@ -1643,6 +1643,21 @@
         </form>
     </div>
 
+    <div class="admin-panel sa-demo-reduce-panel" style="margin:0 0 18px">
+        <div class="admin-panel-header">
+            <div><h3>Reduce Demo Balance</h3><p>Remove an amount from your Super Admin demo wallet, or clear the remaining balance.</p></div>
+        </div>
+        <form id="sa-demo-reduce-form" style="padding:18px 20px">
+            <label for="sa-demo-reduce-amount" style="display:block;margin-bottom:7px;color:#26384b;font-size:12px;font-weight:700">Amount to remove (₦)</label>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                <input id="sa-demo-reduce-amount" type="number" min="0.01" max="5000000" step="0.01" inputmode="decimal" placeholder="Enter amount to remove" required style="flex:1;min-width:180px;max-width:340px;height:42px;padding:0 12px;border:1px solid #dce4e5;border-radius:8px;font:inherit">
+                <button type="submit" class="admin-secondary-button" id="sa-demo-reduce-submit">Reduce balance</button>
+                <button type="button" class="admin-secondary-button" id="sa-demo-clear-balance">Clear remaining balance</button>
+            </div>
+            <p id="sa-demo-reduce-feedback" class="sa-price-feedback" role="status" aria-live="polite" style="margin:10px 0 0">This records a demo-wallet debit. It does not affect real money or the Arewa Smart wallet.</p>
+        </form>
+    </div>
+
     <div class="sa-wallet-note">
         These prices apply only when the signed-in Super Admin submits a supported NIN, BVN, retrieval, slip, IPE, CAC or TIN verification service. Customers keep their existing EIS prices. Regular Admin accounts cannot view or change these settings. Charges are recorded in the existing wallet ledger and failed confirmed requests are refunded automatically.
     </div>
@@ -2127,7 +2142,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=57"></script>
+<script type="module" src="js/admin.js?v=58"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
