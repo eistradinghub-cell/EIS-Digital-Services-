@@ -1,68 +1,98 @@
-/* EIS Admin top navigation — mobile/Android layout.
-   Keep Dashboard, Marketplace, Admin and Log out together on one row. */
+/* EIS Admin top navigation — deterministic Android layout.
+   The four navigation actions are explicitly assigned to four grid cells;
+   this does not depend on shared-navigation.css or flex/grid auto-placement. */
 @media (max-width: 760px) {
-    body.admin-page {
-        --eis-admin-global-header-height: 116px;
-    }
-
     body.admin-page .global-admin-header-inner {
-        box-sizing: border-box;
-        padding: 7px 12px !important;
-        gap: 7px 10px !important;
+        box-sizing: border-box !important;
+        display: grid !important;
         grid-template-columns: minmax(0, 1fr) auto !important;
         grid-template-rows: auto auto !important;
         align-items: center !important;
+        gap: 7px 10px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 7px 12px !important;
+    }
+
+    body.admin-page .global-admin-brand {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+        min-width: 0 !important;
+    }
+
+    body.admin-page .global-admin-notice-area {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+        justify-self: end !important;
     }
 
     body.admin-page .global-admin-nav {
+        box-sizing: border-box !important;
         grid-column: 1 / -1 !important;
         grid-row: 2 !important;
         display: grid !important;
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        grid-auto-flow: row !important;
-        grid-auto-rows: minmax(40px, auto);
+        grid-template-rows: minmax(40px, auto) !important;
+        grid-auto-flow: unset !important;
         align-items: stretch !important;
-        gap: 6px !important;
+        gap: 5px !important;
         width: 100% !important;
         min-width: 0 !important;
         margin: 0 !important;
+        padding: 0 !important;
     }
 
     body.admin-page .global-admin-nav > a,
     body.admin-page .global-admin-nav > button {
-        box-sizing: border-box;
+        box-sizing: border-box !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
         width: 100% !important;
         min-width: 0 !important;
         min-height: 40px !important;
-        padding: 7px 4px !important;
-        font-size: 11px !important;
-        line-height: 1.15 !important;
+        margin: 0 !important;
+        padding: 6px 2px !important;
+        font-family: Inter, "Segoe UI", Arial, sans-serif !important;
+        font-size: clamp(9px, 2.65vw, 11px) !important;
+        font-weight: 650 !important;
+        line-height: 1.1 !important;
+        letter-spacing: -.2px !important;
         text-align: center !important;
         white-space: nowrap !important;
-        grid-column: auto !important;
+        overflow: hidden !important;
+        text-overflow: clip !important;
         grid-row: 1 !important;
         justify-self: stretch !important;
-        margin: 0 !important;
+        flex: none !important;
     }
 
-    /* All four actions occupy the same single navigation row. */
-    body.admin-page .global-admin-nav > a[href*="admin"],
-    body.admin-page .global-admin-nav #admin-top-logout {
-        grid-column: auto !important;
-        grid-row: 1 !important;
+    /* Pin each action to its own cell: no auto-placement can push Log out down. */
+    body.admin-page .global-admin-nav > :nth-child(1) {
+        grid-column: 1 !important;
+    }
+
+    body.admin-page .global-admin-nav > :nth-child(2) {
+        grid-column: 2 !important;
+    }
+
+    body.admin-page .global-admin-nav > :nth-child(3) {
+        grid-column: 3 !important;
+    }
+
+    body.admin-page .global-admin-nav > :nth-child(4) {
+        grid-column: 4 !important;
     }
 
     body.admin-page .admin-topbar {
-        top: var(--eis-admin-global-header-height) !important;
+        top: 116px !important;
     }
 }
 
 @media (max-width: 370px) {
-    body.admin-page {
-        --eis-admin-global-header-height: 110px;
+    body.admin-page .global-admin-header-inner {
+        padding-right: 8px !important;
+        padding-left: 8px !important;
     }
 
     body.admin-page .global-admin-nav {
@@ -72,8 +102,11 @@
     body.admin-page .global-admin-nav > a,
     body.admin-page .global-admin-nav > button {
         min-height: 38px !important;
-        padding: 6px 2px !important;
-        font-size: 10px !important;
-        letter-spacing: -.15px;
+        padding: 5px 1px !important;
+        font-size: 9px !important;
+    }
+
+    body.admin-page .admin-topbar {
+        top: 110px !important;
     }
 }
