@@ -57,7 +57,7 @@ begin
   insert into public.wallet_ledger(
     wallet_id, user_id, entry_type, direction, amount, reference, description, metadata
   ) values (
-    v_wallet_id, v_user_id, 'demo_deposit', 'credit', v_amount, v_reference,
+    v_wallet_id, v_user_id, 'admin_adjustment', 'credit', v_amount, v_reference,
     'Super Admin demo wallet deposit',
     jsonb_build_object('source','admin_demo_deposit','real_payment',false,'created_by',v_user_id)
   );
