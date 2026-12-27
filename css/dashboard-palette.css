@@ -85,8 +85,8 @@ body.dashboard-page{
   background:#f4f9f8!important;
 }
 @media(prefers-reduced-motion:reduce){
-  .dashboard-page .dashboard-main button,
-  .dashboard-page .dashboard-main a,
+  .dashboard-page .dashboard-main button:not(#eis-wallet-card button),
+  .dashboard-page .dashboard-main a:not(#eis-wallet-card a),
   .dashboard-page .customer-category-card,
   .dashboard-page #services-container .service-card{
     transition:none!important;
