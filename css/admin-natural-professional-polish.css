@@ -444,3 +444,82 @@ body.admin-page .stat-icon {
         transition: none !important;
     }
 }
+
+
+/* Activity Log: compact, conventional rows with an internal scroll area.
+   Keep the existing Previous / Next pagination controls intact. */
+.admin-page #audit-log-list.admin-audit-list {
+    display: block !important;
+    max-height: 340px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    border-top: 1px solid #edf1f3;
+    border-bottom: 1px solid #edf1f3;
+}
+
+.admin-page #audit-log-list .admin-audit-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: start !important;
+    gap: 8px 14px !important;
+    padding: 9px 16px !important;
+    border-top: 1px solid #edf1f3 !important;
+}
+
+.admin-page #audit-log-list .admin-audit-row:first-child {
+    border-top: 0 !important;
+}
+
+/* Remove the decorative cycle/dot marker from every activity entry. */
+.admin-page #audit-log-list .admin-audit-indicator {
+    display: none !important;
+}
+
+.admin-page #audit-log-list .admin-audit-title-line {
+    gap: 6px !important;
+}
+
+.admin-page #audit-log-list .admin-audit-title-line strong {
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+}
+
+.admin-page #audit-log-list .admin-audit-role {
+    padding: 2px 6px !important;
+    font-size: 9px !important;
+}
+
+.admin-page #audit-log-list .admin-audit-main p {
+    margin: 3px 0 !important;
+    font-size: 10px !important;
+    line-height: 1.4 !important;
+}
+
+.admin-page #audit-log-list .admin-audit-byline {
+    gap: 3px 10px !important;
+    font-size: 9px !important;
+    line-height: 1.35 !important;
+}
+
+.admin-page #audit-log-list .admin-audit-row time {
+    font-size: 9px !important;
+    padding-top: 1px;
+}
+
+@media (max-width: 650px) {
+    .admin-page #audit-log-list.admin-audit-list {
+        max-height: 290px !important;
+    }
+    .admin-page #audit-log-list .admin-audit-row {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 4px !important;
+        padding: 9px 12px !important;
+    }
+    .admin-page #audit-log-list .admin-audit-row time {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+        margin: 0 !important;
+    }
+}
