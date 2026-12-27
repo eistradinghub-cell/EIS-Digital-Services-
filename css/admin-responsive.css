@@ -211,13 +211,13 @@
         overflow-x: clip;
     }
 
-    body.admin-page .global-admin-header {
+    body.admin-page .eis-legacy-global-admin-header {
         position: sticky !important;
         top: 0 !important;
         z-index: 3000 !important;
     }
 
-    body.admin-page .global-admin-header-inner {
+    body.admin-page .eis-legacy-global-admin-header-inner {
         width: 100%;
         min-height: 0;
         grid-template-columns: minmax(0, 1fr) auto !important;
@@ -225,17 +225,17 @@
         padding: 7px 12px !important;
     }
 
-    body.admin-page .global-admin-brand {
+    body.admin-page .eis-legacy-global-admin-brand {
         min-width: 0;
         font-size: 16px;
     }
 
-    body.admin-page .global-admin-notice-button {
+    body.admin-page .eis-legacy-global-admin-notice-button {
         width: 38px;
         height: 38px;
     }
 
-    body.admin-page .global-admin-nav {
+    body.admin-page .eis-legacy-global-admin-nav {
         grid-column: 1 / -1 !important;
         grid-row: 2 !important;
         display: grid !important;
@@ -245,8 +245,8 @@
         margin: 0 !important;
     }
 
-    body.admin-page .global-admin-nav a,
-    body.admin-page .global-admin-nav button {
+    body.admin-page .eis-legacy-global-admin-nav a,
+    body.admin-page .eis-legacy-global-admin-nav button {
         min-width: 0;
         min-height: 38px;
         padding: 7px 5px;
