@@ -99,21 +99,54 @@ function cookieExpiry(accessToken) {
     }
 }
 
-async function verifyCustomerSession(accessToken) {
-    if (!accessToken || accessToken.length > 8192) return false;
+async function getAuthenticatedRole(accessToken) {
+    if (!accessToken || accessToken.length > 8192) {
+        return { authenticated: false, role: "" };
+    }
+
     try {
-        const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+        const userResponse = await fetch(SUPABASE_URL + "/auth/v1/user", {
             headers: {
                 "apikey": SUPABASE_PUBLIC_KEY,
                 "Authorization": "Bearer " + accessToken,
                 "Accept": "application/json"
-            }
+            },
+            cache: "no-store"
         });
-        if (!response.ok) return false;
-        const user = await response.json();
-        return Boolean(user && user.id && user.aud === "authenticated" && user.is_anonymous !== true);
-    } catch (_) {
-        return false;
+
+        if (!userResponse.ok) return { authenticated: false, role: "" };
+
+        const user = await userResponse.json();
+        if (!user || !user.id || user.aud !== "authenticated" || user.is_anonymous === true) {
+            return { authenticated: false, role: "" };
+        }
+
+        // Read the role from the protected profiles row using this verified user's
+        // access token. Never trust URL parameters, local storage, or user metadata.
+        const profileUrl = SUPABASE_URL + "/rest/v1/profiles?select=role&id=eq." + encodeURIComponent(user.id);
+        const profileResponse = await fetch(profileUrl, {
+            headers: {
+                "apikey": SUPABASE_PUBLIC_KEY,
+                "Authorization": "Bearer " + accessToken,
+                "Accept": "application/json"
+            },
+            cache: "no-store"
+        });
+
+        if (!profileResponse.ok) {
+            console.warn("EIS maintenance role lookup failed:", profileResponse.status);
+            return { authenticated: true, role: "" };
+        }
+
+        const profiles = await profileResponse.json();
+        const role = Array.isArray(profiles) && profiles[0]
+            ? String(profiles[0].role || "").trim().toLowerCase()
+            : "";
+
+        return { authenticated: true, role };
+    } catch (error) {
+        console.warn("EIS maintenance authentication check failed:", error);
+        return { authenticated: false, role: "" };
     }
 }
 
@@ -224,9 +257,14 @@ export async function onRequest(context) {
     const accessToken = getCookie(context.request, MAINTENANCE_SESSION_COOKIE);
     let verifiedAccessToken = "";
     try { verifiedAccessToken = decodeURIComponent(accessToken); } catch (_) {}
-    if (!verifiedAccessToken || !(await verifyCustomerSession(verifiedAccessToken))) {
-        return context.next();
-    }
+    if (!verifiedAccessToken) return context.next();
+
+    const authContext = await getAuthenticatedRole(verifiedAccessToken);
+    if (!authContext.authenticated) return context.next();
+
+    // Super Admin must retain full access to the site and its APIs during maintenance.
+    // This decision is based on the authenticated profiles row, never a client flag.
+    if (authContext.role === "super_admin") return context.next();
 
     try {
         const status = await readMaintenanceStatus(context.request);
