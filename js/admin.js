@@ -3623,6 +3623,45 @@ async function loadSuperAdminWalletPricing() {
   }
 }
 
+async function submitSuperAdminDemoDeposit(event) {
+  event?.preventDefault();
+  if (String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
+    showNotice("Only the Super Admin can make demo deposits.", "error");
+    return;
+  }
+  const input = $("sa-demo-deposit-amount");
+  const button = $("sa-demo-deposit-submit");
+  const feedback = $("sa-demo-deposit-feedback");
+  const amount = Number(input?.value);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 5000000 || Math.round(amount * 100) !== amount * 100) {
+    if (feedback) feedback.textContent = "Enter a valid amount between ₦0.01 and ₦5,000,000.";
+    input?.focus();
+    return;
+  }
+  if (!confirm("Add " + superAdminMoney(amount) + " as demo balance to your Super Admin wallet? No real payment will be made.")) return;
+  if (button) { button.disabled = true; button.textContent = "Adding…"; }
+  if (feedback) feedback.textContent = "Adding demo balance securely…";
+  try {
+    const reference = "EIS-DEMO-" + crypto.randomUUID();
+    const { data, error } = await supabase.rpc("wallet_demo_deposit_super_admin", {
+      p_amount: amount,
+      p_reference: reference
+    });
+    if (error) throw error;
+    if (!data?.success || data?.real_payment !== false) throw new Error("The demo deposit could not be confirmed.");
+    if (feedback) feedback.textContent = superAdminMoney(data.credited_amount) + " demo balance added successfully. Reference: " + data.reference;
+    input.value = "";
+    showNotice(superAdminMoney(data.credited_amount) + " demo balance added to your wallet.");
+    await loadSuperAdminWalletPricing();
+  } catch (error) {
+    console.error("Super Admin demo deposit failed:", error);
+    if (feedback) feedback.textContent = "Demo deposit failed: " + (error.message || "Please try again.");
+    showNotice(error.message || "Could not add demo balance.", "error");
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Add demo balance"; }
+  }
+}
+
 async function saveSuperAdminWalletPricing(event) {
   event?.preventDefault();
   if (String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
@@ -4364,6 +4403,7 @@ refreshApplications
 $("refresh-payments")?.addEventListener("click", refreshPayments);
 $("refresh-reports")?.addEventListener("click", loadReports);
 $("sa-wallet-pricing-form")?.addEventListener("submit", saveSuperAdminWalletPricing);
+$("sa-demo-deposit-form")?.addEventListener("submit", submitSuperAdminDemoDeposit);
 $("sa-wallet-refresh")?.addEventListener("click", loadSuperAdminWalletPricing);
 
 $("report-date-range")?.addEventListener("change", loadReports);
