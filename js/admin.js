@@ -3618,10 +3618,11 @@ async function loadSuperAdminWalletPricing() {
         const date = new Date(item.created_at);
         const dateText = Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString("en-NG", {dateStyle:"medium",timeStyle:"short",hour12:true});
         const sign = item.direction === "credit" ? "+" : "−";
-        const rawDescription = String(item.description || "");
-        const displayDescription = rawDescription === "Super Admin demo wallet deposit"
+        const rawDescription = String(item.description || "").trim();
+        const normalizedDescription = rawDescription.toLowerCase().replace(/\\s+/g, " ");
+        const displayDescription = normalizedDescription.includes("demo wallet deposit")
           ? "Wallet top-up"
-          : rawDescription === "Super Admin demo wallet balance reduction"
+          : normalizedDescription.includes("demo wallet balance reduction")
             ? "Wallet adjustment"
             : rawDescription;
         return '<article class="eis-wallet-transaction"><div class="eis-wallet-transaction-details"><strong>' + escapeHTML(displayDescription || item.entry_type || "Wallet transaction") + '</strong><time>' + escapeHTML(dateText) + '</time></div><strong class="eis-wallet-transaction-amount ' + (item.direction === "credit" ? "credit" : "debit") + '">' + sign + superAdminMoney(item.amount) + '</strong></article>';
