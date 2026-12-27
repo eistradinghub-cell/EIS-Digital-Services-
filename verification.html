@@ -1759,28 +1759,22 @@ function renderVerificationServiceOptions(services = [], providerAvailability = 
       container.append(button);
       return;
     }
-    const superAdminPriceMissing = currentProfileRole === "super_admin" && service.superAdminPriceEnabled !== true;
     const price = document.createElement("span");
-    price.textContent = superAdminPriceMissing ? "Price not set" : currency(service.price);
+    price.textContent = currency(service.price);
     const providerKnown = providerAvailability !== null;
     const providerUnavailable = providerKnown && providerAvailability[config.name] === false;
     const eisUnavailable = service.is_enabled === false;
     note.textContent = eisUnavailable
       ? "Temporarily Unavailable from EIS"
-      : superAdminPriceMissing
-        ? "Set your private wallet charge in Admin → Super Admin Wallet"
-        : providerUnavailable
-          ? (providerAvailabilityReasons[config.name] || "Temporarily unavailable")
-          : config.description;
+      : providerUnavailable
+        ? (providerAvailabilityReasons[config.name] || "Temporarily unavailable")
+        : config.description;
     const artwork = serviceCardArtwork(config.name, service.id);
     if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
     button.append(title, note, price);
     if (eisUnavailable) {
       button.disabled = true;
       button.title = "Temporarily Unavailable from EIS";
-    } else if (superAdminPriceMissing) {
-      button.disabled = true;
-      button.title = "Set and enable your Super Admin wallet charge in Admin.";
     } else if (!providerKnown) {
       button.disabled = true;
       button.title = "Preparing secure provider availability";
@@ -1848,26 +1842,9 @@ async function initialize() {
     serviceCardImagesLoaded = true;
   }
 
-  let services = !serviceError && Array.isArray(data) ? data : [];
-  if (currentProfileRole === "super_admin" && !serviceError) {
-    const { data: privatePrices, error: privatePriceError } = await supabase
-      .from("super_admin_service_prices")
-      .select("service_id,charge_amount,is_enabled");
-    if (privatePriceError) {
-      $("service-options").textContent = "Your private Super Admin service prices could not be loaded. Refresh and try again.";
-      return;
-    }
-    const priceMap = new Map((Array.isArray(privatePrices) ? privatePrices : []).map(row => [String(row.service_id), row]));
-    services = services.map(service => {
-      const price = priceMap.get(String(service.id));
-      const active = price?.is_enabled === true && Number(price?.charge_amount) > 0;
-      return {
-        ...service,
-        price: active ? Number(price.charge_amount) : null,
-        superAdminPriceEnabled: active
-      };
-    });
-  }
+  // Super Admin and customer accounts both use the shared public service catalogue.
+  // Do not query super_admin_service_prices or override services.price here.
+  const services = !serviceError && Array.isArray(data) ? data : [];
 
   // Render once the current Supabase artwork mapping is ready. Provider status
   // is applied in a second pass and never replaces the selected card images.
