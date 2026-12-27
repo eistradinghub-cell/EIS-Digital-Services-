@@ -111,7 +111,7 @@ async function verifyCustomerSession(accessToken) {
         });
         if (!response.ok) return false;
         const user = await response.json();
-        return Boolean(user && user.id && user.aud === "authenticated");
+        return Boolean(user && user.id && user.aud === "authenticated" && user.is_anonymous !== true);
     } catch (_) {
         return false;
     }
@@ -214,7 +214,9 @@ export async function onRequest(context) {
 
     // Public visitors must always be able to reach the homepage and sign-in flow.
     const accessToken = getCookie(context.request, MAINTENANCE_SESSION_COOKIE);
-    if (!accessToken || !(await verifyCustomerSession(decodeURIComponent(accessToken)))) {
+    let verifiedAccessToken = "";
+    try { verifiedAccessToken = decodeURIComponent(accessToken); } catch (_) {}
+    if (!verifiedAccessToken || !(await verifyCustomerSession(verifiedAccessToken))) {
         return context.next();
     }
 
