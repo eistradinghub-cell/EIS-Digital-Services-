@@ -717,6 +717,15 @@ supabase.auth.onAuthStateChange((event, session) => {
             ? syncMaintenanceSession(session)
             : Promise.resolve();
 
+    if (event === "INITIAL_SESSION" && session?.access_token) {
+        sessionSync.then(() => {
+            if (sessionStorage.getItem("eis-maintenance-session-reloaded") !== "1") {
+                sessionStorage.setItem("eis-maintenance-session-reloaded", "1");
+                window.location.reload();
+            }
+        }).catch(error => console.warn("Initial maintenance session sync failed:", error));
+    }
+
     if (event === 'PASSWORD_RECOVERY' && session) {
         passwordRecoveryVerified = true;
         redirecting = false;
@@ -1194,8 +1203,7 @@ $('form-login')?.addEventListener('submit', async event => {
 
         pendingVerificationEmail = '';
 
-        await syncMaintenanceSession(data.session);
-        goToDashboard();
+        // The SIGNED_IN listener waits for the server-verified maintenance session before redirecting.
 
     } catch (error) {
 
