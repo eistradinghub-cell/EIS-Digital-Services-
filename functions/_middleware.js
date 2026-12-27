@@ -56,35 +56,6 @@ h1{max-width:430px;margin:0 0 15px;color:var(--navy);font-size:clamp(27px,5vw,34
 </body>
 </html>`;
 }
-async function readSiteLogo(request) {
-    const cacheKey = new Request(new URL("/__eis-internal/site-logo-cache", request.url).toString());
-    try {
-        if (typeof caches !== "undefined" && caches.default) {
-            const cached = await caches.default.match(cacheKey);
-            if (cached) return await cached.text();
-        }
-    } catch (_) {}
-
-    try {
-        const response = await fetch(SUPABASE_URL + "/rest/v1/site_settings?select=setting_value&setting_key=eq.site_logo", {
-            headers: { "apikey": SUPABASE_PUBLIC_KEY, "Authorization": "Bearer " + SUPABASE_PUBLIC_KEY, "Accept": "application/json" }
-        });
-        if (!response.ok) return "";
-        const rows = await response.json();
-        const value = rows?.[0]?.setting_value;
-        const parsed = typeof value === "string" ? (() => { try { return JSON.parse(value); } catch (_) { return value; } })() : value;
-        const logoUrl = typeof parsed === "string" ? parsed : (parsed?.url || parsed?.publicUrl || parsed?.public_url || "");
-        const safeLogoUrl = String(logoUrl || "").toLowerCase().startsWith("https://") ? String(logoUrl) : "";
-        if (typeof caches !== "undefined" && caches.default) {
-            await caches.default.put(cacheKey, new Response(safeLogoUrl, { headers: { "Content-Type": "text/plain", "Cache-Control": "public, max-age=60" } }));
-        }
-        return safeLogoUrl;
-    } catch (error) {
-        console.warn("EIS maintenance logo could not be loaded:", error);
-        return "";
-    }
-}
-
 async function readMaintenanceStatus(request) {
     const cacheKey = new Request(new URL("/__eis-internal/maintenance-status-cache", request.url).toString());
     try {
@@ -148,8 +119,7 @@ export async function onRequest(context) {
                 headers: { ...headers, "Content-Type": "application/json; charset=utf-8" }
             });
         }
-        const logoUrl = await readSiteLogo(context.request);
-        return new Response(maintenancePage(status, logoUrl), {
+        return new Response(maintenancePage(status), {
             status: 503,
             headers: { ...headers, "Content-Type": "text/html; charset=utf-8" }
         });
