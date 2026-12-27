@@ -1430,7 +1430,7 @@ const serviceName = String(row.service_name || "Identity verification");
 const amount = formatCurrency(row.charged_amount);
 const date = formatShortDate(row.updated_at || row.created_at) || "Date unavailable";
 const statusClass = status === "processing" ? "is-processing" : "is-unclassified";
-return '<article class="overview-attention-row"><span class="overview-attention-indicator ' + statusClass + '" aria-hidden="true"></span><div class="overview-attention-main"><strong>' + escapeHTML(serviceName) + '</strong><span>' + escapeHTML(customer) + ' · Request ' + escapeHTML(requestId) + ' · ' + escapeHTML(amount) + '</span></div><span class="overview-attention-status ' + statusClass + '">' + escapeHTML(statusLabel) + '</span><time>' + escapeHTML(date) + '</time></article>';
+return '<article class="overview-attention-row"><div class="overview-attention-main"><strong>' + escapeHTML(serviceName) + '</strong><span>' + escapeHTML(customer) + ' · Request ' + escapeHTML(requestId) + ' · ' + escapeHTML(amount) + '</span></div><span class="overview-attention-status ' + statusClass + '">' + escapeHTML(statusLabel) + '</span><time>' + escapeHTML(date) + '</time></article>';
 }).join('');
 if (requests.length > 6) {
 container.insertAdjacentHTML("beforeend", '<p class="overview-attention-more">' + (requests.length - 6).toLocaleString() + " more requests are available in the verification queue.</p>");
