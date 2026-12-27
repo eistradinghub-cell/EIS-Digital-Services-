@@ -35,6 +35,7 @@ function addStyles() {
         }
         #${OVERLAY_ID} * { box-sizing: border-box; }
         .eis-pin-shell {
+            position: relative;
             width: 100%;
             max-width: 390px;
             min-width: 0;
@@ -76,21 +77,30 @@ function addStyles() {
             letter-spacing: .035em;
             overflow-wrap: anywhere;
         }
-        .eis-pin-brand-actions {
-            display: flex; flex: 0 0 auto; flex-direction: column;
-            align-items: center; justify-content: center; gap: 0; margin-left: auto;
-        }
         .eis-pin-success-close {
-            display: grid; width: 22px; height: 20px; place-items: center;
-            padding: 0; border: 0; border-radius: 4px; background: transparent;
-            color: #c62828; font: 600 21px/1 Arial, sans-serif; cursor: pointer;
+            position: absolute;
+            top: 8px;
+            right: 12px;
+            z-index: 2;
+            display: grid;
+            width: 26px;
+            height: 26px;
+            place-items: center;
+            padding: 0;
+            border: 0;
+            border-radius: 5px;
+            background: transparent;
+            color: #c62828;
+            font: 500 22px/1 Arial, sans-serif;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
             transition: color .15s ease, background-color .15s ease;
         }
         .eis-pin-success-close:hover { color: #a31515; background: #fff0f0; }
         .eis-pin-success-close:focus-visible { outline: 2px solid rgba(198, 40, 40, .35); outline-offset: 1px; }
         .eis-pin-security-icon {
             display: flex; flex: 0 0 auto; align-items: center;
-            justify-content: center; width: 30px; height: 27px; color: #71817f;
+            justify-content: center; width: 30px; height: 27px; margin-left: auto; color: #71817f;
         }
         .eis-pin-security-icon svg {
             display: block;
@@ -402,20 +412,18 @@ function renderShell(title, description, content, footer = "", headerAction = ""
     const overlay = getOverlay();
     overlay.innerHTML = `
       <section class="eis-pin-shell">
+        ${headerAction}
         <div class="eis-pin-brand">
           <img src="https://mbihyrbfeatcynspzune.supabase.co/storage/v1/object/public/site-assets/site-settings/logo/1796282335045-ffbc5af4-20d3-4557-9c03-cb40cd9d59bb.png" alt="EIS Digital Services logo" width="150" height="54" decoding="async">
           <span class="eis-pin-brand-name">EIS DIGITAL SERVICES</span>
-          <div class="eis-pin-brand-actions">
-            ${headerAction}
-            <span class="eis-pin-security-icon" role="img" aria-label="Secure PIN protection" title="Secure PIN protection">
+          <span class="eis-pin-security-icon" role="img" aria-label="Secure PIN protection" title="Secure PIN protection">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="5.5" y="10.5" width="13" height="10" rx="1.6" stroke="currentColor" stroke-width="1.5"/>
               <path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
               <circle cx="12" cy="15.2" r="1" fill="currentColor"/>
               <path d="M12 16.2v1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
             </svg>
-            </span>
-          </div>
+          </span>
         </div>
         <h1>${title}</h1>
         <p class="eis-pin-copy">${description}</p>
