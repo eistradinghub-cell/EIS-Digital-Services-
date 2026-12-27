@@ -279,9 +279,7 @@
 
     /* ADMIN PAGE LOGOUT */
 
-    .global-admin-nav #admin-top-logout {
-        grid-column: 1 / -1 !important;
-    }
+    .global-admin-nav #admin-top-logout { grid-column: auto !important; }
 
     .dashboard-page .notification-button,
     .marketplace-page .notification-button,
@@ -290,9 +288,7 @@
         height: 38px !important;
     }
 
-    .global-admin-nav {
-        grid-template-columns: repeat(3,minmax(0,1fr)) !important;
-    }
+    .global-admin-nav { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
 }
 
 /* SMALL ANDROID SCREENS */
@@ -530,7 +526,7 @@ body > .navbar .logo-icon { width: 40px !important; height: 40px !important; bor
     font-size: 11px !important;
     white-space: nowrap !important;
   }
-  .admin-page .global-admin-nav #admin-top-logout { grid-column: 1 / -1 !important; }
+  .admin-page .global-admin-nav #admin-top-logout { grid-column: auto !important; }
 }
 
 @media (max-width: 370px) {
