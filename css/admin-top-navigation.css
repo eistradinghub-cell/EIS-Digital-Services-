@@ -1,8 +1,8 @@
 /* EIS Admin top navigation — mobile/Android layout.
-   Keep the four primary actions in a balanced, predictable reading order. */
+   Keep Dashboard, Marketplace, Admin and Log out together on one row. */
 @media (max-width: 760px) {
     body.admin-page {
-        --eis-admin-global-header-height: 198px;
+        --eis-admin-global-header-height: 116px;
     }
 
     body.admin-page .global-admin-header-inner {
@@ -18,11 +18,11 @@
         grid-column: 1 / -1 !important;
         grid-row: 2 !important;
         display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
         grid-auto-flow: row !important;
-        grid-auto-rows: minmax(42px, auto);
+        grid-auto-rows: minmax(40px, auto);
         align-items: stretch !important;
-        gap: 8px !important;
+        gap: 6px !important;
         width: 100% !important;
         min-width: 0 !important;
         margin: 0 !important;
@@ -36,50 +36,44 @@
         justify-content: center !important;
         width: 100% !important;
         min-width: 0 !important;
-        min-height: 42px !important;
-        padding: 8px 10px !important;
-        font-size: 12px !important;
-        line-height: 1.2 !important;
+        min-height: 40px !important;
+        padding: 7px 4px !important;
+        font-size: 11px !important;
+        line-height: 1.15 !important;
         text-align: center !important;
         white-space: nowrap !important;
-    }
-
-    /* Keep the three navigation destinations together; put Logout alone below them. */
-    body.admin-page .global-admin-nav > a {
         grid-column: auto !important;
-        grid-row: auto !important;
-    }
-
-    body.admin-page .global-admin-nav > a[href*="admin"] {
-        grid-column: 1 / -1 !important;
-    }
-
-    body.admin-page .global-admin-nav #admin-top-logout {
-        grid-column: 1 / -1 !important;
-        grid-row: auto !important;
+        grid-row: 1 !important;
         justify-self: stretch !important;
-        margin-top: 2px !important;
+        margin: 0 !important;
     }
 
-    /* Prevent the second sticky bar from covering the taller two-row nav. */
+    /* All four actions occupy the same single navigation row. */
+    body.admin-page .global-admin-nav > a[href*="admin"],
+    body.admin-page .global-admin-nav #admin-top-logout {
+        grid-column: auto !important;
+        grid-row: 1 !important;
+    }
+
     body.admin-page .admin-topbar {
         top: var(--eis-admin-global-header-height) !important;
     }
 }
 
 @media (max-width: 370px) {
+    body.admin-page {
+        --eis-admin-global-header-height: 110px;
+    }
+
     body.admin-page .global-admin-nav {
-        gap: 6px !important;
+        gap: 4px !important;
     }
 
     body.admin-page .global-admin-nav > a,
     body.admin-page .global-admin-nav > button {
-        min-height: 40px !important;
-        padding: 7px 6px !important;
-        font-size: 11px !important;
-    }
-
-    body.admin-page {
-        --eis-admin-global-header-height: 190px;
+        min-height: 38px !important;
+        padding: 6px 2px !important;
+        font-size: 10px !important;
+        letter-spacing: -.15px;
     }
 }
