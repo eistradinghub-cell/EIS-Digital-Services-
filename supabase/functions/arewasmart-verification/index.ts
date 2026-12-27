@@ -442,6 +442,9 @@ Deno.serve(async (request: Request) => {
       if (message.includes("SUPER_ADMIN_SERVICE_PRICE_NOT_CONFIGURED")) {
         return json({ error: "Set and enable this service's Super Admin wallet charge in Admin → Super Admin Wallet before submitting." }, 409, origin);
       }
+      if (message.includes("SERVICE_DISABLED")) {
+        return json({ error: "Temporarily Unavailable from EIS." }, 403, origin);
+      }
       if (message.includes("Idempotency key was reused")) {
         return json({ error: "This request reference was already used for different details. Start a new request." }, 409, origin);
       }
