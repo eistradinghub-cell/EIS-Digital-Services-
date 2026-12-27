@@ -40,11 +40,11 @@ function addStyles() {
             min-width: 0;
             margin: auto;
             padding: 22px 24px 18px;
-            border: 1px solid #e3e8eb;
+            border: 1px solid #e1e8e7;
             border-radius: 12px;
-            background: #e8edec;
+            background: #fff;
             box-shadow: 0 3px 14px rgba(20, 39, 78, .09);
-            color: #253449;
+            color: #1d3038;
             text-align: left;
         }
         .eis-pin-brand {
@@ -56,7 +56,7 @@ function addStyles() {
             min-height: 48px;
             margin: 0 0 16px;
             padding: 0 0 12px;
-            border-bottom: 1px solid #d5dddc;
+            border-bottom: 1px solid #e1e8e7;
         }
         .eis-pin-brand img {
             display: block;
@@ -78,7 +78,7 @@ function addStyles() {
         }
         .eis-pin-shell h1 {
             margin: 0 0 7px;
-            color: #172b4d;
+            color: #1d3038;
             font-size: 20px;
             font-weight: 650;
             letter-spacing: -.45px;
@@ -87,7 +87,7 @@ function addStyles() {
         .eis-pin-copy {
             max-width: 380px;
             margin: 0 0 15px;
-            color: #647386;
+            color: #68777d;
             font-size: 13px;
             font-weight: 400;
             line-height: 1.55;
@@ -96,7 +96,7 @@ function addStyles() {
         .eis-pin-label {
             display: block;
             margin: 0 0 7px;
-            color: #344256;
+            color: #4f6067;
             font-size: 12px;
             font-weight: 600;
             line-height: 1.4;
@@ -107,10 +107,10 @@ function addStyles() {
             height: 42px;
             margin: 0 0 12px;
             padding: 10px 13px;
-            border: 1px solid #d7dfe5;
+            border: 1px solid #cfdad8;
             border-radius: 7px;
-            background: #f4f6f5;
-            color: #172b4d;
+            background: #fbfcfc;
+            color: #1d3038;
             font: 600 17px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
             letter-spacing: .42em;
             text-align: center;
@@ -166,10 +166,10 @@ function addStyles() {
             min-height: 37px;
             min-width: 0;
             padding: 3px;
-            border: 1px solid #d4dcda;
+            border: 1px solid #dce6e4;
             border-radius: 7px;
-            background: #f5f7f6;
-            color: #25364d;
+            background: #fff;
+            color: #1d3038;
             font: 600 16px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
             box-shadow: none;
             cursor: pointer;
@@ -177,10 +177,10 @@ function addStyles() {
             -webkit-tap-highlight-color: transparent;
             transition: background-color .12s ease, border-color .12s ease;
         }
-        .eis-pin-key:hover { border-color: #b9d3ce; background: #f7faf9; }
-        .eis-pin-key:active { background: #eef5f3; }
+        .eis-pin-key:hover { border-color: #c7ded9; background: #f4fbf9; }
+        .eis-pin-key:active { background: #eef7f5; }
         .eis-pin-key.utility {
-            color: #5f6e7e;
+            color: #68777d;
             font-size: 11px;
             font-weight: 600;
             letter-spacing: 0;
@@ -217,13 +217,13 @@ function addStyles() {
             padding: 4px 8px;
             border: 0;
             background: transparent;
-            color: #16796f;
+            color: #116c63;
             font-size: 12px;
             font-weight: 600;
             text-decoration: none;
             cursor: pointer;
         }
-        .eis-pin-link:hover { color: #105d57; text-decoration: underline; }
+        .eis-pin-link:hover { color: #0e5a53; text-decoration: underline; }
         .eis-pin-message {
             min-height: 18px;
             margin: 10px 0 0;
@@ -232,12 +232,12 @@ function addStyles() {
             line-height: 1.45;
             text-align: left;
         }
-        .eis-pin-message.success { color: #14734f; }
+        .eis-pin-message.success { color: #28784f; }
         .eis-pin-footer {
             margin-top: 10px;
             padding-top: 10px;
-            border-top: 1px solid #d5dddc;
-            color: #718092;
+            border-top: 1px solid #e1e8e7;
+            color: #859197;
             font-size: 11px;
             line-height: 1.45;
             text-align: center;
@@ -306,10 +306,10 @@ function addStyles() {
             height: 66px;
             margin: 2px auto 17px;
             place-items: center;
-            border: 1px solid #b9d9ce;
+            border: 1px solid #cde5d9;
             border-radius: 50%;
-            background: #e1f0e9;
-            color: #16805f;
+            background: #edf8f0;
+            color: #28784f;
             animation: eis-pin-success-pop .42s cubic-bezier(.2,.8,.2,1) .08s both;
         }
         .eis-pin-success-mark svg { display: block; width: 34px; height: 34px; }
@@ -333,13 +333,13 @@ function addStyles() {
         .eis-pin-success-copy {
             max-width: 290px;
             margin: 0 auto;
-            color: #5e6e7d;
+            color: #68777d;
             font-size: 13px;
             line-height: 1.6;
         }
         .eis-pin-success-status {
             margin: 15px 0 0;
-            color: #16805f;
+            color: #28784f;
             font-size: 12px;
             font-weight: 600;
             letter-spacing: .01em;
