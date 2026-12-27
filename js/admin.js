@@ -420,6 +420,21 @@ async function runArewaSmartCheck(action) {
         status.textContent = "Checking";
         status.dataset.state = "checking";
     }
+    if (!isCatalog) {
+        const balanceNode = $("arewa-wallet-balance");
+        const walletNode = $("arewa-wallet-status");
+        const pricesNode = $("arewa-prices-status");
+        const checkedNode = $("arewa-checked-at");
+        const pricesList = $("arewa-prices-list");
+        if (balanceNode) balanceNode.textContent = "Checking...";
+        if (walletNode) walletNode.textContent = "Checking...";
+        if (pricesNode) pricesNode.textContent = "Checking...";
+        if (checkedNode) checkedNode.textContent = "Waiting for response...";
+        if (pricesList) {
+            pricesList.hidden = true;
+            pricesList.replaceChildren();
+        }
+    }
 
     try {
         const { data, error } = await supabase.functions.invoke("arewa-nin-slips", {
@@ -556,6 +571,16 @@ async function runArewaSmartCheck(action) {
         if (status) {
             status.textContent = "Check failed";
             status.dataset.state = "error";
+        }
+        if (!isCatalog) {
+            const balanceNode = $("arewa-wallet-balance");
+            const walletNode = $("arewa-wallet-status");
+            const pricesNode = $("arewa-prices-status");
+            const checkedNode = $("arewa-checked-at");
+            if (balanceNode) balanceNode.textContent = "Unavailable";
+            if (walletNode) walletNode.textContent = "Check failed";
+            if (pricesNode) pricesNode.textContent = "Check failed";
+            if (checkedNode) checkedNode.textContent = "Check failed";
         }
         if (feedback) {
             feedback.textContent = error?.message || "Could not complete the read-only provider check.";
