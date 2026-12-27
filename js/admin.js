@@ -1340,6 +1340,7 @@ $("stat-products").textContent = servicesCache.length.toLocaleString();
 }
 
 renderRecentApplications();
+renderOverviewAttention();
 
 if ($("applications-badge")) {
 const seen = getSeenApplicationIds();
@@ -1396,6 +1397,31 @@ return `
 }).join("");
 }
 
+function renderOverviewAttention() {
+const container = $("overview-attention-list");
+if (!container) return;
+const known = new Set(["in_review","in_progress","completed","pending","processing","approved","rejected","failed","cancelled","canceled"]);
+const items = applicationsCache.filter(app => {
+const status = normalizeStatus(app.status);
+return status === "failed" || status === "rejected" || !known.has(status);
+});
+const count = $("overview-attention-count");
+if (count) count.textContent = items.length.toLocaleString() + (items.length === 1 ? " item" : " items");
+if (!items.length) {
+container.innerHTML = '<div class="overview-attention-empty"><strong>No application issues identified</strong><span>No failed or unrecognised statuses were found in the currently loaded records.</span></div>';
+return;
+}
+container.innerHTML = items.slice(0,6).map(app => {
+const status = normalizeStatus(app.status);
+const failed = status === "failed" || status === "rejected";
+const label = String(app.status || "Unrecognised status").replace(/[_-]+/g, " ").replace(/\b\w/g, part => part.toUpperCase());
+const ref = formatApplicationReference(app.reference_id ?? app.application_id ?? app.id ?? "Unavailable");
+const service = getApplicationServiceDisplayName(app);
+const customer = String(app.customer?.full_name || app.customer?.email || "Customer details unavailable");
+return '<article class="overview-attention-row"><span class="overview-attention-indicator ' + (failed ? 'is-failure' : 'is-unclassified') + '" aria-hidden="true"></span><div class="overview-attention-main"><strong>' + escapeHTML(ref) + '</strong><span>' + escapeHTML(service) + ' · ' + escapeHTML(customer) + '</span></div><span class="overview-attention-status ' + (failed ? 'is-failure' : 'is-unclassified') + '">' + escapeHTML(label) + '</span><time datetime="' + escapeHTML(app.created_at || '') + '">' + escapeHTML(formatShortDate(app.created_at) || 'Date unavailable') + '</time></article>';
+}).join('');
+if (items.length > 6) container.insertAdjacentHTML('beforeend', '<p class="overview-attention-more">' + (items.length - 6).toLocaleString() + ' more items are available in Applications.</p>');
+}
 function captureApplicationListPosition() {
 const cards = [...document.querySelectorAll("[data-application-card]")];
 const anchor = cards.find(card => {
