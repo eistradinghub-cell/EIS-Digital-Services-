@@ -1290,9 +1290,6 @@ function selectService(service) {
   hideMessage();
   restoreSessionResult();
   $("request-panel").scrollIntoView({ behavior: "smooth", block: "start" });
-  const identityInput = $("identity-number");
-  identityInput.focus({ preventScroll: true });
-  identityInput.setSelectionRange(0, 0);
 }
 async function invoke(action, body, key) {
   const functionName = selectedService?.handler === "extended"
