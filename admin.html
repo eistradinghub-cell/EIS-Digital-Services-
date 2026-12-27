@@ -1581,6 +1581,9 @@
       #section-super-admin-wallet .sa-wallet-balance small{display:block;color:rgba(255,255,255,.75);font-size:12px;font-weight:650}
       #section-super-admin-wallet .sa-wallet-balance strong{display:block;margin-top:10px;font-size:clamp(25px,4vw,34px);letter-spacing:-.04em;font-weight:800}
       #section-super-admin-wallet .sa-wallet-balance span{display:block;margin-top:7px;color:rgba(255,255,255,.7);font-size:11px}
+      #section-super-admin-wallet .sa-wallet-fund-link{position:relative;z-index:1;display:inline-flex;margin-top:12px;padding:7px 10px;border:1px solid rgba(255,255,255,.28);border-radius:7px;color:#fff;text-decoration:none;font-size:11px;font-weight:700}
+      #section-super-admin-wallet .sa-wallet-fund-link:hover{background:rgba(255,255,255,.1)}
+
       #section-super-admin-wallet .sa-wallet-stat{display:flex;flex-direction:column;justify-content:center;padding:20px;border:1px solid #e5ebe9;border-radius:15px;background:#fff}
       #section-super-admin-wallet .sa-wallet-stat small{color:#6b7a80;font-size:12px}
       #section-super-admin-wallet .sa-wallet-stat strong{margin-top:8px;color:#14274e;font-size:23px}
@@ -1615,6 +1618,7 @@
             <small>SUPER ADMIN WALLET BALANCE</small>
             <strong id="sa-wallet-balance">Checking…</strong>
             <span>NGN · Your personal EIS service wallet</span>
+            <a class="sa-wallet-fund-link" href="/dashboard.html">Open wallet to add funds</a>
         </div>
         <div class="sa-wallet-stat">
             <small>Configured service charges</small>
