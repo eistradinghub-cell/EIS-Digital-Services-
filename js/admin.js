@@ -3662,6 +3662,60 @@ async function submitSuperAdminDemoDeposit(event) {
   }
 }
 
+async function reduceSuperAdminDemoBalance(amountOverride = null) {
+  if (String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
+    showNotice("Only the Super Admin can reduce this demo wallet.", "error");
+    return;
+  }
+  const input = $("sa-demo-reduce-amount");
+  const button = $("sa-demo-reduce-submit");
+  const feedback = $("sa-demo-reduce-feedback");
+  const amount = amountOverride === null ? Number(input?.value) : Number(amountOverride);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 5000000 || Math.round(amount * 100) !== amount * 100) {
+    if (feedback) feedback.textContent = "Enter a valid amount between ₦0.01 and ₦5,000,000.";
+    input?.focus();
+    return;
+  }
+  const label = amountOverride === null ? "reduce by " + superAdminMoney(amount) : "clear the remaining demo balance of " + superAdminMoney(amount);
+  if (!confirm("Are you sure you want to " + label + "? This cannot be undone.")) return;
+  if (button) { button.disabled = true; button.textContent = "Processing…"; }
+  if (feedback) feedback.textContent = "Updating demo wallet balance securely…";
+  try {
+    const reference = "EIS-DEMO-REDUCE-" + crypto.randomUUID();
+    const { data, error } = await supabase.rpc("wallet_demo_reduce_super_admin", {
+      p_amount: amount,
+      p_reference: reference
+    });
+    if (error) throw error;
+    if (!data?.success || data?.real_payment !== false) throw new Error("The wallet reduction could not be confirmed.");
+    if (feedback) feedback.textContent = superAdminMoney(data.reduced_amount) + " removed. New balance: " + superAdminMoney(data.balance) + ". Reference: " + data.reference;
+    if (input) input.value = "";
+    showNotice(superAdminMoney(data.reduced_amount) + " removed from your demo wallet.");
+    await loadSuperAdminWalletPricing();
+  } catch (error) {
+    console.error("Super Admin demo wallet reduction failed:", error);
+    if (feedback) feedback.textContent = "Could not reduce balance: " + (error.message || "Please try again.");
+    showNotice(error.message || "Could not reduce demo balance.", "error");
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Reduce balance"; }
+    const clearButton = $("sa-demo-clear-balance");
+    if (clearButton) { clearButton.disabled = false; clearButton.textContent = "Clear remaining balance"; }
+  }
+}
+
+async function clearSuperAdminDemoBalance() {
+  if (String(currentProfile?.role || "").toLowerCase() !== "super_admin") return;
+  const balanceText = $("sa-wallet-balance")?.textContent || "";
+  const balance = Number(balanceText.replace(/[^0-9.]/g, ""));
+  if (!Number.isFinite(balance) || balance <= 0) {
+    showNotice("There is no demo balance available to clear.", "error");
+    return;
+  }
+  const clearButton = $("sa-demo-clear-balance");
+  if (clearButton) { clearButton.disabled = true; clearButton.textContent = "Clearing…"; }
+  await reduceSuperAdminDemoBalance(balance);
+}
+
 async function saveSuperAdminWalletPricing(event) {
   event?.preventDefault();
   if (String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
@@ -4404,6 +4458,8 @@ $("refresh-payments")?.addEventListener("click", refreshPayments);
 $("refresh-reports")?.addEventListener("click", loadReports);
 $("sa-wallet-pricing-form")?.addEventListener("submit", saveSuperAdminWalletPricing);
 $("sa-demo-deposit-form")?.addEventListener("submit", submitSuperAdminDemoDeposit);
+$("sa-demo-reduce-form")?.addEventListener("submit", (event) => { event.preventDefault(); reduceSuperAdminDemoBalance(); });
+$("sa-demo-clear-balance")?.addEventListener("click", clearSuperAdminDemoBalance);
 $("sa-wallet-refresh")?.addEventListener("click", loadSuperAdminWalletPricing);
 
 $("report-date-range")?.addEventListener("change", loadReports);
