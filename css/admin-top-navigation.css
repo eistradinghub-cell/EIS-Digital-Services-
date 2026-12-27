@@ -1,0 +1,73 @@
+/* EIS Admin top navigation — mobile/Android layout.
+   Keep the four primary actions in a balanced, predictable reading order. */
+@media (max-width: 760px) {
+    body.admin-page {
+        --eis-admin-global-header-height: 152px;
+    }
+
+    body.admin-page .global-admin-header-inner {
+        box-sizing: border-box;
+        grid-template-columns: minmax(0, 1fr) auto !important;
+        grid-template-rows: auto auto !important;
+        align-items: center !important;
+    }
+
+    body.admin-page .global-admin-nav {
+        grid-column: 1 / -1 !important;
+        grid-row: 2 !important;
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-auto-flow: row !important;
+        grid-auto-rows: minmax(42px, auto);
+        align-items: stretch !important;
+        gap: 8px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+    }
+
+    body.admin-page .global-admin-nav > a,
+    body.admin-page .global-admin-nav > button {
+        box-sizing: border-box;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 42px !important;
+        padding: 8px 10px !important;
+        font-size: 12px !important;
+        line-height: 1.2 !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+    }
+
+    /* Logout follows Admin in the second row instead of spanning the whole row. */
+    body.admin-page .global-admin-nav #admin-top-logout {
+        grid-column: auto !important;
+        grid-row: auto !important;
+        justify-self: stretch !important;
+    }
+
+    /* Prevent the second sticky bar from covering the taller two-row nav. */
+    body.admin-page .admin-topbar {
+        top: var(--eis-admin-global-header-height) !important;
+    }
+}
+
+@media (max-width: 370px) {
+    body.admin-page .global-admin-nav {
+        gap: 6px !important;
+    }
+
+    body.admin-page .global-admin-nav > a,
+    body.admin-page .global-admin-nav > button {
+        min-height: 40px !important;
+        padding: 7px 6px !important;
+        font-size: 11px !important;
+    }
+
+    body.admin-page {
+        --eis-admin-global-header-height: 148px;
+    }
+}
