@@ -3,6 +3,30 @@ const $ = (id) => document.getElementById(id);
 let currentUser = null;
 let currentProfile = null;
 let currentAdminSession = null;
+const SUPER_ADMIN_SERVICE_TYPES = {
+  "NIN Basic Verification":"nin",
+  "NIN Advanced Verification":"nin",
+  "BVN Basic Verification":"bvn",
+  "BVN Advanced Verification":"bvn",
+  "BVN Advanced Verification (V2)":"bvn",
+  "NIN Retrieval":"nin_retrieval",
+  "BVN Retrieval":"bvn_retrieval",
+  "NIN IPE Clearance":"nin_ipe",
+  "NIN Personalisation":"nin_personalisation",
+  "Regular NIN Slip (S701)":"nin_slip",
+  "Standard NIN Slip (S702)":"nin_slip",
+  "Premium NIN Slip (S703)":"nin_slip",
+  "VNIN Slip (S704)":"nin_slip",
+  "BVN Plastic ID (S705)":"bvn_slip",
+  "BVN Standard Slip (S706)":"bvn_slip",
+  "BVN Premium Slip (S707)":"bvn_slip",
+  "BVN VIP Slip (S708)":"bvn_slip",
+  "CAC Corporate Verification":"cac",
+  "TIN Individual Verification":"tin",
+  "TIN Corporate Verification":"tin_corporate"
+};
+let superAdminWalletServiceRows = [];
+
 let applicationsCache = [];
 let paymentsCache = [];
 let customersCache = [];
@@ -1096,6 +1120,8 @@ const serviceAvailabilityLink = document.querySelector('[data-section="service-a
 const serviceAvailabilitySection = $("section-service-availability");
 const serviceNamesLink = document.querySelector('[data-section="service-names"]');
 const serviceNamesSection = $("section-service-names");
+const superAdminWalletLink = document.querySelector('[data-section="super-admin-wallet"]');
+const superAdminWalletSection = $("section-super-admin-wallet");
 const verificationTemplateLink = document.querySelector('[data-section="verification-templates"]');
 const verificationTemplateSection = $("section-verification-templates");
 if (!isSuperAdmin) {
@@ -1113,6 +1139,8 @@ if (!isSuperAdmin) {
   categoryImagesSection?.remove();
    serviceNamesLink?.remove();
    serviceNamesSection?.remove();
+  superAdminWalletLink?.remove();
+  superAdminWalletSection?.remove();
 }
 
 updateAdminIdentity();
@@ -1144,7 +1172,7 @@ const allowedSections = new Set([
 "account-security",
 "partnership",
 "service-availability",
-...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log", "verification-templates", "service-images", "category-images"] : [])
+...(isSuperAdmin ? ["site-settings", "staff-management", "audit-log", "verification-templates", "service-images", "category-images", "service-names", "super-admin-wallet"] : [])
 ]);
 const sectionToRestore = allowedSections.has(savedSection) ? savedSection : "overview";
 const savedPreviousSection = sessionStorage.getItem("eis_admin_previous_section");
@@ -3512,6 +3540,145 @@ button.textContent = "Send Broadcast";
 }
 }
 
+
+function superAdminMoney(value) {
+  const amount = Number(value);
+  return "₦" + (Number.isFinite(amount) ? amount : 0).toLocaleString("en-NG", {minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+async function loadSuperAdminWalletPricing() {
+  if (String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
+    showNotice("Only the Super Admin can access this wallet.", "error");
+    return;
+  }
+  const rowsNode = $("sa-wallet-price-rows");
+  const feedback = $("sa-wallet-price-feedback");
+  const history = $("sa-wallet-history");
+  if (!rowsNode) return;
+  rowsNode.innerHTML = '<tr><td colspan="4">Loading supported services…</td></tr>';
+  if (feedback) feedback.textContent = "Loading your private service prices…";
+  try {
+    const [serviceResult, priceResult, sessionResult] = await Promise.all([
+      supabase.from("services").select("id,name,price").in("name", Object.keys(SUPER_ADMIN_SERVICE_TYPES)).order("name"),
+      supabase.from("super_admin_service_prices").select("service_id,service_type,charge_amount,is_enabled,updated_at"),
+      supabase.auth.getSession()
+    ]);
+    if (serviceResult.error) throw serviceResult.error;
+    if (priceResult.error) throw priceResult.error;
+    superAdminWalletServiceRows = Array.isArray(serviceResult.data) ? serviceResult.data : [];
+    const priceMap = new Map((Array.isArray(priceResult.data) ? priceResult.data : []).map(row => [String(row.service_id), row]));
+    const configured = [...priceMap.values()].filter(row => Number(row.charge_amount) > 0);
+    const enabled = configured.filter(row => row.is_enabled === true);
+    if ($("sa-wallet-configured-count")) $("sa-wallet-configured-count").textContent = String(configured.length) + " / " + String(superAdminWalletServiceRows.length);
+    if ($("sa-wallet-enabled-count")) $("sa-wallet-enabled-count").textContent = String(enabled.length) + " active service prices";
+    if (!superAdminWalletServiceRows.length) {
+      rowsNode.innerHTML = '<tr><td colspan="4">No supported verification services were found in the service catalogue.</td></tr>';
+    } else {
+      rowsNode.innerHTML = superAdminWalletServiceRows.map(service => {
+        const price = priceMap.get(String(service.id)) || {};
+        const amount = price.charge_amount === null || price.charge_amount === undefined ? "" : String(price.charge_amount);
+        const active = price.is_enabled === true && Number(price.charge_amount) > 0;
+        const type = SUPER_ADMIN_SERVICE_TYPES[service.name] || "";
+        return '<tr data-sa-service-row="' + escapeHTML(service.id) + '">' +
+          '<td><span class="sa-service-name">' + escapeHTML(service.name) + '</span><span class="sa-service-type">' + escapeHTML(type.replaceAll("_"," ").toUpperCase()) + '</span></td>' +
+          '<td class="sa-catalog-price">' + superAdminMoney(service.price) + '</td>' +
+          '<td><input class="sa-price-input" type="number" min="0.01" max="5000000" step="0.01" inputmode="decimal" aria-label="Super Admin wallet charge for ' + escapeHTML(service.name) + '" data-sa-price="' + escapeHTML(service.id) + '" value="' + escapeHTML(amount) + '" placeholder="Enter amount"></td>' +
+          '<td><label class="sa-enabled-toggle"><input type="checkbox" data-sa-enabled="' + escapeHTML(service.id) + '"' + (active ? " checked" : "") + '> Enabled</label></td>' +
+          '</tr>';
+      }).join("");
+    }
+
+    const session = sessionResult?.data?.session;
+    if (!session?.access_token) throw new Error("Your authenticated session could not be confirmed.");
+    const balanceResponse = await fetch("/api/wallet/balance", {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const balanceData = await balanceResponse.json().catch(() => ({}));
+    if (!balanceResponse.ok || !balanceData.success) throw new Error(balanceData.error || "Wallet balance is unavailable.");
+    if ($("sa-wallet-balance")) $("sa-wallet-balance").textContent = superAdminMoney(balanceData.balance);
+
+    const { data: ledgerRows, error: ledgerError } = await supabase
+      .from("wallet_ledger")
+      .select("id,entry_type,direction,amount,description,created_at,reference")
+      .eq("user_id", currentUser.id)
+      .order("created_at", { ascending: false })
+      .limit(15);
+    if (ledgerError) throw ledgerError;
+    if (history) {
+      const entries = Array.isArray(ledgerRows) ? ledgerRows : [];
+      history.innerHTML = entries.length ? entries.map(item => {
+        const date = new Date(item.created_at);
+        const dateText = Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString("en-NG", {dateStyle:"medium",timeStyle:"short",hour12:true});
+        const sign = item.direction === "credit" ? "+" : "−";
+        return '<div class="sa-history-row"><div><strong>' + escapeHTML(item.description || item.entry_type || "Wallet activity") + '</strong><small>' + escapeHTML(dateText) + '</small></div><span class="sa-history-amount ' + (item.direction === "credit" ? "credit" : "debit") + '">' + sign + superAdminMoney(item.amount) + '</span></div>';
+      }).join("") : "<p>No wallet activity has been recorded yet.</p>";
+    }
+    if (feedback) feedback.textContent = "Loaded " + superAdminWalletServiceRows.length + " supported services. Prices are private to your Super Admin account.";
+  } catch (error) {
+    console.error("Super Admin wallet pricing load failed:", error);
+    if (feedback) feedback.textContent = "Could not load wallet pricing: " + (error.message || "Please refresh and try again.");
+    if (history) history.textContent = "Wallet activity is temporarily unavailable.";
+    if ($("sa-wallet-balance")) $("sa-wallet-balance").textContent = "Unavailable";
+  }
+}
+
+async function saveSuperAdminWalletPricing(event) {
+  event?.preventDefault();
+  if (String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
+    showNotice("Only the Super Admin can change these service charges.", "error");
+    return;
+  }
+  const button = $("sa-wallet-save-prices");
+  const feedback = $("sa-wallet-price-feedback");
+  const rows = [];
+  for (const service of superAdminWalletServiceRows) {
+    const id = String(service.id);
+    const input = document.querySelector('[data-sa-price="' + CSS.escape(id) + '"]');
+    const enabledInput = document.querySelector('[data-sa-enabled="' + CSS.escape(id) + '"]');
+    if (!input || !enabledInput) continue;
+    const raw = String(input.value || "").trim();
+    const amount = raw === "" ? null : Number(raw);
+    if (amount !== null && (!Number.isFinite(amount) || amount <= 0 || amount > 5000000)) {
+      if (feedback) feedback.textContent = "Enter a valid amount greater than ₦0 and not above ₦5,000,000 for " + service.name + ".";
+      input.focus();
+      return;
+    }
+    if (enabledInput.checked && amount === null) {
+      if (feedback) feedback.textContent = "Enter a price before enabling " + service.name + ".";
+      input.focus();
+      return;
+    }
+    rows.push({
+      service_id: id,
+      service_type: SUPER_ADMIN_SERVICE_TYPES[service.name],
+      charge_amount: amount,
+      is_enabled: enabledInput.checked && amount !== null,
+      updated_by: currentUser.id,
+      updated_at: new Date().toISOString()
+    });
+  }
+  if (!rows.length) {
+    if (feedback) feedback.textContent = "There are no supported services to save.";
+    return;
+  }
+  if (button) { button.disabled = true; button.textContent = "Saving…"; }
+  if (feedback) feedback.textContent = "Saving your private service charges…";
+  try {
+    const { error } = await supabase.from("super_admin_service_prices").upsert(rows, { onConflict: "service_id" });
+    if (error) throw error;
+    if (feedback) feedback.textContent = "Saved " + rows.length + " service prices. New Super Admin requests will use these charges.";
+    showNotice("Super Admin service charges saved successfully.");
+    await loadSuperAdminWalletPricing();
+  } catch (error) {
+    console.error("Super Admin service charge save failed:", error);
+    if (feedback) feedback.textContent = "Save failed: " + (error.message || "Please try again.");
+    showNotice("Could not save Super Admin service charges: " + (error.message || "Please try again."), "error");
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Save service charges"; }
+  }
+}
+
 let previousAdminSection = null;
 // During startup the saved section is restored; do not overwrite the saved
 // Back destination with the default Overview section during that restoration.
@@ -3527,7 +3694,7 @@ if (currentSection && currentSection !== sectionName && !isRestoringAdminNavigat
         console.warn("Could not save previous Admin section:", error);
     }
 }
-if (["site-settings", "staff-management", "audit-log", "verification-templates", "service-images", "category-images", "service-names"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
+if (["site-settings", "staff-management", "audit-log", "verification-templates", "service-images", "category-images", "service-names", "super-admin-wallet"].includes(sectionName) && String(currentProfile?.role || "").toLowerCase() !== "super_admin") {
   showNotice("Only the Super Admin can access this section.", "error");
   return;
 }
@@ -3573,6 +3740,7 @@ if (sectionName === "verification-templates") loadVerificationTemplateEditor();
 if (sectionName === "service-images") loadServiceImageManager();
 if (sectionName === "category-images") loadCategoryImageManager();
 if (sectionName === "service-names") loadServiceNameManager();
+if (sectionName === "super-admin-wallet") loadSuperAdminWalletPricing();
 if (sectionName === "service-availability") loadServiceAvailabilityManager();
 if (sectionName === "audit-log") loadAuditLogs();
 if (sectionName === "account-security") loadAdminSecuritySession();
@@ -3599,6 +3767,7 @@ broadcast: "Broadcast Message",
 "service-images": "Service Images",
 "category-images": "Category Images",
 "service-names": "Service Names",
+"super-admin-wallet": "Super Admin Wallet",
 "service-availability": "Service Availability",
 "staff-management": "Staff & Admin Management",
 "account-security": "Account security",
@@ -4194,6 +4363,9 @@ refreshApplications
 );
 $("refresh-payments")?.addEventListener("click", refreshPayments);
 $("refresh-reports")?.addEventListener("click", loadReports);
+$("sa-wallet-pricing-form")?.addEventListener("submit", saveSuperAdminWalletPricing);
+$("sa-wallet-refresh")?.addEventListener("click", loadSuperAdminWalletPricing);
+
 $("report-date-range")?.addEventListener("change", loadReports);
 $("refresh-customers")?.addEventListener("click", refreshCustomers);
 $("search-customers")?.addEventListener("click", () => { customersPage = 1; loadCustomers(); });
