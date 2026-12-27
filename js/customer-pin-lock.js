@@ -76,15 +76,21 @@ function addStyles() {
             letter-spacing: .035em;
             overflow-wrap: anywhere;
         }
+        .eis-pin-brand-actions {
+            display: flex; flex: 0 0 auto; flex-direction: column;
+            align-items: center; justify-content: center; gap: 0; margin-left: auto;
+        }
+        .eis-pin-success-close {
+            display: grid; width: 22px; height: 20px; place-items: center;
+            padding: 0; border: 0; border-radius: 4px; background: transparent;
+            color: #c62828; font: 600 21px/1 Arial, sans-serif; cursor: pointer;
+            transition: color .15s ease, background-color .15s ease;
+        }
+        .eis-pin-success-close:hover { color: #a31515; background: #fff0f0; }
+        .eis-pin-success-close:focus-visible { outline: 2px solid rgba(198, 40, 40, .35); outline-offset: 1px; }
         .eis-pin-security-icon {
-            display: flex;
-            flex: 0 0 auto;
-            align-items: center;
-            justify-content: center;
-            width: 34px;
-            height: 36px;
-            margin-left: auto;
-            color: #71817f;
+            display: flex; flex: 0 0 auto; align-items: center;
+            justify-content: center; width: 30px; height: 27px; color: #71817f;
         }
         .eis-pin-security-icon svg {
             display: block;
@@ -322,15 +328,6 @@ function addStyles() {
             text-align: center;
             animation: eis-pin-success-enter .65s ease-out both;
         }
-        .eis-pin-success-close {
-            position: absolute; top: 9px; right: 9px; display: grid;
-            width: 32px; height: 32px; place-items: center; padding: 0;
-            border: 1px solid #e2eae8; border-radius: 50%; background: #fff;
-            color: #68777d; font: 400 22px/1 Arial, sans-serif; cursor: pointer;
-            transition: background-color .18s ease, color .18s ease, border-color .18s ease;
-        }
-        .eis-pin-success-close:hover { background: #f1f7f5; border-color: #cfe4de; color: #116c63; }
-        .eis-pin-success-close:focus-visible { outline: 2px solid rgba(22, 133, 122, .45); outline-offset: 2px; }
         .eis-pin-success-mark {
             display: grid; width: 62px; height: 62px; margin: 0 auto 15px;
             place-items: center; border: 1px solid #cfe4de; border-radius: 50%;
@@ -401,21 +398,24 @@ function setMessage(message, success = false) {
     box.classList.toggle("success", Boolean(success));
 }
 
-function renderShell(title, description, content, footer = "") {
+function renderShell(title, description, content, footer = "", headerAction = "") {
     const overlay = getOverlay();
     overlay.innerHTML = `
       <section class="eis-pin-shell">
         <div class="eis-pin-brand">
           <img src="https://mbihyrbfeatcynspzune.supabase.co/storage/v1/object/public/site-assets/site-settings/logo/1796282335045-ffbc5af4-20d3-4557-9c03-cb40cd9d59bb.png" alt="EIS Digital Services logo" width="150" height="54" decoding="async">
           <span class="eis-pin-brand-name">EIS DIGITAL SERVICES</span>
-          <span class="eis-pin-security-icon" role="img" aria-label="Secure PIN protection" title="Secure PIN protection">
+          <div class="eis-pin-brand-actions">
+            ${headerAction}
+            <span class="eis-pin-security-icon" role="img" aria-label="Secure PIN protection" title="Secure PIN protection">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="5.5" y="10.5" width="13" height="10" rx="1.6" stroke="currentColor" stroke-width="1.5"/>
               <path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
               <circle cx="12" cy="15.2" r="1" fill="currentColor"/>
               <path d="M12 16.2v1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
             </svg>
-          </span>
+            </span>
+          </div>
         </div>
         <h1>${title}</h1>
         <p class="eis-pin-copy">${description}</p>
@@ -430,7 +430,6 @@ function showPinCreationSuccess() {
         "Account created successfully",
         "Welcome to EIS Digital Services. Your account is ready to use.",
         `<div class="eis-pin-success" role="status" aria-live="polite">
-          <button class="eis-pin-success-close" id="eis-pin-success-close" type="button" aria-label="Close success message" title="Close">×</button>
           <div class="eis-pin-success-mark" aria-hidden="true">
             <svg viewBox="0 0 48 48" fill="none">
               <circle cx="24" cy="24" r="21" stroke="currentColor" stroke-width="2.2" />
@@ -441,7 +440,8 @@ function showPinCreationSuccess() {
           <p class="eis-pin-success-copy">Your EIS account is now protected with your new 4-digit security PIN.</p>
           <p class="eis-pin-success-status">Taking you to your dashboard…</p>
         </div>`,
-        "Your PIN is private. Keep it safe and do not share it."
+        "Your PIN is private. Keep it safe and do not share it.",
+        '<button class="eis-pin-success-close" id="eis-pin-success-close" type="button" aria-label="Close success message" title="Close">×</button>'
     );
     return new Promise(resolve => {
         const closeButton = document.getElementById("eis-pin-success-close");
