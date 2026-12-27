@@ -94,8 +94,12 @@ Deno.serve(async (req: Request) => {
         }
       }));
 
+      // "success" means the authenticated diagnostic request itself completed.
+      // Endpoint health is reported independently so one failed endpoint never hides
+      // the successful result from the other endpoint in the Admin card.
       return json({
-        success: checks.every(check => check.ok),
+        success: true,
+        overall_ok: checks.every(check => check.ok),
         provider: "Arewa Smart",
         checked_at: new Date().toISOString(),
         checks,
@@ -122,6 +126,18 @@ Deno.serve(async (req: Request) => {
         ? String((providerData as Record<string, unknown>).message || "Provider catalog request failed.")
         : "Provider catalog request failed.";
       return json({ success: false, error: message.slice(0, 240), provider_http_status: providerResponse.status }, 502);
+    }
+    if (providerData && typeof providerData === "object" && !Array.isArray(providerData)) {
+      const payload = providerData as Record<string, unknown>;
+      const providerStatus = payload.status;
+      const providerExplicitlyFailed =
+        providerStatus === false ||
+        (typeof providerStatus === "string" && !["success", "successful", "ok"].includes(providerStatus.toLowerCase())) ||
+        payload.success === false;
+      if (providerExplicitlyFailed) {
+        const message = String(payload.message || payload.error || "Provider did not confirm the slip catalog.");
+        return json({ success: false, error: message.slice(0, 240), provider_http_status: providerResponse.status }, 502);
+      }
     }
     return json({ success: true, provider: "Arewa Smart", catalog: providerData });
   } catch (error) {
