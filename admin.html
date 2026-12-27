@@ -703,6 +703,9 @@
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></span><span>Category Images</span>
             </button>
             <button type="button" class="sidebar-link" data-section="service-names" id="service-names-nav"><span class="sidebar-icon">✎</span><span>Service Names</span></button>
+            <button type="button" class="sidebar-link" data-section="super-admin-wallet" id="super-admin-wallet-nav">
+                <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M16 14h2M7 5V3h10v2"/></svg></span><span>Super Admin Wallet</span>
+            </button>
             <button type="button" class="sidebar-link" data-section="site-settings">
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.4 2.4-1.5-.6a7.8 7.8 0 0 1-1.6.9l-.3 1.6h-2.8l-.3-1.6a7.8 7.8 0 0 1-1.6-.9l-1.5.6-1.4-2.4 1.2-1a7 7 0 0 1 0-1.8l-1.2-1 1.4-2.4 1.5.6a7.8 7.8 0 0 1 1.6-.9l.3-1.6h2.8l.3 1.6a7.8 7.8 0 0 1 1.6.9l1.5-.6 1.4 2.4-1.2 1a7 7 0 0 1 0 1.7Z"/></svg></span><span>Site Settings</span>
             </button>
@@ -1564,6 +1567,91 @@
     </style>
 </section>
 
+<!-- SUPER ADMIN WALLET & SERVICE PRICING -->
+<section class="admin-section" id="section-super-admin-wallet">
+    <button type="button" class="admin-section-back customer-category-back" data-admin-back aria-label="Go back"><svg class="admin-section-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
+    <div class="admin-page-heading">
+        <div><h1>Super Admin Wallet</h1><p>Manage the private service charges deducted from the Super Admin wallet.</p></div>
+    </div>
+
+    <style>
+      #section-super-admin-wallet .sa-wallet-summary{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(180px,.8fr);gap:14px;margin:0 0 18px}
+      #section-super-admin-wallet .sa-wallet-balance{position:relative;overflow:hidden;padding:23px 25px;border-radius:15px;background:linear-gradient(125deg,#14274e,#1b4560);color:#fff;min-height:126px}
+      #section-super-admin-wallet .sa-wallet-balance:after{content:"";position:absolute;width:180px;height:180px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:-48px;top:-90px;box-shadow:0 0 0 22px rgba(255,255,255,.035),0 0 0 46px rgba(255,255,255,.025)}
+      #section-super-admin-wallet .sa-wallet-balance small{display:block;color:rgba(255,255,255,.75);font-size:12px;font-weight:650}
+      #section-super-admin-wallet .sa-wallet-balance strong{display:block;margin-top:10px;font-size:clamp(25px,4vw,34px);letter-spacing:-.04em;font-weight:800}
+      #section-super-admin-wallet .sa-wallet-balance span{display:block;margin-top:7px;color:rgba(255,255,255,.7);font-size:11px}
+      #section-super-admin-wallet .sa-wallet-stat{display:flex;flex-direction:column;justify-content:center;padding:20px;border:1px solid #e5ebe9;border-radius:15px;background:#fff}
+      #section-super-admin-wallet .sa-wallet-stat small{color:#6b7a80;font-size:12px}
+      #section-super-admin-wallet .sa-wallet-stat strong{margin-top:8px;color:#14274e;font-size:23px}
+      #section-super-admin-wallet .sa-wallet-note{padding:13px 15px;border:1px solid #dce9e6;border-radius:10px;background:#f4f9f8;color:#405a59;font-size:12px;line-height:1.65;margin-bottom:18px}
+      #section-super-admin-wallet .sa-price-table-wrap{overflow-x:auto}
+      #section-super-admin-wallet .sa-price-table{width:100%;border-collapse:collapse;min-width:680px}
+      #section-super-admin-wallet .sa-price-table th{padding:12px 13px;background:#f6f8fa;color:#687782;text-align:left;font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:750}
+      #section-super-admin-wallet .sa-price-table td{padding:12px 13px;border-bottom:1px solid #edf1f2;vertical-align:middle}
+      #section-super-admin-wallet .sa-price-table tr:last-child td{border-bottom:0}
+      #section-super-admin-wallet .sa-service-name{display:block;color:#1b2d42;font-weight:700;font-size:13px}
+      #section-super-admin-wallet .sa-service-type{display:block;color:#829097;font-size:10px;margin-top:4px}
+      #section-super-admin-wallet .sa-catalog-price{color:#687782;font-size:12px;white-space:nowrap}
+      #section-super-admin-wallet .sa-price-input{width:145px;max-width:100%;height:38px;border:1px solid #dce4e5;border-radius:8px;padding:0 10px;background:#fff;color:#1b2d42;font:inherit;font-size:13px}
+      #section-super-admin-wallet .sa-price-input:focus{outline:2px solid rgba(22,133,122,.18);border-color:#16857a}
+      #section-super-admin-wallet .sa-enabled-toggle{display:flex;align-items:center;gap:7px;color:#53636a;font-size:12px;white-space:nowrap}
+      #section-super-admin-wallet .sa-enabled-toggle input{accent-color:#16857a;width:16px;height:16px}
+      #section-super-admin-wallet .sa-price-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}
+      #section-super-admin-wallet .sa-price-feedback{min-height:20px;color:#64747b;font-size:12px}
+      #section-super-admin-wallet .sa-history-list{display:grid;gap:0}
+      #section-super-admin-wallet .sa-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #edf1f2}
+      #section-super-admin-wallet .sa-history-row:last-child{border-bottom:0}
+      #section-super-admin-wallet .sa-history-row strong{display:block;color:#26384b;font-size:12px}
+      #section-super-admin-wallet .sa-history-row small{display:block;color:#859198;font-size:10px;margin-top:4px}
+      #section-super-admin-wallet .sa-history-amount{font-size:13px;font-weight:750;white-space:nowrap}
+      #section-super-admin-wallet .sa-history-amount.debit{color:#b34b4b}
+      #section-super-admin-wallet .sa-history-amount.credit{color:#16857a}
+      @media(max-width:650px){#section-super-admin-wallet .sa-wallet-summary{grid-template-columns:1fr}#section-super-admin-wallet .sa-wallet-balance{min-height:112px;padding:20px}}
+    </style>
+
+    <div class="sa-wallet-summary">
+        <div class="sa-wallet-balance">
+            <small>SUPER ADMIN WALLET BALANCE</small>
+            <strong id="sa-wallet-balance">Checking…</strong>
+            <span>NGN · Your personal EIS service wallet</span>
+        </div>
+        <div class="sa-wallet-stat">
+            <small>Configured service charges</small>
+            <strong id="sa-wallet-configured-count">—</strong>
+            <small id="sa-wallet-enabled-count">Checking active services…</small>
+        </div>
+    </div>
+
+    <div class="sa-wallet-note">
+        These prices apply only when the signed-in Super Admin submits a supported NIN, BVN, retrieval, slip, IPE, CAC or TIN verification service. Customers keep their existing EIS prices. Regular Admin accounts cannot view or change these settings. Charges are recorded in the existing wallet ledger and failed confirmed requests are refunded automatically.
+    </div>
+
+    <div class="admin-panel">
+        <div class="admin-panel-header">
+            <div><h3>Super Admin service charges</h3><p>Enter the amount to deduct from your wallet for each service. A service remains unavailable to the Super Admin until a valid price is saved and enabled.</p></div>
+            <button type="button" class="admin-secondary-button" id="sa-wallet-refresh">Refresh</button>
+        </div>
+        <form id="sa-wallet-pricing-form">
+            <div class="sa-price-table-wrap">
+                <table class="sa-price-table">
+                    <thead><tr><th>Service</th><th>EIS catalogue price</th><th>Your wallet charge (₦)</th><th>Use price</th></tr></thead>
+                    <tbody id="sa-wallet-price-rows"><tr><td colspan="4">Loading supported services…</td></tr></tbody>
+                </table>
+            </div>
+            <div class="sa-price-actions">
+                <span id="sa-wallet-price-feedback" class="sa-price-feedback" role="status" aria-live="polite">Prices have not been loaded yet.</span>
+                <button type="submit" class="admin-primary-button" id="sa-wallet-save-prices">Save service charges</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="admin-panel" style="margin-top:18px">
+        <div class="admin-panel-header"><div><h3>Wallet activity</h3><p>Recent credits, service deductions and refunds recorded against your wallet.</p></div></div>
+        <div id="sa-wallet-history" class="sa-history-list" aria-live="polite"><p>Loading wallet activity…</p></div>
+    </div>
+</section>
+
 <!-- SITE SETTINGS -->
 <section class="admin-section" id="section-site-settings">
 
@@ -2019,7 +2107,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=55"></script>
+<script type="module" src="js/admin.js?v=56"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
