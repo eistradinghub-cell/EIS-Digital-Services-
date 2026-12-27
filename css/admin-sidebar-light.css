@@ -1235,3 +1235,34 @@ body.admin-page .admin-section-back {
     }
 }
 
+/* Desktop admin sidebar: give menu labels enough room and keep each icon
+   in its own fixed column so long labels cannot collide with icon artwork. */
+@media (min-width: 769px) {
+    body.admin-page .admin-sidebar {
+        width: 236px !important;
+    }
+
+    body.admin-page .admin-main-wrapper {
+        margin-left: 236px !important;
+    }
+
+    body.admin-page .sidebar-link {
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+        min-width: 0 !important;
+    }
+
+    body.admin-page .sidebar-link > .sidebar-icon {
+        flex: 0 0 20px !important;
+        width: 20px !important;
+        min-width: 20px !important;
+    }
+
+    body.admin-page .sidebar-link > span:not(.sidebar-icon) {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        overflow-wrap: anywhere;
+        line-height: 1.35 !important;
+    }
+}
