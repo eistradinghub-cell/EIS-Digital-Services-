@@ -81,15 +81,15 @@ function addStyles() {
             flex: 0 0 auto;
             align-items: center;
             justify-content: center;
-            width: 20px;
-            height: 24px;
+            width: 30px;
+            height: 32px;
             margin-left: auto;
             color: #71817f;
         }
         .eis-pin-security-icon svg {
             display: block;
-            width: 17px;
-            height: 17px;
+            width: 25px;
+            height: 25px;
         }
         .eis-pin-shell h1 {
             margin: 0 0 7px;
