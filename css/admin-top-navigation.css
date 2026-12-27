@@ -2,11 +2,13 @@
    Keep the four primary actions in a balanced, predictable reading order. */
 @media (max-width: 760px) {
     body.admin-page {
-        --eis-admin-global-header-height: 152px;
+        --eis-admin-global-header-height: 154px;
     }
 
     body.admin-page .global-admin-header-inner {
         box-sizing: border-box;
+        padding: 7px 12px !important;
+        gap: 7px 10px !important;
         grid-template-columns: minmax(0, 1fr) auto !important;
         grid-template-rows: auto auto !important;
         align-items: center !important;
