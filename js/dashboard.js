@@ -3411,6 +3411,10 @@ async function loadUserProfile() {
         adminButton.hidden = false;
         adminButton.classList.add("is-admin-nav");
     }
+
+    // Release the reserved navigation slot only after the authoritative
+    // profile role check has completed (including the error/fallback path).
+    document.documentElement.classList.remove("eis-dashboard-role-pending");
 }
 
 /* =========================================
