@@ -1572,7 +1572,7 @@
 <section class="admin-section" id="section-super-admin-wallet">
     <button type="button" class="admin-section-back customer-category-back" data-admin-back aria-label="Go back"><svg class="admin-section-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
     <div class="admin-page-heading">
-        <div><h1>Super Admin Wallet</h1><p>Manage the private service charges deducted from the Super Admin wallet.</p></div>
+        <div><h1>Super Admin Wallet</h1><p>View your wallet and the same verification service prices available to customers.</p></div>
     </div>
 
     <style>
@@ -1622,9 +1622,9 @@
             <a class="sa-wallet-fund-link" href="#sa-demo-deposit-form">Go to Demo Deposit</a>
         </div>
         <div class="sa-wallet-stat">
-            <small>Configured service charges</small>
+            <small>Services with catalogue prices</small>
             <strong id="sa-wallet-configured-count">—</strong>
-            <small id="sa-wallet-enabled-count">Checking active services…</small>
+            <small id="sa-wallet-enabled-count">Shared EIS catalogue prices</small>
         </div>
     </div>
 
@@ -1660,26 +1660,21 @@
     </div>
 
     <div class="sa-wallet-note">
-        These prices apply only when the signed-in Super Admin submits a supported NIN, BVN, retrieval, slip, IPE, CAC or TIN verification service. Customers keep their existing EIS prices. Regular Admin accounts cannot view or change these settings. Charges are recorded in the existing wallet ledger and failed confirmed requests are refunded automatically.
+        Super Admin verification uses the same EIS service catalogue prices shown to customer accounts. There is no separate Super Admin price or enable switch. Verification charges are recorded in your wallet ledger and eligible failed requests are refunded automatically.
     </div>
 
     <div class="admin-panel">
         <div class="admin-panel-header">
-            <div><h3>Super Admin service charges</h3><p>Enter the amount to deduct from your wallet for each service. A service remains unavailable to the Super Admin until a valid price is saved and enabled.</p></div>
+            <div><h3>Verification service prices</h3><p>These are the same catalogue prices used by customer accounts. Your Super Admin wallet is charged at the displayed amount.</p></div>
             <button type="button" class="admin-secondary-button" id="sa-wallet-refresh">Refresh</button>
         </div>
-        <form id="sa-wallet-pricing-form">
-            <div class="sa-price-table-wrap">
-                <table class="sa-price-table">
-                    <thead><tr><th>Service</th><th>EIS catalogue price</th><th>Your wallet charge (₦)</th><th>Use price</th></tr></thead>
-                    <tbody id="sa-wallet-price-rows"><tr><td colspan="4">Loading supported services…</td></tr></tbody>
-                </table>
-            </div>
-            <div class="sa-price-actions">
-                <span id="sa-wallet-price-feedback" class="sa-price-feedback" role="status" aria-live="polite">Prices have not been loaded yet.</span>
-                <button type="submit" class="admin-primary-button" id="sa-wallet-save-prices">Save service charges</button>
-            </div>
-        </form>
+        <div class="sa-price-table-wrap">
+            <table class="sa-price-table">
+                <thead><tr><th>Service</th><th>Shared EIS price (₦)</th></tr></thead>
+                <tbody id="sa-wallet-price-rows"><tr><td colspan="2">Loading service catalogue…</td></tr></tbody>
+            </table>
+        </div>
+        <p id="sa-wallet-price-feedback" class="sa-price-feedback" role="status" aria-live="polite">Prices have not been loaded yet.</p>
     </div>
 
     <div class="admin-panel sa-wallet-history-panel" style="margin-top:18px">
