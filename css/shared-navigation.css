@@ -1,39 +1,4 @@
-/* =====================================================
-   EIS DIGITAL SERVICES
-   RESPONSIVE SHARED NAVIGATION
-===================================================== */
-
-@view-transition {
-    navigation: auto;
-}
-
-.site-header,
-.global-admin-header,
-.navbar {
-    view-transition-name: eis-site-header;
-}
-
-/* Keep the shared top navigation visually continuous between pages. */
-::view-transition-group(eis-site-header) {
-    z-index: 3000;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-    animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(eis-site-header),
-    ::view-transition-new(eis-site-header) {
-        animation: none;
-    }
-}
-
-::view-transition-old(eis-site-header),
-::view-transition-new(eis-site-header) {
-    animation-duration: 180ms;
-}
+/* Shared navigation styling. Cross-document header transitions are intentionally disabled. */
 
 /* HEADER */
 
