@@ -633,6 +633,12 @@ async function initializeAuth() {
 
             updateNavigation(session);
 
+            try {
+                await syncMaintenanceSession(session);
+            } catch (sessionError) {
+                console.warn("Could not synchronize the existing login session:", sessionError);
+            }
+
             goToDashboard();
 
             return;
@@ -716,15 +722,6 @@ supabase.auth.onAuthStateChange((event, session) => {
         : session?.access_token
             ? syncMaintenanceSession(session)
             : Promise.resolve();
-
-    if (event === "INITIAL_SESSION" && session?.access_token) {
-        sessionSync.then(() => {
-            if (sessionStorage.getItem("eis-maintenance-session-reloaded") !== "1") {
-                sessionStorage.setItem("eis-maintenance-session-reloaded", "1");
-                window.location.reload();
-            }
-        }).catch(error => console.warn("Initial maintenance session sync failed:", error));
-    }
 
     if (event === 'PASSWORD_RECOVERY' && session) {
         passwordRecoveryVerified = true;
