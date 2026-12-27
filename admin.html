@@ -1618,13 +1618,28 @@
             <small>SUPER ADMIN WALLET BALANCE</small>
             <strong id="sa-wallet-balance">Checking…</strong>
             <span>NGN · Your personal EIS service wallet</span>
-            <a class="sa-wallet-fund-link" href="/dashboard.html">Open wallet to add funds</a>
+            <a class="sa-wallet-fund-link" href="#sa-demo-deposit-form">Go to Demo Deposit</a>
         </div>
         <div class="sa-wallet-stat">
             <small>Configured service charges</small>
             <strong id="sa-wallet-configured-count">—</strong>
             <small id="sa-wallet-enabled-count">Checking active services…</small>
         </div>
+    </div>
+
+    <div class="admin-panel sa-demo-deposit-panel" style="margin:0 0 18px">
+        <div class="admin-panel-header">
+            <div><h3>Demo Deposit</h3><p>Add test balance to your Super Admin wallet without making a real payment.</p></div>
+            <span style="font-size:11px;font-weight:700;color:#16857a">DEMO ONLY</span>
+        </div>
+        <form id="sa-demo-deposit-form" style="padding:18px 20px">
+            <label for="sa-demo-deposit-amount" style="display:block;margin-bottom:7px;color:#26384b;font-size:12px;font-weight:700">Amount to add (₦)</label>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                <input id="sa-demo-deposit-amount" type="number" min="0.01" max="5000000" step="0.01" inputmode="decimal" placeholder="e.g. 10000" required style="flex:1;min-width:180px;max-width:340px;height:42px;padding:0 12px;border:1px solid #dce4e5;border-radius:8px;font:inherit">
+                <button type="submit" class="admin-primary-button" id="sa-demo-deposit-submit">Add demo balance</button>
+            </div>
+            <p id="sa-demo-deposit-feedback" class="sa-price-feedback" role="status" aria-live="polite" style="margin:10px 0 0">This only changes your EIS Super Admin demo wallet. No bank or payment provider is involved.</p>
+        </form>
     </div>
 
     <div class="sa-wallet-note">
@@ -2111,7 +2126,7 @@
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=56"></script>
+<script type="module" src="js/admin.js?v=57"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
