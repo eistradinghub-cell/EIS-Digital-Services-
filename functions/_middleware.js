@@ -212,6 +212,9 @@ export async function onRequest(context) {
         return context.next();
     }
 
+    // Static assets are never replaced by the maintenance document.
+    if (/\.(?:css|js|mjs|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|map)$/i.test(path)) return context.next();
+
     // Public visitors must always be able to reach the homepage and sign-in flow.
     const accessToken = getCookie(context.request, MAINTENANCE_SESSION_COOKIE);
     let verifiedAccessToken = "";
