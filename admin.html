@@ -1349,11 +1349,11 @@
         .arewa-queue-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
         .arewa-queue-actions button{min-height:34px;padding:7px 10px;border:1px solid #d7e2e0;border-radius:6px;background:#fff;color:#315d57;font:inherit;font-size:11px;font-weight:650;cursor:pointer}
         .arewa-queue-actions .arewa-refund-button{border-color:#f0d3d0;color:#a33a31}
-        .arewa-settlement-dialog{width:min(100% - 28px,480px);padding:22px;border:1px solid #dfe8e6;border-radius:12px;box-shadow:0 18px 60px rgba(16,40,48,.18)}
+        .arewa-settlement-dialog{position:fixed!important;inset:0!important;margin:auto!important;left:0!important;right:0!important;top:0!important;bottom:0!important;transform:none!important;box-sizing:border-box;width:min(480px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:22px;border:1px solid #dfe8e6;border-radius:12px;box-shadow:0 18px 60px rgba(16,40,48,.18)}
         .arewa-settlement-dialog::backdrop{background:rgba(18,34,42,.45)}
         .arewa-settlement-dialog h3{margin:0 0 8px}
         .arewa-settlement-dialog>form>p{color:#68777d;font-size:12px;line-height:1.6}
-        @media(max-width:650px){.arewa-queue-row{grid-template-columns:1fr}.arewa-queue-actions button{flex:1}}
+        @media(max-width:650px){.arewa-queue-row{grid-template-columns:1fr}.arewa-queue-actions button{flex:1}.arewa-settlement-dialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:18px}}
     </style>
 </section>
 
