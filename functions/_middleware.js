@@ -212,6 +212,11 @@ export async function onRequest(context) {
         return context.next();
     }
 
+    // Allow the explicit administrator sign-in route during maintenance.
+    if ((path === "/index.html" || path === "/") && url.searchParams.get("admin_access") === "1") {
+        return context.next();
+    }
+
     // Static assets are never replaced by the maintenance document.
     if (/\.(?:css|js|mjs|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|map)$/i.test(path)) return context.next();
 
