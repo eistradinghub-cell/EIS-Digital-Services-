@@ -366,3 +366,37 @@ body.admin-page .admin-topbar { position: relative !important; top: auto !import
   body.marketplace-page .nav-links > .btn,
   body.admin-page .nav-links > .btn { transition: none !important; }
 }
+body.dashboard-page .notification-item,
+body.marketplace-page .notification-item,
+body.admin-page .global-admin-notice-item {
+  padding: 10px 0 !important;
+  border-bottom: 1px solid #edf1f8 !important;
+}
+body.dashboard-page .notification-item:last-child,
+body.marketplace-page .notification-item:last-child,
+body.admin-page .global-admin-notice-item:last-child { border-bottom: 0 !important; }
+body.dashboard-page .notification-item strong,
+body.marketplace-page .notification-item strong,
+body.admin-page .global-admin-notice-item strong {
+  display: block !important;
+  margin: 0 0 4px !important;
+  color: #174b91 !important;
+  font-size: 13px !important;
+}
+body.dashboard-page .notification-item p,
+body.marketplace-page .notification-item p,
+body.admin-page .global-admin-notice-item p {
+  margin: 0 !important;
+  color: #536b8d !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+  overflow-wrap: anywhere !important;
+}
+body.dashboard-page .notification-item time,
+body.marketplace-page .notification-item time,
+body.admin-page .global-admin-notice-item time {
+  display: block !important;
+  margin-top: 5px !important;
+  color: #8495ad !important;
+  font-size: 10px !important;
+}
