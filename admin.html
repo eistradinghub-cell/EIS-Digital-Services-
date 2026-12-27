@@ -348,6 +348,124 @@
     <link rel="stylesheet" href="css/admin-overview-command-center.css?v=5">
     <link rel="stylesheet" href="css/admin-responsive-design-system.css?v=1">
     <link rel="stylesheet" href="css/admin-natural-professional-polish.css?v=1">
+<style id="arewa-smart-panel-responsive">
+/* Partnership: keep the provider connection card aligned with the EIS admin system.
+   These rules are intentionally scoped to this panel only. */
+#arewa-smart-panel { min-width:0; overflow:hidden; }
+#arewa-smart-panel > .admin-panel-header { align-items:flex-start; }
+#arewa-smart-panel > .admin-settings-grid {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:12px !important;
+  min-width:0;
+  margin:0;
+  padding:16px 19px !important;
+}
+#arewa-smart-panel > .admin-settings-grid > .admin-setting-item {
+  display:flex;
+  min-width:0;
+  min-height:88px;
+  justify-content:space-between;
+  gap:8px;
+  padding:14px !important;
+  border:1px solid #e5ebe9 !important;
+  border-radius:10px !important;
+  background:#fbfcfb !important;
+  box-shadow:none !important;
+}
+#arewa-smart-panel > .admin-settings-grid > .admin-setting-item span {
+  color:#71807c;
+  font-size:11px;
+  font-weight:600;
+  line-height:1.4;
+}
+#arewa-smart-panel > .admin-settings-grid > .admin-setting-item strong {
+  color:#263b39;
+  font-size:13px;
+  font-weight:650;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+#arewa-smart-panel > .maintenance-mode-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:0 19px;
+}
+#arewa-smart-panel > .maintenance-mode-actions button {
+  min-height:42px;
+  padding:10px 15px;
+}
+#arewa-smart-panel > .admin-settings-notice {
+  margin:14px 19px 0;
+  min-width:0;
+}
+#arewa-smart-panel > .admin-settings-notice .admin-settings-grid {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:9px !important;
+  padding:12px 0 0 !important;
+}
+#arewa-smart-panel > .admin-settings-notice .admin-setting-item {
+  min-width:0;
+  min-height:0;
+  padding:12px !important;
+  background:#fff !important;
+  box-shadow:none !important;
+}
+#arewa-smart-panel > .maintenance-mode-updated {
+  margin:14px 19px 18px;
+  padding-top:12px;
+  border-top:1px solid #edf1ef;
+  color:#687873;
+  font-size:11px;
+  line-height:1.6;
+}
+#arewa-smart-panel > [role="status"] { margin-bottom:14px; }
+@media (max-width:900px) {
+  #arewa-smart-panel > .admin-settings-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:10px !important;
+  }
+}
+@media (max-width:600px) {
+  #arewa-smart-panel > .admin-panel-header {
+    align-items:flex-start;
+    flex-direction:column;
+    gap:7px;
+  }
+  #arewa-smart-panel > .admin-settings-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:9px !important;
+    padding:13px !important;
+  }
+  #arewa-smart-panel > .admin-settings-grid > .admin-setting-item {
+    min-height:78px;
+    padding:11px !important;
+    border-radius:9px !important;
+  }
+  #arewa-smart-panel > .admin-settings-grid > .admin-setting-item strong {
+    font-size:12px;
+  }
+  #arewa-smart-panel > .maintenance-mode-actions {
+    display:grid;
+    grid-template-columns:1fr;
+    gap:8px;
+    padding:0 13px;
+  }
+  #arewa-smart-panel > .maintenance-mode-actions button { width:100%; }
+  #arewa-smart-panel > .admin-settings-notice { margin-right:13px; margin-left:13px; }
+  #arewa-smart-panel > .admin-settings-notice .admin-settings-grid {
+    grid-template-columns:1fr !important;
+  }
+  #arewa-smart-panel > .maintenance-mode-updated { margin-right:13px; margin-left:13px; }
+}
+@media (max-width:360px) {
+  #arewa-smart-panel > .admin-settings-grid {
+    grid-template-columns:1fr !important;
+  }
+}
+</style>
 </head>
 
 <body class="admin-page">
