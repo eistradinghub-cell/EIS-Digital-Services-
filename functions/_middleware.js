@@ -8,54 +8,78 @@ function escapeHTML(value) {
     })[character]);
 }
 
-function maintenancePage(status) {
+function maintenancePage(status, logoUrl = "") {
     const message = escapeHTML(status.maintenance_message || "We are carrying out scheduled maintenance. Please check back shortly.");
     const returnAt = status.expected_return_at ? new Date(status.expected_return_at) : null;
     const returnText = returnAt && !Number.isNaN(returnAt.getTime())
-        ? returnAt.toLocaleString("en-NG", {
-            day: "numeric", month: "long", year: "numeric",
-            hour: "numeric", minute: "2-digit", hour12: true
-        })
+        ? returnAt.toLocaleString("en-NG", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" })
         : "";
-
+    const safeLogoUrl = /^https:\/\//i.test(String(logoUrl || "")) ? escapeHTML(logoUrl) : "";
+    const brandMark = safeLogoUrl
+        ? `<img class="brand-logo" src="${safeLogoUrl}" alt="EIS Digital Services">`
+        : `<span class="mark" aria-hidden="true">EIS</span>`;
     return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#142d4e">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="refresh" content="60">
-<title>Maintenance | EIS Digital Services</title>
+<title>Scheduled Maintenance | EIS Digital Services</title>
 <style>
-:root{color-scheme:light;--navy:#14274e;--teal:#16857a;--text:#27364b;--muted:#697789;--line:#e5e9ee}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f6f8fa;color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
-main{width:min(100%,540px);padding:clamp(30px,6vw,48px);border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 8px 30px rgba(20,39,78,.055)}
-.eyebrow{margin:0 0 22px;color:var(--teal);font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
-.status{display:flex;align-items:center;gap:9px;margin-bottom:18px;color:#80602e;font-size:12px;font-weight:600}
-.dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#c58a36}
-h1{max-width:430px;margin:0 0 15px;color:var(--navy);font-size:clamp(27px,5vw,34px);font-weight:650;line-height:1.2;letter-spacing:-.035em}
-.message{margin:0;color:var(--muted);font-size:15px;line-height:1.75;overflow-wrap:anywhere}
-.return{margin-top:27px;padding:16px 18px;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:5px;background:#fafbfc}
-.return-label{display:block;margin-bottom:5px;color:#788596;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
-.return-value{display:block;color:var(--navy);font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
-.footer{margin-top:30px;padding-top:18px;border-top:1px solid #edf0f3;color:#8a95a3;font-size:11px;line-height:1.6}
-@media(max-width:480px){body{padding:16px}main{padding:28px 23px;border-radius:10px}.eyebrow{margin-bottom:20px}h1{font-size:28px}.message{font-size:14px}.return{margin-top:23px;padding:14px 15px}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f7f8;color:#142d4e;font-family:Inter,Segoe UI,Arial,sans-serif}
+main{width:min(100%,560px);padding:clamp(28px,6vw,48px);border:1px solid #e1e8eb;border-radius:18px;background:#fff;box-shadow:0 18px 55px rgba(20,45,78,.08);text-align:center}
+.brand{display:inline-flex;align-items:center;gap:10px;margin-bottom:34px;font-size:17px;font-weight:750;letter-spacing:.01em}.mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#168477;color:white;font-weight:800}.brand-logo{display:block;width:42px;height:42px;object-fit:contain;border-radius:9px}
+.status{display:inline-flex;align-items:center;gap:8px;margin-bottom:18px;padding:7px 11px;border-radius:20px;background:#fff5e9;color:#945318;font-size:11px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}.dot{width:7px;height:7px;border-radius:50%;background:#d18a31}
+h1{margin:0 0 14px;font-size:clamp(27px,5vw,36px);line-height:1.15;letter-spacing:-.035em}p{margin:0;color:#61717f;font-size:15px;line-height:1.75}
+.return{margin-top:22px;padding:14px;border-radius:10px;background:#f4f8f7;color:#536c68;font-size:13px;line-height:1.5}.return strong{display:block;margin-bottom:3px;color:#142d4e}
+.footer{margin-top:30px;padding-top:20px;border-top:1px solid #edf0f2;color:#89959e;font-size:12px}.admin{display:inline-block;margin-top:17px;color:#61717f;font-size:12px;text-decoration:none}.admin:hover{color:#168477}
 </style>
 </head>
 <body>
 <main>
-    <p class="eyebrow">EIS Digital Services</p>
-    <div class="status"><span class="dot" aria-hidden="true"></span><span>Maintenance in progress</span></div>
-    <h1>We’ll be back soon.</h1>
-    <p class="message">${message}</p>
-    ${returnText ? `<div class="return"><span class="return-label">Expected return</span><span class="return-value">${escapeHTML(returnText)}</span></div>` : ""}
-    <div class="footer">We appreciate your patience while we complete this work.</div>
+<div class="brand">${brandMark}<span>EIS Digital Services</span></div>
+<div class="status"><span class="dot"></span> Scheduled maintenance</div>
+<h1>We’ll be back shortly.</h1>
+<p>${message}</p>
+${returnText ? `<div class="return"><strong>Expected return</strong>${escapeHTML(returnText)}</div>` : ""}
+<div class="footer">Your submitted information remains safe. Thank you for your patience.</div>
+
 </main>
 </body>
 </html>`;
 }
+
+async function readSiteLogo(request) {
+    const cacheKey = new Request(new URL("/__eis-internal/site-logo-cache", request.url).toString());
+    try {
+        if (typeof caches !== "undefined" && caches.default) {
+            const cached = await caches.default.match(cacheKey);
+            if (cached) return await cached.text();
+        }
+    } catch (_) {}
+
+    try {
+        const response = await fetch(SUPABASE_URL + "/rest/v1/site_settings?select=setting_value&setting_key=eq.site_logo", {
+            headers: { "apikey": SUPABASE_PUBLIC_KEY, "Authorization": "Bearer " + SUPABASE_PUBLIC_KEY, "Accept": "application/json" }
+        });
+        if (!response.ok) return "";
+        const rows = await response.json();
+        const value = rows?.[0]?.setting_value;
+        const parsed = typeof value === "string" ? (() => { try { return JSON.parse(value); } catch (_) { return value; } })() : value;
+        const logoUrl = typeof parsed === "string" ? parsed : (parsed?.url || parsed?.publicUrl || parsed?.public_url || "");
+        const safeLogoUrl = String(logoUrl || "").toLowerCase().startsWith("https://") ? String(logoUrl) : "";
+        if (typeof caches !== "undefined" && caches.default) {
+            await caches.default.put(cacheKey, new Response(safeLogoUrl, { headers: { "Content-Type": "text/plain", "Cache-Control": "public, max-age=60" } }));
+        }
+        return safeLogoUrl;
+    } catch (error) {
+        console.warn("EIS maintenance logo could not be loaded:", error);
+        return "";
+    }
+}
+
 async function readMaintenanceStatus(request) {
     const cacheKey = new Request(new URL("/__eis-internal/maintenance-status-cache", request.url).toString());
     try {
@@ -119,7 +143,8 @@ export async function onRequest(context) {
                 headers: { ...headers, "Content-Type": "application/json; charset=utf-8" }
             });
         }
-        return new Response(maintenancePage(status), {
+        const logoUrl = await readSiteLogo(context.request);
+        return new Response(maintenancePage(status, logoUrl), {
             status: 503,
             headers: { ...headers, "Content-Type": "text/html; charset=utf-8" }
         });
