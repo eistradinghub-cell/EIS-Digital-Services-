@@ -95,13 +95,13 @@ body.admin-page .field-hint {
 
 
 
-body.admin-page .global-admin-brand {
+body.admin-page .eis-legacy-global-admin-brand {
     font-family: inherit !important;
     font-weight: 700;
 }
 
-body.admin-page .global-admin-nav a,
-body.admin-page .global-admin-nav button {
+body.admin-page .eis-legacy-global-admin-nav a,
+body.admin-page .eis-legacy-global-admin-nav button {
     font-family: inherit !important;
     font-weight: 600;
 }
