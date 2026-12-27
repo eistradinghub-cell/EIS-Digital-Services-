@@ -1387,7 +1387,10 @@
             #arewa-verification-queue .arewa-queue-toolbar{width:100%;justify-content:flex-start;flex-wrap:wrap}
         }
         @media(max-width:760px){
-            #arewa-verification-queue .arewa-queue-header{align-items:stretch;flex-direction:column;gap:11px;padding:14px!important}
+            /* Reset the desktop 360px flex-basis: in a column layout it becomes
+               a 360px-tall title block and pushes the request controls far down. */
+            #arewa-verification-queue .arewa-queue-header{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;align-items:stretch;gap:11px;min-height:0;padding:14px!important}
+            #arewa-verification-queue .arewa-queue-header>div:first-child{flex:none;min-height:0}
             #arewa-verification-queue .arewa-queue-header h3{font-size:14px!important}
             #arewa-verification-queue .arewa-queue-header p{font-size:11px!important}
             #arewa-verification-queue .arewa-queue-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;width:100%}
