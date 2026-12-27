@@ -26,6 +26,7 @@ const SUPER_ADMIN_SERVICE_TYPES = {
   "TIN Corporate Verification":"tin_corporate"
 };
 let superAdminWalletServiceRows = [];
+let superAdminDemoAvailableBalance = 0;
 
 let applicationsCache = [];
 let paymentsCache = [];
@@ -3597,6 +3598,12 @@ async function loadSuperAdminWalletPricing() {
     const balanceData = await balanceResponse.json().catch(() => ({}));
     if (!balanceResponse.ok || !balanceData.success) throw new Error(balanceData.error || "Wallet balance is unavailable.");
     if ($("sa-wallet-balance")) $("sa-wallet-balance").textContent = superAdminMoney(balanceData.balance);
+    const { data: demoBalanceData, error: demoBalanceError } = await supabase.rpc("wallet_demo_balance_super_admin");
+    if (demoBalanceError) throw demoBalanceError;
+    superAdminDemoAvailableBalance = Number(demoBalanceData?.available_demo_balance || 0);
+    if ($("sa-demo-available-label")) $("sa-demo-available-label").textContent = "Available demo balance: " + superAdminMoney(superAdminDemoAvailableBalance);
+    const clearButton = $("sa-demo-clear-balance");
+    if (clearButton) clearButton.disabled = !(superAdminDemoAvailableBalance > 0);
 
     const { data: ledgerRows, error: ledgerError } = await supabase
       .from("wallet_ledger")
@@ -3688,7 +3695,9 @@ async function reduceSuperAdminDemoBalance(amountOverride = null) {
     });
     if (error) throw error;
     if (!data?.success || data?.real_payment !== false) throw new Error("The wallet reduction could not be confirmed.");
-    if (feedback) feedback.textContent = superAdminMoney(data.reduced_amount) + " removed. New balance: " + superAdminMoney(data.balance) + ". Reference: " + data.reference;
+    superAdminDemoAvailableBalance = Number(data.available_demo_balance || 0);
+    if ($("sa-demo-available-label")) $("sa-demo-available-label").textContent = "Available demo balance: " + superAdminMoney(superAdminDemoAvailableBalance);
+    if (feedback) feedback.textContent = superAdminMoney(data.reduced_amount) + " removed. New wallet balance: " + superAdminMoney(data.balance) + ". Reference: " + data.reference;
     if (input) input.value = "";
     showNotice(superAdminMoney(data.reduced_amount) + " removed from your demo wallet.");
     await loadSuperAdminWalletPricing();
@@ -3705,15 +3714,14 @@ async function reduceSuperAdminDemoBalance(amountOverride = null) {
 
 async function clearSuperAdminDemoBalance() {
   if (String(currentProfile?.role || "").toLowerCase() !== "super_admin") return;
-  const balanceText = $("sa-wallet-balance")?.textContent || "";
-  const balance = Number(balanceText.replace(/[^0-9.]/g, ""));
-  if (!Number.isFinite(balance) || balance <= 0) {
-    showNotice("There is no demo balance available to clear.", "error");
+  const amount = Number(superAdminDemoAvailableBalance || 0);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    showNotice("There is no unused demo balance available to clear.", "error");
     return;
   }
   const clearButton = $("sa-demo-clear-balance");
   if (clearButton) { clearButton.disabled = true; clearButton.textContent = "Clearing…"; }
-  await reduceSuperAdminDemoBalance(balance);
+  await reduceSuperAdminDemoBalance(amount);
 }
 
 async function saveSuperAdminWalletPricing(event) {
