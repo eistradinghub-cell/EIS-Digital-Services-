@@ -447,6 +447,9 @@ async function loadWalletBalance() {
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || "Wallet is not available yet.");
         walletBalanceValue = formatCurrency(result.balance);
+        // Keep the balance masked only while it is loading; reveal the
+        // confirmed wallet amount as soon as the API response succeeds.
+        walletBalanceVisible = true;
         renderWalletBalance();
         const addButton = $("eis-wallet-add-button");
         if (addButton) {
