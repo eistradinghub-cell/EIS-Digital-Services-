@@ -1350,14 +1350,25 @@ new Date().getFullYear();
 async function loadAllDashboardData() {
 // Load service schemas before applications so custom fields can be
 // rendered in the exact order configured in the Service Form Builder.
-await Promise.allSettled([
+const [servicesResult, conversationsResult] = await Promise.allSettled([
 loadServices(),
 loadConversations()
 ]);
-await loadApplications();
-await loadOverviewAttention();
+const applicationsLoaded = await loadApplications();
+const attentionLoaded = await loadOverviewAttention();
 
 renderStatistics();
+const servicesLoaded = servicesResult.status === "fulfilled" && servicesResult.value === true;
+const conversationsLoaded = conversationsResult.status === "fulfilled" && conversationsResult.value === true;
+return {
+ok: servicesLoaded && conversationsLoaded && applicationsLoaded === true && attentionLoaded === true,
+failed: [
+...(!servicesLoaded ? ["services"] : []),
+...(!conversationsLoaded ? ["conversations"] : []),
+...(applicationsLoaded !== true ? ["applications"] : []),
+...(attentionLoaded !== true ? ["verification requests"] : [])
+]
+};
 }
 
 function renderStatistics() {
@@ -1481,11 +1492,11 @@ container.insertAdjacentHTML("beforeend", '<p class="overview-attention-more">' 
 
 async function loadOverviewAttention() {
 const container = $("overview-attention-list");
-if (!container) return;
+if (!container) return true;
 const role = String(currentProfile?.role || "").toLowerCase();
 if (!currentUser || !["admin", "super_admin"].includes(role)) {
 container.textContent = "Administrator permission is required to view verification requests.";
-return;
+return false;
 }
 const loadId = ++overviewAttentionLoadSequence;
 const count = $("overview-attention-count");
@@ -1498,16 +1509,18 @@ if (count) count.textContent = "Loading…";
 container.innerHTML = '<div class="admin-loading">Loading verification requests...</div>';
 try {
 const result = await invokeArewaAdminAction({ action: "admin_list" });
-if (loadId !== overviewAttentionLoadSequence) return;
+if (loadId !== overviewAttentionLoadSequence) return false;
 overviewAttentionRequests = Array.isArray(result.requests) ? result.requests : [];
 if (count) count.textContent = overviewAttentionRequests.length.toLocaleString() + (overviewAttentionRequests.length === 1 ? " open request" : " open requests");
 renderOverviewAttentionRequests();
+return true;
 } catch (error) {
-if (loadId !== overviewAttentionLoadSequence) return;
+if (loadId !== overviewAttentionLoadSequence) return false;
 overviewAttentionRequests = [];
 if (count) count.textContent = "Unavailable";
 container.innerHTML = '<div class="overview-attention-empty"><strong>Verification requests could not be loaded</strong><span>Refresh the dashboard or open the Partnership section to retry the verification queue.</span></div>';
 console.warn("Overview verification queue error:", error);
+return false;
 }
 }
 
@@ -1658,7 +1671,7 @@ const { data, error } = await supabase
 if (error) {
 console.error("Applications error:", error);
 showError("applications-full-list", error.message);
-return;
+return false;
 }
 
 // Keep the newest customer submissions first, even if the RPC
@@ -1676,6 +1689,7 @@ renderApplications();
 restoreApplicationListPosition(listPosition);
 if ($("section-applications")?.classList.contains("active")) markApplicationsAsSeen();
 renderStatistics();
+return true;
 }
 
 async function loadApplicationCustomers() {
@@ -3076,13 +3090,14 @@ console.error("Services error:", error);
 showError("admin-services-list", error.message);
 showError("prices-services-list", error.message);
 showError("marketplace-services-list", error.message);
-return;
+return false;
 }
 
 servicesCache = data || [];
 renderApplicationServiceTabs();
 renderServices();
 renderStatistics();
+return true;
 }
 
 function getServiceHTML(service, showActions = false) {
@@ -3330,11 +3345,11 @@ if (showLoading && !conversationsCache.length) setLoading("admin-conversations-l
 const { data, error } = await supabase.from("chat_conversations")
 .select("id,customer_id,status,last_message,last_message_at,unread_admin_count,unread_customer_count,created_at")
 .order("last_message_at", { ascending: false, nullsFirst: false });
-if (requestId !== conversationLoadSequence) return;
+if (requestId !== conversationLoadSequence) return false;
 if (error) {
     console.error("Conversation refresh failed:", error);
     if (!conversationsCache.length) showError("admin-conversations-list", "Conversations could not be loaded. Please refresh and try again.");
-    return;
+    return false;
 }
 const enriched = await loadConversationCustomers(data || []);
 if (requestId !== conversationLoadSequence) return;
@@ -3356,6 +3371,7 @@ if (currentConversation) {
 updateConversationSummary();
 renderConversations();
 if (typeof renderStatistics === "function") renderStatistics();
+return true;
 }
 
 async function loadConversationCustomers(conversations) {
@@ -4122,8 +4138,12 @@ if (button) button.disabled = true;
 if (label) label.textContent = "Refreshing...";
 
 try {
-await loadAllDashboardData();
+const result = await loadAllDashboardData();
+if (result?.ok) {
 showNotice("Dashboard refreshed successfully.");
+} else {
+showNotice("Some dashboard data could not be refreshed. Check the affected section and try again.", "error");
+}
 } finally {
 if (button) button.disabled = false;
 if (label) label.textContent = "Refresh data";
