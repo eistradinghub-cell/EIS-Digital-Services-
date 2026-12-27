@@ -978,13 +978,13 @@
     }
 
     .admin-page .global-admin-nav {
-        grid-column: 1 / -1 !important;
+        grid-column: auto !important;
         grid-row: 2 !important;
 
         width: 100% !important;
 
         display: grid !important;
-        grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+        grid-template-columns: repeat(4,minmax(0,1fr)) !important;
 
         gap: 7px !important;
         margin: 0 !important;
@@ -1005,7 +1005,7 @@
     }
 
     .admin-page .global-admin-nav #admin-top-logout {
-        grid-column: 1 / -1 !important;
+        grid-column: auto !important;
     }
 
     .admin-page .admin-sidebar {
