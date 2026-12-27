@@ -211,3 +211,315 @@ body.admin-page .stat-icon {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* =====================================================
+   PREMIUM ADMIN FINISHING LAYER
+   Scoped to the admin workspace; preserves existing
+   section logic, responsive drawer and provider flows.
+===================================================== */
+.admin-page {
+    --admin-premium-teal: #168477;
+    --admin-premium-navy: #142d4e;
+    --admin-premium-ink: #203044;
+    --admin-premium-muted: #718092;
+    --admin-premium-line: #e4eaee;
+    --admin-premium-surface: #ffffff;
+    --admin-premium-shadow: 0 8px 26px rgba(20,45,78,.055);
+    --admin-premium-shadow-hover: 0 13px 30px rgba(20,45,78,.09);
+}
+
+.admin-page .admin-content {
+    padding-top: 24px !important;
+    padding-bottom: 36px !important;
+}
+
+.admin-page .admin-page-heading {
+    margin-bottom: 22px !important;
+    align-items: flex-end !important;
+    gap: 14px !important;
+}
+
+.admin-page .admin-page-heading h1 {
+    color: var(--admin-premium-navy) !important;
+    font-size: clamp(22px, 2vw, 29px) !important;
+    font-weight: 750 !important;
+    letter-spacing: -.045em !important;
+    line-height: 1.18 !important;
+}
+
+.admin-page .admin-page-heading p {
+    color: var(--admin-premium-muted) !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+    margin-top: 6px !important;
+}
+
+.admin-page .admin-panel,
+.admin-page .admin-stat-card,
+.admin-page .admin-summary-card,
+.admin-page .admin-report-card {
+    border: 1px solid var(--admin-premium-line) !important;
+    border-radius: 14px !important;
+    background: var(--admin-premium-surface) !important;
+    box-shadow: var(--admin-premium-shadow) !important;
+    transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease !important;
+}
+
+.admin-page .admin-panel:hover,
+.admin-page .admin-stat-card:hover,
+.admin-page .admin-summary-card:hover,
+.admin-page .admin-report-card:hover {
+    border-color: #d4e3e0 !important;
+    box-shadow: var(--admin-premium-shadow-hover) !important;
+}
+
+.admin-page .admin-panel-header {
+    padding: 18px 20px !important;
+    border-bottom: 1px solid #edf1f3 !important;
+    gap: 12px !important;
+}
+
+.admin-page .admin-panel-header h2,
+.admin-page .admin-panel-header h3 {
+    color: var(--admin-premium-navy) !important;
+    font-weight: 700 !important;
+    letter-spacing: -.02em !important;
+}
+
+.admin-page .admin-panel-header p {
+    color: var(--admin-premium-muted) !important;
+    line-height: 1.5 !important;
+}
+
+.admin-page .admin-primary-button,
+.admin-page .admin-secondary-button,
+.admin-page .admin-text-button {
+    min-height: 38px !important;
+    border-radius: 9px !important;
+    font-weight: 650 !important;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease !important;
+}
+
+.admin-page .admin-primary-button {
+    background: var(--admin-premium-teal) !important;
+    box-shadow: 0 3px 9px rgba(22,132,119,.16) !important;
+}
+
+.admin-page .admin-primary-button:hover:not(:disabled) {
+    background: #116b61 !important;
+    box-shadow: 0 6px 14px rgba(22,132,119,.2) !important;
+    transform: translateY(-1px);
+}
+
+.admin-page .admin-secondary-button {
+    border: 1px solid #dce5e8 !important;
+    background: #fff !important;
+    color: #33465a !important;
+}
+
+.admin-page .admin-secondary-button:hover:not(:disabled) {
+    border-color: #b9d6d0 !important;
+    background: #f1f8f6 !important;
+}
+
+.admin-page .admin-form-input,
+.admin-page input.admin-form-input,
+.admin-page select.admin-form-input,
+.admin-page textarea.admin-form-input {
+    min-height: 40px !important;
+    border: 1px solid #dce5e8 !important;
+    border-radius: 9px !important;
+    background: #fff !important;
+    color: var(--admin-premium-ink) !important;
+    box-shadow: inset 0 1px 2px rgba(20,45,78,.025) !important;
+}
+
+.admin-page .admin-form-input:focus {
+    border-color: #75b8ae !important;
+    box-shadow: 0 0 0 3px rgba(22,132,119,.11) !important;
+}
+
+.admin-page .admin-table-wrap,
+.admin-page .admin-table-container {
+    border: 1px solid var(--admin-premium-line) !important;
+    border-radius: 12px !important;
+    overflow: auto !important;
+}
+
+.admin-page table thead th {
+    background: #f5f8f8 !important;
+    color: #607184 !important;
+    font-size: 11px !important;
+    font-weight: 750 !important;
+    letter-spacing: .045em !important;
+    text-transform: uppercase !important;
+}
+
+.admin-page table tbody tr:hover {
+    background: #f7fbfa !important;
+}
+
+.admin-page .admin-audit-pagination {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 12px !important;
+    padding: 14px 18px !important;
+    border-top: 1px solid #edf1f3 !important;
+}
+
+.admin-page .admin-audit-pagination span {
+    color: var(--admin-premium-muted) !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+}
+
+.admin-page .admin-sidebar .sidebar-link {
+    min-height: 42px !important;
+    gap: 11px !important;
+    border-radius: 9px !important;
+    font-size: 12px !important;
+    letter-spacing: -.01em !important;
+}
+
+.admin-page .admin-sidebar .sidebar-link > .sidebar-icon {
+    flex: 0 0 20px !important;
+    width: 20px !important;
+    min-width: 20px !important;
+    height: 20px !important;
+    overflow: visible !important;
+}
+
+.admin-page .admin-sidebar .sidebar-link > span:not(.sidebar-icon) {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow-wrap: anywhere !important;
+}
+
+@media (min-width: 769px) {
+    .admin-page .admin-sidebar {
+        width: 236px !important;
+    }
+    .admin-page .admin-main-wrapper {
+        margin-left: 236px !important;
+        min-width: 0 !important;
+    }
+    .admin-page .admin-content {
+        max-width: 1600px !important;
+        margin-inline: auto !important;
+        padding-inline: clamp(22px, 2.5vw, 38px) !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .admin-page .admin-content {
+        padding: 16px 14px 28px !important;
+    }
+    .admin-page .admin-page-heading {
+        margin-bottom: 16px !important;
+    }
+    .admin-page .admin-panel,
+    .admin-page .admin-stat-card,
+    .admin-page .admin-summary-card,
+    .admin-page .admin-report-card {
+        border-radius: 12px !important;
+    }
+    .admin-page .admin-panel-header {
+        padding: 15px !important;
+    }
+    .admin-page .admin-audit-pagination {
+        justify-content: space-between !important;
+        padding: 12px 14px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-page .admin-panel,
+    .admin-page .admin-stat-card,
+    .admin-page .admin-summary-card,
+    .admin-page .admin-report-card,
+    .admin-page .admin-primary-button,
+    .admin-page .admin-secondary-button {
+        transition: none !important;
+    }
+}
+
+
+/* Activity Log: compact, conventional rows with an internal scroll area.
+   Keep the existing Previous / Next pagination controls intact. */
+.admin-page #audit-log-list.admin-audit-list {
+    display: block !important;
+    max-height: 340px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    border-top: 1px solid #edf1f3;
+    border-bottom: 1px solid #edf1f3;
+}
+
+.admin-page #audit-log-list .admin-audit-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: start !important;
+    gap: 8px 14px !important;
+    padding: 9px 16px !important;
+    border-top: 1px solid #edf1f3 !important;
+}
+
+.admin-page #audit-log-list .admin-audit-row:first-child {
+    border-top: 0 !important;
+}
+
+/* Remove the decorative cycle/dot marker from every activity entry. */
+.admin-page #audit-log-list .admin-audit-indicator {
+    display: none !important;
+}
+
+.admin-page #audit-log-list .admin-audit-title-line {
+    gap: 6px !important;
+}
+
+.admin-page #audit-log-list .admin-audit-title-line strong {
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+}
+
+.admin-page #audit-log-list .admin-audit-role {
+    padding: 2px 6px !important;
+    font-size: 9px !important;
+}
+
+.admin-page #audit-log-list .admin-audit-main p {
+    margin: 3px 0 !important;
+    font-size: 10px !important;
+    line-height: 1.4 !important;
+}
+
+.admin-page #audit-log-list .admin-audit-byline {
+    gap: 3px 10px !important;
+    font-size: 9px !important;
+    line-height: 1.35 !important;
+}
+
+.admin-page #audit-log-list .admin-audit-row time {
+    font-size: 9px !important;
+    padding-top: 1px;
+}
+
+@media (max-width: 650px) {
+    .admin-page #audit-log-list.admin-audit-list {
+        max-height: 290px !important;
+    }
+    .admin-page #audit-log-list .admin-audit-row {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 4px !important;
+        padding: 9px 12px !important;
+    }
+    .admin-page #audit-log-list .admin-audit-row time {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+        margin: 0 !important;
+    }
+}
