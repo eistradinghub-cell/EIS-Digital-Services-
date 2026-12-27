@@ -1415,7 +1415,7 @@ return;
 }
 container.innerHTML = requests.slice(0, 6).map(row => {
 const status = String(row.status || "unknown").toLowerCase();
-const statusLabel = status.replace(/[_-]+/g, " ").replace(/\\b\\w/g, part => part.toUpperCase());
+const statusLabel = status.replace(/[_-]+/g, " ").replace(/\b\w/g, part => part.toUpperCase());
 const requestId = String(row.id || "").slice(0, 8).toUpperCase() || "Unavailable";
 const customerName = String(row.customer_name || "Customer");
 const customerEmail = String(row.customer_email || "");
@@ -1696,7 +1696,7 @@ let display = value;
 if (typeof display === "object") {
 try { display = JSON.stringify(display, null, 2); } catch { display = String(display); }
 }
-const label = key.replace(/([A-Z])/g, " $1").replace(/[_-]+/g, " ").replace(/\\s+/g, " ").trim().replace(/\\b\\w/g, character => character.toUpperCase()) + ":";
+const label = key.replace(/([A-Z])/g, " $1").replace(/[_-]+/g, " ").replace(/\\s+/g, " ").trim().replace(/\b\w/g, character => character.toUpperCase()) + ":";
 fields.push({ label, value: String(display) });
 });
 return fields;
@@ -1748,7 +1748,7 @@ const label = key
 .replace(/[_-]+/g, " ")
 .replace(/\\s+/g, " ")
 .trim()
-.replace(/\\b\\w/g, character => character.toUpperCase()) + ":";
+.replace(/\b\w/g, character => character.toUpperCase()) + ":";
 addField(label, key);
 });
 return fields;
