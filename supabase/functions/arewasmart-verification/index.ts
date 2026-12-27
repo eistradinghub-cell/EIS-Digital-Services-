@@ -439,9 +439,6 @@ Deno.serve(async (request: Request) => {
       if (message.includes("INSUFFICIENT_WALLET_BALANCE")) {
         return json({ error: "Your EIS wallet balance is insufficient for this service." }, 402, origin);
       }
-      if (message.includes("SUPER_ADMIN_SERVICE_PRICE_NOT_CONFIGURED")) {
-        return json({ error: "Set and enable this service's Super Admin wallet charge in Admin → Super Admin Wallet before submitting." }, 409, origin);
-      }
       if (message.includes("SERVICE_DISABLED")) {
         return json({ error: "Temporarily Unavailable from EIS." }, 403, origin);
       }
