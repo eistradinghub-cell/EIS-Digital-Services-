@@ -699,6 +699,14 @@
         </article>
     </div>
 
+    <section class="admin-panel overview-attention-panel" aria-labelledby="overview-attention-title">
+        <div class="admin-panel-header overview-attention-header">
+            <div><h3 id="overview-attention-title">Verification requests needing review</h3><p>Requests awaiting provider confirmation or manual reconciliation.</p></div>
+            <div class="overview-attention-actions"><span class="overview-attention-count" id="overview-attention-count">Loading…</span><label class="overview-attention-sort-label" for="overview-attention-sort">Sort by date</label><select class="overview-attention-sort" id="overview-attention-sort" aria-label="Sort verification requests by date"><option value="newest">Newest first (Z–A)</option><option value="oldest">Oldest first (A–Z)</option></select><button type="button" class="admin-text-button" data-open-section="partnership">Open verification queue</button></div>
+        </div>
+        <div class="overview-attention-list" id="overview-attention-list" aria-live="polite"><div class="admin-loading">Loading verification requests...</div></div>
+    </section>
+
     <nav class="admin-overview-quick-links" aria-label="Overview shortcuts">
         <span>Quick access</span>
         <button type="button" data-open-section="applications">Applications</button>
@@ -730,13 +738,6 @@
         </section>
     </div>
 
-    <section class="admin-panel overview-attention-panel" aria-labelledby="overview-attention-title">
-        <div class="admin-panel-header overview-attention-header">
-            <div><h3 id="overview-attention-title">Verification requests needing review</h3><p>Requests awaiting provider confirmation or manual reconciliation.</p></div>
-            <div class="overview-attention-actions"><span class="overview-attention-count" id="overview-attention-count">Loading…</span><label class="overview-attention-sort-label" for="overview-attention-sort">Sort by date</label><select class="overview-attention-sort" id="overview-attention-sort" aria-label="Sort verification requests by date"><option value="newest">Newest first (Z–A)</option><option value="oldest">Oldest first (A–Z)</option></select><button type="button" class="admin-text-button" data-open-section="partnership">Open verification queue</button></div>
-        </div>
-        <div class="overview-attention-list" id="overview-attention-list" aria-live="polite"><div class="admin-loading">Loading verification requests...</div></div>
-    </section>
 </section>
 
 <section class="admin-section" id="section-marketplace">
