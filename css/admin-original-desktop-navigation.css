@@ -1,0 +1,84 @@
+/* Restore the original Admin desktop header geometry.
+   Baseline: brand | account notifications | four horizontal navigation actions.
+   The Admin workspace toolbar remains visible beneath the global header.
+   Mobile navigation is intentionally left to unified-top-navigation.css. */
+@media (min-width: 761px) {
+  body.admin-page > .site-header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 3000 !important;
+    width: 100% !important;
+  }
+
+  body.admin-page .global-admin-header-inner {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 1200px !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    padding: 10px 20px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto auto !important;
+    grid-template-rows: auto !important;
+    align-items: center !important;
+    gap: 10px 14px !important;
+  }
+
+  body.admin-page .global-admin-brand {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
+    min-width: 0 !important;
+  }
+
+  body.admin-page .header-actions {
+    display: flex !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    align-items: center !important;
+    justify-self: end !important;
+    gap: 8px !important;
+    min-width: max-content !important;
+    margin: 0 !important;
+  }
+
+  body.admin-page .global-admin-notice-area {
+    position: relative !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    margin: 0 !important;
+  }
+
+  body.admin-page .global-admin-nav {
+    display: flex !important;
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 7px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.admin-page .global-admin-nav > a,
+  body.admin-page .global-admin-nav > button {
+    display: inline-flex !important;
+    flex: 0 1 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 38px !important;
+    padding: 8px 10px !important;
+    white-space: nowrap !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.admin-page > .site-header {
+    scroll-behavior: auto !important;
+  }
+}
