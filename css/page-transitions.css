@@ -1,20 +1,19 @@
-/* Prevent an outgoing document's old navigation from being replayed during
-   cross-document transitions. The destination renders its own header normally. */
+/* Keep the shared EIS top navigation visible and stable through navigation and refresh.
+   Cross-document snapshots are disabled so an outgoing legacy header cannot be replayed. */
 @view-transition {
     navigation: none;
 }
 
-/* A departing page must not leave its old header visible while a navigation or
-   refresh is completing. pagehide also covers browser refresh and address-bar navigation. */
-html.eis-page-unloading body > .site-header,
-html.eis-page-unloading body > .global-admin-header,
+/* Only the Admin page's outgoing workspace toolbar is suppressed while a document
+   is leaving. Never hide the shared Dashboard / Marketplace / Admin top header. */
+html.eis-page-unloading body .admin-main-wrapper > .admin-topbar,
 html.eis-page-unloading body .admin-topbar {
     visibility: hidden !important;
     opacity: 0 !important;
     pointer-events: none !important;
 }
 
-/* Keep the live page header stable; no transforms or entrance animations. */
+/* Shared navigation stays visible in the current document until it is replaced. */
 body > .site-header,
 body > .global-admin-header {
     position: sticky !important;
@@ -23,5 +22,8 @@ body > .global-admin-header {
     transform: none !important;
     animation: none !important;
     transition: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
     backface-visibility: visible !important;
 }
