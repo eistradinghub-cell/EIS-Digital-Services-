@@ -1,0 +1,38 @@
+/* Reports & Analytics — refined operations layer */
+.admin-page .admin-report-operations { margin:22px 0; }
+.admin-page .admin-report-operations-heading { margin:0 0 14px; }
+.admin-page .admin-report-eyebrow { display:block; margin-bottom:5px; color:#16857a; font-size:10px; font-weight:750; letter-spacing:.13em; }
+.admin-page .admin-report-operations-heading h2 { margin:0; color:#14274e; font-size:19px; font-weight:700; letter-spacing:-.025em; }
+.admin-page .admin-report-operations-heading p { margin:5px 0 0; color:#74817f; font-size:12px; line-height:1.55; }
+.admin-page .admin-report-operations-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+.admin-page .admin-report-operation-stat { min-width:0; padding:17px 18px; border:1px solid #e4ebe8; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(22,48,44,.035); }
+.admin-page .admin-report-operation-stat > span { display:block; color:#687875; font-size:11px; font-weight:650; }
+.admin-page .admin-report-operation-stat > strong { display:block; margin:9px 0 5px; color:#14274e; font-size:25px; font-weight:750; letter-spacing:-.035em; overflow-wrap:anywhere; }
+.admin-page .admin-report-operation-stat > small { display:block; color:#899590; font-size:10px; line-height:1.5; }
+.admin-page .admin-report-operations-panels { margin-top:15px; }
+.admin-page .admin-report-wallet-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:14px 18px; border-bottom:1px solid #edf1ef; }
+.admin-page .admin-report-wallet-row:last-child { border-bottom:0; }
+.admin-page .admin-report-wallet-row > div { display:grid; gap:4px; min-width:0; }
+.admin-page .admin-report-wallet-row strong { color:#34443f; font-size:12px; font-weight:650; }
+.admin-page .admin-report-wallet-row small { color:#899590; font-size:10px; }
+.admin-page .admin-report-wallet-row b { flex:0 0 auto; color:#14274e; font-size:13px; font-weight:750; font-variant-numeric:tabular-nums; }
+.admin-page #export-reports-csv { min-height:40px; }
+@media(max-width:900px) {
+ .admin-page .admin-report-operations-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:560px) {
+ .admin-page .admin-report-operations { margin:18px 0; }
+ .admin-page .admin-report-operations-heading h2 { font-size:17px; }
+ .admin-page .admin-report-operations-grid { gap:9px; }
+ .admin-page .admin-report-operation-stat { padding:13px 12px; border-radius:10px; }
+ .admin-page .admin-report-operation-stat > strong { font-size:21px; }
+ .admin-page .admin-report-wallet-row { align-items:flex-start; padding:13px 14px; }
+ .admin-page .admin-report-wallet-row b { font-size:12px; }
+}
+@media(max-width:350px) {
+ .admin-page .admin-report-operations-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media print {
+ .admin-page #export-reports-csv,.admin-page #refresh-reports { display:none!important; }
+ .admin-page .admin-report-operations-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
