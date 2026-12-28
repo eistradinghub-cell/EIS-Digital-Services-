@@ -1,0 +1,56 @@
+/* Admin navigation controls — restore comfortable, readable action sizing. */
+@media (min-width: 761px) {
+  body.admin-page .global-admin-nav {
+    flex-wrap: nowrap !important;
+    width: max-content !important;
+    min-width: max-content !important;
+    gap: 8px !important;
+  }
+  body.admin-page .global-admin-nav > #admin-top-logout {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 78px !important;
+    padding-inline: 13px !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+  }
+}
+@media (max-width: 760px) {
+  body.admin-page .global-admin-nav {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.15fr) minmax(72px,.95fr) !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  body.admin-page .global-admin-nav > #admin-top-logout {
+    box-sizing: border-box !important;
+    display: flex !important;
+    grid-column: 4 !important;
+    grid-row: 1 !important;
+    justify-self: stretch !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    min-width: 72px !important;
+    min-height: 40px !important;
+    padding: 6px 7px !important;
+    font-size: clamp(10px,2.8vw,12px) !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    flex: none !important;
+  }
+}
+@media (max-width: 370px) {
+  body.admin-page .global-admin-nav {
+    grid-template-columns: minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.08fr) minmax(68px,.92fr) !important;
+    gap: 4px !important;
+  }
+  body.admin-page .global-admin-nav > #admin-top-logout {
+    min-width: 68px !important;
+    padding-inline: 5px !important;
+    font-size: 10px !important;
+  }
+}
