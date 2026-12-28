@@ -2647,8 +2647,10 @@ function renderReportWalletActivity(topups, ledger, verificationRequests) {
 }
 
 function csvCell(value) {
-  const text = String(value ?? "");
-  return `"${text.replace(/"/g, '""')}"`;
+  const raw = String(value ?? "");
+  // Prevent spreadsheet formula execution when exported labels begin with formula markers.
+  const safe = /^[\\s]*[=+\\-@]/.test(raw) ? "'" + raw : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 function exportReportsCsv() {
