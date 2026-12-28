@@ -2535,9 +2535,8 @@ function renderReportRevenueChart(payments, days, startDate) {
   let container = $("report-revenue-chart");
   if (!container) return;
 
-  // A live deployment may still contain an obsolete IMG placeholder. IMG is a
-  // void element and cannot display the bar-chart nodes injected below. Normalize
-  // it to the DIV container expected by this renderer before writing any markup.
+  // Normalize stale production markup: IMG is a void element and cannot contain
+  // chart nodes. Keep the original id and accessible name when replacing it.
   if (container.tagName === "IMG") {
     const chartContainer = document.createElement("div");
     chartContainer.id = container.id;
@@ -2547,9 +2546,7 @@ function renderReportRevenueChart(payments, days, startDate) {
     container.replaceWith(chartContainer);
     container = chartContainer;
   }
-  // Keep the chart self-contained: its core geometry and bar colors are inline so
-  // a delayed/missing stylesheet cannot turn a valid report into an empty panel.
-  container.style.cssText = "display:flex;align-items:flex-end;gap:9px;min-height:205px;min-width:100%;width:max-content;box-sizing:border-box;";
+
   const buckets = new Map();
   const today = new Date();
   const firstDay = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
@@ -2560,31 +2557,65 @@ function renderReportRevenueChart(payments, days, startDate) {
     const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
     buckets.set(key, { date, revenue: 0 });
   }
-  payments.filter(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status))).forEach(payment => {
+
+  const paidPayments = payments.filter(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status)));
+  paidPayments.forEach(payment => {
     const date = new Date(payment.created_at);
     if (Number.isNaN(date.getTime())) return;
     const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
     if (buckets.has(key)) buckets.get(key).revenue += Number(payment.amount) || 0;
   });
-  const rows = [...buckets.values()];
-  const maxRevenue = Math.max(...rows.map(row => row.revenue), 1);
-  if (!payments.some(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status)))) {
+
+  if (!paidPayments.length) {
+    container.style.cssText = "display:block;width:100%;min-width:0;min-height:170px;box-sizing:border-box;";
     container.innerHTML = '<div class="admin-report-empty">No verified revenue was recorded during this period.</div>';
     return;
   }
-  container.innerHTML = rows.map(row => {
-    const height = row.revenue > 0 ? Math.max(5, Math.round((row.revenue / maxRevenue) * 100)) : 2;
+
+  const rows = [...buckets.values()];
+  const maxRevenue = Math.max(...rows.map(row => row.revenue), 1);
+  const columnWidth = 30;
+  const chartWidth = Math.max(630, rows.length * columnWidth + 24);
+  const chartHeight = 220;
+  const baseline = 166;
+  const plotHeight = 112;
+  const grid = [0, 0.25, 0.5, 0.75, 1].map(ratio => {
+    const y = baseline - ratio * plotHeight;
+    return '<line x1="12" y1="' + y + '" x2="' + (chartWidth - 8) + '" y2="' + y + '" stroke="#e7edf2" stroke-width="1"/>';
+  }).join("");
+
+  const bars = rows.map((row, index) => {
+    const center = 12 + index * columnWidth + columnWidth / 2;
+    const rawHeight = row.revenue > 0 ? Math.max(5, (row.revenue / maxRevenue) * plotHeight) : 2;
+    const barHeight = Math.round(rawHeight * 10) / 10;
+    const x = center - 8;
+    const y = baseline - barHeight;
     const dayLabel = escapeHTML(formatReportDay(row.date));
     const amountLabel = escapeHTML(formatCurrency(row.revenue));
-    return `
-      <div class="admin-report-bar-item" title="${dayLabel}: ${amountLabel}" style="display:flex;flex:1 0 27px;min-width:27px;height:190px;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;box-sizing:border-box;">
-        <div class="admin-report-bar-value" style="min-height:12px;max-width:100%;overflow:hidden;color:#718096;font-size:8px;text-overflow:ellipsis;white-space:nowrap;">${row.revenue ? amountLabel : ""}</div>
-        <div class="admin-report-bar-track" style="display:flex;width:100%;height:145px;min-height:145px;flex:0 0 145px;align-items:flex-end;justify-content:center;box-sizing:border-box;border-bottom:1px solid #dce4ed;background:repeating-linear-gradient(to top,#f7f9fc 0,#f7f9fc 1px,transparent 1px,transparent 25%);">
-          <span style="display:block;width:min(24px,72%);height:${height}%;min-height:2px;border-radius:5px 5px 0 0;background:#287d78;"></span>
-        </div>
-        <small style="color:#8290a3;font-size:9px;white-space:nowrap;">${dayLabel}</small>
-      </div>`;
+    const value = row.revenue > 0
+      ? '<text x="' + center + '" y="' + Math.max(12, y - 7) + '" text-anchor="middle" fill="#526477" font-size="9" font-weight="600">' + amountLabel + '</text>'
+      : "";
+    return '<g><title>' + dayLabel + ': ' + amountLabel + '</title>' +
+      '<rect x="' + x + '" y="' + y + '" width="16" height="' + barHeight + '" rx="3" ry="3" fill="#16857a"/>' +
+      value +
+      '<text x="' + center + '" y="190" text-anchor="middle" fill="#8290a3" font-size="9">' + dayLabel + '</text></g>';
   }).join("");
+
+  // Put the scroll behavior on the wrapper, not on the chart itself. This keeps
+  // every SVG bar painted while allowing the full date range to scroll on phones.
+  const wrapper = container.parentElement;
+  if (wrapper) {
+    wrapper.style.overflowX = "auto";
+    wrapper.style.overflowY = "hidden";
+    wrapper.style.maxWidth = "100%";
+    wrapper.style.width = "100%";
+    wrapper.style.boxSizing = "border-box";
+  }
+  container.style.cssText = "display:block;width:100%;min-width:0;min-height:" + chartHeight + "px;box-sizing:border-box;overflow:visible;";
+  container.innerHTML =
+    '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Daily verified payment revenue" viewBox="0 0 ' + chartWidth + ' ' + chartHeight + '" width="' + chartWidth + '" height="' + chartHeight + '" style="display:block;width:' + chartWidth + 'px;height:' + chartHeight + 'px;max-width:none;overflow:visible">' +
+    grid + '<line x1="12" y1="' + baseline + '" x2="' + (chartWidth - 8) + '" y2="' + baseline + '" stroke="#cbd5df" stroke-width="1"/>' + bars +
+    '</svg>';
 }
 
 async function loadReports() {
