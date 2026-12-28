@@ -4,9 +4,9 @@
   position:relative!important;z-index:4200!important;flex:0 0 auto!important;
 }
 .dashboard-page .header-actions .notification-area .notification-button{
-  width:44px!important;height:44px!important;min-width:44px!important;
+  width:39px!important;height:39px!important;min-width:39px!important;
   display:flex!important;align-items:center!important;justify-content:center!important;
-  padding:0!important;border:1px solid #e1e8eb!important;border-radius:12px!important;
+  padding:0!important;border:1px solid #e1e8eb!important;border-radius:9px!important;
   background:#fff!important;color:#142d4e!important;
   box-shadow:0 2px 8px rgba(20,45,78,.05)!important;
   transition:background .2s ease,border-color .2s ease,color .2s ease!important;
@@ -15,7 +15,7 @@
 .dashboard-page .header-actions .notification-area .notification-button:focus-visible{
   color:#168477!important;background:#f2f8f6!important;border-color:#bfdcd5!important;
 }
-.dashboard-page .notification-button svg{width:20px!important;height:20px!important}
+.dashboard-page .notification-button svg{width:18px!important;height:18px!important;flex:0 0 18px!important}
 .dashboard-page .header-actions .notification-area .notification-count{
   position:absolute!important;top:-5px!important;right:-5px!important;
   min-width:19px!important;height:19px!important;padding:0 5px!important;
@@ -95,6 +95,10 @@
 .dashboard-page .header-actions .notification-area .notification-dropdown::-webkit-scrollbar-thumb{background:#c8d8d8;border-radius:10px}
 .dashboard-page .header-actions .notification-area .notification-dropdown::-webkit-scrollbar-track{background:transparent}
 @media(max-width:700px){
+  .dashboard-page .header-actions .notification-area .notification-button{
+    width:37px!important;height:37px!important;min-width:37px!important;
+    border-radius:9px!important;
+  }
   .dashboard-page .header-actions .notification-area .notification-dropdown{
     position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 104px)!important;
     right:12px!important;left:12px!important;width:auto!important;max-width:none!important;
@@ -116,6 +120,9 @@
   }
 }
 @media(max-width:370px){
+  .dashboard-page .header-actions .notification-area .notification-button{
+    width:35px!important;height:35px!important;min-width:35px!important;
+  }
   .dashboard-page .header-actions .notification-area .notification-dropdown{
     right:10px!important;left:10px!important;top:calc(env(safe-area-inset-top,0px) + 104px)!important;
   }
