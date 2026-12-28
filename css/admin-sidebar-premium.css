@@ -157,7 +157,10 @@ body.admin-page .admin-nav-search input {
   outline: 0 !important;
   background: transparent !important;
   color: #f4f8f7 !important;
-  font: 500 11px/1.2 inherit !important;
+  font-family: inherit !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
   box-shadow: none !important;
 }
 
