@@ -28,10 +28,11 @@ body > .global-admin-header {
     backface-visibility: visible !important;
 }
 
-/* Fail closed: protected documents are not painted before their access gate completes. */
+/* Keep customer routes fail-closed until their access check completes.
+   Admin uses an inert, visible page shell during its role check so navigation
+   never flashes to a blank white screen; its live data loads only after authorization. */
 html.eis-route-check body.dashboard-page,
 html.eis-route-check body.marketplace-page,
-html.eis-route-check body.support-page,
-html.eis-admin-auth-pending body.admin-page {
+html.eis-route-check body.support-page {
     display: none !important;
 }
