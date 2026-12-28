@@ -60,7 +60,7 @@
   position:relative!important;display:block!important;box-sizing:border-box!important;
   width:100%!important;min-width:0!important;margin:0!important;padding:14px 15px!important;
   border:1px solid #e7edef!important;border-left:3px solid #168477!important;
-  border-radius:10px!important;background:#fff!important;
+  border-radius:9px!important;background:#fff!important;
   box-shadow:0 2px 5px rgba(20,45,78,.025)!important;
   overflow-wrap:anywhere!important;
   transition:background .2s ease,border-color .2s ease,box-shadow .2s ease!important;
