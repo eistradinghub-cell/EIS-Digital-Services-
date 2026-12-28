@@ -424,7 +424,9 @@ Deno.serve(async(req:Request)=>{
         const code=String(config.code??"").trim().toUpperCase();
         let providerCost:number|null=null;
         if(["S701","S702","S703"].includes(code)) {
-          const verification=priceFor("610"),slip=slipPriceFor(code);
+          // These slips submit NIN V2 verification before requesting the PDF.
+          // Availability must use the same V606 prerequisite as submission.
+          const verification=priceFor("V606"),slip=slipPriceFor(code);
           providerCost=verification===null||slip===null?null:verification+slip;
         } else if(code==="S704") {
           const verification=priceFor("V606"),slip=slipPriceFor(code);
@@ -435,7 +437,7 @@ Deno.serve(async(req:Request)=>{
         } else providerCost=priceFor(code);
         const retail=retailPrices.get(name);
         const providerListed=["S701","S702","S703"].includes(code)
-          ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("610")
+          ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
           : code==="S704" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
           : config.kind==="bvn_slip" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("600")
           : activePriceCodes.has(code);
@@ -445,7 +447,7 @@ Deno.serve(async(req:Request)=>{
           if(config.slip&&!slipsAvailable) availabilityReasons[name]="Arewa Smart slip catalog is temporarily unavailable";
           else if(config.kind==="bvn_slip"&&!activePriceCodes.has("600")) availabilityReasons[name]="Temporarily unavailable";
           else if(code==="S704"&&!activePriceCodes.has("V606")) availabilityReasons[name]="Arewa Smart NIN V2 verification prerequisite (code V606) is missing from the live price catalog";
-          else if(["S701","S702","S703"].includes(code)&&!activePriceCodes.has("610")) availabilityReasons[name]="Arewa Smart NIN verification prerequisite (code 610) is missing from the live price catalog";
+          else if(["S701","S702","S703"].includes(code)&&!activePriceCodes.has("V606")) availabilityReasons[name]="Arewa Smart NIN V2 verification prerequisite (code V606) is missing from the live price catalog";
           else if(config.slip&&!activeSlipCodes.has(code)) availabilityReasons[name]="This slip code is not active in the Arewa Smart slip catalog";
           else availabilityReasons[name]="Temporarily unavailable from the provider";
         } else if(!priceCovered) availabilityReasons[name]="Price review required before this service can be ordered";
