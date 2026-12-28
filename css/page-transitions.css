@@ -1,7 +1,18 @@
-/* EIS navigation stability: disable cross-document View Transitions.
-   Each destination page now paints only its own header. This prevents the
-   browser from replaying/morphing a previous page header during navigation
-   or refresh, especially on Android browsers. */
+/* Keep the EIS top navigation steady through page changes and browser refreshes.
+   Navigation is intentionally sticky in normal document flow so it never covers content. */
 @view-transition {
     navigation: none;
+}
+
+body > .site-header,
+body > .global-admin-header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 5000 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    backface-visibility: visible !important;
 }
