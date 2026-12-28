@@ -2777,10 +2777,17 @@ async function markNotificationsAsRead() {
 function setupNotificationDropdown() {
     const button = $("notification-button");
     const dropdown = $("notification-dropdown");
+    const closeButton = $("notification-dropdown-close");
 
     if (!button || !dropdown) return;
 
     button.setAttribute("aria-expanded", "false");
+
+    closeButton?.addEventListener("click", () => {
+        dropdown.classList.remove("open");
+        button.setAttribute("aria-expanded", "false");
+        button.focus();
+    });
 
     button.addEventListener("click", async () => {
         const isOpen = dropdown.classList.toggle("open");
