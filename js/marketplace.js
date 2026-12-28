@@ -17,7 +17,10 @@ let lightboxOpen = false;
 async function initializeAdminNavigation() {
     const adminButton = document.getElementById("nav-admin");
 
-    if (!adminButton) return;
+    if (!adminButton) {
+        document.documentElement.classList.remove("eis-marketplace-role-pending");
+        return;
+    }
 
     adminButton.hidden = true;
     adminButton.classList.remove("is-admin-nav");
