@@ -429,6 +429,62 @@ async function syncMaintenanceSession(session) {
     }
 }
 
+let authenticatedRedirectPromise = null;
+
+function hideAuthNavigation() {
+    [navAuth, navUser].forEach(nav => {
+        if (!nav) return;
+        nav.style.display = "none";
+        nav.setAttribute("aria-hidden", "true");
+    });
+}
+
+async function redirectAuthenticatedSession(session) {
+    if (!session?.access_token) {
+        throw new Error("A verified login session is required.");
+    }
+
+    // Do not expose Dashboard or Log out on the login page while the
+    // server-side maintenance session is being confirmed.
+    hideAuthNavigation();
+
+    // INITIAL_SESSION and SIGNED_IN can overlap during page startup.
+    // Share one secure-session check so the redirect cannot race itself.
+    if (authenticatedRedirectPromise) {
+        return authenticatedRedirectPromise;
+    }
+
+    authenticatedRedirectPromise = (async () => {
+        try {
+            await syncMaintenanceSession(session);
+            goToDashboard();
+        } catch (error) {
+            console.error("Secure login session synchronization failed:", error);
+
+            // Do not leave a signed-in Supabase session stranded on the login page
+            // when its matching server-side session could not be established.
+            try {
+                const { error: signOutError } = await supabase.auth.signOut();
+                if (signOutError) throw signOutError;
+            } catch (signOutError) {
+                console.error("Could not clear the unconfirmed login session:", signOutError);
+            }
+
+            redirecting = false;
+            updateNavigation(null);
+            showView(viewLogin);
+            showMessage(
+                "login-error",
+                "Login could not be completed securely. Please try again."
+            );
+        } finally {
+            authenticatedRedirectPromise = null;
+        }
+    })();
+
+    return authenticatedRedirectPromise;
+}
+
 function goToDashboard() {
 
     if (redirecting) return;
@@ -624,23 +680,13 @@ async function initializeAuth() {
         const session = data.session;
 
         if (isPasswordRecoveryRoute) {
-            updateNavigation(session);
+            updateNavigation(null);
             showView($('view-password-recovery'));
             return;
         }
 
         if (session) {
-
-            updateNavigation(session);
-
-            try {
-                await syncMaintenanceSession(session);
-            } catch (sessionError) {
-                console.warn("Could not synchronize the existing login session:", sessionError);
-            }
-
-            goToDashboard();
-
+            await redirectAuthenticatedSession(session);
             return;
         }
 
@@ -714,45 +760,43 @@ $('form-password-recovery')?.addEventListener('submit', async event => {
 
 supabase.auth.onAuthStateChange((event, session) => {
 
-    updateNavigation(session);
-
-    // Keep the HttpOnly edge session aligned with Supabase login, refresh and logout.
-    const sessionSync = event === "SIGNED_OUT"
-        ? syncMaintenanceSession(null)
-        : session?.access_token
-            ? syncMaintenanceSession(session)
-            : Promise.resolve();
-
     if (event === 'PASSWORD_RECOVERY' && session) {
         passwordRecoveryVerified = true;
         redirecting = false;
-        updateNavigation(session);
+        updateNavigation(null);
         showView($('view-password-recovery'));
         return;
     }
 
     if (event === 'SIGNED_IN' && session) {
         if (isPasswordRecoveryRoute) {
-            updateNavigation(session);
+            updateNavigation(null);
             showView($('view-password-recovery'));
             return;
         }
 
-        sessionSync.then(() => {
-            goToDashboard();
-        }).catch(error => {
-            console.error("Maintenance session sync failed:", error);
-            showMessage("login-error", "Login succeeded, but the secure session could not be confirmed. Please try again.");
-        });
+        void redirectAuthenticatedSession(session);
+        return;
     }
 
     if (event === 'SIGNED_OUT') {
-
         redirecting = false;
-
         updateNavigation(null);
-
         showView(viewHome);
+
+        // Clear the matching HttpOnly session cookie after Supabase signs out.
+        void syncMaintenanceSession(null).catch(error => {
+            console.warn("Could not clear the maintenance session cookie:", error);
+        });
+        return;
+    }
+
+    // Keep the server-side session aligned when Supabase rotates its access token.
+    // INITIAL_SESSION is handled once by initializeAuth() to avoid duplicate requests.
+    if ((event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session?.access_token) {
+        void syncMaintenanceSession(session).catch(error => {
+            console.warn("Could not refresh the maintenance session:", error);
+        });
     }
 });
 
