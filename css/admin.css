@@ -6939,3 +6939,135 @@
   #section-super-admin-wallet .sa-wallet-history-list .eis-wallet-transaction-details time{font-size:10px}
   #section-super-admin-wallet .sa-wallet-history-list .eis-wallet-transaction-amount{font-size:11px}
 }
+
+
+/* Overview metric cards — wallet-inspired, softly tinted color system */
+.admin-page #section-overview .overview-stats-grid > .admin-stat-card {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 136px;
+  overflow: hidden;
+  padding: 18px 19px 16px;
+  border: 1px solid var(--metric-border, #dce9e5);
+  border-radius: 11px;
+  background: linear-gradient(145deg, var(--metric-bg, #f4faf8) 0%, #fff 88%);
+  box-shadow: 0 3px 12px rgba(20, 39, 78, .045);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.admin-page #section-overview .overview-stats-grid > .admin-stat-card::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--metric-accent, #16857a);
+  content: "";
+}
+.admin-page #section-overview .overview-stats-grid > .admin-stat-card:nth-child(1) {
+  --metric-bg: #eef8f6;
+  --metric-border: #d4eae5;
+  --metric-accent: #16857a;
+  --metric-icon-bg: #d9efea;
+  --metric-ink: #126e65;
+}
+.admin-page #section-overview .overview-stats-grid > .admin-stat-card:nth-child(2) {
+  --metric-bg: #fff8ed;
+  --metric-border: #f1e4cd;
+  --metric-accent: #c58a2b;
+  --metric-icon-bg: #f8ebd4;
+  --metric-ink: #95631b;
+}
+.admin-page #section-overview .overview-stats-grid > .admin-stat-card:nth-child(3) {
+  --metric-bg: #eff8f1;
+  --metric-border: #d8ebdc;
+  --metric-accent: #29945e;
+  --metric-icon-bg: #dcefe1;
+  --metric-ink: #207849;
+}
+.admin-page #section-overview .overview-stats-grid > .admin-stat-card:nth-child(4) {
+  --metric-bg: #f0f4ff;
+  --metric-border: #dce4f7;
+  --metric-accent: #5276c8;
+  --metric-icon-bg: #e0e8fb;
+  --metric-ink: #3d5fae;
+}
+.admin-page #section-overview .overview-stats-grid > .admin-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--metric-accent);
+  box-shadow: 0 8px 20px rgba(20, 39, 78, .075);
+}
+.admin-page #section-overview .overview-stats-grid .stat-card-top {
+  color: #5e6f78;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .005em;
+}
+.admin-page #section-overview .overview-stats-grid .stat-icon,
+.admin-page #section-overview .overview-stats-grid .stat-icon.blue,
+.admin-page #section-overview .overview-stats-grid .stat-icon.orange,
+.admin-page #section-overview .overview-stats-grid .stat-icon.green,
+.admin-page #section-overview .overview-stats-grid .stat-icon.purple {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border: 1px solid var(--metric-border) !important;
+  border-radius: 9px;
+  background: var(--metric-icon-bg) !important;
+  color: var(--metric-ink) !important;
+}
+.admin-page #section-overview .overview-stats-grid .stat-icon svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+}
+.admin-page #section-overview .overview-stats-grid .admin-stat-card h2 {
+  margin: 15px 0 4px;
+  color: var(--metric-ink);
+  font-size: 29px;
+  font-weight: 750;
+  letter-spacing: -.7px;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.admin-page #section-overview .overview-stats-grid .admin-stat-card p {
+  color: #7b8990;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+@media (max-width: 760px) {
+  .admin-page #section-overview .overview-stats-grid > .admin-stat-card {
+    min-height: 124px;
+    padding: 14px 13px 13px;
+    border-radius: 9px;
+  }
+  .admin-page #section-overview .overview-stats-grid .stat-icon,
+  .admin-page #section-overview .overview-stats-grid .stat-icon.blue,
+  .admin-page #section-overview .overview-stats-grid .stat-icon.orange,
+  .admin-page #section-overview .overview-stats-grid .stat-icon.green,
+  .admin-page #section-overview .overview-stats-grid .stat-icon.purple {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+  .admin-page #section-overview .overview-stats-grid .admin-stat-card h2 {
+    margin-top: 13px;
+    font-size: 25px;
+  }
+  .admin-page #section-overview .overview-stats-grid .stat-card-top {
+    gap: 7px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 360px) {
+  .admin-page #section-overview .overview-stats-grid > .admin-stat-card {
+    padding: 12px 10px;
+  }
+  .admin-page #section-overview .overview-stats-grid .stat-card-top {
+    font-size: 9px;
+  }
+  .admin-page #section-overview .overview-stats-grid .admin-stat-card p {
+    font-size: 9px;
+  }
+}
