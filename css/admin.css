@@ -7090,3 +7090,134 @@
 .admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(2)::before { background:#c58a2b !important; }
 .admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(3)::before { background:#29945e !important; }
 .admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(4)::before { background:#5276c8 !important; }
+
+/* Admin Overview KPI cards — match the live customer Wallet card treatment. */
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card,
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:first-child,
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:last-child {
+  position:relative!important;
+  isolation:isolate!important;
+  min-width:0!important;
+  min-height:136px!important;
+  overflow:hidden!important;
+  padding:17px 18px 15px!important;
+  border:1px solid rgba(22,133,122,.18)!important;
+  border-radius:16px!important;
+  background:linear-gradient(112deg,#14274e 0%,#174b58 54%,#16857a 100%)!important;
+  box-shadow:0 12px 28px rgba(20,55,72,.14)!important;
+  transition:transform .18s ease,box-shadow .18s ease!important;
+}
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card::before {
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  z-index:-1!important;
+  top:-76px!important;
+  right:-38px!important;
+  left:auto!important;
+  width:190px!important;
+  height:190px!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  border-radius:50%!important;
+  background:transparent!important;
+  box-shadow:0 0 0 20px rgba(255,255,255,.035),0 0 0 42px rgba(255,255,255,.025)!important;
+  pointer-events:none!important;
+}
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card::after {
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  z-index:-1!important;
+  right:-42px!important;
+  bottom:-108px!important;
+  width:145px!important;
+  height:145px!important;
+  border:1px solid rgba(255,255,255,.07)!important;
+  border-radius:50%!important;
+  background:rgba(255,255,255,.035)!important;
+  pointer-events:none!important;
+}
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:hover {
+  transform:translateY(-2px)!important;
+  border-color:rgba(255,255,255,.3)!important;
+  box-shadow:0 15px 32px rgba(20,55,72,.2)!important;
+}
+.admin-page #section-overview .overview-stats-grid .stat-card-top {
+  position:relative!important;
+  z-index:1!important;
+  color:rgba(255,255,255,.86)!important;
+  font-size:11px!important;
+  font-weight:650!important;
+  letter-spacing:.01em!important;
+}
+.admin-page #section-overview .overview-stats-grid .stat-icon,
+.admin-page #section-overview .overview-stats-grid .stat-icon.blue,
+.admin-page #section-overview .overview-stats-grid .stat-icon.orange,
+.admin-page #section-overview .overview-stats-grid .stat-icon.green,
+.admin-page #section-overview .overview-stats-grid .stat-icon.purple {
+  width:32px!important;
+  height:32px!important;
+  flex:0 0 32px!important;
+  border:1px solid rgba(255,255,255,.22)!important;
+  border-radius:10px!important;
+  background:rgba(255,255,255,.14)!important;
+  color:#fff!important;
+}
+.admin-page #section-overview .overview-stats-grid .stat-icon svg {
+  width:17px!important;
+  height:17px!important;
+  stroke:currentColor!important;
+}
+.admin-page #section-overview .overview-stats-grid .admin-stat-card h2 {
+  position:relative!important;
+  z-index:1!important;
+  margin:13px 0 5px!important;
+  color:#fff!important;
+  font-size:29px!important;
+  font-weight:780!important;
+  letter-spacing:-.04em!important;
+  line-height:1.1!important;
+  font-variant-numeric:tabular-nums!important;
+}
+.admin-page #section-overview .overview-stats-grid .admin-stat-card p {
+  position:relative!important;
+  z-index:1!important;
+  margin:0!important;
+  color:rgba(255,255,255,.78)!important;
+  font-size:10.5px!important;
+  line-height:1.45!important;
+}
+@media(max-width:760px) {
+  .admin-page #section-overview .overview-stats-grid > article.admin-stat-card,
+  .admin-page #section-overview .overview-stats-grid > article.admin-stat-card:first-child,
+  .admin-page #section-overview .overview-stats-grid > article.admin-stat-card:last-child {
+    min-height:124px!important;
+    padding:14px 13px 13px!important;
+    border-radius:14px!important;
+  }
+  .admin-page #section-overview .overview-stats-grid .stat-icon,
+  .admin-page #section-overview .overview-stats-grid .stat-icon.blue,
+  .admin-page #section-overview .overview-stats-grid .stat-icon.orange,
+  .admin-page #section-overview .overview-stats-grid .stat-icon.green,
+  .admin-page #section-overview .overview-stats-grid .stat-icon.purple {
+    width:30px!important;
+    height:30px!important;
+    flex-basis:30px!important;
+  }
+  .admin-page #section-overview .overview-stats-grid .admin-stat-card h2 {
+    margin-top:12px!important;
+    font-size:25px!important;
+  }
+}
+@media(max-width:360px) {
+  .admin-page #section-overview .overview-stats-grid > article.admin-stat-card {
+    padding:12px 10px!important;
+  }
+  .admin-page #section-overview .overview-stats-grid .stat-card-top {
+    font-size:9px!important;
+  }
+  .admin-page #section-overview .overview-stats-grid .admin-stat-card p {
+    font-size:9px!important;
+  }
+}
+
