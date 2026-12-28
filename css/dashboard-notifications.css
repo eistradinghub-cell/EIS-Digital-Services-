@@ -6,14 +6,14 @@
 .dashboard-page .header-actions .notification-area .notification-button{
   width:44px!important;height:44px!important;min-width:44px!important;
   display:flex!important;align-items:center!important;justify-content:center!important;
-  padding:0!important;border:1px solid transparent!important;border-radius:12px!important;
-  background:transparent!important;color:#101f3d!important;
-  box-shadow:none!important;
-  transition:background .2s ease,color .2s ease!important;
+  padding:0!important;border:1px solid #e1e8eb!important;border-radius:12px!important;
+  background:#fff!important;color:#142d4e!important;
+  box-shadow:0 2px 8px rgba(20,45,78,.05)!important;
+  transition:background .2s ease,border-color .2s ease,color .2s ease!important;
 }
 .dashboard-page .header-actions .notification-area .notification-button:hover,
 .dashboard-page .header-actions .notification-area .notification-button:focus-visible{
-  color:#101f3d!important;background:rgba(16,31,61,.06)!important;border-color:transparent!important;
+  color:#168477!important;background:#f2f8f6!important;border-color:#bfdcd5!important;
 }
 .dashboard-page .notification-button svg{width:20px!important;height:20px!important}
 .dashboard-page .header-actions .notification-area .notification-count{
