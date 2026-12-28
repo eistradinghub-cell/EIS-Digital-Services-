@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 let currentUser = null;
 let currentProfile = null;
 let currentAdminSession = null;
+let adminAccessVerified = false;
 const SUPER_ADMIN_SERVICE_TYPES = {
   "NIN Basic Verification":"nin",
   "NIN Advanced Verification":"nin",
@@ -1180,6 +1181,7 @@ window.location.replace("index.html");
 return;
 }
 
+adminAccessVerified = true;
 currentProfile = profile;
 
 const isSuperAdmin = String(profile.role || "").toLowerCase() === "super_admin";
@@ -1298,6 +1300,7 @@ isRestoringAdminNavigation = false;
 
 // Reveal the Admin interface only after the saved section and nested view
 // have been restored, preventing the default page from flashing first.
+document.documentElement.classList.remove("eis-admin-auth-pending");
 document.body.classList.remove("admin-initializing");
 
 setupRealtime();
@@ -1305,6 +1308,11 @@ setupRealtime();
 console.log("EIS Admin Dashboard initialized.");
  } catch (error) {
 console.error("Admin initialization error:", error);
+if (!adminAccessVerified) {
+    window.location.replace("index.html");
+    return;
+}
+document.documentElement.classList.remove("eis-admin-auth-pending");
 document.body.classList.remove("admin-initializing");
 showNotice(
 error.message || "Unable to initialize admin dashboard.",
