@@ -524,3 +524,29 @@ body.admin-page .global-admin-nav { grid-column: 1 / -1 !important; grid-row: 2 
   body.marketplace-page .nav-links > .btn,
   body.admin-page .global-admin-nav > .btn { padding-inline: 2px !important; font-size: 9px !important; }
 }
+
+
+/* Final high-specificity guard: older page-level rules must not override
+   the shared sizing when an administrator is signed in on customer pages. */
+body.dashboard-page .nav-links:has(#nav-admin.is-admin-nav) > .btn,
+body.marketplace-page .nav-links:has(#nav-admin.is-admin-nav) > .btn,
+html.eis-dashboard-role-pending body.dashboard-page .nav-links > .btn {
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 6px 8px !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+@media (max-width: 760px) {
+  body.dashboard-page .nav-links:has(#nav-admin.is-admin-nav) > .btn,
+  body.marketplace-page .nav-links:has(#nav-admin.is-admin-nav) > .btn,
+  html.eis-dashboard-role-pending body.dashboard-page .nav-links > .btn {
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 5px 5px !important;
+    font-size: clamp(9px,2.8vw,11px) !important;
+  }
+}
