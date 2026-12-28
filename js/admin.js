@@ -2469,7 +2469,8 @@ function renderReportDonut(container, entries, total, ariaLabel) {
   const segments = entries.map(entry => {
     const fraction = Math.max(0, Number(entry.value) || 0) / total;
     const length = fraction * circumference;
-    const segment = '<circle cx="60" cy="60" r="' + radius + '" fill="none" stroke="' + entry.color + '" stroke-width="13" stroke-dasharray="' + length.toFixed(2) + ' ' + (circumference - length).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" stroke-linecap="butt"><title>' + escapeHTML(entry.label) + ': ' + Number(entry.value).toLocaleString() + ' (' + Math.round(fraction * 100) + '%)</title></circle>';
+    const visibleLength = entries.length > 1 ? Math.max(0, length - 2.5) : length;
+    const segment = '<circle class="admin-report-donut-segment" cx="60" cy="60" r="' + radius + '" fill="none" stroke="' + entry.color + '" stroke-width="13" stroke-dasharray="' + visibleLength.toFixed(2) + ' ' + (circumference - visibleLength).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" stroke-linecap="round"><title>' + escapeHTML(entry.label) + ': ' + Number(entry.value).toLocaleString() + ' (' + Math.round(fraction * 100) + '%)</title></circle>';
     offset += length;
     return segment;
   }).join("");
@@ -2766,14 +2767,30 @@ function renderReportRevenueChart(payments, days, startDate) {
     return '<g><line x1="' + left + '" y1="' + yy + '" x2="' + (chartWidth - right) + '" y2="' + yy + '" stroke="#e9efed" stroke-width="1"/><text x="' + (left - 10) + '" y="' + (yy + 3.5) + '" text-anchor="end" fill="#8a9994" font-size="10">' + compactCurrency(value) + '</text></g>';
   }).join("");
   const points = rows.map((row, index) => ({ x: x(index), y: y(row.revenue), row }));
-  const linePath = points.map((point, index) => (index ? "L" : "M") + point.x.toFixed(2) + " " + point.y.toFixed(2)).join(" ");
+  const linePath = points.length < 3
+    ? points.map((point, index) => (index ? "L" : "M") + point.x.toFixed(2) + " " + point.y.toFixed(2)).join(" ")
+    : points.reduce((path, point, index, all) => {
+        if (index === 0) return "M" + point.x.toFixed(2) + " " + point.y.toFixed(2);
+        const previous = all[index - 1];
+        const before = all[Math.max(0, index - 2)];
+        const after = all[Math.min(all.length - 1, index + 1)];
+        const tension = .16;
+        const cp1x = previous.x + (point.x - before.x) * tension;
+        const cp1y = previous.y + (point.y - before.y) * tension;
+        const cp2x = point.x - (after.x - previous.x) * tension;
+        const cp2y = point.y - (after.y - previous.y) * tension;
+        return path + " C" + cp1x.toFixed(2) + " " + cp1y.toFixed(2) + " " + cp2x.toFixed(2) + " " + cp2y.toFixed(2) + " " + point.x.toFixed(2) + " " + point.y.toFixed(2);
+      }, "");
   const areaPath = linePath + " L " + points[points.length - 1].x.toFixed(2) + " " + (top + plotHeight) + " L " + points[0].x.toFixed(2) + " " + (top + plotHeight) + " Z";
   const labelsEvery = rows.length > 14 ? Math.ceil(rows.length / 7) : 1;
   const xLabels = points.map((point, index) => {
     if (index % labelsEvery !== 0 && index !== points.length - 1) return "";
     return '<text x="' + point.x + '" y="' + (chartHeight - 17) + '" text-anchor="middle" fill="#87958f" font-size="10">' + escapeHTML(point.row.label) + '</text>';
   }).join("");
-  const dots = points.map(point => '<circle cx="' + point.x + '" cy="' + point.y + '" r="3.6" fill="#fff" stroke="#16857a" stroke-width="2"><title>' + escapeHTML(point.row.label) + ': ' + escapeHTML(formatCurrency(point.row.revenue)) + '</title></circle>').join("");
+  const dots = points.map((point, index) => {
+    const isLatest = index === points.length - 1;
+    return '<circle class="admin-report-line-point' + (isLatest ? ' is-latest' : '') + '" cx="' + point.x + '" cy="' + point.y + '" r="' + (isLatest ? 5 : 3.4) + '" fill="#fff" stroke="#16857a" stroke-width="' + (isLatest ? 2.8 : 2) + '"><title>' + escapeHTML(point.row.label) + ': ' + escapeHTML(formatCurrency(point.row.revenue)) + '</title></circle>';
+  }).join("");
   const last = rows[rows.length - 1];
   container.style.cssText = "display:block;width:100%;min-width:0;min-height:" + chartHeight + "px;box-sizing:border-box;overflow:hidden;";
   const wrapper = container.parentElement;
@@ -2783,7 +2800,10 @@ function renderReportRevenueChart(payments, days, startDate) {
     wrapper.style.maxWidth = "100%";
     wrapper.style.width = "100%";
   }
-  container.innerHTML = '<div class="admin-report-chart-summary"><span>Revenue collected</span><strong>' + escapeHTML(formatCurrency(paidPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0))) + '</strong><small>' + rows.length.toLocaleString() + (bucketMode === "month" ? ' monthly' : bucketMode === "week" ? ' weekly' : ' daily') + ' data points</small></div>' +
+  const cadenceLabel = bucketMode === "month" ? "Monthly" : bucketMode === "week" ? "Weekly" : "Daily";
+  const headingDescription = $("section-reports")?.querySelector(".admin-report-revenue-description");
+  if (headingDescription) headingDescription.textContent = cadenceLabel + " verified payment revenue for the selected period.";
+  container.innerHTML = '<div class="admin-report-chart-summary"><span>Revenue collected</span><strong>' + escapeHTML(formatCurrency(paidPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0))) + '</strong><small>' + rows.length.toLocaleString() + ' ' + cadenceLabel.toLowerCase() + ' data points</small></div>' +
     '<svg class="admin-report-line-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Verified payment revenue trend" viewBox="0 0 ' + chartWidth + ' ' + chartHeight + '" preserveAspectRatio="none">' +
     '<defs><linearGradient id="reportRevenueArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#16857a" stop-opacity=".22"/><stop offset="100%" stop-color="#16857a" stop-opacity=".015"/></linearGradient></defs>' +
     grid + '<path d="' + areaPath + '" fill="url(#reportRevenueArea)"/><path d="' + linePath + '" fill="none" stroke="#16857a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' + dots + xLabels + '</svg>';
