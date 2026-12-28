@@ -1300,6 +1300,7 @@ isRestoringAdminNavigation = false;
 
 // Reveal the Admin interface only after the saved section and nested view
 // have been restored, preventing the default page from flashing first.
+document.body.inert = false;
 document.documentElement.classList.remove("eis-admin-auth-pending");
 document.body.classList.remove("admin-initializing");
 
@@ -1312,6 +1313,7 @@ if (!adminAccessVerified) {
     window.location.replace("index.html");
     return;
 }
+document.body.inert = false;
 document.documentElement.classList.remove("eis-admin-auth-pending");
 document.body.classList.remove("admin-initializing");
 showNotice(
