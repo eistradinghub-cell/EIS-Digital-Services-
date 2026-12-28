@@ -4,9 +4,9 @@
   position:relative!important;z-index:4200!important;flex:0 0 auto!important;
 }
 .dashboard-page .header-actions .notification-area .notification-button{
-  width:39px!important;height:39px!important;min-width:39px!important;
+  width:38px!important;height:38px!important;min-width:38px!important;
   display:flex!important;align-items:center!important;justify-content:center!important;
-  padding:0!important;border:1px solid #e1e8eb!important;border-radius:9px!important;
+  padding:0!important;border:1px solid #e1e8eb!important;border-radius:10px!important;
   background:#fff!important;color:#142d4e!important;
   box-shadow:0 2px 8px rgba(20,45,78,.05)!important;
   transition:background .2s ease,border-color .2s ease,color .2s ease!important;
@@ -96,7 +96,7 @@
 .dashboard-page .header-actions .notification-area .notification-dropdown::-webkit-scrollbar-track{background:transparent}
 @media(max-width:700px){
   .dashboard-page .header-actions .notification-area .notification-button{
-    width:37px!important;height:37px!important;min-width:37px!important;
+    width:38px!important;height:38px!important;min-width:38px!important;
     border-radius:9px!important;
   }
   .dashboard-page .header-actions .notification-area .notification-dropdown{
@@ -121,7 +121,7 @@
 }
 @media(max-width:370px){
   .dashboard-page .header-actions .notification-area .notification-button{
-    width:35px!important;height:35px!important;min-width:35px!important;
+    width:38px!important;height:38px!important;min-width:38px!important;
   }
   .dashboard-page .header-actions .notification-area .notification-dropdown{
     right:10px!important;left:10px!important;top:calc(env(safe-area-inset-top,0px) + 104px)!important;
