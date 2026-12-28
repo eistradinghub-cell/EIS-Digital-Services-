@@ -237,3 +237,204 @@
   .admin-page .admin-report-donut-legend-item small { grid-column: 2 / -1; text-align: left; }
   .admin-page .admin-report-donut-legend-item em { grid-column: 2 / -1; }
 }
+
+
+/* Modern refinement layer — crisp surfaces, balanced hierarchy and chart detail */
+.admin-page #section-reports {
+  --report-ink: #14274e;
+  --report-muted: #7c8b86;
+  --report-line: #e9efec;
+  --report-accent: #16857a;
+}
+.admin-page #section-reports .admin-page-heading {
+  margin-bottom: 22px;
+  align-items: flex-end;
+}
+.admin-page #section-reports .admin-page-heading h1 {
+  color: var(--report-ink);
+  letter-spacing: -.045em;
+  font-weight: 780;
+}
+.admin-page #section-reports .admin-page-heading p {
+  max-width: 520px;
+  color: #778781;
+  line-height: 1.65;
+}
+.admin-page #section-reports .admin-report-summary-grid {
+  gap: 13px;
+}
+.admin-page #section-reports .admin-report-stat {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  padding: 18px 19px 17px;
+  border: 1px solid #e5ece9;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fff 0%, #fbfdfc 100%);
+  box-shadow: 0 4px 14px rgba(20, 48, 42, .035);
+  transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.admin-page #section-reports .admin-report-stat::after {
+  position: absolute;
+  right: -20px;
+  bottom: -30px;
+  width: 86px;
+  height: 86px;
+  border: 13px solid rgba(22, 133, 122, .045);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+.admin-page #section-reports .admin-report-stat:hover {
+  transform: translateY(-2px);
+  border-color: #d4e4df;
+  box-shadow: 0 9px 22px rgba(20, 48, 42, .065);
+}
+.admin-page #section-reports .admin-report-stat > span {
+  color: #73827d;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .035em;
+}
+.admin-page #section-reports .admin-report-stat > strong {
+  display: block;
+  margin: 9px 0 7px;
+  color: #172d4e;
+  font-size: clamp(21px, 2vw, 28px);
+  font-weight: 790;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+.admin-page #section-reports .admin-report-stat > small {
+  display: block;
+  max-width: 95%;
+  color: #899791;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.admin-page #section-reports .admin-report-operations-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-page #section-reports .admin-report-operations-grid {
+  gap: 12px;
+}
+.admin-page #section-reports .admin-report-operation-stat {
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fff, #fbfdfc);
+  box-shadow: 0 4px 14px rgba(20, 48, 42, .035);
+}
+.admin-page #section-reports .admin-report-operation-stat > strong {
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+.admin-page #section-reports .admin-report-panel > .admin-panel-header {
+  min-height: 69px;
+  align-items: center;
+  background: linear-gradient(180deg, #fff, #fcfdfd);
+}
+.admin-page #section-reports .admin-report-panel > .admin-panel-header h3 {
+  letter-spacing: -.025em;
+}
+.admin-page #section-reports .admin-report-chart-wrap {
+  padding: 19px 22px 17px;
+}
+.admin-page #section-reports .admin-report-line-svg {
+  min-height: 210px;
+  overflow: visible;
+}
+.admin-page #section-reports .admin-report-line-svg path {
+  vector-effect: non-scaling-stroke;
+}
+.admin-page #section-reports .admin-report-line-svg path[fill^="url"] {
+  opacity: .92;
+}
+.admin-page #section-reports .admin-report-line-point {
+  transition: r .18s ease, stroke-width .18s ease;
+}
+.admin-page #section-reports .admin-report-line-point.is-latest {
+  filter: drop-shadow(0 2px 4px rgba(22, 133, 122, .22));
+}
+.admin-page #section-reports .admin-report-donut-layout {
+  padding: 12px 2px;
+}
+.admin-page #section-reports .admin-report-donut-visual svg {
+  filter: drop-shadow(0 3px 5px rgba(24, 54, 48, .055));
+}
+.admin-page #section-reports .admin-report-donut-segment {
+  transition: opacity .2s ease, stroke-width .2s ease;
+}
+.admin-page #section-reports .admin-report-donut-segment:hover {
+  opacity: .82;
+  stroke-width: 15;
+}
+.admin-page #section-reports .admin-report-donut-legend-item {
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  transition: background .18s ease, border-color .18s ease;
+}
+.admin-page #section-reports .admin-report-donut-legend-item:hover {
+  border-color: #e8efec;
+  background: #f8fbf9;
+}
+.admin-page #section-reports .admin-report-donut-dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--report-dot) 13%, transparent);
+}
+.admin-page #section-reports .admin-report-donut-legend-item strong {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.admin-page #section-reports .admin-report-ranked-row {
+  padding: 3px 0;
+}
+.admin-page #section-reports .admin-report-rank {
+  border-radius: 7px;
+  background: #f4f8f6;
+}
+.admin-page #section-reports .admin-report-ranked-content {
+  gap: 8px;
+}
+.admin-page #section-reports .admin-report-track {
+  overflow: hidden;
+}
+.admin-page #section-reports .admin-report-track span {
+  position: relative;
+  overflow: hidden;
+}
+.admin-page #section-reports .admin-report-track span::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.24), transparent);
+  content: "";
+}
+.admin-page #section-reports .admin-report-footnote {
+  padding: 10px 13px;
+  border: 1px solid #edf1ef;
+  border-radius: 10px;
+  background: #fafcfb;
+  color: #778780;
+}
+@media (max-width: 900px) {
+  .admin-page #section-reports .admin-report-summary-grid { gap: 10px; }
+}
+@media (max-width: 700px) {
+  .admin-page #section-reports .admin-page-heading { margin-bottom: 17px; }
+  .admin-page #section-reports .admin-report-stat { padding: 14px 13px; border-radius: 12px; }
+  .admin-page #section-reports .admin-report-stat > strong { font-size: 21px; }
+  .admin-page #section-reports .admin-report-chart-wrap { padding: 15px 12px 12px; }
+  .admin-page #section-reports .admin-report-line-svg { min-height: 180px; }
+  .admin-page #section-reports .admin-report-panel > .admin-panel-header { min-height: 62px; }
+  .admin-page #section-reports .admin-report-donut-layout { padding: 7px 0; }
+  .admin-page #section-reports .admin-report-footnote { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-page #section-reports *,
+  .admin-page #section-reports *::before,
+  .admin-page #section-reports *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
