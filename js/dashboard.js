@@ -3363,6 +3363,8 @@ async function loadUserProfile() {
     const welcome = $("welcome");
     const adminButton = $("nav-admin");
 
+    // Only verified administrator accounts use the Admin Page header layout.
+    document.body.classList.remove("admin-account-navigation");
     let verifiedRole = "";
 
     if (adminButton) {
@@ -3404,12 +3406,12 @@ async function loadUserProfile() {
             : "Welcome back";
     }
 
-    if (
-        ["admin", "super_admin"].includes(verifiedRole) &&
-        adminButton
-    ) {
-        adminButton.hidden = false;
-        adminButton.classList.add("is-admin-nav");
+    if (["admin", "super_admin"].includes(verifiedRole)) {
+        document.body.classList.add("admin-account-navigation");
+        if (adminButton) {
+            adminButton.hidden = false;
+            adminButton.classList.add("is-admin-nav");
+        }
     }
 
     // Release the reserved navigation slot only after the authoritative
