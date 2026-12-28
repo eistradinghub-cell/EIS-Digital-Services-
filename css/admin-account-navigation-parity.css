@@ -1,0 +1,193 @@
+/* Admin-account top navigation parity.
+   Mirrors the existing Admin Page header geometry without changing customer navigation. */
+@media (min-width: 761px) {
+  body.dashboard-page.admin-account-navigation > .site-header,
+  body.marketplace-page.admin-account-navigation > .site-header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 3000 !important;
+    width: 100% !important;
+  }
+
+  body.dashboard-page.admin-account-navigation .nav-row,
+  body.marketplace-page.admin-account-navigation .nav-row {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 1200px !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    padding: 10px 20px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) auto auto !important;
+    grid-template-rows: auto !important;
+    align-items: center !important;
+    gap: 10px 14px !important;
+  }
+
+  body.dashboard-page.admin-account-navigation .brand,
+  body.marketplace-page.admin-account-navigation .brand {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
+    min-width: 0 !important;
+  }
+
+  body.dashboard-page.admin-account-navigation .header-actions,
+  body.marketplace-page.admin-account-navigation .header-actions {
+    display: flex !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    align-items: center !important;
+    justify-self: end !important;
+    gap: 8px !important;
+    min-width: max-content !important;
+    margin: 0 !important;
+  }
+
+  body.dashboard-page.admin-account-navigation .notification-area,
+  body.marketplace-page.admin-account-navigation .notification-area {
+    position: relative !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    justify-self: end !important;
+    margin: 0 !important;
+  }
+
+  body.dashboard-page.admin-account-navigation .nav-links,
+  body.marketplace-page.admin-account-navigation .nav-links {
+    display: flex !important;
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    width: max-content !important;
+    min-width: max-content !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.dashboard-page.admin-account-navigation .nav-links > .btn,
+  body.marketplace-page.admin-account-navigation .nav-links > .btn {
+    display: inline-flex !important;
+    flex: 0 1 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 8px 10px !important;
+    white-space: nowrap !important;
+  }
+}
+
+@media (max-width: 760px) {
+  body.dashboard-page.admin-account-navigation .nav-row,
+  body.marketplace-page.admin-account-navigation .nav-row {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) auto !important;
+    grid-template-rows: 40px 40px !important;
+    align-items: center !important;
+    gap: 6px 9px !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    padding: 6px 12px 7px !important;
+  }
+
+  body.dashboard-page.admin-account-navigation .brand,
+  body.marketplace-page.admin-account-navigation .brand {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+  }
+
+  body.dashboard-page.admin-account-navigation .header-actions,
+  body.marketplace-page.admin-account-navigation .header-actions {
+    display: flex !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    align-items: center !important;
+    justify-self: end !important;
+    gap: 7px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.dashboard-page.admin-account-navigation .nav-links,
+  body.marketplace-page.admin-account-navigation .nav-links {
+    display: grid !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    grid-template-columns: minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.15fr) minmax(72px,.95fr) !important;
+    grid-template-rows: 40px !important;
+    grid-auto-flow: row !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.dashboard-page.admin-account-navigation .nav-links > .btn,
+  body.marketplace-page.admin-account-navigation .nav-links > .btn {
+    display: flex !important;
+    grid-row: 1 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    justify-self: stretch !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 6px 7px !important;
+    font-size: clamp(10px,2.8vw,12px) !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+
+  body.dashboard-page.admin-account-navigation .nav-links > :nth-child(1),
+  body.marketplace-page.admin-account-navigation .nav-links > :nth-child(1) { grid-column: 1 !important; }
+  body.dashboard-page.admin-account-navigation .nav-links > :nth-child(2),
+  body.marketplace-page.admin-account-navigation .nav-links > :nth-child(2) { grid-column: 2 !important; }
+  body.dashboard-page.admin-account-navigation .nav-links > #nav-admin,
+  body.marketplace-page.admin-account-navigation .nav-links > #nav-admin { grid-column: 3 !important; }
+  body.dashboard-page.admin-account-navigation .nav-links > #nav-logout,
+  body.marketplace-page.admin-account-navigation .nav-links > #nav-logout {
+    grid-column: 4 !important;
+    min-width: 72px !important;
+  }
+}
+
+@media (max-width: 370px) {
+  body.dashboard-page.admin-account-navigation .nav-row,
+  body.marketplace-page.admin-account-navigation .nav-row {
+    padding-inline: 8px !important;
+    gap: 5px 7px !important;
+  }
+  body.dashboard-page.admin-account-navigation .nav-links,
+  body.marketplace-page.admin-account-navigation .nav-links {
+    grid-template-columns: minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.08fr) minmax(68px,.92fr) !important;
+    gap: 4px !important;
+  }
+  body.dashboard-page.admin-account-navigation .nav-links > #nav-logout,
+  body.marketplace-page.admin-account-navigation .nav-links > #nav-logout {
+    min-width: 68px !important;
+    padding-inline: 5px !important;
+    font-size: 10px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.dashboard-page.admin-account-navigation .nav-links > .btn,
+  body.marketplace-page.admin-account-navigation .nav-links > .btn {
+    transition: none !important;
+  }
+}
