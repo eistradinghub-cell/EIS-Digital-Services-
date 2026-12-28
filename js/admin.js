@@ -4889,6 +4889,7 @@ $("sa-demo-deposit-form")?.addEventListener("submit", submitSuperAdminDemoDeposi
 $("sa-demo-reduce-form")?.addEventListener("submit", (event) => { event.preventDefault(); reduceSuperAdminDemoBalance(); });
 $("sa-demo-clear-balance")?.addEventListener("click", clearSuperAdminDemoBalance);
 $("sa-wallet-refresh")?.addEventListener("click", loadSuperAdminWalletPricing);
+$("sa-wallet-history-refresh")?.addEventListener("click", loadSuperAdminWalletPricing);
 
 $("report-date-range")?.addEventListener("change", loadReports);
 $("refresh-customers")?.addEventListener("click", refreshCustomers);
