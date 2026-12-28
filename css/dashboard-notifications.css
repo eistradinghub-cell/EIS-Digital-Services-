@@ -134,3 +134,143 @@
   .dashboard-page .header-actions .notification-area .notification-button,
   .dashboard-page .header-actions .notification-area .notification-item{transition:none!important}
 }
+
+/* Restore the Customer Dashboard notification panel to its 27 Dec appearance.
+   Panel-only overrides: keep the current notification trigger button untouched. */
+.dashboard-page .header-actions .notification-area .notification-dropdown{
+  top:calc(100% + 10px)!important;
+  width:min(340px,calc(100vw - 28px))!important;
+  max-width:calc(100vw - 28px)!important;
+  max-height:min(420px,calc(100dvh - 105px))!important;
+  border:1px solid #cbded7!important;
+  border-radius:12px!important;
+  background:#f3f8f6!important;
+  box-shadow:0 16px 38px rgba(20,39,78,.16),0 3px 10px rgba(22,133,122,.08)!important;
+  scrollbar-color:#cbd9d5 transparent!important;
+}
+.dashboard-page .header-actions .notification-area .notification-dropdown.open{
+  animation:eisCustomerNoticeIn .16s ease-out!important;
+}
+@keyframes eisCustomerNoticeIn{
+  from{opacity:0;transform:translateY(-5px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.dashboard-page .header-actions .notification-area .notification-dropdown h3{
+  min-height:49px!important;
+  padding:0 14px!important;
+  border:0!important;
+  border-radius:11px 11px 0 0!important;
+  background:linear-gradient(110deg,#14274e 0%,#174c59 58%,#16857a 100%)!important;
+  color:#fff!important;
+  font-size:14px!important;
+  font-weight:650!important;
+  letter-spacing:-.1px!important;
+}
+.dashboard-page .header-actions .notification-area #notifications-list{
+  gap:7px!important;
+  padding:9px!important;
+  background:#edf5f2!important;
+}
+.dashboard-page .header-actions .notification-area .notification-item{
+  padding:10px 11px 9px 12px!important;
+  border:1px solid #dce9e4!important;
+  border-left:2px solid #b8d5ca!important;
+  border-radius:8px!important;
+  background:#fff!important;
+  box-shadow:0 1px 3px rgba(20,39,78,.025)!important;
+}
+.dashboard-page .header-actions .notification-area .notification-item.is-unread{
+  border-color:#c6e1d6!important;
+  border-left:3px solid #16857a!important;
+  background:#e7f4ef!important;
+}
+.dashboard-page .header-actions .notification-area .notification-item.is-unread:after{
+  content:""!important;
+  position:absolute!important;
+  top:12px!important;
+  right:11px!important;
+  width:6px!important;
+  height:6px!important;
+  border-radius:50%!important;
+  background:#16857a!important;
+}
+.dashboard-page .header-actions .notification-area .notification-item.is-unread strong{
+  color:#123f4a!important;
+}
+.dashboard-page .header-actions .notification-area .notification-item:hover{
+  border-color:#bcd9ce!important;
+  background:#f1f8f5!important;
+  box-shadow:0 4px 12px rgba(20,39,78,.045)!important;
+}
+.dashboard-page .header-actions .notification-area .notification-item strong{
+  margin:0 15px 4px 0!important;
+  color:#14274e!important;
+  font-size:12px!important;
+  font-weight:650!important;
+  line-height:1.4!important;
+}
+.dashboard-page .header-actions .notification-area .notification-item p{
+  color:#64737a!important;
+  font-size:11px!important;
+  line-height:1.5!important;
+}
+.dashboard-page .header-actions .notification-area .notification-item time{
+  margin-top:6px!important;
+  color:#718b82!important;
+  font-size:9px!important;
+  font-weight:500!important;
+}
+.dashboard-page .header-actions .notification-area #notifications-list>p{
+  padding:20px 12px!important;
+  border:1px dashed #dce7e3!important;
+  border-radius:9px!important;
+  background:#fff!important;
+  color:#75847f!important;
+  font-size:11px!important;
+}
+@media(max-width:700px){
+  .dashboard-page .header-actions .notification-area .notification-dropdown{
+    top:72px!important;
+    right:10px!important;
+    left:auto!important;
+    width:min(330px,calc(100vw - 20px))!important;
+    max-width:calc(100vw - 20px)!important;
+    max-height:min(410px,calc(100dvh - 88px))!important;
+    border-radius:12px!important;
+  }
+  .dashboard-page .header-actions .notification-area .notification-dropdown h3{
+    min-height:46px!important;
+    padding:0 13px!important;
+    font-size:13px!important;
+  }
+  .dashboard-page .header-actions .notification-area #notifications-list{
+    gap:6px!important;
+    padding:8px!important;
+  }
+  .dashboard-page .header-actions .notification-area .notification-item{
+    padding:9px 10px 8px 11px!important;
+  }
+  .dashboard-page .header-actions .notification-area .notification-item strong{
+    font-size:11.5px!important;
+  }
+  .dashboard-page .header-actions .notification-area .notification-item p{
+    font-size:10.5px!important;
+    line-height:1.5!important;
+  }
+  .dashboard-page .header-actions .notification-area .notification-item time{
+    margin-top:5px!important;
+    font-size:8.5px!important;
+  }
+}
+@media(max-width:360px){
+  .dashboard-page .header-actions .notification-area .notification-dropdown{
+    top:68px!important;
+    right:8px!important;
+    left:auto!important;
+    width:calc(100vw - 16px)!important;
+    max-width:calc(100vw - 16px)!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .dashboard-page .header-actions .notification-area .notification-dropdown.open{animation:none!important}
+}
