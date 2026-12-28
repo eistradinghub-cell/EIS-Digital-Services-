@@ -7071,3 +7071,22 @@
     font-size: 9px;
   }
 }
+
+
+/* Final cascade guard for the four overview KPI cards */
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(1) { background:linear-gradient(145deg,#eaf7f4 0%,#f8fcfb 100%) !important; border-color:#cfe7e1 !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(2) { background:linear-gradient(145deg,#fff6e8 0%,#fffdf9 100%) !important; border-color:#efdfc2 !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(3) { background:linear-gradient(145deg,#eaf7ee 0%,#fbfefc 100%) !important; border-color:#d2e8d8 !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(4) { background:linear-gradient(145deg,#edf2ff 0%,#fbfcff 100%) !important; border-color:#d8e1f6 !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(1) h2 { color:#126e65 !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(2) h2 { color:#95631b !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(3) h2 { color:#207849 !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(4) h2 { color:#3d5fae !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(1) .stat-icon { background:#d9efea !important; border-color:#c5e4dc !important; color:#126e65 !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(2) .stat-icon { background:#f8ebd4 !important; border-color:#efdfc2 !important; color:#95631b !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(3) .stat-icon { background:#dcefe1 !important; border-color:#cce5d3 !important; color:#207849 !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(4) .stat-icon { background:#e0e8fb !important; border-color:#d2ddf6 !important; color:#3d5fae !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(1)::before { background:#16857a !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(2)::before { background:#c58a2b !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(3)::before { background:#29945e !important; }
+.admin-page #section-overview .overview-stats-grid > article.admin-stat-card:nth-child(4)::before { background:#5276c8 !important; }
