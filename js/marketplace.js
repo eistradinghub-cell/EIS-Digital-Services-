@@ -21,6 +21,7 @@ async function initializeAdminNavigation() {
 
     adminButton.hidden = true;
     adminButton.classList.remove("is-admin-nav");
+    document.body.classList.remove("admin-account-navigation");
 
     try {
         const {
@@ -42,6 +43,7 @@ async function initializeAdminNavigation() {
         const role = String(data?.role || "").trim().toLowerCase();
 
         if (["admin", "super_admin"].includes(role)) {
+            document.body.classList.add("admin-account-navigation");
             adminButton.hidden = false;
             adminButton.classList.add("is-admin-nav");
         }
