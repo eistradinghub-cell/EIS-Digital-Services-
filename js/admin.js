@@ -40,6 +40,7 @@ let paymentsTotal = 0;
 let paymentLoadSequence = 0;
 const PAYMENTS_PAGE_SIZE = 10;
 let reportsLoadSequence = 0;
+let reportsExportSnapshot = null;
 let auditLoadSequence = 0;
 let auditPage = 1;
 let auditHasNextPage = false;
@@ -2556,6 +2557,137 @@ function renderReportServices(payments, applications) {
   }).join("");
 }
 
+function formatReportDuration(milliseconds) {
+  if (!Number.isFinite(milliseconds) || milliseconds < 0) return "—";
+  const minutes = Math.round(milliseconds / 60000);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  if (hours < 48) return remainingMinutes ? `${hours}h ${remainingMinutes}m` : `${hours}h`;
+  const days = Math.floor(hours / 24);
+  const remainingHours = hours % 24;
+  return remainingHours ? `${days}d ${remainingHours}h` : `${days}d`;
+}
+
+function renderReportVerificationOperations(requests) {
+  const total = requests.length;
+  const succeeded = requests.filter(row => normalizeStatus(row.status) === "succeeded");
+  const attention = requests.filter(row => ["failed", "unknown"].includes(normalizeStatus(row.status)));
+  const durations = succeeded.map(row => {
+    const start = new Date(row.created_at).getTime();
+    const end = new Date(row.completed_at).getTime();
+    return Number.isFinite(start) && Number.isFinite(end) && end >= start ? end - start : null;
+  }).filter(value => value !== null);
+  const average = durations.length ? durations.reduce((sum, value) => sum + value, 0) / durations.length : null;
+  const set = (id, value) => { const node = $(id); if (node) node.textContent = value; };
+  set("report-verification-total", total.toLocaleString());
+  set("report-verification-success", succeeded.length.toLocaleString());
+  set("report-verification-attention", attention.length.toLocaleString());
+  set("report-verification-duration", average === null ? "—" : formatReportDuration(average));
+
+  const container = $("report-verification-services");
+  if (!container) return;
+  const labels = {
+    nin: "NIN verification", bvn: "BVN verification",
+    nin_retrieval: "NIN retrieval", bvn_retrieval: "BVN retrieval",
+    nin_ipe: "NIN IPE clearance", nin_personalisation: "NIN personalisation",
+    nin_slip: "NIN slips", bvn_slip: "BVN slips",
+    cac: "CAC verification", tin: "TIN verification",
+    tin_corporate: "Corporate TIN"
+  };
+  const groups = new Map();
+  requests.forEach(row => {
+    const key = String(row.service_type || "other");
+    const entry = groups.get(key) || { total: 0, succeeded: 0, attention: 0 };
+    entry.total += 1;
+    const status = normalizeStatus(row.status);
+    if (status === "succeeded") entry.succeeded += 1;
+    if (status === "failed" || status === "unknown") entry.attention += 1;
+    groups.set(key, entry);
+  });
+  const rows = [...groups.entries()].sort((a, b) => b[1].total - a[1].total);
+  if (!rows.length) {
+    showEmpty("report-verification-services", "No verification requests were recorded during this period.");
+    return;
+  }
+  const max = Math.max(...rows.map(([, value]) => value.total), 1);
+  container.innerHTML = rows.map(([key, value]) => {
+    const width = Math.max(2, Math.round(value.total / max * 100));
+    return `<div class="admin-report-service-row">
+      <div class="admin-report-service-top"><strong>${escapeHTML(labels[key] || key.replace(/_/g, " "))}</strong><b>${value.total.toLocaleString()}</b></div>
+      <div class="admin-report-track"><span style="width:${width}%"></span></div>
+      <small>${value.succeeded.toLocaleString()} completed · ${value.attention.toLocaleString()} need attention</small>
+    </div>`;
+  }).join("");
+}
+
+function renderReportWalletActivity(topups, ledger, verificationRequests) {
+  const container = $("report-wallet-activity");
+  if (!container) return;
+  const successfulTopups = topups.filter(row => normalizeStatus(row.status) === "successful");
+  const depositTotal = successfulTopups.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+  const charges = ledger.filter(row => row.entry_type === "verification_charge" && row.direction === "debit");
+  const refunds = ledger.filter(row => row.entry_type === "verification_refund" && row.direction === "credit");
+  const chargeTotal = charges.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+  const refundTotal = refunds.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+  const recordedCosts = verificationRequests.filter(row => row.provider_cost !== null && row.provider_cost !== undefined && Number.isFinite(Number(row.provider_cost)));
+  const providerCostTotal = recordedCosts.reduce((sum, row) => sum + (Number(row.provider_cost) || 0), 0);
+  const rows = [
+    ["Successful wallet deposits", formatCurrency(depositTotal), `${successfulTopups.length.toLocaleString()} deposits`],
+    ["Verification wallet charges", formatCurrency(chargeTotal), `${charges.length.toLocaleString()} ledger debits`],
+    ["Verification refunds", formatCurrency(refundTotal), `${refunds.length.toLocaleString()} ledger credits`],
+    ["Provider costs recorded", formatCurrency(providerCostTotal), `${recordedCosts.length.toLocaleString()} of ${verificationRequests.length.toLocaleString()} requests`]
+  ];
+  container.innerHTML = rows.map(([label, amount, detail]) => `
+    <div class="admin-report-wallet-row"><div><strong>${escapeHTML(label)}</strong><small>${escapeHTML(detail)}</small></div><b>${escapeHTML(amount)}</b></div>
+  `).join("");
+}
+
+function csvCell(value) {
+  const text = String(value ?? "");
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function exportReportsCsv() {
+  const data = reportsExportSnapshot;
+  if (!data) {
+    showNotice("Load the report before exporting it.", "error");
+    return;
+  }
+  const rows = [
+    ["EIS Digital Services — Reports & Analytics"],
+    ["Reporting period", data.period],
+    [],
+    ["Metric", "Value"],
+    ["Collected revenue", data.revenue],
+    ["Paid transactions", data.paidCount],
+    ["Applications received", data.applicationCount],
+    ["New customers", data.customerCount],
+    ["Verification requests", data.verificationTotal],
+    ["Successfully completed verifications", data.verificationSuccess],
+    ["Failed or unresolved verifications", data.verificationAttention],
+    ["Average verification turnaround", data.averageDuration],
+    ["Successful wallet deposits (not revenue)", data.walletDeposits],
+    ["Verification wallet charges", data.walletCharges],
+    ["Verification refunds", data.walletRefunds],
+    ["Provider costs recorded (not a profit calculation)", data.providerCosts],
+    [],
+    ["Verification service", "Requests", "Completed", "Needs attention"],
+    ...data.serviceRows
+  ];
+  const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const date = new Date().toISOString().slice(0, 10);
+  link.href = url;
+  link.download = `eis-reports-${date}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 function renderReportRevenueChart(payments, days, startDate) {
   let container = $("report-revenue-chart");
   if (!container) return;
@@ -2648,7 +2780,7 @@ async function loadReports() {
   if (!section) return;
   const requestId = ++reportsLoadSequence;
   const days = Number($("report-date-range")?.value || 30);
-  const safeDays = [7, 30, 90].includes(days) ? days : 30;
+  const safeDays = [7, 30, 90, 365].includes(days) ? days : 30;
   const endDate = new Date();
   const startDate = getReportStartDate(safeDays);
   const startISO = startDate.toISOString();
@@ -2658,15 +2790,18 @@ async function loadReports() {
   const previousStartISO = previousStartDate.toISOString();
   const refreshButton = $("refresh-reports");
   if (refreshButton) { refreshButton.disabled = true; refreshButton.textContent = "Loading..."; }
-  ["report-revenue-chart", "report-payment-status", "report-service-performance", "report-application-status"].forEach(id => setLoading(id, "Preparing report..."));
+  ["report-revenue-chart", "report-payment-status", "report-service-performance", "report-application-status", "report-verification-services", "report-wallet-activity"].forEach(id => setLoading(id, "Preparing report..."));
   ["report-revenue", "report-paid-count", "report-application-count", "report-customer-count", "report-revenue-change"].forEach(id => { if ($(id)) $(id).textContent = "—"; });
   if ($("report-revenue-comparison")) $("report-revenue-comparison").textContent = "Compared with the preceding period";
   try {
-    const [payments, applications, customerResult, previousPayments] = await Promise.all([
+    const [payments, applications, customerResult, previousPayments, verificationRequests, walletTopups, walletLedger] = await Promise.all([
       fetchReportRows("payments", "id,service_name,amount,status,created_at", startISO, endISO, requestId),
       fetchReportRows("applications", "id,service_name,status,created_at", startISO, endISO, requestId),
       supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", startISO).lt("created_at", endISO),
-      fetchReportRows("payments", "id,amount,status,created_at", previousStartISO, startISO, requestId)
+      fetchReportRows("payments", "id,amount,status,created_at", previousStartISO, startISO, requestId),
+      fetchReportRows("wallet_verification_requests", "id,service_type,charged_amount,status,created_at,completed_at,provider_cost,wallet_charged", startISO, endISO, requestId),
+      fetchReportRows("wallet_topups", "id,amount,status,created_at,paid_at", startISO, endISO, requestId),
+      fetchReportRows("wallet_ledger", "id,entry_type,direction,amount,created_at", startISO, endISO, requestId)
     ]);
     if (requestId !== reportsLoadSequence) return;
     if (customerResult.error) throw customerResult.error;
@@ -2692,15 +2827,56 @@ async function loadReports() {
     $("report-paid-count").textContent = paidPayments.length.toLocaleString();
     $("report-application-count").textContent = reportApplications.length.toLocaleString();
     $("report-customer-count").textContent = Number(customerResult.count || 0).toLocaleString();
+    const reportVerifications = verificationRequests || [];
+    const reportTopups = walletTopups || [];
+    const reportLedger = walletLedger || [];
     renderReportRevenueChart(reportPayments, safeDays, startDate);
     renderReportPaymentStatus(reportPayments);
     renderReportServices(reportPayments, reportApplications);
     renderReportStatus(reportApplications);
+    renderReportVerificationOperations(reportVerifications);
+    renderReportWalletActivity(reportTopups, reportLedger, reportVerifications);
+    const succeededVerifications = reportVerifications.filter(row => normalizeStatus(row.status) === "succeeded");
+    const attentionVerifications = reportVerifications.filter(row => ["failed", "unknown"].includes(normalizeStatus(row.status)));
+    const turnaroundValues = succeededVerifications.map(row => {
+      const duration = new Date(row.completed_at).getTime() - new Date(row.created_at).getTime();
+      return Number.isFinite(duration) && duration >= 0 ? duration : null;
+    }).filter(value => value !== null);
+    const averageTurnaround = turnaroundValues.length ? turnaroundValues.reduce((sum, value) => sum + value, 0) / turnaroundValues.length : null;
+    const successfulTopups = reportTopups.filter(row => normalizeStatus(row.status) === "successful");
+    const chargeRows = reportLedger.filter(row => row.entry_type === "verification_charge" && row.direction === "debit");
+    const refundRows = reportLedger.filter(row => row.entry_type === "verification_refund" && row.direction === "credit");
+    const providerCostRows = reportVerifications.filter(row => row.provider_cost !== null && row.provider_cost !== undefined && Number.isFinite(Number(row.provider_cost)));
+    const serviceGroups = new Map();
+    reportVerifications.forEach(row => {
+      const key = String(row.service_type || "other");
+      const entry = serviceGroups.get(key) || { total: 0, completed: 0, attention: 0 };
+      entry.total += 1;
+      if (normalizeStatus(row.status) === "succeeded") entry.completed += 1;
+      if (["failed", "unknown"].includes(normalizeStatus(row.status))) entry.attention += 1;
+      serviceGroups.set(key, entry);
+    });
+    reportsExportSnapshot = {
+      period: `Last ${safeDays} days`,
+      revenue: formatCurrency(revenue),
+      paidCount: paidPayments.length,
+      applicationCount: reportApplications.length,
+      customerCount: Number(customerResult.count || 0),
+      verificationTotal: reportVerifications.length,
+      verificationSuccess: succeededVerifications.length,
+      verificationAttention: attentionVerifications.length,
+      averageDuration: averageTurnaround === null ? "Not available" : formatReportDuration(averageTurnaround),
+      walletDeposits: formatCurrency(successfulTopups.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)),
+      walletCharges: formatCurrency(chargeRows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)),
+      walletRefunds: formatCurrency(refundRows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)),
+      providerCosts: formatCurrency(providerCostRows.reduce((sum, row) => sum + (Number(row.provider_cost) || 0), 0)),
+      serviceRows: [...serviceGroups.entries()].map(([key, value]) => [key, value.total, value.completed, value.attention])
+    };
     if ($("report-range-description")) $("report-range-description").textContent = `Last ${safeDays} days`;
   } catch (error) {
     if (requestId !== reportsLoadSequence) return;
     console.error("Reports load error:", error);
-    ["report-revenue-chart", "report-payment-status", "report-service-performance", "report-application-status"].forEach(id => showError(id, "Report data could not be loaded. Please refresh and try again."));
+    ["report-revenue-chart", "report-payment-status", "report-service-performance", "report-application-status", "report-verification-services", "report-wallet-activity"].forEach(id => showError(id, "Report data could not be loaded. Please refresh and try again."));
     showNotice("Reports could not be loaded. Check administrator access and try again.", "error");
   } finally {
     if (requestId === reportsLoadSequence && refreshButton) { refreshButton.disabled = false; refreshButton.textContent = "↻ Refresh Reports"; }
@@ -4672,6 +4848,7 @@ refreshApplications
 );
 $("refresh-payments")?.addEventListener("click", refreshPayments);
 $("refresh-reports")?.addEventListener("click", loadReports);
+$("export-reports-csv")?.addEventListener("click", exportReportsCsv);
 $("sa-demo-deposit-form")?.addEventListener("submit", submitSuperAdminDemoDeposit);
 $("sa-demo-reduce-form")?.addEventListener("submit", (event) => { event.preventDefault(); reduceSuperAdminDemoBalance(); });
 $("sa-demo-clear-balance")?.addEventListener("click", clearSuperAdminDemoBalance);
