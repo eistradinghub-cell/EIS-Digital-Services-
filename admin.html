@@ -476,6 +476,139 @@
     <link rel="stylesheet" href="css/admin-final-consistency.css?v=1">
     <link rel="stylesheet" href="css/admin-sidebar-premium.css?v=1">
 
+
+<style id="eis-admin-original-notifications">
+/* Restore the original Admin notification panel layout and interactions.
+   Scoped to Admin so customer notification styling remains untouched. */
+body.admin-page .global-admin-notice-area {
+  position: relative !important;
+  justify-self: end !important;
+  z-index: 4500 !important;
+}
+body.admin-page .global-admin-notice-button {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border: 1px solid #e1e8eb !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  color: #142d4e !important;
+  box-shadow: 0 2px 8px rgba(20,45,78,.05) !important;
+  cursor: pointer !important;
+  transition: color .2s ease, background-color .2s ease, border-color .2s ease !important;
+}
+body.admin-page .global-admin-notice-button:hover,
+body.admin-page .global-admin-notice-button:focus-visible {
+  color: #168477 !important;
+  background: #f2f8f6 !important;
+  border-color: #bfdcd5 !important;
+}
+body.admin-page .global-admin-notice-count {
+  position: absolute !important;
+  top: -5px !important;
+  right: -5px !important;
+  display: none;
+  place-items: center !important;
+  min-width: 19px !important;
+  height: 19px !important;
+  padding: 0 5px !important;
+  border: 2px solid #fff !important;
+  border-radius: 20px !important;
+  background: #d94b55 !important;
+  color: #fff !important;
+  font: 800 10px/1 Inter, "Segoe UI", Arial, sans-serif !important;
+}
+body.admin-page .global-admin-notice-dropdown {
+  position: absolute !important;
+  top: 50px !important;
+  right: 0 !important;
+  z-index: 4600 !important;
+  box-sizing: border-box !important;
+  width: min(350px, 88vw) !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: min(390px, 70vh) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  padding: 15px !important;
+  border: 1px solid #dce7f8 !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  box-shadow: 0 12px 30px rgba(7,50,110,.16) !important;
+  display: none !important;
+}
+body.admin-page .global-admin-notice-dropdown.open {
+  display: block !important;
+}
+body.admin-page .global-admin-notice-dropdown h3 {
+  box-sizing: border-box !important;
+  margin: -15px -15px 10px !important;
+  padding: 12px 15px !important;
+  border-radius: 11px 11px 0 0 !important;
+  background: #142d4e !important;
+  color: #fff !important;
+  font: 700 15px/1.35 Inter, "Segoe UI", Arial, sans-serif !important;
+}
+body.admin-page #global-admin-notice-list {
+  min-width: 0 !important;
+  color: #536b8d !important;
+  font: 12px/1.6 Inter, "Segoe UI", Arial, sans-serif !important;
+  overflow-wrap: anywhere !important;
+}
+body.admin-page .global-admin-notice-item {
+  padding: 10px 0 !important;
+  border-bottom: 1px solid #edf1f8 !important;
+}
+body.admin-page .global-admin-notice-item:last-child {
+  border-bottom: 0 !important;
+}
+body.admin-page .global-admin-notice-item strong {
+  display: block !important;
+  margin: 0 0 4px !important;
+  color: #174b91 !important;
+  font: 700 13px/1.4 Inter, "Segoe UI", Arial, sans-serif !important;
+}
+body.admin-page .global-admin-notice-item p {
+  margin: 0 !important;
+  color: #536b8d !important;
+  font: 400 12px/1.6 Inter, "Segoe UI", Arial, sans-serif !important;
+  overflow-wrap: anywhere !important;
+}
+body.admin-page .global-admin-notice-item time {
+  display: block !important;
+  margin-top: 5px !important;
+  color: #8495ad !important;
+  font: 400 10px/1.4 Inter, "Segoe UI", Arial, sans-serif !important;
+}
+@media (max-width: 760px) {
+  body.admin-page .global-admin-notice-dropdown {
+    top: 49px !important;
+    width: min(350px, calc(100vw - 24px)) !important;
+    max-height: min(390px, 68vh) !important;
+  }
+}
+@media (max-width: 370px) {
+  body.admin-page .global-admin-notice-dropdown {
+    right: -2px !important;
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    padding: 13px !important;
+  }
+  body.admin-page .global-admin-notice-dropdown h3 {
+    margin: -13px -13px 10px !important;
+    padding: 11px 13px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.admin-page .global-admin-notice-button { transition: none !important; }
+}
+</style>
+
 </head>
 
 <body class="admin-page">
