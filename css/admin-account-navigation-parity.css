@@ -1,5 +1,5 @@
-/* Admin-account top navigation parity.
-   Mirrors the existing Admin Page header geometry without changing customer navigation. */
+/* Stable desktop top-navigation geometry for Dashboard and Marketplace.
+   Keep the layout independent of the asynchronous profile-role check. */
 @media (min-width: 761px) {
   html body.dashboard-page > .site-header,
   html body.marketplace-page > .site-header {
@@ -81,6 +81,13 @@
     height: 38px !important;
     padding: 8px 10px !important;
     white-space: nowrap !important;
+  }
+  /* Reserve the Admin link's desktop space until the role check completes.
+     It stays hidden and non-interactive until the profile confirms permission. */
+  html.eis-marketplace-role-pending body.marketplace-page .nav-links > #nav-admin {
+    display: inline-flex !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
   }
 }
 
