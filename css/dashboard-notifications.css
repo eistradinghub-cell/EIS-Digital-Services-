@@ -274,3 +274,50 @@
 @media(prefers-reduced-motion:reduce){
   .dashboard-page .header-actions .notification-area .notification-dropdown.open{animation:none!important}
 }
+
+
+/* Notification panel header close control */
+.dashboard-page .header-actions .notification-area .notification-dropdown h3.notification-dropdown-header{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:12px!important;
+  padding-right:12px!important;
+}
+.dashboard-page .header-actions .notification-area .notification-dropdown .notification-dropdown-close{
+  flex:0 0 30px!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  min-height:30px!important;
+  margin:0 0 0 auto!important;
+  padding:0!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  border:1px solid rgba(255,255,255,.34)!important;
+  border-radius:8px!important;
+  background:rgba(255,255,255,.12)!important;
+  color:#fff!important;
+  cursor:pointer!important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease!important;
+}
+.dashboard-page .header-actions .notification-area .notification-dropdown .notification-dropdown-close svg{
+  display:block!important;
+  width:16px!important;
+  height:16px!important;
+  pointer-events:none!important;
+}
+.dashboard-page .header-actions .notification-area .notification-dropdown .notification-dropdown-close:hover,
+.dashboard-page .header-actions .notification-area .notification-dropdown .notification-dropdown-close:focus-visible{
+  border-color:rgba(255,255,255,.72)!important;
+  background:rgba(255,255,255,.24)!important;
+  outline:2px solid rgba(255,255,255,.35)!important;
+  outline-offset:2px!important;
+}
+.dashboard-page .header-actions .notification-area .notification-dropdown .notification-dropdown-close:active{
+  transform:scale(.94)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .dashboard-page .header-actions .notification-area .notification-dropdown .notification-dropdown-close{transition:none!important}
+}
