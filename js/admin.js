@@ -2532,8 +2532,24 @@ function renderReportServices(payments, applications) {
 }
 
 function renderReportRevenueChart(payments, days, startDate) {
-  const container = $("report-revenue-chart");
+  let container = $("report-revenue-chart");
   if (!container) return;
+
+  // A live deployment may still contain an obsolete IMG placeholder. IMG is a
+  // void element and cannot display the bar-chart nodes injected below. Normalize
+  // it to the DIV container expected by this renderer before writing any markup.
+  if (container.tagName === "IMG") {
+    const chartContainer = document.createElement("div");
+    chartContainer.id = container.id;
+    chartContainer.className = container.className;
+    chartContainer.setAttribute("role", "img");
+    chartContainer.setAttribute("aria-label", container.getAttribute("aria-label") || "Revenue trend chart");
+    container.replaceWith(chartContainer);
+    container = chartContainer;
+  }
+  // Keep the chart self-contained: its core geometry and bar colors are inline so
+  // a delayed/missing stylesheet cannot turn a valid report into an empty panel.
+  container.style.cssText = "display:flex;align-items:flex-end;gap:9px;min-height:205px;min-width:100%;width:max-content;box-sizing:border-box;";
   const buckets = new Map();
   const today = new Date();
   const firstDay = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
@@ -2558,11 +2574,15 @@ function renderReportRevenueChart(payments, days, startDate) {
   }
   container.innerHTML = rows.map(row => {
     const height = row.revenue > 0 ? Math.max(5, Math.round((row.revenue / maxRevenue) * 100)) : 2;
+    const dayLabel = escapeHTML(formatReportDay(row.date));
+    const amountLabel = escapeHTML(formatCurrency(row.revenue));
     return `
-      <div class="admin-report-bar-item" title="${escapeHTML(formatReportDay(row.date))}: ${escapeHTML(formatCurrency(row.revenue))}">
-        <div class="admin-report-bar-value">${row.revenue ? escapeHTML(formatCurrency(row.revenue)) : ""}</div>
-        <div class="admin-report-bar-track"><span style="height:${height}%"></span></div>
-        <small>${escapeHTML(formatReportDay(row.date))}</small>
+      <div class="admin-report-bar-item" title="${dayLabel}: ${amountLabel}" style="display:flex;flex:1 0 27px;min-width:27px;height:190px;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;box-sizing:border-box;">
+        <div class="admin-report-bar-value" style="min-height:12px;max-width:100%;overflow:hidden;color:#718096;font-size:8px;text-overflow:ellipsis;white-space:nowrap;">${row.revenue ? amountLabel : ""}</div>
+        <div class="admin-report-bar-track" style="display:flex;width:100%;height:145px;min-height:145px;flex:0 0 145px;align-items:flex-end;justify-content:center;box-sizing:border-box;border-bottom:1px solid #dce4ed;background:repeating-linear-gradient(to top,#f7f9fc 0,#f7f9fc 1px,transparent 1px,transparent 25%);">
+          <span style="display:block;width:min(24px,72%);height:${height}%;min-height:2px;border-radius:5px 5px 0 0;background:#287d78;"></span>
+        </div>
+        <small style="color:#8290a3;font-size:9px;white-space:nowrap;">${dayLabel}</small>
       </div>`;
   }).join("");
 }
