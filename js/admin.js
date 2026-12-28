@@ -2582,6 +2582,7 @@ function renderReportVerificationOperations(requests) {
   const set = (id, value) => { const node = $(id); if (node) node.textContent = value; };
   set("report-verification-total", total.toLocaleString());
   set("report-verification-success", succeeded.length.toLocaleString());
+  set("report-verification-rate", total ? `${Math.round(succeeded.length / total * 100)}%` : "0%");
   set("report-verification-attention", attention.length.toLocaleString());
   set("report-verification-duration", average === null ? "—" : formatReportDuration(average));
 
@@ -2685,7 +2686,7 @@ function exportReportsCsv() {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function renderReportRevenueChart(payments, days, startDate) {
@@ -2857,7 +2858,7 @@ async function loadReports() {
       serviceGroups.set(key, entry);
     });
     reportsExportSnapshot = {
-      period: `Last ${safeDays} days`,
+      period: safeDays === 365 ? "Last 12 months" : `Last ${safeDays} days`,
       revenue: formatCurrency(revenue),
       paidCount: paidPayments.length,
       applicationCount: reportApplications.length,
@@ -2872,7 +2873,7 @@ async function loadReports() {
       providerCosts: formatCurrency(providerCostRows.reduce((sum, row) => sum + (Number(row.provider_cost) || 0), 0)),
       serviceRows: [...serviceGroups.entries()].map(([key, value]) => [key, value.total, value.completed, value.attention])
     };
-    if ($("report-range-description")) $("report-range-description").textContent = `Last ${safeDays} days`;
+    if ($("report-range-description")) $("report-range-description").textContent = safeDays === 365 ? "Last 12 months" : `Last ${safeDays} days`;
   } catch (error) {
     if (requestId !== reportsLoadSequence) return;
     console.error("Reports load error:", error);
