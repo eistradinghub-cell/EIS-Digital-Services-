@@ -473,3 +473,8 @@ body.admin-page .admin-overlay.active {
     transition: none !important;
   }
 }
+
+/* Preserve native hidden states used by the live section-search filter. */
+body.admin-page .admin-sidebar [hidden] {
+  display: none !important;
+}
