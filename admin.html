@@ -348,6 +348,7 @@
     <link rel="stylesheet" href="css/admin-overview-command-center.css?v=6">
     <link rel="stylesheet" href="css/admin-responsive-design-system.css?v=1">
     <link rel="stylesheet" href="css/admin-natural-professional-polish.css?v=2">
+    <link rel="stylesheet" href="css/admin-reports-premium.css?v=1">
     <link rel="stylesheet" href="css/admin-premium-workspace.css?v=1">
 <style id="arewa-smart-panel-responsive">
 /* Partnership: keep the provider connection card aligned with the EIS admin system.
@@ -955,7 +956,9 @@
                 <option value="7">Last 7 days</option>
                 <option value="30" selected>Last 30 days</option>
                 <option value="90">Last 90 days</option>
+                <option value="365">Last 12 months</option>
             </select>
+            <button type="button" class="admin-secondary-button" id="export-reports-csv">Export CSV</button>
             <button type="button" class="admin-primary-button" id="refresh-reports">↻ Refresh Reports</button>
         </div>
     </div>
@@ -986,6 +989,29 @@
             <strong id="report-revenue-change">—</strong>
             <small id="report-revenue-comparison">Compared with the preceding period</small>
         </article>
+    </div>
+
+    <div class="admin-report-operations">
+        <div class="admin-report-operations-heading">
+            <div><span class="admin-report-eyebrow">OPERATIONS</span><h2>Verification activity</h2><p>Request outcomes and turnaround for the selected period.</p></div>
+        </div>
+        <div class="admin-report-operations-grid" aria-live="polite">
+            <article class="admin-report-operation-stat"><span>Total requests</span><strong id="report-verification-total">—</strong><small>Verification requests received</small></article>
+            <article class="admin-report-operation-stat"><span>Successfully completed</span><strong id="report-verification-success">—</strong><small>Confirmed successful results</small></article>
+            <article class="admin-report-operation-stat"><span>Needs attention</span><strong id="report-verification-attention">—</strong><small>Failed or unresolved requests</small></article>
+            <article class="admin-report-operation-stat"><span>Average turnaround</span><strong id="report-verification-duration">—</strong><small>For completed requests with timestamps</small></article>
+        </div>
+        <div class="admin-report-detail-grid admin-report-operations-panels">
+            <div class="admin-panel admin-report-panel">
+                <div class="admin-panel-header"><div><h3>Verification by service</h3><p>Request volume and outcome by service category.</p></div></div>
+                <div id="report-verification-services" class="admin-report-list"><div class="admin-loading">Report data will appear here.</div></div>
+            </div>
+            <div class="admin-panel admin-report-panel">
+                <div class="admin-panel-header"><div><h3>Wallet activity</h3><p>Customer deposits and wallet-funded verification movements.</p></div></div>
+                <div id="report-wallet-activity" class="admin-report-list"><div class="admin-loading">Report data will appear here.</div></div>
+            </div>
+        </div>
+        <p class="admin-report-footnote">Wallet deposits are customer funds, not EIS service revenue. Provider cost is shown only where recorded; profit is withheld until cost coverage is reliable.</p>
     </div>
 
     <div class="admin-panel admin-report-panel">
