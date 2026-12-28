@@ -482,3 +482,49 @@ body.admin-page .admin-overlay {
     transition: none !important;
   }
 }
+
+
+/* Layout safety correction: keep the main workspace inside the available
+   viewport width after the fixed sidebar offset. */
+body.admin-page .admin-main-wrapper {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: clip !important;
+}
+
+body.admin-page .admin-content {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  flex: 1 1 auto !important;
+  margin-inline: 0 !important;
+}
+
+body.admin-page .admin-section,
+body.admin-page .admin-section.active {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+body.admin-page .admin-section > *,
+body.admin-page .admin-panel,
+body.admin-page .admin-card {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 760px) {
+  body.admin-page .admin-main-wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+  }
+  body.admin-page .admin-content {
+    padding-inline: 14px !important;
+  }
+}
