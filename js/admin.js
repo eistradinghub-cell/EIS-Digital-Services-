@@ -253,9 +253,16 @@ function renderArewaVerificationQueue(rows = arewaVerificationQueueRows) {
         const values = [
             row.customer_name || "Customer",
             row.customer_email || "",
-            arewaCurrency(row.charged_amount),
+            "Customer charge: " + arewaCurrency(row.charged_amount),
+            row.wallet_charged ? "EIS wallet debit: confirmed" : "EIS wallet debit: not recorded",
             row.created_at ? formatDate(row.created_at) : "",
-            row.provider_reference ? "Provider ref: " + row.provider_reference : "Provider reference unavailable",
+            row.provider_reference ? "Provider ref: " + row.provider_reference : "",
+            row.provider_transaction_ref ? "Provider transaction: " + row.provider_transaction_ref : "",
+            row.last_provider_status ? "Provider status: " + row.last_provider_status : "Provider status: not confirmed",
+            "Automatic checks: " + String(row.provider_check_attempts || 0),
+            "Result JSON: " + (row.has_result_json ? "saved" : "not saved"),
+            "PDF: " + (row.has_pdf ? "saved" : "not saved"),
+            row.progress_message || "",
             row.failure_code ? "Reason: " + row.failure_code : ""
         ].filter(Boolean);
         values.forEach(value => {
@@ -271,27 +278,45 @@ function renderArewaVerificationQueue(rows = arewaVerificationQueueRows) {
         const actions = document.createElement("div");
         actions.className = "arewa-queue-actions";
         if (row.status === "unknown") {
-            const settle = document.createElement("button");
-            settle.type = "button";
-            settle.textContent = "Settle completed";
-            settle.addEventListener("click", () => {
-                $("arewa-settlement-request-id").value = row.id;
-                $("arewa-settlement-cost").value = row.provider_cost ?? "";
-                $("arewa-settlement-reference").value = row.provider_reference || "";
-                $("arewa-settlement-message").hidden = true;
-                $("arewa-settlement-dialog")?.showModal();
-            });
-            const refund = document.createElement("button");
-            refund.type = "button";
-            refund.className = "arewa-refund-button";
-            refund.textContent = "Refund customer";
-            refund.addEventListener("click", async () => {
-                const confirmed = window.confirm(
-                    "Confirm that Arewa Smart did not complete or charge for this request. Refund the customer's EIS wallet?"
-                );
-                if (confirmed) await resolveArewaVerification("admin_refund", row.id);
-            });
-            actions.append(settle, refund);
+            const canSettle = row.has_result_json && (
+                !["nin_slip", "bvn_slip"].includes(String(row.service_type || "")) || row.has_pdf
+            );
+            if (canSettle) {
+                const settle = document.createElement("button");
+                settle.type = "button";
+                settle.textContent = "Settle completed";
+                settle.addEventListener("click", () => {
+                    $("arewa-settlement-request-id").value = row.id;
+                    $("arewa-settlement-cost").value = row.provider_cost ?? "";
+                    $("arewa-settlement-reference").value = row.provider_reference || row.provider_transaction_ref || "";
+                    $("arewa-settlement-message").hidden = true;
+                    $("arewa-settlement-dialog")?.showModal();
+                });
+                actions.append(settle);
+            } else {
+                const waiting = document.createElement("span");
+                waiting.textContent = "Waiting for verified result" + (["nin_slip", "bvn_slip"].includes(String(row.service_type || "")) ? " and PDF" : "");
+                waiting.style.cssText = "color:#758187;font-size:11px";
+                actions.append(waiting);
+            }
+            if (row.wallet_charged) {
+                const refund = document.createElement("button");
+                refund.type = "button";
+                refund.className = "arewa-refund-button";
+                refund.textContent = "Refund EIS debit";
+                refund.addEventListener("click", async () => {
+                    const confirmed = window.confirm(
+                        "Confirm from the provider account that this request failed and no result was delivered. Refund the recorded EIS wallet debit to the customer?"
+                    );
+                    if (confirmed) await resolveArewaVerification("admin_refund", row.id);
+                });
+                actions.append(refund);
+            } else {
+                const noRefund = document.createElement("span");
+                noRefund.textContent = "No EIS debit to refund";
+                noRefund.style.cssText = "color:#758187;font-size:11px";
+                actions.append(noRefund);
+            }
         } else if (row.status === "processing") {
             const ageMinutes = row.created_at ? (Date.now() - Date.parse(row.created_at)) / 60000 : 0;
             if (Number.isFinite(ageMinutes) && ageMinutes >= 5) {
