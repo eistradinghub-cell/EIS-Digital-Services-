@@ -1,0 +1,308 @@
+/* EIS Admin — final cross-section visual consistency layer.
+   Loaded last so legacy and module-specific CSS cannot make sibling sections
+   drift. Normalizes shared primitives while preserving each module's layout
+   and purpose-specific components. No JS, IDs, permissions or workflows. */
+body.admin-page {
+  --eis-admin-page-bg: #f4f7f8;
+  --eis-admin-surface: #fff;
+  --eis-admin-ink: #14274e;
+  --eis-admin-body: #2d3d48;
+  --eis-admin-muted: #687783;
+  --eis-admin-line: #e2e9e8;
+  --eis-admin-line-soft: #edf1f0;
+  --eis-admin-teal: #16857a;
+  --eis-admin-teal-dark: #116b62;
+  --eis-admin-teal-soft: #edf6f4;
+  --eis-admin-radius: 11px;
+  --eis-admin-card-shadow: 0 2px 9px rgba(25,48,55,.045);
+  background: var(--eis-admin-page-bg) !important;
+  color: var(--eis-admin-body) !important;
+}
+
+/* Same page canvas, content width and horizontal rhythm for every destination. */
+body.admin-page .admin-main-wrapper,
+body.admin-page .admin-content,
+body.admin-page .admin-section,
+body.admin-page .admin-section > *,
+body.admin-page .admin-panel,
+body.admin-page .admin-panel > *,
+body.admin-page .admin-panel-content {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+}
+body.admin-page .admin-content {
+  width: 100% !important;
+  max-width: 1480px !important;
+  margin-inline: auto !important;
+  padding: 22px clamp(16px,2.2vw,32px) 40px !important;
+  background: var(--eis-admin-page-bg) !important;
+}
+body.admin-page .admin-section,
+body.admin-page .admin-section.active {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-inline: auto !important;
+  padding: 0 !important;
+}
+
+/* One heading scale and alignment across all Admin sections. */
+body.admin-page .admin-section .admin-page-heading {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 12px 18px !important;
+  width: 100% !important;
+  margin: 0 0 20px !important;
+  padding: 0 !important;
+}
+body.admin-page .admin-section .admin-page-heading h1,
+body.admin-page .admin-section .admin-page-heading h2 {
+  margin: 0 !important;
+  color: var(--eis-admin-ink) !important;
+  font-size: clamp(21px,2vw,26px) !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.025em !important;
+  overflow-wrap: anywhere !important;
+}
+body.admin-page .admin-section .admin-page-heading p {
+  max-width: 760px !important;
+  margin: 5px 0 0 !important;
+  color: var(--eis-admin-muted) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.55 !important;
+}
+body.admin-page .admin-section .admin-heading-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+
+/* Shared panel/card surface. Purpose-built charts, queues and editors keep
+   their own internal composition but inherit the same outer visual language. */
+body.admin-page .admin-section > .admin-panel,
+body.admin-page .admin-section .admin-panel,
+body.admin-page .admin-section .admin-stat-card,
+body.admin-page .admin-section .admin-report-stat,
+body.admin-page .admin-section .admin-settings-card,
+body.admin-page .admin-section .admin-overview-card,
+body.admin-page .admin-section .admin-security-item,
+body.admin-page .admin-section .admin-setting-item,
+body.admin-page .admin-section .service-name-category-card,
+body.admin-page .admin-section .service-availability-panel,
+body.admin-page .admin-section .service-name-editor,
+body.admin-page .admin-section .service-image-manager,
+body.admin-page .admin-section .marketplace-admin-card,
+body.admin-page .admin-section .sa-wallet-card,
+body.admin-page .admin-section .sa-wallet-balance-card,
+body.admin-page .admin-section .sa-wallet-summary-card {
+  min-width: 0 !important;
+  border: 1px solid var(--eis-admin-line) !important;
+  border-radius: var(--eis-admin-radius) !important;
+  background: var(--eis-admin-surface) !important;
+  box-shadow: var(--eis-admin-card-shadow) !important;
+}
+body.admin-page .admin-section > .admin-panel {
+  margin: 0 0 17px !important;
+}
+body.admin-page .admin-section .admin-panel-header,
+body.admin-page .admin-section .service-availability-panel-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 9px 14px !important;
+  min-height: 54px !important;
+  margin: 0 !important;
+  padding: 14px 17px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--eis-admin-line-soft) !important;
+  border-radius: var(--eis-admin-radius) var(--eis-admin-radius) 0 0 !important;
+  background: #fff !important;
+}
+body.admin-page .admin-section .admin-panel-header h2,
+body.admin-page .admin-section .admin-panel-header h3,
+body.admin-page .admin-section .admin-panel-header h4,
+body.admin-page .admin-section .service-availability-panel-head h2,
+body.admin-page .admin-section .service-availability-panel-head h3 {
+  margin: 0 !important;
+  color: #2b3d48 !important;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  line-height: 1.4 !important;
+  letter-spacing: normal !important;
+}
+body.admin-page .admin-section .admin-panel-header p {
+  margin: 4px 0 0 !important;
+  color: var(--eis-admin-muted) !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+body.admin-page .admin-section .admin-panel-content,
+body.admin-page .admin-section .admin-panel > .admin-form,
+body.admin-page .admin-section .admin-panel > .admin-settings-grid,
+body.admin-page .admin-section .admin-panel > .admin-security-content {
+  padding: 16px 17px !important;
+  background: #fff !important;
+}
+
+/* Consistent labels, fields, focus and action controls. */
+body.admin-page .admin-section .admin-form-group { min-width: 0 !important; }
+body.admin-page .admin-section .admin-form-group label,
+body.admin-page .admin-section .admin-form-group > span,
+body.admin-page .admin-section .admin-form-group .form-label {
+  color: #43545b !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+}
+body.admin-page .admin-section .admin-form-input,
+body.admin-page .admin-section .admin-form-group input:not([type=checkbox]):not([type=radio]):not([type=file]),
+body.admin-page .admin-section .admin-form-group select,
+body.admin-page .admin-section .admin-form-group textarea,
+body.admin-page .admin-section input.admin-search-input,
+body.admin-page .admin-section select.admin-form-input {
+  max-width: 100% !important;
+  min-height: 40px !important;
+  box-sizing: border-box !important;
+  border: 1px solid #dce5e3 !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  color: #273943 !important;
+  font: inherit !important;
+  box-shadow: none !important;
+}
+body.admin-page .admin-section .admin-form-group textarea,
+body.admin-page .admin-section textarea.admin-form-input { min-height: 96px !important; }
+body.admin-page .admin-section .admin-form-input:focus,
+body.admin-page .admin-section .admin-form-group input:focus,
+body.admin-page .admin-section .admin-form-group select:focus,
+body.admin-page .admin-section .admin-form-group textarea:focus {
+  border-color: #70aaa0 !important;
+  outline: 0 !important;
+  box-shadow: 0 0 0 3px rgba(22,133,122,.11) !important;
+}
+body.admin-page .admin-section .admin-primary-button,
+body.admin-page .admin-section .admin-secondary-button,
+body.admin-page .admin-section .admin-danger-button,
+body.admin-page .admin-section .admin-text-button,
+body.admin-page .admin-section .admin-section-back,
+body.admin-page .admin-section .service-availability-refresh,
+body.admin-page .admin-section .admin-section button:not(.sidebar-link) {
+  border-radius: 7px !important;
+  font-weight: 600 !important;
+  letter-spacing: normal !important;
+}
+body.admin-page .admin-section .admin-primary-button {
+  background: var(--eis-admin-teal) !important;
+  border-color: var(--eis-admin-teal) !important;
+}
+body.admin-page .admin-section .admin-primary-button:hover {
+  background: var(--eis-admin-teal-dark) !important;
+  border-color: var(--eis-admin-teal-dark) !important;
+}
+
+/* Shared grid alignment and readable data/table containers. */
+body.admin-page .admin-section .admin-stats-grid,
+body.admin-page .admin-section .admin-report-summary-grid,
+body.admin-page .admin-section .admin-settings-grid,
+body.admin-page .admin-section .admin-security-grid,
+body.admin-page .admin-section .service-name-category-grid {
+  align-items: stretch !important;
+  min-width: 0 !important;
+}
+body.admin-page .admin-section .admin-stat-card,
+body.admin-page .admin-section .admin-report-stat,
+body.admin-page .admin-section .admin-security-item,
+body.admin-page .admin-section .admin-setting-item,
+body.admin-page .admin-section .service-name-category-card {
+  min-width: 0 !important;
+}
+body.admin-page .admin-section .admin-table-wrap,
+body.admin-page .admin-section .table-responsive,
+body.admin-page .admin-section .admin-apps-list,
+body.admin-page .admin-section .admin-payments-list,
+body.admin-page .admin-section .admin-customers-list,
+body.admin-page .admin-section .admin-services-list,
+body.admin-page .admin-section .admin-audit-list,
+body.admin-page .admin-section .admin-conversations-list,
+body.admin-page .admin-section .sa-wallet-history-list {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+body.admin-page .admin-section .admin-result-count,
+body.admin-page .admin-section .admin-loading,
+body.admin-page .admin-section .admin-empty-state,
+body.admin-page .admin-section .marketplace-empty {
+  color: var(--eis-admin-muted) !important;
+}
+
+/* Back links and bespoke modules align to the same section start. */
+body.admin-page .admin-section > .admin-section-back {
+  min-height: 36px !important;
+  margin: 0 0 14px !important;
+}
+body.admin-page #section-service-availability .service-availability-hero {
+  border: 1px solid var(--eis-admin-line) !important;
+  border-radius: var(--eis-admin-radius) !important;
+  background: #fff !important;
+  box-shadow: var(--eis-admin-card-shadow) !important;
+}
+body.admin-page #section-super-admin-wallet .sa-wallet-summary,
+body.admin-page #section-super-admin-wallet .sa-wallet-balance {
+  border-radius: var(--eis-admin-radius) !important;
+}
+body.admin-page #section-overview .admin-stat-card h3,
+body.admin-page #section-overview .admin-stat-card p,
+body.admin-page #section-reports .admin-report-stat h3,
+body.admin-page #section-reports .admin-report-stat p {
+  letter-spacing: normal !important;
+}
+
+@media (max-width: 760px) {
+  body.admin-page .admin-content {
+    padding: 16px 12px 28px !important;
+  }
+  body.admin-page .admin-section .admin-page-heading {
+    align-items: flex-start !important;
+    margin-bottom: 15px !important;
+  }
+  body.admin-page .admin-section .admin-page-heading h1,
+  body.admin-page .admin-section .admin-page-heading h2 {
+    font-size: 20px !important;
+  }
+  body.admin-page .admin-section .admin-heading-actions {
+    width: 100% !important;
+    justify-content: flex-start !important;
+  }
+  body.admin-page .admin-section .admin-panel-header,
+  body.admin-page .admin-section .service-availability-panel-head {
+    padding: 12px 13px !important;
+  }
+  body.admin-page .admin-section .admin-panel-content,
+  body.admin-page .admin-section .admin-panel > .admin-form,
+  body.admin-page .admin-section .admin-panel > .admin-settings-grid,
+  body.admin-page .admin-section .admin-panel > .admin-security-content {
+    padding: 13px !important;
+  }
+}
+@media (max-width: 390px) {
+  body.admin-page .admin-content { padding-inline: 10px !important; }
+  body.admin-page .admin-section .admin-page-heading h1,
+  body.admin-page .admin-section .admin-page-heading h2 { font-size: 19px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.admin-page .admin-section *,
+  body.admin-page .admin-section *::before,
+  body.admin-page .admin-section *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
