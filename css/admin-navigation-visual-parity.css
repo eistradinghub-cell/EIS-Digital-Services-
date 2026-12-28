@@ -1,0 +1,288 @@
+/* Admin header visual parity: mirror the shared Dashboard/Marketplace header.
+   This layer is intentionally limited to the global header; Admin workspace
+   sections, sidebar, toolbar, permissions and navigation behavior are untouched. */
+:root {
+  --eis-admin-nav-ink: #14274e;
+  --eis-admin-nav-teal: #16857a;
+  --eis-admin-nav-soft: #edf6f4;
+  --eis-admin-nav-line: #e2eae8;
+  --eis-admin-nav-muted: #68777d;
+}
+
+body.admin-page > .global-admin-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 4000 !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+  background: rgba(255,255,255,.97) !important;
+  border-bottom: 1px solid var(--eis-admin-nav-line) !important;
+  box-shadow: 0 2px 9px rgba(25,48,55,.045) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+body.admin-page .global-admin-header-inner {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) auto auto !important;
+  grid-template-rows: auto !important;
+  align-items: center !important;
+  gap: 10px 14px !important;
+  width: 100% !important;
+  max-width: 1200px !important;
+  min-height: 68px !important;
+  margin: 0 auto !important;
+  padding: 10px 20px !important;
+  box-sizing: border-box !important;
+}
+
+body.admin-page .global-admin-brand {
+  display: flex !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  align-items: center !important;
+  justify-self: start !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  color: var(--eis-admin-nav-ink) !important;
+  font-family: Inter,"Segoe UI",Arial,sans-serif !important;
+  text-decoration: none !important;
+}
+
+body.admin-page .global-admin-brand .brand-mark {
+  display: block !important;
+  width: 42px !important;
+  height: 42px !important;
+  flex: 0 0 42px !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+body.admin-page .global-admin-brand .brand-text {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  line-height: 1.1 !important;
+  font-family: Inter,"Segoe UI",Arial,sans-serif !important;
+}
+
+body.admin-page .global-admin-brand .brand-text b {
+  color: var(--eis-admin-nav-ink) !important;
+  font: 750 17px/1.1 Inter,"Segoe UI",Arial,sans-serif !important;
+}
+
+body.admin-page .global-admin-brand .brand-text span {
+  display: block !important;
+  margin-top: 2px !important;
+  color: var(--eis-admin-nav-muted) !important;
+  font: 550 10px/1.1 Inter,"Segoe UI",Arial,sans-serif !important;
+}
+
+body.admin-page .global-admin-header .header-actions {
+  display: flex !important;
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  align-items: center !important;
+  justify-self: end !important;
+  gap: 8px !important;
+  min-width: max-content !important;
+  margin: 0 !important;
+  font-family: Inter,"Segoe UI",Arial,sans-serif !important;
+}
+
+body.admin-page .global-admin-notice-area {
+  position: relative !important;
+  grid-column: auto !important;
+  grid-row: auto !important;
+  margin: 0 !important;
+}
+
+body.admin-page .global-admin-notice-button {
+  display: grid !important;
+  place-items: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  border: 1px solid var(--eis-admin-nav-line) !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #31534f !important;
+  box-shadow: 0 1px 3px rgba(25,48,55,.04) !important;
+}
+
+body.admin-page .global-admin-header .account-settings-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  margin: 0 !important;
+  padding: 7px 10px !important;
+  border: 1px solid var(--eis-admin-nav-line) !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #52616b !important;
+  font: 600 11px/1.2 Inter,"Segoe UI",Arial,sans-serif !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+}
+
+body.admin-page .global-admin-header .account-settings-button svg {
+  flex: 0 0 auto !important;
+}
+
+body.admin-page .global-admin-nav {
+  display: flex !important;
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 7px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: Inter,"Segoe UI",Arial,sans-serif !important;
+}
+
+body.admin-page .global-admin-nav > .btn {
+  display: inline-flex !important;
+  flex: 0 1 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  height: 38px !important;
+  margin: 0 !important;
+  padding: 8px 10px !important;
+  border: 1px solid var(--eis-admin-nav-line) !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  color: #52616b !important;
+  font: 600 12px/1.2 Inter,"Segoe UI",Arial,sans-serif !important;
+  letter-spacing: normal !important;
+  text-align: center !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background-color .16s ease,color .16s ease,border-color .16s ease !important;
+}
+
+body.admin-page .global-admin-nav > .btn.active,
+body.admin-page .global-admin-nav > .btn[aria-current="page"] {
+  border-color: #d8ebe6 !important;
+  background: var(--eis-admin-nav-soft) !important;
+  color: #116b62 !important;
+  box-shadow: none !important;
+}
+
+body.admin-page .global-admin-nav > .btn:hover {
+  border-color: #c8ded8 !important;
+  background: #f3f7f6 !important;
+  color: #116b62 !important;
+}
+
+body.admin-page .global-admin-nav > #admin-top-logout {
+  color: #875b5b !important;
+}
+
+body.admin-page .global-admin-nav > .btn:focus-visible,
+body.admin-page .global-admin-header .account-settings-button:focus-visible {
+  outline: 3px solid rgba(22,133,122,.24) !important;
+  outline-offset: 2px !important;
+}
+
+@media (max-width: 760px) {
+  body.admin-page .global-admin-header-inner {
+    grid-template-columns: minmax(0,1fr) auto !important;
+    grid-template-rows: 40px 40px !important;
+    gap: 6px 9px !important;
+    min-height: 0 !important;
+    padding: 6px 12px 7px !important;
+  }
+  body.admin-page .global-admin-brand .brand-mark {
+    width: 40px !important;
+    height: 40px !important;
+    flex-basis: 40px !important;
+  }
+  body.admin-page .global-admin-brand .brand-text b { font-size: 15px !important; }
+  body.admin-page .global-admin-brand .brand-text span { font-size: 9px !important; }
+  body.admin-page .global-admin-header .header-actions { gap: 7px !important; }
+  body.admin-page .global-admin-notice-button { width: 36px !important; height: 36px !important; }
+  body.admin-page .global-admin-header .account-settings-button {
+    min-height: 36px !important;
+    padding: 6px 8px !important;
+    font-size: 10px !important;
+  }
+  body.admin-page .global-admin-nav {
+    display: grid !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    grid-template-columns: minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.15fr) minmax(72px,.95fr) !important;
+    grid-template-rows: 40px !important;
+    grid-auto-flow: row !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  body.admin-page .global-admin-nav > .btn {
+    display: flex !important;
+    grid-row: 1 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    justify-self: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 5px 2px !important;
+    border-radius: 9px !important;
+    font-size: clamp(9px,2.8vw,11px) !important;
+    letter-spacing: -.15px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+  body.admin-page .global-admin-nav > :nth-child(1) { grid-column: 1 !important; }
+  body.admin-page .global-admin-nav > :nth-child(2) { grid-column: 2 !important; }
+  body.admin-page .global-admin-nav > :nth-child(3) { grid-column: 3 !important; }
+  body.admin-page .global-admin-nav > #admin-top-logout {
+    grid-column: 4 !important;
+    grid-row: 1 !important;
+    min-width: 72px !important;
+  }
+}
+
+@media (max-width: 370px) {
+  body.admin-page .global-admin-header-inner {
+    padding-right: 8px !important;
+    padding-left: 8px !important;
+    gap: 5px 7px !important;
+  }
+  body.admin-page .global-admin-nav {
+    grid-template-columns: minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.08fr) minmax(68px,.92fr) !important;
+    gap: 4px !important;
+  }
+  body.admin-page .global-admin-nav > #admin-top-logout {
+    min-width: 68px !important;
+    padding-inline: 5px !important;
+    font-size: 10px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.admin-page .global-admin-nav > .btn {
+    transition: none !important;
+  }
+}
