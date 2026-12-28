@@ -1547,6 +1547,22 @@
             #arewa-verification-queue .arewa-queue-header h3{font-size:13px!important}
             #arewa-verification-queue .arewa-queue-row{padding:10px}
         }
+        /* Keep the queue title/description at natural height. A legacy flex-basis
+           on the header's first child was expanding it and creating a large blank gap
+           before the request count, especially when the header stacks on smaller screens. */
+        #arewa-verification-queue .arewa-queue-header > div:first-child{
+            flex:1 1 auto!important;
+            min-width:0!important;
+            min-height:0!important;
+            height:auto!important;
+            align-self:start;
+        }
+        #arewa-verification-queue .arewa-queue-header p{
+            margin-bottom:0!important;
+        }
+        #arewa-verification-queue .arewa-queue-header{
+            row-gap:8px;
+        }
         @media(max-width:650px){.arewa-settlement-dialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:18px}}
     </style>
 </section>
