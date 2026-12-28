@@ -38,7 +38,7 @@
       }
       const isCurrentTarget =
         navDestination.origin === destination.origin &&
-        navDestination.pathname.replace(/\\/$/, "") === destination.pathname.replace(/\\/$/, "");
+        navDestination.pathname.replace(/\/$/, "") === destination.pathname.replace(/\/$/, "");
       navLink.classList.toggle("active", isCurrentTarget);
       if (isCurrentTarget) navLink.setAttribute("aria-current", "page");
       else navLink.removeAttribute("aria-current");
