@@ -2649,7 +2649,8 @@ function renderReportWalletActivity(topups, ledger, verificationRequests) {
 function csvCell(value) {
   const raw = String(value ?? "");
   // Prevent spreadsheet formula execution when exported labels begin with formula markers.
-  const safe = /^[\\s]*[=+\\-@]/.test(raw) ? "'" + raw : raw;
+  const first = raw.trimStart()[0];
+  const safe = typeof value === "string" && ["=", "+", "-", "@"].includes(first) ? "'" + raw : raw;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
