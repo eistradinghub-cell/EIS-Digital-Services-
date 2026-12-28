@@ -1,31 +1,20 @@
-/* Keep the EIS top navigation steady through page changes and browser refreshes.
-   Navigation is intentionally sticky in normal document flow so it never covers content. */
+/* Prevent an outgoing document's old navigation from being replayed during
+   cross-document transitions. The destination renders its own header normally. */
 @view-transition {
-    navigation: auto;
+    navigation: none;
 }
 
-/* Keep the shared EIS navigation as one stationary element across same-origin page changes. */
-body.admin-page > .site-header,
-body.dashboard-page > .site-header,
-body.marketplace-page > .site-header {
-    view-transition-name: eis-global-top-navigation;
+/* A departing page must not leave its old header visible while a navigation or
+   refresh is completing. pagehide also covers browser refresh and address-bar navigation. */
+html.eis-page-unloading body > .site-header,
+html.eis-page-unloading body > .global-admin-header,
+html.eis-page-unloading body .admin-topbar {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
 
-::view-transition-group(eis-global-top-navigation),
-::view-transition-image-pair(eis-global-top-navigation),
-::view-transition-old(eis-global-top-navigation),
-::view-transition-new(eis-global-top-navigation) {
-    animation-duration: 1ms !important;
-    animation-delay: 0s !important;
-}
-
-/* Avoid a separate whole-page fade; only the shared header is retained. */
-::view-transition-old(root),
-::view-transition-new(root) {
-    animation-duration: 1ms !important;
-    animation-delay: 0s !important;
-}
-
+/* Keep the live page header stable; no transforms or entrance animations. */
 body > .site-header,
 body > .global-admin-header {
     position: sticky !important;
@@ -34,7 +23,5 @@ body > .global-admin-header {
     transform: none !important;
     animation: none !important;
     transition: none !important;
-    visibility: visible !important;
-    opacity: 1 !important;
     backface-visibility: visible !important;
 }
