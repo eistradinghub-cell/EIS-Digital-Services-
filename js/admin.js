@@ -2532,8 +2532,21 @@ function renderReportServices(payments, applications) {
 }
 
 function renderReportRevenueChart(payments, days, startDate) {
-  const container = $("report-revenue-chart");
+  let container = $("report-revenue-chart");
   if (!container) return;
+
+  // A live deployment may still contain an obsolete IMG placeholder. IMG is a
+  // void element and cannot display the bar-chart nodes injected below. Normalize
+  // it to the DIV container expected by this renderer before writing any markup.
+  if (container.tagName === "IMG") {
+    const chartContainer = document.createElement("div");
+    chartContainer.id = container.id;
+    chartContainer.className = container.className;
+    chartContainer.setAttribute("role", "img");
+    chartContainer.setAttribute("aria-label", container.getAttribute("aria-label") || "Revenue trend chart");
+    container.replaceWith(chartContainer);
+    container = chartContainer;
+  }
   // Keep the chart self-contained: its core geometry and bar colors are inline so
   // a delayed/missing stylesheet cannot turn a valid report into an empty panel.
   container.style.cssText = "display:flex;align-items:flex-end;gap:9px;min-height:205px;min-width:100%;width:max-content;box-sizing:border-box;";
