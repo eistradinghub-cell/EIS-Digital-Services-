@@ -1,7 +1,29 @@
 /* Keep the EIS top navigation steady through page changes and browser refreshes.
    Navigation is intentionally sticky in normal document flow so it never covers content. */
 @view-transition {
-    navigation: none;
+    navigation: auto;
+}
+
+/* Keep the shared EIS navigation as one stationary element across same-origin page changes. */
+body.admin-page > .site-header,
+body.dashboard-page > .site-header,
+body.marketplace-page > .site-header {
+    view-transition-name: eis-global-top-navigation;
+}
+
+::view-transition-group(eis-global-top-navigation),
+::view-transition-image-pair(eis-global-top-navigation),
+::view-transition-old(eis-global-top-navigation),
+::view-transition-new(eis-global-top-navigation) {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+}
+
+/* Avoid a separate whole-page fade; only the shared header is retained. */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
 }
 
 body > .site-header,
