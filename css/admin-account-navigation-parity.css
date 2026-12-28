@@ -1,16 +1,16 @@
 /* Admin-account top navigation parity.
    Mirrors the existing Admin Page header geometry without changing customer navigation. */
 @media (min-width: 761px) {
-  body.dashboard-page.admin-account-navigation > .site-header,
-  body.marketplace-page.admin-account-navigation > .site-header {
+  html body.dashboard-page > .site-header,
+  html body.marketplace-page > .site-header {
     position: sticky !important;
     top: 0 !important;
     z-index: 3000 !important;
     width: 100% !important;
   }
 
-  body.dashboard-page.admin-account-navigation .nav-row,
-  body.marketplace-page.admin-account-navigation .nav-row {
+  html body.dashboard-page .nav-row,
+  html body.marketplace-page .nav-row {
     box-sizing: border-box !important;
     width: 100% !important;
     max-width: 1200px !important;
@@ -24,16 +24,16 @@
     gap: 10px 14px !important;
   }
 
-  body.dashboard-page.admin-account-navigation .brand,
-  body.marketplace-page.admin-account-navigation .brand {
+  html body.dashboard-page .brand,
+  html body.marketplace-page .brand {
     grid-column: 1 !important;
     grid-row: 1 !important;
     justify-self: start !important;
     min-width: 0 !important;
   }
 
-  body.dashboard-page.admin-account-navigation .header-actions,
-  body.marketplace-page.admin-account-navigation .header-actions {
+  html body.dashboard-page .header-actions,
+  html body.marketplace-page .header-actions {
     display: flex !important;
     grid-column: 2 !important;
     grid-row: 1 !important;
@@ -44,8 +44,8 @@
     margin: 0 !important;
   }
 
-  body.dashboard-page.admin-account-navigation .notification-area,
-  body.marketplace-page.admin-account-navigation .notification-area {
+  html body.dashboard-page .notification-area,
+  html body.marketplace-page .notification-area {
     position: relative !important;
     grid-column: auto !important;
     grid-row: auto !important;
@@ -53,8 +53,8 @@
     margin: 0 !important;
   }
 
-  body.dashboard-page.admin-account-navigation .nav-links,
-  body.marketplace-page.admin-account-navigation .nav-links {
+  html body.dashboard-page .nav-links,
+  html body.marketplace-page .nav-links {
     display: flex !important;
     grid-column: 3 !important;
     grid-row: 1 !important;
@@ -69,8 +69,8 @@
     padding: 0 !important;
   }
 
-  body.dashboard-page.admin-account-navigation .nav-links > .btn,
-  body.marketplace-page.admin-account-navigation .nav-links > .btn {
+  html body.dashboard-page .nav-links > .btn,
+  html body.marketplace-page .nav-links > .btn {
     display: inline-flex !important;
     flex: 0 1 auto !important;
     align-items: center !important;
