@@ -51,6 +51,10 @@ async function initializeAdminNavigation() {
         console.error("Admin navigation check failed:", error);
         adminButton.hidden = true;
         adminButton.classList.remove("is-admin-nav");
+        document.body.classList.remove("admin-account-navigation");
+    } finally {
+        // Reveal the header only after the role check has selected its final layout.
+        document.documentElement.classList.remove("eis-marketplace-role-pending");
     }
 }
 
