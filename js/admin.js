@@ -2457,6 +2457,29 @@ function formatReportDay(date) {
   return date.toLocaleDateString("en-NG", { day: "numeric", month: "short" });
 }
 
+function renderReportDonut(container, entries, total, ariaLabel) {
+  if (!container) return;
+  if (!total || !entries.length) {
+    container.innerHTML = '<div class="admin-report-empty">No data is available for this period.</div>';
+    return;
+  }
+  const radius = 48;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+  const segments = entries.map(entry => {
+    const fraction = Math.max(0, Number(entry.value) || 0) / total;
+    const length = fraction * circumference;
+    const segment = '<circle cx="60" cy="60" r="' + radius + '" fill="none" stroke="' + entry.color + '" stroke-width="13" stroke-dasharray="' + length.toFixed(2) + ' ' + (circumference - length).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" stroke-linecap="butt"><title>' + escapeHTML(entry.label) + ': ' + Number(entry.value).toLocaleString() + ' (' + Math.round(fraction * 100) + '%)</title></circle>';
+    offset += length;
+    return segment;
+  }).join("");
+  const legend = entries.map(entry => {
+    const percent = Math.round((Number(entry.value) / total) * 100);
+    return '<li class="admin-report-donut-legend-item"><span class="admin-report-donut-dot" style="--report-dot:' + entry.color + '"></span><span class="admin-report-donut-name">' + escapeHTML(entry.label) + '</span><strong>' + Number(entry.value).toLocaleString() + '</strong><small>' + percent + '%</small>' + (entry.detail ? '<em>' + escapeHTML(entry.detail) + '</em>' : '') + '</li>';
+  }).join("");
+  container.innerHTML = '<div class="admin-report-donut-layout"><div class="admin-report-donut-visual"><svg viewBox="0 0 120 120" role="img" aria-label="' + escapeHTML(ariaLabel) + '" focusable="false"><circle cx="60" cy="60" r="' + radius + '" fill="none" stroke="#edf2f0" stroke-width="13"/><g transform="rotate(-90 60 60)">' + segments + '</g></svg><div class="admin-report-donut-center"><strong>' + total.toLocaleString() + '</strong><span>Total</span></div></div><ul class="admin-report-donut-legend">' + legend + '</ul></div>';
+}
+
 function renderReportStatus(applications) {
   const container = $("report-application-status");
   if (!container) return;
@@ -2465,29 +2488,15 @@ function renderReportStatus(applications) {
     const key = normalizeStatus(item.status || "in_review");
     counts.set(key, (counts.get(key) || 0) + 1);
   });
-  const labels = {
-    in_review: "In review",
-    in_progress: "In progress",
-    completed: "Completed",
-    rejected: "Rejected"
-  };
-  const total = applications.length;
-  if (!total) {
-    showEmpty("report-application-status", "No applications were received during this period.");
-    return;
-  }
-  container.innerHTML = [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([status, count]) => {
-      const percent = Math.round((count / total) * 100);
-      return `
-        <div class="admin-report-status-row">
-          <div><strong>${escapeHTML(labels[status] || status.replace(/_/g, " "))}</strong><span>${count.toLocaleString()} · ${percent}%</span></div>
-          <div class="admin-report-track"><span style="width:${percent}%"></span></div>
-        </div>`;
-    }).join("");
+  const labels = { in_review: "In review", in_progress: "In progress", completed: "Completed", rejected: "Rejected" };
+  const colors = { completed: "#16857a", in_progress: "#4f83c7", in_review: "#d7a441", rejected: "#c66d70" };
+  const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([status, value]) => ({
+    label: labels[status] || status.replace(/_/g, " "),
+    value,
+    color: colors[status] || "#82918c"
+  }));
+  renderReportDonut(container, entries, applications.length, "Application status breakdown");
 }
-
 function renderReportPaymentStatus(payments) {
   const container = $("report-payment-status");
   if (!container) return;
@@ -2499,27 +2508,16 @@ function renderReportPaymentStatus(payments) {
     entry.amount += Number(payment.amount) || 0;
     groups.set(status, entry);
   });
-  if (!groups.size) {
-    showEmpty("report-payment-status", "No payment records were received during this period.");
-    return;
-  }
   const labels = { successful: "Successful", used: "Used", pending: "Pending", failed: "Failed" };
-  const total = payments.length;
-  container.innerHTML = [...groups.entries()]
-    .sort((a, b) => b[1].count - a[1].count)
-    .map(([status, value]) => {
-      const percent = Math.round((value.count / total) * 100);
-      return `
-        <div class="admin-report-status-row">
-          <div>
-            <strong>${escapeHTML(labels[status] || status.replace(/_/g, " "))}</strong>
-            <span>${value.count.toLocaleString()} · ${percent}% · ${escapeHTML(formatCurrency(value.amount))}</span>
-          </div>
-          <div class="admin-report-track"><span style="width:${percent}%"></span></div>
-        </div>`;
-    }).join("");
+  const colors = { successful: "#16857a", used: "#4f83c7", pending: "#d7a441", failed: "#c66d70" };
+  const entries = [...groups.entries()].sort((a, b) => b[1].count - a[1].count).map(([status, value]) => ({
+    label: labels[status] || status.replace(/_/g, " "),
+    value: value.count,
+    detail: formatCurrency(value.amount),
+    color: colors[status] || "#82918c"
+  }));
+  renderReportDonut(container, entries, payments.length, "Payment status breakdown");
 }
-
 function renderReportServices(payments, applications) {
   const container = $("report-service-performance");
   if (!container) return;
@@ -2543,16 +2541,19 @@ function renderReportServices(payments, applications) {
     return;
   }
   const maxRevenue = Math.max(...rows.map(row => row.revenue), 1);
-  container.innerHTML = rows.map(row => {
+  container.innerHTML = rows.map((row, index) => {
     const width = Math.max(2, Math.round((row.revenue / maxRevenue) * 100));
     return `
-      <div class="admin-report-service-row">
-        <div class="admin-report-service-top">
-          <strong>${escapeHTML(row.name)}</strong>
-          <b>${escapeHTML(formatCurrency(row.revenue))}</b>
+      <div class="admin-report-service-row admin-report-ranked-row">
+        <span class="admin-report-rank">${index + 1}</span>
+        <div class="admin-report-ranked-content">
+          <div class="admin-report-service-top">
+            <strong>${escapeHTML(row.name)}</strong>
+            <b>${escapeHTML(formatCurrency(row.revenue))}</b>
+          </div>
+          <div class="admin-report-track"><span style="width:${width}%"></span></div>
+          <small>${row.paidCount.toLocaleString()} paid · ${row.applications.toLocaleString()} applications</small>
         </div>
-        <div class="admin-report-track"><span style="width:${width}%"></span></div>
-        <small>${row.paidCount.toLocaleString()} paid · ${row.applications.toLocaleString()} applications</small>
       </div>`;
   }).join("");
 }
@@ -2690,92 +2691,103 @@ function exportReportsCsv() {
 }
 
 function renderReportRevenueChart(payments, days, startDate) {
-  let container = $("report-revenue-chart");
+  const container = $("report-revenue-chart");
   if (!container) return;
 
-  // Normalize stale production markup: IMG is a void element and cannot contain
-  // chart nodes. Keep the original id and accessible name when replacing it.
-  if (container.tagName === "IMG") {
-    const chartContainer = document.createElement("div");
-    chartContainer.id = container.id;
-    chartContainer.className = container.className;
-    chartContainer.setAttribute("role", "img");
-    chartContainer.setAttribute("aria-label", container.getAttribute("aria-label") || "Revenue trend chart");
-    container.replaceWith(chartContainer);
-    container = chartContainer;
-  }
-
-  const buckets = new Map();
   const today = new Date();
   const firstDay = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-  const totalDays = Math.max(1, Math.ceil((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - firstDay) / 86400000) + 1);
-  for (let i = 0; i < totalDays; i += 1) {
-    const date = new Date(firstDay);
-    date.setDate(firstDay.getDate() + i);
-    const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
-    buckets.set(key, { date, revenue: 0 });
+  const rowsByKey = new Map();
+  const bucketMode = days === 365 ? "month" : days === 90 ? "week" : "day";
+
+  if (bucketMode === "month") {
+    const cursor = new Date(firstDay.getFullYear(), firstDay.getMonth(), 1);
+    while (cursor <= today) {
+      const key = cursor.getFullYear() + "-" + String(cursor.getMonth() + 1).padStart(2, "0");
+      rowsByKey.set(key, { date: new Date(cursor), label: cursor.toLocaleDateString("en-NG", { month: "short", year: "2-digit" }), revenue: 0 });
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+  } else if (bucketMode === "week") {
+    const totalWeeks = Math.max(1, Math.ceil((today - firstDay) / (7 * 86400000)) + 1);
+    for (let i = 0; i < totalWeeks; i += 1) {
+      const date = new Date(firstDay);
+      date.setDate(firstDay.getDate() + i * 7);
+      rowsByKey.set(String(i), { date, label: formatReportDay(date), revenue: 0 });
+    }
+  } else {
+    const totalDays = Math.max(1, Math.ceil((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - firstDay) / 86400000) + 1);
+    for (let i = 0; i < totalDays; i += 1) {
+      const date = new Date(firstDay);
+      date.setDate(firstDay.getDate() + i);
+      const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+      rowsByKey.set(key, { date, label: formatReportDay(date), revenue: 0 });
+    }
   }
 
   const paidPayments = payments.filter(payment => REPORT_PAID_STATUSES.has(normalizeStatus(payment.status)));
   paidPayments.forEach(payment => {
     const date = new Date(payment.created_at);
     if (Number.isNaN(date.getTime())) return;
-    const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
-    if (buckets.has(key)) buckets.get(key).revenue += Number(payment.amount) || 0;
+    let key;
+    if (bucketMode === "month") {
+      key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+    } else if (bucketMode === "week") {
+      key = String(Math.floor((new Date(date.getFullYear(), date.getMonth(), date.getDate()) - firstDay) / (7 * 86400000)));
+    } else {
+      key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+    }
+    const bucket = rowsByKey.get(key);
+    if (bucket) bucket.revenue += Number(payment.amount) || 0;
   });
 
   if (!paidPayments.length) {
-    container.style.cssText = "display:block;width:100%;min-width:0;min-height:170px;box-sizing:border-box;";
+    container.style.cssText = "display:block;width:100%;min-width:0;min-height:190px;box-sizing:border-box;";
     container.innerHTML = '<div class="admin-report-empty">No verified revenue was recorded during this period.</div>';
     return;
   }
 
-  const rows = [...buckets.values()];
+  const rows = [...rowsByKey.values()];
+  const chartWidth = 760;
+  const chartHeight = 270;
+  const left = 68, right = 22, top = 24, bottom = 48;
+  const plotWidth = chartWidth - left - right;
+  const plotHeight = chartHeight - top - bottom;
   const maxRevenue = Math.max(...rows.map(row => row.revenue), 1);
-  const columnWidth = 30;
-  const chartWidth = Math.max(630, rows.length * columnWidth + 24);
-  const chartHeight = 220;
-  const baseline = 166;
-  const plotHeight = 112;
-  const grid = [0, 0.25, 0.5, 0.75, 1].map(ratio => {
-    const y = baseline - ratio * plotHeight;
-    return '<line x1="12" y1="' + y + '" x2="' + (chartWidth - 8) + '" y2="' + y + '" stroke="#e7edf2" stroke-width="1"/>';
+  const scaleMax = maxRevenue * 1.12;
+  const x = index => left + (rows.length <= 1 ? plotWidth / 2 : (index / (rows.length - 1)) * plotWidth);
+  const y = value => top + plotHeight - (value / scaleMax) * plotHeight;
+  const compactCurrency = value => {
+    if (value >= 1000000) return "₦" + (value / 1000000).toFixed(value >= 10000000 ? 0 : 1) + "m";
+    if (value >= 1000) return "₦" + (value / 1000).toFixed(value >= 100000 ? 0 : 1) + "k";
+    return "₦" + Math.round(value).toLocaleString("en-NG");
+  };
+  const grid = [0, .25, .5, .75, 1].map(ratio => {
+    const value = scaleMax * ratio;
+    const yy = y(value);
+    return '<g><line x1="' + left + '" y1="' + yy + '" x2="' + (chartWidth - right) + '" y2="' + yy + '" stroke="#e9efed" stroke-width="1"/><text x="' + (left - 10) + '" y="' + (yy + 3.5) + '" text-anchor="end" fill="#8a9994" font-size="10">' + compactCurrency(value) + '</text></g>';
   }).join("");
-
-  const bars = rows.map((row, index) => {
-    const center = 12 + index * columnWidth + columnWidth / 2;
-    const rawHeight = row.revenue > 0 ? Math.max(5, (row.revenue / maxRevenue) * plotHeight) : 2;
-    const barHeight = Math.round(rawHeight * 10) / 10;
-    const x = center - 8;
-    const y = baseline - barHeight;
-    const dayLabel = escapeHTML(formatReportDay(row.date));
-    const amountLabel = escapeHTML(formatCurrency(row.revenue));
-    const value = row.revenue > 0
-      ? '<text x="' + center + '" y="' + Math.max(12, y - 7) + '" text-anchor="middle" fill="#526477" font-size="9" font-weight="600">' + amountLabel + '</text>'
-      : "";
-    return '<g><title>' + dayLabel + ': ' + amountLabel + '</title>' +
-      '<rect x="' + x + '" y="' + y + '" width="16" height="' + barHeight + '" rx="3" ry="3" fill="#16857a"/>' +
-      value +
-      '<text x="' + center + '" y="190" text-anchor="middle" fill="#8290a3" font-size="9">' + dayLabel + '</text></g>';
+  const points = rows.map((row, index) => ({ x: x(index), y: y(row.revenue), row }));
+  const linePath = points.map((point, index) => (index ? "L" : "M") + point.x.toFixed(2) + " " + point.y.toFixed(2)).join(" ");
+  const areaPath = linePath + " L " + points[points.length - 1].x.toFixed(2) + " " + (top + plotHeight) + " L " + points[0].x.toFixed(2) + " " + (top + plotHeight) + " Z";
+  const labelsEvery = rows.length > 14 ? Math.ceil(rows.length / 7) : 1;
+  const xLabels = points.map((point, index) => {
+    if (index % labelsEvery !== 0 && index !== points.length - 1) return "";
+    return '<text x="' + point.x + '" y="' + (chartHeight - 17) + '" text-anchor="middle" fill="#87958f" font-size="10">' + escapeHTML(point.row.label) + '</text>';
   }).join("");
-
-  // Put the scroll behavior on the wrapper, not on the chart itself. This keeps
-  // every SVG bar painted while allowing the full date range to scroll on phones.
+  const dots = points.map(point => '<circle cx="' + point.x + '" cy="' + point.y + '" r="3.6" fill="#fff" stroke="#16857a" stroke-width="2"><title>' + escapeHTML(point.row.label) + ': ' + escapeHTML(formatCurrency(point.row.revenue)) + '</title></circle>').join("");
+  const last = rows[rows.length - 1];
+  container.style.cssText = "display:block;width:100%;min-width:0;min-height:" + chartHeight + "px;box-sizing:border-box;overflow:hidden;";
   const wrapper = container.parentElement;
   if (wrapper) {
-    wrapper.style.overflowX = "auto";
+    wrapper.style.overflowX = "hidden";
     wrapper.style.overflowY = "hidden";
     wrapper.style.maxWidth = "100%";
     wrapper.style.width = "100%";
-    wrapper.style.boxSizing = "border-box";
   }
-  container.style.cssText = "display:block;width:100%;min-width:0;min-height:" + chartHeight + "px;box-sizing:border-box;overflow:visible;";
-  container.innerHTML =
-    '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Daily verified payment revenue" viewBox="0 0 ' + chartWidth + ' ' + chartHeight + '" width="' + chartWidth + '" height="' + chartHeight + '" style="display:block;width:' + chartWidth + 'px;height:' + chartHeight + 'px;max-width:none;overflow:visible">' +
-    grid + '<line x1="12" y1="' + baseline + '" x2="' + (chartWidth - 8) + '" y2="' + baseline + '" stroke="#cbd5df" stroke-width="1"/>' + bars +
-    '</svg>';
+  container.innerHTML = '<div class="admin-report-chart-summary"><span>Revenue collected</span><strong>' + escapeHTML(formatCurrency(paidPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0))) + '</strong><small>' + rows.length.toLocaleString() + (bucketMode === "month" ? ' monthly' : bucketMode === "week" ? ' weekly' : ' daily') + ' data points</small></div>' +
+    '<svg class="admin-report-line-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Verified payment revenue trend" viewBox="0 0 ' + chartWidth + ' ' + chartHeight + '" preserveAspectRatio="none">' +
+    '<defs><linearGradient id="reportRevenueArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#16857a" stop-opacity=".22"/><stop offset="100%" stop-color="#16857a" stop-opacity=".015"/></linearGradient></defs>' +
+    grid + '<path d="' + areaPath + '" fill="url(#reportRevenueArea)"/><path d="' + linePath + '" fill="none" stroke="#16857a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' + dots + xLabels + '</svg>';
 }
-
 async function loadReports() {
   const section = $("section-reports");
   if (!section) return;
