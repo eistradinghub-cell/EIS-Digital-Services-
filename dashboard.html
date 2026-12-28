@@ -11,7 +11,7 @@
 <title>Dashboard | EIS Digital Services</title>
 <link rel="stylesheet" href="css/styles.css?v=20">
 <link rel="stylesheet" href="css/shared-navigation.css?v=6">
-<link rel="stylesheet" href="css/dashboard-notifications.css?v=4">
+<link rel="stylesheet" href="css/dashboard-notifications.css?v=5">
 <link rel="stylesheet" href="css/customer-dashboard-refresh.css?v=26">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4183,16 +4183,7 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
   background:#fff4f2!important;border-color:#f3dfdc!important;color:#a33e3e!important;
 }
 .dashboard-page .header-actions{display:inline-flex!important;align-items:center!important;gap:8px!important;flex:0 0 auto!important;position:relative!important}
-.dashboard-page .notification-area{position:static!important;z-index:1200!important;margin:0!important;flex:0 0 auto!important}
-.dashboard-page .notification-button{
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  width:39px!important;height:39px!important;padding:0!important;
-  border:1px solid #e1e9e7!important;border-radius:9px!important;
-  background:#fff!important;color:#344e59!important;box-shadow:none!important;
-  transition:background .18s ease,border-color .18s ease,color .18s ease!important;
-}
-.dashboard-page .notification-button:hover{background:#f2f8f6!important;border-color:#c8dfd8!important;color:#168477!important}
-.dashboard-page .notification-button svg{width:19px!important;height:19px!important}
+.dashboard-page .notification-area{position:static!important;z-index:4200!important;margin:0!important;flex:0 0 auto!important}
 .dashboard-page .account-settings-button{
   display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
   min-height:39px!important;padding:0 11px!important;border:1px solid #e1e9e7!important;
@@ -4203,9 +4194,6 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
 }
 .dashboard-page .account-settings-button svg{width:17px!important;height:17px!important;flex:0 0 auto!important}
 .dashboard-page .account-settings-button:hover{background:#f2f8f6!important;border-color:#c8dfd8!important;color:#116b61!important}
-.dashboard-page .notification-dropdown{position:absolute!important;top:calc(100% + 12px)!important;right:0!important;left:auto!important;width:min(410px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;box-sizing:border-box!important;border:1px solid #e1e9e7!important;border-radius:13px!important;box-shadow:0 16px 38px rgba(20,39,78,.14)!important}
-.dashboard-page .notification-dropdown h3{color:#fff!important}
-.dashboard-page .notification-item strong{color:#14274e!important}
 .dashboard-page .nav-links .btn:focus-visible,
 .dashboard-page .nav-links #nav-logout:focus-visible,
 .dashboard-page .notification-button:focus-visible,
@@ -4233,7 +4221,6 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
     grid-column:2!important;grid-row:1!important;justify-self:end!important;
     display:inline-flex!important;align-items:center!important;gap:7px!important;
   }
-  .dashboard-page .notification-button{width:37px!important;height:37px!important;border-radius:9px!important}
   .dashboard-page .account-settings-button{
     width:37px!important;min-width:37px!important;height:37px!important;min-height:37px!important;
     padding:0!important;border-radius:9px!important;
@@ -4263,14 +4250,12 @@ body.customer-category-active #pay-section[hidden]{display:none!important}
   .dashboard-page .nav-links:has(#nav-admin.is-admin-nav){grid-template-columns:repeat(4,minmax(0,1fr))!important}
   .dashboard-page .nav-links:has(#nav-admin.is-admin-nav) .btn,
   .dashboard-page .nav-links:has(#nav-admin.is-admin-nav) #nav-logout{font-size:10.5px!important;padding-left:2px!important;padding-right:2px!important}
-  .dashboard-page .notification-dropdown{position:fixed!important;top:calc(env(safe-area-inset-top, 0px) + 104px)!important;right:12px!important;left:12px!important;width:auto!important;max-width:none!important}
 }
 @media(max-width:370px){
   .dashboard-page .nav-row{padding-left:9px!important;padding-right:9px!important;gap:7px 8px!important}
   .dashboard-page .nav-links{gap:5px!important}
   .dashboard-page .nav-links .btn,.dashboard-page .nav-links #nav-logout{font-size:10.5px!important;min-height:36px!important}
-  .dashboard-page .notification-button,.dashboard-page .account-settings-button{width:35px!important;min-width:35px!important;height:35px!important;min-height:35px!important}
-  .dashboard-page .notification-dropdown{top:calc(env(safe-area-inset-top, 0px) + 104px)!important;right:12px!important;left:12px!important;width:auto!important;max-width:none!important}
+  .dashboard-page .account-settings-button{width:35px!important;min-width:35px!important;height:35px!important;min-height:35px!important}
 }
 @media(prefers-reduced-motion:reduce){
   .dashboard-page .nav-links .btn,.dashboard-page .nav-links #nav-logout,
