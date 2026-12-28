@@ -1,121 +1,129 @@
-/* EIS CUSTOMER NOTIFICATIONS — RESTORED COMPACT BRAND DESIGN
-   Single source of truth. Presentation only; notification behaviour is unchanged. */
-.dashboard-page .notification-area{position:static!important;z-index:4200!important;flex:0 0 auto!important}
-.dashboard-page .notification-button{
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  width:42px!important;height:42px!important;padding:0!important;
-  border:1px solid #cfe4dc!important;border-radius:11px!important;
-  background:#eef7f4!important;color:#16857a!important;
-  box-shadow:0 2px 7px rgba(20,39,78,.045)!important;
-  transition:background .18s ease,border-color .18s ease,color .18s ease!important;
+/* EIS CUSTOMER NOTIFICATIONS — original full-size navy, white and teal design.
+   Restored from the pre-compact Git history; notification data/actions are unchanged. */
+.dashboard-page .header-actions .notification-area{
+  position:relative!important;z-index:4200!important;flex:0 0 auto!important;
 }
-.dashboard-page .notification-button:hover,.dashboard-page .notification-button:focus-visible{
-  background:#e1f1eb!important;border-color:#a9d2c8!important;color:#116b61!important;
-}
-.dashboard-page .notification-button svg{width:19px!important;height:19px!important}
-.dashboard-page .notification-count{
-  position:absolute!important;top:-5px!important;right:-5px!important;
+.dashboard-page .header-actions .notification-area .notification-button{
+  width:44px!important;height:44px!important;min-width:44px!important;
   display:flex!important;align-items:center!important;justify-content:center!important;
-  min-width:18px!important;height:18px!important;padding:0 4px!important;
+  padding:0!important;border:1px solid #e1e8eb!important;border-radius:12px!important;
+  background:#fff!important;color:#142d4e!important;
+  box-shadow:0 2px 8px rgba(20,45,78,.05)!important;
+  transition:background .2s ease,border-color .2s ease,color .2s ease!important;
+}
+.dashboard-page .header-actions .notification-area .notification-button:hover,
+.dashboard-page .header-actions .notification-area .notification-button:focus-visible{
+  color:#168477!important;background:#f2f8f6!important;border-color:#bfdcd5!important;
+}
+.dashboard-page .notification-button svg{width:20px!important;height:20px!important}
+.dashboard-page .header-actions .notification-area .notification-count{
+  position:absolute!important;top:-5px!important;right:-5px!important;
+  min-width:19px!important;height:19px!important;padding:0 5px!important;
+  display:none;align-items:center!important;justify-content:center!important;
   border:2px solid #fff!important;border-radius:20px!important;
-  background:#c94d52!important;color:#fff!important;font-size:9px!important;font-weight:700!important;
+  background:#d94b55!important;color:#fff!important;font-size:10px!important;font-weight:800!important;
 }
-.dashboard-page .notification-dropdown{
-  position:absolute!important;top:calc(100% + 10px)!important;right:0!important;left:auto!important;
+.dashboard-page .header-actions .notification-area .notification-dropdown{
+  position:absolute!important;top:calc(100% + 12px)!important;right:0!important;left:auto!important;
   z-index:4300!important;box-sizing:border-box!important;
-  display:none;width:min(340px,calc(100vw - 28px))!important;
-  max-width:calc(100vw - 28px)!important;max-height:min(420px,calc(100dvh - 105px))!important;
+  display:none;width:410px!important;max-width:calc(100vw - 26px)!important;
+  max-height:min(470px,calc(100dvh - 95px))!important;
   margin:0!important;padding:0!important;overflow-x:hidden!important;overflow-y:auto!important;
-  border:1px solid #cbded7!important;border-radius:12px!important;
-  background:#f3f8f6!important;
-  box-shadow:0 16px 38px rgba(20,39,78,.16),0 3px 10px rgba(22,133,122,.08)!important;
-  scrollbar-width:thin!important;scrollbar-color:#cbd9d5 transparent!important;
+  border:1px solid #e1e8eb!important;border-radius:16px!important;
+  background:#fff!important;
+  box-shadow:0 18px 45px rgba(20,45,78,.13),0 3px 10px rgba(20,45,78,.04)!important;
+  scrollbar-width:thin!important;scrollbar-color:#c8d8d8 transparent!important;
 }
-.dashboard-page .notification-dropdown.open{
-  display:block!important;animation:eisRestoredNoticeIn .16s ease-out!important;
+.dashboard-page .header-actions .notification-area .notification-dropdown.open{
+  display:block!important;animation:eisNotificationOpen .18s ease-out!important;
 }
-@keyframes eisRestoredNoticeIn{
-  from{opacity:0;transform:translateY(-5px)}
+@keyframes eisNotificationOpen{
+  from{opacity:0;transform:translateY(-6px)}
   to{opacity:1;transform:translateY(0)}
 }
-.dashboard-page .notification-dropdown h3{
-  position:sticky!important;top:0!important;z-index:2!important;
-  display:flex!important;align-items:center!important;justify-content:space-between!important;
-  box-sizing:border-box!important;min-height:49px!important;margin:0!important;padding:0 14px!important;
-  border:0!important;border-radius:11px 11px 0 0!important;
-  background:linear-gradient(110deg,#14274e 0%,#174c59 58%,#16857a 100%)!important;
-  color:#fff!important;font-size:14px!important;font-weight:650!important;letter-spacing:-.1px!important;
+.dashboard-page .header-actions .notification-area .notification-dropdown h3{
+  position:sticky!important;top:0!important;z-index:5!important;
+  display:flex!important;align-items:center!important;
+  box-sizing:border-box!important;min-height:64px!important;
+  margin:0!important;padding:18px 20px!important;
+  border:0!important;border-bottom:1px solid #edf1f2!important;
+  border-radius:15px 15px 0 0!important;background:#fff!important;
+  color:#142d4e!important;font-size:18px!important;font-weight:750!important;
+  line-height:1.3!important;letter-spacing:-.35px!important;
 }
-.dashboard-page #notifications-list{
-  display:flex!important;flex-direction:column!important;gap:7px!important;
-  box-sizing:border-box!important;margin:0!important;padding:9px!important;
-  background:#edf5f2!important;
+.dashboard-page .header-actions .notification-area #notifications-list{
+  display:flex!important;flex-direction:column!important;gap:9px!important;
+  box-sizing:border-box!important;margin:0!important;padding:13px!important;
+  background:#f8fafa!important;
 }
-.dashboard-page .notification-item{
+.dashboard-page .header-actions .notification-area .notification-item{
   position:relative!important;display:block!important;box-sizing:border-box!important;
-  width:100%!important;min-width:0!important;margin:0!important;padding:10px 11px 9px 12px!important;
-  border:1px solid #dce9e4!important;border-left:2px solid #b8d5ca!important;
-  border-radius:8px!important;background:#fff!important;
-  box-shadow:0 1px 3px rgba(20,39,78,.025)!important;
+  width:100%!important;min-width:0!important;margin:0!important;padding:14px 15px!important;
+  border:1px solid #e7edef!important;border-left:3px solid #168477!important;
+  border-radius:10px!important;background:#fff!important;
+  box-shadow:0 2px 5px rgba(20,45,78,.025)!important;
   overflow-wrap:anywhere!important;
-  transition:border-color .16s ease,background .16s ease,box-shadow .16s ease!important;
+  transition:background .2s ease,border-color .2s ease,box-shadow .2s ease!important;
 }
-.dashboard-page .notification-item.is-unread{
-  border-color:#c6e1d6!important;border-left:3px solid #16857a!important;background:#e7f4ef!important;
+.dashboard-page .header-actions .notification-area .notification-item.is-unread{
+  border-left-color:#168477!important;background:#f4faf7!important;
 }
-.dashboard-page .notification-item.is-unread:after{
-  content:"";position:absolute;top:12px;right:11px;width:6px;height:6px;
-  border-radius:50%;background:#16857a;
+.dashboard-page .header-actions .notification-area .notification-item:hover{
+  background:#f4f9f7!important;border-color:#d5e7e1!important;
+  border-left-color:#116b61!important;box-shadow:0 4px 12px rgba(20,45,78,.05)!important;
 }
-.dashboard-page .notification-item:hover{
-  border-color:#bcd9ce!important;background:#f1f8f5!important;
-  box-shadow:0 4px 12px rgba(20,39,78,.045)!important;
+.dashboard-page .header-actions .notification-area .notification-item strong{
+  display:block!important;margin:0 0 6px!important;color:#142d4e!important;
+  font-size:14px!important;font-weight:750!important;line-height:1.45!important;
+  letter-spacing:0!important;overflow-wrap:anywhere!important;
 }
-.dashboard-page .notification-item strong{
-  display:block!important;margin:0 15px 4px 0!important;
-  color:#14274e!important;font-size:12px!important;font-weight:650!important;
-  line-height:1.4!important;letter-spacing:0!important;overflow-wrap:anywhere!important;
+.dashboard-page .header-actions .notification-area .notification-item p{
+  display:block!important;margin:0!important;color:#657481!important;
+  font-size:13px!important;font-weight:400!important;line-height:1.6!important;
+  overflow-wrap:anywhere!important;
 }
-.dashboard-page .notification-item.is-unread strong{color:#123f4a!important}
-.dashboard-page .notification-item p{
-  display:block!important;margin:0!important;color:#64737a!important;
-  font-size:11px!important;font-weight:400!important;line-height:1.5!important;overflow-wrap:anywhere!important;
+.dashboard-page .header-actions .notification-area .notification-item time{
+  display:block!important;margin-top:9px!important;color:#89969f!important;
+  font-size:11px!important;font-weight:600!important;line-height:1.4!important;
 }
-.dashboard-page .notification-item time{
-  display:block!important;margin-top:6px!important;color:#718b82!important;
-  font-size:9px!important;font-weight:500!important;line-height:1.4!important;
+.dashboard-page .header-actions .notification-area #notifications-list>p{
+  display:block!important;box-sizing:border-box!important;margin:0!important;padding:28px 15px!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  color:#788791!important;font-size:13px!important;line-height:1.7!important;text-align:center!important;
 }
-.dashboard-page #notifications-list>p{
-  box-sizing:border-box!important;margin:0!important;padding:20px 12px!important;
-  border:1px dashed #dce7e3!important;border-radius:9px!important;
-  background:#fff!important;color:#75847f!important;font-size:11px!important;
-  line-height:1.7!important;text-align:center!important;
-}
-.dashboard-page .notification-dropdown::-webkit-scrollbar{width:5px}
-.dashboard-page .notification-dropdown::-webkit-scrollbar-thumb{border-radius:8px;background:#cbd9d5}
-.dashboard-page .notification-dropdown::-webkit-scrollbar-track{background:transparent}
+.dashboard-page .header-actions .notification-area .notification-dropdown::-webkit-scrollbar{width:5px}
+.dashboard-page .header-actions .notification-area .notification-dropdown::-webkit-scrollbar-thumb{background:#c8d8d8;border-radius:10px}
+.dashboard-page .header-actions .notification-area .notification-dropdown::-webkit-scrollbar-track{background:transparent}
 @media(max-width:700px){
-  .dashboard-page .notification-dropdown{
+  .dashboard-page .header-actions .notification-area .notification-dropdown{
     position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 104px)!important;
     right:12px!important;left:12px!important;width:auto!important;max-width:none!important;
-    max-height:min(410px,calc(100dvh - 120px))!important;border-radius:12px!important;
+    max-height:min(470px,calc(100dvh - 120px))!important;border-radius:14px!important;
   }
-  .dashboard-page .notification-dropdown h3{
-    min-height:46px!important;padding:0 13px!important;font-size:13px!important;
+  .dashboard-page .header-actions .notification-area .notification-dropdown h3{
+    min-height:57px!important;padding:15px 17px!important;font-size:17px!important;
   }
-  .dashboard-page #notifications-list{gap:6px!important;padding:8px!important}
-  .dashboard-page .notification-item{padding:9px 10px 8px 11px!important}
-  .dashboard-page .notification-item strong{font-size:11.5px!important}
-  .dashboard-page .notification-item p{font-size:10.5px!important;line-height:1.5!important}
-  .dashboard-page .notification-item time{margin-top:5px!important;font-size:8.5px!important}
+  .dashboard-page .header-actions .notification-area #notifications-list{gap:8px!important;padding:10px!important}
+  .dashboard-page .header-actions .notification-area .notification-item{
+    padding:13px 12px!important;border-radius:9px!important;
+  }
+  .dashboard-page .header-actions .notification-area .notification-item strong{font-size:13px!important}
+  .dashboard-page .header-actions .notification-area .notification-item p{
+    font-size:12px!important;line-height:1.6!important;
+  }
+  .dashboard-page .header-actions .notification-area .notification-item time{
+    margin-top:8px!important;font-size:10px!important;
+  }
 }
 @media(max-width:370px){
-  .dashboard-page .notification-dropdown{
-    top:calc(env(safe-area-inset-top,0px) + 104px)!important;
-    right:10px!important;left:10px!important;
+  .dashboard-page .header-actions .notification-area .notification-dropdown{
+    right:10px!important;left:10px!important;top:calc(env(safe-area-inset-top,0px) + 104px)!important;
   }
+  .dashboard-page .header-actions .notification-area #notifications-list{padding:8px!important}
+  .dashboard-page .header-actions .notification-area .notification-item{padding:11px!important}
 }
 @media(prefers-reduced-motion:reduce){
-  .dashboard-page .notification-dropdown.open{animation:none!important}
-  .dashboard-page .notification-button,.dashboard-page .notification-item{transition:none!important}
+  .dashboard-page .header-actions .notification-area .notification-dropdown.open{animation:none!important}
+  .dashboard-page .header-actions .notification-area .notification-button,
+  .dashboard-page .header-actions .notification-area .notification-item{transition:none!important}
 }
