@@ -635,11 +635,43 @@ Deno.serve(async(req:Request)=>{
       }
     }
 
+    // NIN Phone Verification is a synchronous endpoint with no documented
+    // status-check route. Persist the merchant reference before the provider
+    // call so a timeout can still be reconciled with Arewa Smart support.
+    if(config.kind==="nin_retrieval") {
+      const merchantReference="EIS-"+requestId;
+      try {
+        const savedReference=await rest(
+          "wallet_verification_requests?id=eq."+encodeURIComponent(requestId),
+          serviceKey,
+          "PATCH",
+          {
+            provider_reference:merchantReference,
+            provider_transaction_ref:merchantReference,
+            provider_name:"Arewa Smart",
+            last_provider_status:"nin_phone_submitting",
+            progress_message:"EIS is submitting the registered phone number for NIN retrieval. If the provider response is delayed, this request will remain available for reconciliation.",
+            updated_at:new Date().toISOString()
+          }
+        );
+        if(!savedReference.ok) throw new Error("Could not save the NIN phone merchant reference.");
+        reference=merchantReference;
+      } catch {
+        try {
+          await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"nin_phone_reference_not_saved"},serviceKey);
+          return reply({success:false,refunded:true,status:"failed",error:"EIS could not safely save the NIN retrieval reference. Your EIS wallet charge was reversed; please contact support before trying again."},503,origin);
+        } catch {
+          await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+          return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"EIS could not confirm the NIN retrieval reference. Your request is held safely for support reconciliation; do not submit again."},202,origin);
+        }
+      }
+    }
+
     let providerBody:any;
     if(config.slip) providerBody={field_code:config.code,reference,[config.providerInput]:value};
     else if(config.plainBody) providerBody={[config.providerInput]:value};
     else if(config.fieldCode) providerBody={field_code:config.code,[config.providerInput]:value,description:"EIS customer request EIS-"+requestId};
-    else providerBody={[config.providerInput]:value,ref:"EIS-"+requestId};
+    else providerBody={[config.providerInput]:value,ref:reference||"EIS-"+requestId};
     let upstream:any;
     let verificationPayload:any=null;
     if(config.slip && ["nin_slip","bvn_slip"].includes(config.kind)) {
