@@ -403,12 +403,16 @@ function showView(view) {
 
 function updateNavigation(session) {
 
+    const authenticated = Boolean(session);
+
     if (navAuth) {
-        navAuth.style.display = session ? 'none' : 'flex';
+        navAuth.style.display = authenticated ? 'none' : 'flex';
+        navAuth.setAttribute('aria-hidden', String(authenticated));
     }
 
     if (navUser) {
-        navUser.style.display = session ? 'flex' : 'none';
+        navUser.style.display = authenticated ? 'flex' : 'none';
+        navUser.setAttribute('aria-hidden', String(!authenticated));
     }
 }
 
