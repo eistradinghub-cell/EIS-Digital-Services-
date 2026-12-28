@@ -2,6 +2,13 @@
 <html lang="en">
 <head>
 <script>document.documentElement.classList.add("eis-dashboard-role-pending");</script>
+<style id="eis-dashboard-navigation-role-gate">
+/* Do not paint the default navigation while Supabase is resolving the account role.
+   The header is revealed only after the correct admin/customer layout is ready. */
+html.eis-dashboard-role-pending body.dashboard-page > .site-header {
+  visibility: hidden !important;
+}
+</style>
 <link rel="stylesheet" href="css/page-transitions.css?v=2">
 <script src="js/page-transitions.js?v=1" defer></script>
 <meta charset="UTF-8">
