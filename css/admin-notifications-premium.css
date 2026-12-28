@@ -190,3 +190,46 @@ body.admin-page .global-admin-notice-item time {
     transition: none !important;
   }
 }
+
+/* Keep the notification card title fixed while only its message list scrolls.
+   The dropdown itself must never become the scrolling surface. */
+body.admin-page .global-admin-notice-dropdown {
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+body.admin-page .global-admin-notice-dropdown.open {
+  display: flex !important;
+}
+
+body.admin-page .global-admin-notice-dropdown > h3 {
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  z-index: 2 !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  background: #fff !important;
+  box-shadow: 0 1px 0 rgba(20,39,78,.035) !important;
+}
+
+body.admin-page #global-admin-notice-list {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd9d5 transparent;
+}
+
+@media (max-width: 760px) {
+  body.admin-page .global-admin-notice-dropdown {
+    max-height: min(440px, calc(100dvh - 112px)) !important;
+  }
+}
