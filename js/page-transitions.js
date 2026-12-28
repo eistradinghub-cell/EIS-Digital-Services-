@@ -25,6 +25,16 @@
     const page = destination.pathname.split("/").pop().toLowerCase();
     if (!["dashboard.html", "marketplace.html", "admin.html"].includes(page)) return;
 
+    /* The Admin page has a second, legacy toolbar below the shared header.
+       Remove that outgoing-page-only toolbar immediately when leaving Admin,
+       so it cannot remain visible while Dashboard or Marketplace is loading. */
+    if (document.body.classList.contains("admin-page") && page !== "admin.html") {
+      const adminToolbar = document.querySelector("body > .admin-topbar");
+      if (adminToolbar) {
+        adminToolbar.style.setProperty("display", "none", "important");
+      }
+    }
+
     const header = document.querySelector("body > .site-header");
     if (!header) return;
 
