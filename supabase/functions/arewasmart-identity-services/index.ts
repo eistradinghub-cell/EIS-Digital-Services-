@@ -513,7 +513,7 @@ Deno.serve(async(req:Request)=>{
               p_request_id:row.id,
               p_provider_reference:String(row.provider_reference),
               p_provider_cost:providerCost,
-              p_safe_result:{provider:"Arewa Smart",service_name:service.name,status:"completed",result_data_path:row.result_data_path,has_pdf:true,slip_generated_by:"EIS"}
+              p_safe_result:{provider:"Arewa Smart",service_name:service.name,status:"completed",result_saved:true,result_data_path:row.result_data_path,has_pdf:true,slip_generated_by:"EIS"}
             },serviceKey);
             if(settled) return reply({success:true,verified:true,status:"succeeded",request_id:row.id,wallet_charged:row.wallet_charged!==false,progress_message:"Your NIN verification and PDF are ready.",result_data_path:row.result_data_path,result_storage_path:row.result_storage_path,result_filename:row.result_filename||"EIS-NIN-verification-slip.pdf",result_mime_type:"application/pdf",data:savedData},200,origin);
           } catch { /* Keep the request pending; the customer can safely check again. */ }
@@ -552,7 +552,7 @@ Deno.serve(async(req:Request)=>{
           p_request_id:row.id,
           p_provider_reference:String(d.reference||row.provider_reference),
           p_provider_cost:cost,
-          p_safe_result:{provider:"Arewa Smart",service_name:service.name,status:"completed",result_data_path:stored.dataPath,has_pdf:Boolean(stored.pdfPath)}
+          p_safe_result:{provider:"Arewa Smart",service_name:service.name,status:"completed",result_saved:true,result_data_path:stored.dataPath,has_pdf:Boolean(stored.pdfPath)}
         },serviceKey);
         if(!settled) return reply({success:true,pending:true,status:"unknown",message:"The provider result is saved. Wallet reconciliation is still processing; do not submit again."},202,origin);
         return reply({success:true,verified:true,status:"succeeded",data:safeData,result_data_path:stored.dataPath,result_storage_path:stored.pdfPath,result_filename:stored.filename},200,origin);
@@ -899,6 +899,7 @@ Deno.serve(async(req:Request)=>{
       p_safe_result:{
         provider:"Arewa Smart",service_name:service.name,service_type:config.kind,
         verification_confirmed:Boolean(verificationPayload),
+         result_saved:true,
         slip_generated_by:isEisGeneratedNinSlip?"EIS":"provider",
         result_data_path:stored.dataPath,
         has_pdf:Boolean(stored.pdfPath)
