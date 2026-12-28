@@ -480,8 +480,13 @@
 <style id="eis-admin-original-notifications">
 /* Restore the original Admin notification panel layout and interactions.
    Scoped to Admin so customer notification styling remains untouched. */
-body.admin-page .global-admin-notice-area {
+/* The dropdown belongs to the complete account-actions group, not the bell
+   itself. This keeps its right edge aligned with the header's safe page gutter. */
+body.admin-page .header-actions {
   position: relative !important;
+}
+body.admin-page .global-admin-notice-area {
+  position: static !important;
   justify-self: end !important;
   z-index: 4500 !important;
 }
@@ -525,7 +530,7 @@ body.admin-page .global-admin-notice-count {
 }
 body.admin-page .global-admin-notice-dropdown {
   position: absolute !important;
-  top: 50px !important;
+  top: calc(100% + 8px) !important;
   right: 0 !important;
   z-index: 4600 !important;
   box-sizing: border-box !important;
