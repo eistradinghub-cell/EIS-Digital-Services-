@@ -4125,6 +4125,10 @@ async function initializeDashboard() {
 
     if (!authenticated) return;
 
+    // Resolve the account role before the header is painted. This is a lightweight
+    // profile-only request and does not start protected dashboard data loading.
+    const profileLoad = loadUserProfile();
+
     // Do not initialize or fetch customer dashboard data until the mandatory PIN gate is passed.
     const pinUnlocked = await initializeCustomerPinLock(currentUser);
     if (!pinUnlocked) return;
@@ -4248,7 +4252,6 @@ async function initializeDashboard() {
     // payment history and notifications even began loading. That serialized
     // startup made several dashboard sections appear empty for longer than
     // necessary, even though their data does not depend on the profile.
-    const profileLoad = loadUserProfile();
     setupWallet();
 
     const servicesLoad = loadServices();

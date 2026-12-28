@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>document.documentElement.classList.add("eis-marketplace-role-pending");</script>
+<style id="eis-marketplace-navigation-role-gate">
+/* Prevent a default/customer navigation flash before the verified account role is known. */
+html.eis-marketplace-role-pending body.marketplace-page > .site-header {
+  visibility: hidden !important;
+}
+</style>
 <link rel="stylesheet" href="css/page-transitions.css?v=2">
 <script src="js/page-transitions.js?v=1" defer></script>
 <meta charset="UTF-8">
