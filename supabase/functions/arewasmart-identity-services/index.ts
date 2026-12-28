@@ -473,6 +473,15 @@ Deno.serve(async(req:Request)=>{
       const rows=await readJson(lookup); const row=Array.isArray(rows)?rows[0]:null;
       if(!lookup.ok||!row) return reply({error:"Request status could not be found."},404,origin);
       if(row.status==="succeeded") {
+        const needsSavedNinData=["nin","nin_retrieval","nin_slip","nin_ipe","nin_personalisation"].includes(String(row.service_type||""));
+        const needsSavedNinPdf=["nin_retrieval","nin_slip","nin_personalisation"].includes(String(row.service_type||""));
+        if((needsSavedNinData&&!row.result_data_path)||(needsSavedNinPdf&&!row.result_storage_path)) {
+          return reply({
+            success:true,verified:false,pending:true,status:"unknown",request_id:row.id,
+            wallet_charged:row.wallet_charged!==false,
+            message:"The provider marked this request completed, but EIS has not securely saved the required result document yet. Do not submit again; EIS is holding it for reconciliation."
+          },202,origin);
+        }
         const savedData=row.result_data_path?await loadStoredResult(String(row.result_data_path),serviceKey):null;
         if(savedData&&typeof savedData==="object") {
           savedData.request_id=row.id;
