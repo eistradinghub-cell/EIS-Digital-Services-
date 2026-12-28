@@ -35,9 +35,3 @@ html.eis-route-check body.support-page,
 html.eis-admin-auth-pending body.admin-page {
     display: none !important;
 }
-
-/* The customer dashboard remains concealed behind the PIN gate, while its
-   security dialog stays visible and usable as a direct child of <body>. */
-html.eis-pin-pending body.dashboard-page > :not(#eis-customer-pin-lock) {
-    visibility: hidden !important;
-}
