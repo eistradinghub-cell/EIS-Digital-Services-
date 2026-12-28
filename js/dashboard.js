@@ -1002,7 +1002,7 @@ function enterApplicationPage(form, paymentConfirmed = false) {
                 font-size:14px; line-height:1.4; font-weight:700;
             }
             body.eis-application-page .eis-prepayment-form-notice span { display:block; }
-            body.eis-application-page .site-header { display:none !important; }
+            
             body.eis-application-page .dashboard-main { width:100%; max-width:100%; margin:0; padding:18px 16px 32px; }
             body.eis-application-page .dashboard-main > :not(#app-form):not(#generic-service-form) { display:none !important; }
             body.eis-application-page.eis-application-mode::before { display:none !important; }
