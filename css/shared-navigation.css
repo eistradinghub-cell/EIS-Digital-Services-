@@ -1,4 +1,39 @@
-/* Shared navigation styling. Cross-document header transitions are intentionally disabled. */
+/* =====================================================
+   EIS DIGITAL SERVICES
+   RESPONSIVE SHARED NAVIGATION
+===================================================== */
+
+@view-transition {
+    navigation: auto;
+}
+
+.site-header,
+.global-admin-header,
+.navbar {
+    view-transition-name: eis-site-header;
+}
+
+/* Keep the shared top navigation visually continuous between pages. */
+::view-transition-group(eis-site-header) {
+    z-index: 3000;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(eis-site-header),
+    ::view-transition-new(eis-site-header) {
+        animation: none;
+    }
+}
+
+::view-transition-old(eis-site-header),
+::view-transition-new(eis-site-header) {
+    animation-duration: 180ms;
+}
 
 /* HEADER */
 
@@ -244,7 +279,9 @@
 
     /* ADMIN PAGE LOGOUT */
 
-    .global-admin-nav #admin-top-logout { grid-column: auto !important; }
+    .global-admin-nav #admin-top-logout {
+        grid-column: 1 / -1 !important;
+    }
 
     .dashboard-page .notification-button,
     .marketplace-page .notification-button,
@@ -253,7 +290,9 @@
         height: 38px !important;
     }
 
-    .global-admin-nav { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
+    .global-admin-nav {
+        grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+    }
 }
 
 /* SMALL ANDROID SCREENS */
@@ -491,7 +530,7 @@ body > .navbar .logo-icon { width: 40px !important; height: 40px !important; bor
     font-size: 11px !important;
     white-space: nowrap !important;
   }
-  .admin-page .global-admin-nav #admin-top-logout { grid-column: auto !important; }
+  .admin-page .global-admin-nav #admin-top-logout { grid-column: 1 / -1 !important; }
 }
 
 @media (max-width: 370px) {
@@ -511,113 +550,4 @@ body > .navbar .logo-icon { width: 40px !important; height: 40px !important; bor
   body > .navbar .nav-links .btn,
   body > .topbar .back,
   body > .topbar .customer-category-back { transition: none !important; }
-}
-
-
-/* =====================================================
-   ACCOUNT-WIDE MOBILE NAVIGATION
-   Dashboard, Marketplace and Admin use the same four-slot
-   layout for administrator accounts. Customer accounts keep
-   the three available actions. Logout never spans a new row.
-===================================================== */
-@media (max-width: 760px) {
-  body.dashboard-page .nav-links,
-  body.marketplace-page .nav-links,
-  body.admin-page .global-admin-nav {
-    box-sizing: border-box !important;
-    display: grid !important;
-    grid-auto-flow: row !important;
-    grid-template-rows: minmax(40px, auto) !important;
-    align-items: stretch !important;
-    justify-content: stretch !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    gap: 5px !important;
-    margin: 0 !important;
-  }
-
-  /* Admin accounts: Dashboard | Marketplace | Admin | Log out */
-  body.dashboard-page .nav-links:has(#nav-admin.is-admin-nav),
-  body.marketplace-page .nav-links:has(#nav-admin.is-admin-nav),
-  body.admin-page .global-admin-nav {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  }
-
-  /* Customer accounts: Dashboard | Marketplace | Log out */
-  body.dashboard-page .nav-links:not(:has(#nav-admin.is-admin-nav)),
-  body.marketplace-page .nav-links:not(:has(#nav-admin.is-admin-nav)) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-
-  body.dashboard-page .nav-links > .btn,
-  body.marketplace-page .nav-links > .btn,
-  body.admin-page .global-admin-nav > a,
-  body.admin-page .global-admin-nav > button {
-    box-sizing: border-box !important;
-    display: flex !important;
-    grid-row: 1 !important;
-    grid-column: auto !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex: none !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 40px !important;
-    margin: 0 !important;
-    padding: 6px 2px !important;
-    font-size: clamp(9px, 2.65vw, 11px) !important;
-    font-weight: 650 !important;
-    line-height: 1.1 !important;
-    text-align: center !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: clip !important;
-  }
-
-  /* Explicitly keep logout in its own final column, never a full row. */
-  body.dashboard-page .nav-links > #nav-logout,
-  body.marketplace-page .nav-links > #nav-logout,
-  body.admin-page .global-admin-nav > #admin-top-logout {
-    grid-column: auto !important;
-    grid-row: 1 !important;
-    justify-self: stretch !important;
-  }
-
-  body.dashboard-page .nav-links:has(#nav-admin.is-admin-nav) > #nav-admin,
-  body.marketplace-page .nav-links:has(#nav-admin.is-admin-nav) > #nav-admin {
-    grid-column: 3 !important;
-    grid-row: 1 !important;
-  }
-
-  body.dashboard-page .nav-links:has(#nav-admin.is-admin-nav) > #nav-logout,
-  body.marketplace-page .nav-links:has(#nav-admin.is-admin-nav) > #nav-logout,
-  body.admin-page .global-admin-nav > :nth-child(4) {
-    grid-column: 4 !important;
-    grid-row: 1 !important;
-  }
-
-  body.dashboard-page .nav-links:has(#nav-admin.is-admin-nav) > :nth-child(1),
-  body.marketplace-page .nav-links:has(#nav-admin.is-admin-nav) > :nth-child(1),
-  body.admin-page .global-admin-nav > :nth-child(1) { grid-column: 1 !important; }
-
-  body.dashboard-page .nav-links:has(#nav-admin.is-admin-nav) > :nth-child(2),
-  body.marketplace-page .nav-links:has(#nav-admin.is-admin-nav) > :nth-child(2),
-  body.admin-page .global-admin-nav > :nth-child(2) { grid-column: 2 !important; }
-
-  body.admin-page .global-admin-nav > :nth-child(3) { grid-column: 3 !important; }
-}
-
-@media (max-width: 370px) {
-  body.dashboard-page .nav-links,
-  body.marketplace-page .nav-links,
-  body.admin-page .global-admin-nav { gap: 4px !important; }
-
-  body.dashboard-page .nav-links > .btn,
-  body.marketplace-page .nav-links > .btn,
-  body.admin-page .global-admin-nav > a,
-  body.admin-page .global-admin-nav > button {
-    min-height: 38px !important;
-    padding: 5px 1px !important;
-    font-size: 9px !important;
-  }
 }
