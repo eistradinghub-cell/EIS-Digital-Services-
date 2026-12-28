@@ -725,11 +725,12 @@ function displayStatus(row) {
   const status = String(row?.status || "unknown").toLowerCase();
   const needsAttachedResult = ["nin_personalisation","bvn_retrieval","nin_retrieval"].includes(row?.service_type);
   const missingSlipPdf = row?.service_type === "nin_slip" && !row?.result_storage_path;
+  const missingNinDocumentPdf = ["nin_retrieval","nin_personalisation"].includes(row?.service_type) && !row?.result_storage_path;
   const missingIpeResult = row?.service_type === "nin_ipe" && !row?.result_data_path;
   const missingNinVerificationResult = row?.service_type === "nin" && !row?.result_data_path;
   if (status === "succeeded" && (
     (needsAttachedResult && !(row?.result_data_path || row?.result_storage_path)) ||
-    missingSlipPdf || missingIpeResult || missingNinVerificationResult
+    missingSlipPdf || missingNinDocumentPdf || missingIpeResult || missingNinVerificationResult
   )) return "unknown";
   return ["processing","unknown","succeeded","failed"].includes(status) ? status : "unknown";
 }
