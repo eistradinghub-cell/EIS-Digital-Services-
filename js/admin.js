@@ -1475,7 +1475,7 @@ return;
 }
 container.innerHTML = requests.slice(0, 6).map(row => {
 const status = String(row.status || "unknown").toLowerCase();
-const statusLabel = status.replace(/[_-]+/g, " ").replace(/\b\w/g, part => part.toUpperCase());
+const statusLabel = status === "unknown" ? "Needs review" : status.replace(/[_-]+/g, " ").replace(/\b\w/g, part => part.toUpperCase());
 const requestId = String(row.id || "").slice(0, 8).toUpperCase() || "Unavailable";
 const customerName = String(row.customer_name || "Customer");
 const customerEmail = String(row.customer_email || "");
