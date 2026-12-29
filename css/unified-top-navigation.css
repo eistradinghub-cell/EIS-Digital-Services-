@@ -511,3 +511,49 @@ body > .navbar .logo { font-size: 17px !important; line-height: 1.1 !important; 
   body > .navbar .brand-text span,
   body > .topbar .brand small { font-size: 9px !important; }
 }
+
+
+/* Email confirmation keeps its centered card layout but uses the same EIS logo lockup. */
+body .page-shell > header.email-brand {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  margin: 0 0 25px !important;
+  color: var(--eis-topnav-ink) !important;
+}
+body .page-shell > header.email-brand .brand-mark {
+  display: block !important;
+  width: 42px !important;
+  height: 42px !important;
+  flex: 0 0 42px !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body .page-shell > header.email-brand .brand-text {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1px !important;
+  text-align: left !important;
+}
+body .page-shell > header.email-brand .brand-text b {
+  color: var(--eis-topnav-ink) !important;
+  font: 750 17px/1.1 Inter,"Segoe UI",Arial,sans-serif !important;
+}
+body .page-shell > header.email-brand .brand-text span {
+  color: var(--eis-topnav-muted) !important;
+  font: 550 10px/1.1 Inter,"Segoe UI",Arial,sans-serif !important;
+}
+@media (max-width: 760px) {
+  body .page-shell > header.email-brand .brand-mark {
+    width: 40px !important;
+    height: 40px !important;
+    flex-basis: 40px !important;
+  }
+  body .page-shell > header.email-brand .brand-text b { font-size: 15px !important; }
+  body .page-shell > header.email-brand .brand-text span { font-size: 9px !important; }
+}
