@@ -1,8 +1,8 @@
+import { resolveVerificationProviderCredentials } from "../_shared/verification-provider-config.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
 import { IDENTITY_PROVIDER_ROUTES } from "../_shared/verification-provider-registry.ts";
 
-const BASE = "https://api.arewasmart.com.ng/api/v1";
 const providerDispatcher = createVerificationProviderDispatcher();
 const SUPABASE_URL = "https://mbihyrbfeatcynspzune.supabase.co";
 const BUCKET = "verification-results";
@@ -68,7 +68,7 @@ function flattenRows(value: any): any[] {
 }
 
 async function providerFetch(path: string, token: string, providerId: VerificationProviderId) {
-  const adapter = providerDispatcher.resolve(providerId, { baseUrl: BASE, token });
+  const adapter = providerDispatcher.resolve(providerId, resolveVerificationProviderCredentials(providerId, { get: (name) => Deno.env.get(name) }));
   return adapter.requestJson(path, { timeoutMs: 18000 });
 }
 
@@ -329,7 +329,8 @@ async function processRequest(row: any, token: string, serviceKey: string) {
 
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  const token = Deno.env.get("AREWASMART_API_TOKEN");
+  const providerCredentials = resolveVerificationProviderCredentials("arewasmart", { get: (name) => Deno.env.get(name) });
+  const token = providerCredentials.token;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!token || !serviceKey) return json({ error: "Verification poller is not configured." }, 503);
 
