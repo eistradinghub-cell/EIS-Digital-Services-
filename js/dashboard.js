@@ -2,7 +2,7 @@ import { supabase } from "./supabase.js";
 import { initializeCustomerPinLock } from "./customer-pin-lock.js?v=17";
 import { renderGenericServiceForm as renderCustomerApplicationForm } from "./features/customer-applications/generic-form-renderer.js?v=1";
 import { collectGenericServiceFormData, submitCustomerApplication as submitCustomerApplicationRpc } from "./features/customer-applications/submission-boundary.js?v=1";
-import { initializePaystackPayment, verifyPaystackPayment } from "./features/payments/paystack-lifecycle.js?v=1";
+import { findServiceForPayment, initializePaystackPayment, verifyPaystackPayment } from "./features/payments/paystack-lifecycle.js?v=2";
 
 /* =========================================
    EIS DIGITAL SERVICES
@@ -1802,7 +1802,7 @@ async function restoreVerifiedPayment(reference) {
         currentPaymentReference = result.reference;
         savePaymentReference(result.reference);
         document.body.classList.remove("eis-payment-verification-pending");
-        const matchingService = servicesCache.find(service => String(service.name).trim() === String(result.service_name).trim());
+        const matchingService = findServiceForPayment(servicesCache, result);
         selectedService = matchingService || { id: null, name: result.service_name, price: result.amount, form_schema: [] };
         updateServiceAccountFieldLabel();
         if (section) {
