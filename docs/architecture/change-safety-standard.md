@@ -25,7 +25,8 @@ The existing \`js/dashboard.js\`, \`js/admin.js\`, large HTML pages and overlapp
 2. Core must not import a feature.
 3. Provider adapters must not own wallet balances, customer navigation or unrelated UI state.
 4. Browser UI must call a feature API/use-case boundary; it must not implement privileged wallet settlement or provider-secret operations.
-5. A service-specific change must use the shared service request contract and must not duplicate wallet debit/refund logic.
+5. A service-specific change must use the shared service workflow contract and must not duplicate wallet debit/refund logic.
+7. Provider-backed verifications and customer application workflows must remain separate. Application services must never be routed to a provider adapter merely because their labels contain NIN or BVN.
 6. CSS for a feature must be scoped under that feature's root selector. Avoid broad selectors and new global overrides.
 7. Do not change a shared contract without updating its consumers and regression tests in the same change.
 
@@ -73,7 +74,7 @@ Adding a service should add or extend that service definition and its tests. It 
 - JavaScript syntax;
 - the presence of each Supabase Edge Function entrypoint.
 
-These are baseline structural checks, not full behavioural tests. They do not yet prove wallet correctness, provider responses, RLS policy safety, responsive rendering or visual parity. Add focused tests as each feature is extracted into modules.
+These are baseline structural checks, not full behavioural tests. They do not yet prove wallet correctness, provider responses, RLS policy safety, responsive rendering or visual parity. Add focused tests as each feature is extracted into modules. The service workflow contract now verifies the complete audited 28-service inventory, separating provider verifications, schema-driven modifications, legacy BVN user applications and unconfigured placeholders.
 
 ## Incremental migration plan
 
