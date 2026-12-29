@@ -120,7 +120,7 @@ Deno.test("async poller contracts preserve each provider status lookup parameter
     nin_ipe: ["002", "/nin/ipe", "tracking_id"],
     nin_personalisation: ["005", "/nin/personalisation", "tracking_id"]
   };
-  const actual = Object.values(AREWASMART_IDENTITY_SERVICES)
+  const actual = (Object.values(AREWASMART_IDENTITY_SERVICES) as IdentityServiceDefinition[])
     .filter((config) => config.async)
     .map((config) => [config.kind, config.code, config.statusEndpoint, config.statusQuery] as const);
   if (actual.length !== 3) throw new Error("Expected exactly three asynchronous provider status contracts.");
