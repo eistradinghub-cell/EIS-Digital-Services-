@@ -1500,7 +1500,7 @@ function requestDate(value) {
 }
 function requestServiceName(row) {
   const fallback = serviceCatalog.find(item => item.catalogId === row.service_id)?.name || serviceCatalog.find(item => item.name && item.name.toLowerCase().replace(/[^a-z0-9]/g,"") === String(row.service_type||"").toLowerCase().replace(/[^a-z0-9]/g,""))?.name;
-  return String(row.service_name || fallback || row.service_type || "Verification service").replace(/\s*\(S\d+\)/g,"").trim();
+  return customerSafeText(String(row.service_name || fallback || row.service_type || "Verification service").replace(/\s*\(S\d+\)/g,"").trim());
 }
 function renderRequestHistory(rows) {
   const list = $("request-history-list");
