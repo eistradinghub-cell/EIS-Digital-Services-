@@ -2179,14 +2179,15 @@ function updateApplicationOverview(applications) {
         total: applications.length,
         pending: 0,
         processing: 0,
-        completed: 0
+        completed: 0,
+        attention: 0
     };
 
     applications.forEach(application => {
         const status = String(application.status || "").trim().toLowerCase().replace(/[ -]+/g, "_");
 
-        // The customer-facing overview groups pending/submitted and review
-        // statuses under the label "In Review".
+        // Keep the customer-facing groups explicit so a new or failed status
+        // is never accidentally presented as completed or still processing.
         if ([
             "pending", "submitted", "awaiting_review", "awaiting_approval",
             "new", "received", "in_review", "under_review", "review"
@@ -2200,6 +2201,12 @@ function updateApplicationOverview(applications) {
             "completed", "approved", "resolved", "success", "successful", "done"
         ].includes(status)) {
             counts.completed += 1;
+        } else if ([
+            "failed", "rejected", "declined", "cancelled", "canceled",
+            "error", "unknown", "needs_attention", "action_required",
+            "requires_action", "on_hold"
+        ].includes(status)) {
+            counts.attention += 1;
         }
     });
 
@@ -2471,9 +2478,21 @@ async function loadApplications() {
                 return matchesServiceName || matchesServiceId;
             })
             : customerApplicationsCache;
-        const visibleApplications = selectedServiceName === "all"
+        const serviceFilteredApplications = selectedServiceName === "all"
             ? categoryVisibleApplications
             : categoryVisibleApplications.filter(application => String(application.service_name || "").trim() === selectedServiceName);
+        const referenceSearch = $("customer-application-reference-search")?.value.trim().toLowerCase() || "";
+        const normalizedReferenceSearch = referenceSearch.replace(/^eis[\\s-]*/, "");
+        const visibleApplications = referenceSearch
+            ? serviceFilteredApplications.filter(application => {
+                const applicationId = String(application.id || "").trim().toLowerCase();
+                const displayReference = applicationId.startsWith("eis-") ? applicationId : "eis-" + applicationId;
+                const paymentReference = String(application.payment_reference || "").trim().toLowerCase();
+                return displayReference.includes(referenceSearch) ||
+                    applicationId.includes(normalizedReferenceSearch) ||
+                    paymentReference.includes(referenceSearch);
+            })
+            : serviceFilteredApplications;
         updateApplicationOverview(visibleApplications);
         if (selectedService && !$("service-workspace")?.hidden) openServiceWorkspace(selectedService, false);
         container.replaceChildren();
@@ -4278,6 +4297,17 @@ async function initializeDashboard() {
         window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
     }
     $("customer-application-service-filter")?.addEventListener("change", loadApplications);
+    $("customer-applications-filter-form")?.addEventListener("submit", event => {
+        event.preventDefault();
+        loadApplications();
+    });
+    $("customer-application-search-clear")?.addEventListener("click", () => {
+        const search = $("customer-application-reference-search");
+        if (!search) return;
+        search.value = "";
+        loadApplications();
+        search.focus();
+    });
 
     // Applications Overview depends on the category's service list when a
     // category URL is opened directly. Wait only for services before filtering
