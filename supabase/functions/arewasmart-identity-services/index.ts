@@ -1,4 +1,5 @@
 import { resolveVerificationProviderCredentials } from "../_shared/verification-provider-config.ts";
+import { executeVerificationWalletRpc } from "../_shared/verification-wallet-rpc.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { AREWASMART_IDENTITY_SERVICES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
 import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
@@ -26,9 +27,12 @@ async function rest(path:string,key:string,method="GET",body?:unknown) {
   return fetch(url+"/rest/v1/"+path,{method,headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"return=representation"},...(body===undefined?{}:{body:JSON.stringify(body)})});
 }
 async function rpc(name:string,args:Record<string,unknown>,key:string) {
-  const r=await rest("rpc/"+name,key,"POST",args); const p=await readJson(r);
-  if(!r.ok) throw new Error(String(p?.message||p?.details||"Wallet operation failed."));
-  return p;
+  return executeVerificationWalletRpc(name,args,key,async (operation,operationArgs,serviceRoleKey) => {
+    const r=await rest("rpc/"+operation,serviceRoleKey,"POST",operationArgs);
+    const p=await readJson(r);
+    if(!r.ok) throw new Error(String(p?.message||p?.details||"Wallet operation failed."));
+    return p;
+  });
 }
 async function hmac(secret:string,value:string) {
   const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
