@@ -2135,14 +2135,13 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     <dialog class="profile-settings-dialog" id="profile-settings-dialog" aria-labelledby="profile-settings-title">
         <div class="profile-settings-dialog-header">
             <div>
-                <h2 id="profile-settings-title">Profile &amp; Account Settings</h2>
-                <p>Manage your personal details and account security.</p>
+                <h2 id="profile-settings-title">Personal information</h2>
+                <p>View and update the personal details linked to your EIS account.</p>
             </div>
-            <button type="button" class="profile-settings-close" id="profile-settings-close" aria-label="Close account settings">&times;</button>
+            <button type="button" class="profile-settings-close" id="profile-settings-close" aria-label="Close personal information">&times;</button>
         </div>
         <div class="profile-settings-content">
-
-                <form id="profile-details-form" class="profile-settings-form">
+            <form id="profile-details-form" class="profile-settings-form">
                     <div class="profile-settings-heading">
                         <h3>Personal details</h3>
                         <p>Keep your account information up to date.</p>
@@ -2164,7 +2163,19 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
                     </div>
                     <p class="profile-settings-message" id="profile-details-message" role="status" aria-live="polite"></p>
                 </form>
-                <form id="profile-password-form" class="profile-settings-form profile-password-form" novalidate>
+        </div>
+    </dialog>
+
+    <dialog class="profile-settings-dialog" id="account-security-dialog" aria-labelledby="account-security-title">
+        <div class="profile-settings-dialog-header">
+            <div>
+                <h2 id="account-security-title">Password &amp; security</h2>
+                <p>Keep your account protected and manage your active sessions.</p>
+            </div>
+            <button type="button" class="profile-settings-close" id="account-security-close" aria-label="Close password and security">&times;</button>
+        </div>
+        <div class="profile-settings-content">
+            <form id="profile-password-form" class="profile-settings-form profile-password-form" novalidate>
                     <div class="profile-settings-heading">
                         <h3>Change password</h3>
                         <p>Verify your current password before choosing a new one.</p>
@@ -2199,7 +2210,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
                     <button class="profile-settings-primary" id="profile-password-save" type="submit">Update password</button>
                 </form>
 
-                <section class="profile-session-security" aria-labelledby="profile-session-title">
+<section class="profile-session-security" aria-labelledby="profile-session-title">
                     <div class="profile-settings-heading">
                         <h3 id="profile-session-title">Account security</h3>
                         <p>Use this if you have signed in on a shared device or can no longer access a device.</p>
@@ -2213,7 +2224,6 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
                     </div>
                     <p class="profile-settings-message" id="profile-session-message" role="status" aria-live="polite"></p>
                 </section>
-
         </div>
     </dialog>
 
