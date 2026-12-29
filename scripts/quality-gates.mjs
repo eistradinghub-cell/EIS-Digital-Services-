@@ -69,7 +69,7 @@ for (const file of walk(root).filter((item) => item.endsWith(".js"))) {
 
 const edgeRoot = path.join(root, "supabase", "functions");
 if (fs.existsSync(edgeRoot)) {
-  for (const entry of fs.readdirSync(edgeRoot, { withFileTypes: true }).filter((item) => item.isDirectory())) {
+  for (const entry of fs.readdirSync(edgeRoot, { withFileTypes: true }).filter((item) => item.isDirectory() && item.name !== "_shared")) {
     const entrypoint = path.join(edgeRoot, entry.name, "index.ts");
     if (!fs.existsSync(entrypoint)) {
       failures.push('Supabase Edge Function "' + entry.name + '" is missing index.ts');
