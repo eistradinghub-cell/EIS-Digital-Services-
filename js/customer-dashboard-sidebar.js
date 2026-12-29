@@ -37,5 +37,5 @@
    setOpen(false);
   });
  });
- window.addEventListener("resize",()=>{if(window.innerWidth>1100)setOpen(false);},{passive:true});
+
 })();
