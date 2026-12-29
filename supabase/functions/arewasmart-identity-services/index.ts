@@ -282,11 +282,11 @@ async function loadStoredResult(path:string,key:string) {
   if(!response.ok) return null;
   try{return await response.json();}catch{return null;}
 }
-async function providerFetch(path:string,token:string,method="GET",body?:unknown,providerId:VerificationProviderId) {
+async function providerFetch(path:string,token:string,providerId:VerificationProviderId,method="GET",body?:unknown) {
   const adapter=providerDispatcher.resolve(providerId,{baseUrl:BASE,token});
   return adapter.requestJson(path,{method,body,timeoutMs:18000});
 }
-async function providerSlipFetch(path:string,token:string,body:unknown,providerId:VerificationProviderId) {
+async function providerSlipFetch(path:string,token:string,providerId:VerificationProviderId,body:unknown) {
   const adapter=providerDispatcher.resolve(providerId,{baseUrl:BASE,token});
   return adapter.requestSlip(path,body,25000);
 }
@@ -305,9 +305,9 @@ function providerRowIsActive(row:any):boolean {
   const status=String(row?.status??row?.availability??"").trim().toLowerCase();
   return ["active","available","enabled","true","1"].includes(status);
 }
-async function getProviderPrice(config:any,token:string,providerId:VerificationProviderId="arewasmart") {
+async function getProviderPrice(config:any,token:string,providerId:VerificationProviderId) {
   if(config.slip) {
-    const {response,payload}=await providerFetch("/slips",token,"GET",undefined,providerId);
+    const {response,payload}=await providerFetch("/slips",token,providerId);
     if(!response.ok||!success(payload)) throw new Error("SLIP_PRICE_UNAVAILABLE");
     const rows=flattenRows(payload?.data ?? payload);
     const wantedCode=String(config.code??"").trim().toUpperCase();
@@ -316,7 +316,7 @@ async function getProviderPrice(config:any,token:string,providerId:VerificationP
     if(!row||!Number.isFinite(price)||price<0) throw new Error("SLIP_PRICE_UNAVAILABLE");
     return price;
   }
-  const {response,payload}=await providerFetch("/prices",token,"GET",undefined,providerId);
+  const {response,payload}=await providerFetch("/prices",token,providerId);
   if(!response.ok||!success(payload)) throw new Error("PROVIDER_PRICE_UNAVAILABLE");
   const rows=flattenRows(payload?.data ?? payload);
   const wantedCode=String(config.code??"").trim().toUpperCase();
@@ -350,8 +350,8 @@ Deno.serve(async(req:Request)=>{
       // outage must not disable ordinary NIN/BVN/TIN verification services.
       // Every NIN and BVN slip product requires the live Arewa Smart slip catalog.
       const [pricesResult,slipsResult]=await Promise.allSettled([
-        providerFetch("/prices",token,"GET",undefined,"arewasmart"),
-        providerFetch("/slips",token,"GET",undefined,"arewasmart")
+        providerFetch("/prices",token,"arewasmart"),
+        providerFetch("/slips",token,"arewasmart")
       ]);
       const pricesCheck=pricesResult.status==="fulfilled"?pricesResult.value:null;
       const slipsCheck=slipsResult.status==="fulfilled"?slipsResult.value:null;
@@ -503,7 +503,7 @@ Deno.serve(async(req:Request)=>{
       if(!config?.async||!config.statusEndpoint||!config.statusQuery||!row.provider_reference) return reply({success:true,pending:true,status:"unknown",message:"Your request is still being processed. Do not submit it again."},202,origin);
       const url=config.statusEndpoint+"?"+config.statusQuery+"="+encodeURIComponent(String(row.provider_reference));
       let checked:any;
-      try { checked=await providerFetch(url,token,"GET",undefined,providerRoute?.providerId||"arewasmart"); }
+      try { checked=await providerFetch(url,token,providerRoute!.providerId); }
       catch { return reply({success:true,pending:true,status:"unknown",message:"The provider status is temporarily unavailable. Do not submit again."},202,origin); }
       const p=checked.payload; const d=p?.data&&typeof p.data==="object"?p.data:p;
       if(!checked.response.ok||!success(p)) return reply({success:true,pending:true,status:"unknown",message:"The provider has not confirmed a final result yet. Do not submit again."},202,origin);
@@ -524,7 +524,7 @@ Deno.serve(async(req:Request)=>{
           await rest("wallet_verification_requests?id=eq."+encodeURIComponent(String(row.id)),serviceKey,"PATCH",{progress_message:"Arewa Smart has completed the personalisation record. EIS is waiting for the original provider PDF before releasing the result.",last_provider_status:"completed_waiting_provider_pdf",next_provider_check_at:new Date(Date.now()+30000).toISOString()}).catch(()=>null);
           return reply({success:true,pending:true,status:"unknown",request_id:row.id,message:"Arewa Smart has completed the personalisation record. The original PDF is not available yet; EIS will check again. Do not submit again."},202,origin);
         }
-        const cost=await getProviderPrice(config,token,providerRoute?.providerId||"arewasmart");
+        const cost=await getProviderPrice(config,token,providerRoute!.providerId);
         const safeData=stripProviderPdfTransport(d,extractProviderPdf(d).remote);
         if(stored.pdfPath){safeData.result_storage_path=stored.pdfPath;safeData.result_filename=stored.filename;safeData.result_mime_type="application/pdf";}
         const settled=await rpc("wallet_complete_arewasmart_verification",{
@@ -690,7 +690,7 @@ Deno.serve(async(req:Request)=>{
           return reply({success:false,refunded:true,status:"failed",error:"EIS could not safely save the NIN provider reference. Your EIS wallet charge was reversed; contact support before retrying."},503,origin);
         }
       }
-      try { verified=await providerFetch(verifyPath,token,"POST",verificationBody,providerRoute!.providerId); }
+      try { verified=await providerFetch(verifyPath,token,providerRoute!.providerId,"POST",verificationBody); }
       catch { await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null); return reply({success:true,pending:true,status:"unknown",message:identityLabel+" verification response is uncertain. Do not submit again; contact support if the status does not update."},202,origin); }
       const vpRaw=verified.payload;
       const vpData=vpRaw?.data&&typeof vpRaw.data==="object"?vpRaw.data:{};
@@ -822,8 +822,8 @@ Deno.serve(async(req:Request)=>{
         upstream={response:{ok:true,status:200},payload:{status:"success",data:identity,transaction_ref:reference,charge:0}};
       } else {
         upstream=config.slip
-          ? await providerSlipFetch(config.endpoint,token,providerBody,providerRoute!.providerId)
-          : await providerFetch(config.endpoint,token,"POST",providerBody,providerRoute!.providerId);
+          ? await providerSlipFetch(config.endpoint,token,providerRoute!.providerId,providerBody)
+          : await providerFetch(config.endpoint,token,providerRoute!.providerId,"POST",providerBody);
       }
     }
     catch{await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider response is uncertain. Do not submit this request again."},202,origin);}
