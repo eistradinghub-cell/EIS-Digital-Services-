@@ -731,7 +731,7 @@ function displayStatus(row) {
   // IPE creates its EIS PDF on demand, so it does not require a stored PDF/result file.
   const status = String(row?.status || "unknown").toLowerCase();
   const needsAttachedResult = ["nin_personalisation","bvn_retrieval","nin_retrieval"].includes(row?.service_type);
-  const missingSlipPdf = row?.service_type === "nin_slip" && !row?.result_storage_path;
+  const missingSlipPdf = ["nin_slip","bvn_slip"].includes(row?.service_type) && !row?.result_storage_path;
   const missingNinDocumentPdf = ["nin_retrieval","nin_personalisation"].includes(row?.service_type) && !row?.result_storage_path;
   const missingIpeResult = row?.service_type === "nin_ipe" && !row?.result_data_path;
   const missingNinVerificationResult = row?.service_type === "nin" && !row?.result_data_path;
@@ -896,7 +896,7 @@ async function render() {
     const defaultProgress = "Your request has been received.";
     const progress = row.service_type === "nin_ipe" && viewStatus === "succeeded"
       ? "Your IPE Clearance is completed. Your EIS clearance PDF is ready to prepare and download."
-      : (viewStatus === "unknown" && row.status === "succeeded" && ["nin","nin_ipe","nin_retrieval","nin_slip"].includes(row.service_type))
+      : (viewStatus === "unknown" && row.status === "succeeded" && ["nin","nin_ipe","nin_retrieval","nin_slip","bvn_slip"].includes(row.service_type))
         ? "This completed request is missing its saved result or PDF. Do not submit it again; contact EIS Support for reconciliation."
         : (isAsync && viewStatus === "unknown" && row.status === "succeeded")
         ? "EIS received a completion update. The result document is still being attached securely."
