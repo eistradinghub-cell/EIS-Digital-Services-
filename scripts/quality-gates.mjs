@@ -47,7 +47,7 @@ for (const file of walk(root).filter((item) => item.endsWith(".html"))) {
 for (const file of walk(root).filter((item) => item.endsWith(".ts"))) {
   checked.typescript += 1;
   const source = fs.readFileSync(file, "utf8");
-  const importPattern = /(?:\\bimport\\s+(?:type\\s+)?(?:[^"'()]*?\\s+from\\s+)?|\\bexport\\s+[^"']*?\\s+from\\s+|\\bimport\\s*\\()\\s*["']([^"']+)["']/g;
+  const importPattern = /(?:\bimport\s+(?:type\s+)?(?:[^"'()]*?\s+from\s+)?|\bexport\s+[^"']*?\s+from\s+|\bimport\s*\()\s*["']([^"']+)["']/g;
   for (const match of source.matchAll(importPattern)) {
     const reference = match[1];
     if (reference.startsWith(".") || reference.startsWith("/")) {
