@@ -1,14 +1,19 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { AREWASMART_IDENTITY_SERVICES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
 
 const BASE = "https://api.arewasmart.com.ng/api/v1";
 const SUPABASE_URL = "https://mbihyrbfeatcynspzune.supabase.co";
 const BUCKET = "verification-results";
 
-const CONFIGS: Record<string, { code: string; endpoint: string; query: string }> = {
-  bvn_retrieval: { code: "45", endpoint: "/bvn/phone-search", query: "reference" },
-  nin_ipe: { code: "002", endpoint: "/nin/ipe", query: "tracking_id" },
-  nin_personalisation: { code: "005", endpoint: "/nin/personalisation", query: "tracking_id" }
-};
+const CONFIGS: Record<string, { code: string; endpoint: string; query: string }> = Object.fromEntries(
+  (Object.values(AREWASMART_IDENTITY_SERVICES) as IdentityServiceDefinition[])
+    .filter(config => config.async && config.statusEndpoint && config.statusQuery)
+    .map(config => [config.kind, {
+      code: config.code,
+      endpoint: config.statusEndpoint!,
+      query: config.statusQuery!
+    }])
+);
 
 function json(data: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(data), {
