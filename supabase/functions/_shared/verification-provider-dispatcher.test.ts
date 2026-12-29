@@ -8,21 +8,22 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 Deno.test("dispatcher resolves the configured provider by immutable provider ID", () => {
-  let received: { baseUrl: string; token: string } | null = null;
+  let receivedBaseUrl = "";
+  let receivedToken = "";
   const fakeAdapter = {
     requestJson: async () => ({ response: new Response(null, { status: 200 }), payload: { status: "success" } }),
     requestSlip: async () => ({ response: new Response(null, { status: 200 }), payload: { status: "success" } })
   };
   const factories: Record<string, VerificationProviderAdapterFactory> = {
-    arewasmart: credentials => { received = credentials; return fakeAdapter; }
+    arewasmart: credentials => { receivedBaseUrl = credentials.baseUrl; receivedToken = credentials.token; return fakeAdapter; }
   };
   const adapter = createVerificationProviderDispatcher(factories).resolve("arewasmart", {
     baseUrl: "https://provider.example/api/v1",
     token: "private-test-token"
   });
   assert(adapter === fakeAdapter, "Dispatcher did not return the configured adapter.");
-  assert(received?.baseUrl === "https://provider.example/api/v1", "Base URL was not passed to the provider factory.");
-  assert(received?.token === "private-test-token", "Provider token was not passed to the provider factory.");
+  assert(receivedBaseUrl === "https://provider.example/api/v1", "Base URL was not passed to the provider factory.");
+  assert(receivedToken === "private-test-token", "Provider token was not passed to the provider factory.");
 });
 
 Deno.test("unknown provider IDs are rejected without falling back to Arewa Smart", () => {
