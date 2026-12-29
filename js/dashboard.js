@@ -2502,7 +2502,7 @@ async function loadApplications() {
             const cell = document.createElement("td");
 
             cell.colSpan = 6;
-            cell.textContent = "No applications yet.";
+            cell.textContent = referenceSearch ? "No applications match this reference." : "No applications yet.";
             cell.style.textAlign = "center";
 
             row.appendChild(cell);
