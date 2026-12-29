@@ -453,7 +453,7 @@ Deno.serve(async(req:Request)=>{
     if(!/^[A-Za-z0-9._:-]{16,128}$/.test(idem)) return reply({error:"A valid request reference is required."},400,origin);
 
     if(action==="status") {
-      const lookup=await rest("wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+"&idempotency_key=eq."+encodeURIComponent(idem)+"&select=id,user_id,status,service_type,charged_amount,wallet_charged,provider_reference,service_id,created_at,updated_at,completed_at,progress_message,result_data_path,result_storage_path,result_filename,result_mime_type",serviceKey);
+      const lookup=await rest("wallet_verification_requests?user_id=eq."+encodeURIComponent(user.id)+"&idempotency_key=eq."+encodeURIComponent(idem)+"&select=id,user_id,status,service_type,charged_amount,wallet_charged,provider_reference,provider_name,provider_pdf_storage_path,safe_result,service_id,created_at,updated_at,completed_at,progress_message,result_data_path,result_storage_path,result_filename,result_mime_type",serviceKey);
       const rows=await readJson(lookup); const row=Array.isArray(rows)?rows[0]:null;
       if(!lookup.ok||!row) return reply({error:"Request status could not be found."},404,origin);
       if(row.status==="succeeded") {
@@ -476,6 +476,10 @@ Deno.serve(async(req:Request)=>{
         return reply({
           success:true,verified:true,status:"succeeded",request_id:row.id,wallet_charged:row.wallet_charged!==false,
           progress_message:row.progress_message||"Your verification is ready.",
+          provider_result_verified:row.service_type==="nin_ipe"&&row.safe_result?.provider==="Arewa Smart"&&Boolean(row.result_data_path),
+          provider_name:row.provider_name||row.safe_result?.provider||null,
+          provider_pdf_storage_path:row.provider_pdf_storage_path||null,
+          completed_at:row.completed_at||null,
           result_data_path:row.result_data_path||null,
           result_storage_path:row.result_storage_path||null,
           result_filename:row.result_filename||null,
@@ -977,6 +981,8 @@ Deno.serve(async(req:Request)=>{
     return reply({
       success:true,verified:true,status:"succeeded",request_id:requestId,
       charged_amount:Number(reservation.charged_amount),wallet_charged:reservation.wallet_charged!==false,
+      provider_result_verified:config.kind==="nin_ipe"&&Boolean(stored.dataPath),
+      provider_name:"Arewa Smart",
       result_data_path:stored.dataPath,result_storage_path:stored.pdfPath,result_filename:stored.filename,
       data:resultData
     },200,origin);
