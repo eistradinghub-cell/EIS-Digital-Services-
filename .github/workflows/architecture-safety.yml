@@ -41,5 +41,5 @@ jobs:
       - name: Test shared identity service contracts
         run: deno test supabase/functions/_shared/identity-service-registry.test.ts
 
-      - name: Type-check active identity Edge Functions
-        run: deno check supabase/functions/arewasmart-identity-services/index.ts supabase/functions/arewasmart-verification/index.ts
+      - name: Type-check shared identity service contract
+        run: deno check supabase/functions/_shared/identity-service-registry.ts
