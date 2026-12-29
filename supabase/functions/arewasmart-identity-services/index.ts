@@ -4,7 +4,7 @@ import { jsPDF } from "npm:jspdf@2.5.2";
 
 const BASE = "https://api.arewasmart.com.ng/api/v1";
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
-const SERVICES = AREWASMART_IDENTITY_SERVICES;
+const SERVICES: Record<string, (typeof AREWASMART_IDENTITY_SERVICES)[keyof typeof AREWASMART_IDENTITY_SERVICES]> = AREWASMART_IDENTITY_SERVICES;
 const SERVICES_BY_ID = new Map(Object.values(SERVICES).map((config) => [config.catalogId, config]));
 
 function reply(data:Record<string,unknown>, status=200, origin="") {
