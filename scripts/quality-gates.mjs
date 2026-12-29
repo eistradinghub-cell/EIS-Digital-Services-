@@ -182,6 +182,50 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
   }
 }
 
+
+const stableServiceContractPath = path.join(root, "supabase", "migrations", "20261229100000_stable_verification_service_id_contract.sql");
+const identityCatalogPath = path.join(root, "js", "features", "identity-verification", "service-catalog.js");
+if (fs.existsSync(stableServiceContractPath) && fs.existsSync(identityCatalogPath)) {
+  const walletContract = fs.readFileSync(stableServiceContractPath, "utf8");
+  const catalogSource = fs.readFileSync(identityCatalogPath, "utf8");
+  const guardStart = walletContract.indexOf("v_service_allowed := case p_service_type");
+  const guardEnd = walletContract.indexOf("if not v_service_allowed then", guardStart);
+  const guard = guardStart >= 0 && guardEnd > guardStart ? walletContract.slice(guardStart, guardEnd) : "";
+  const expectedServiceIds = {
+    nin: ["865a1e1d-410c-4e6a-92f5-2b6cb2936bf5", "5cb70873-9106-4f31-8c43-b8ae59bd7730"],
+    bvn: ["31402b31-c780-41d0-8d6e-f7c7c596dcc7", "42e4d905-ceef-4558-89ee-b52219f014a5"],
+    nin_retrieval: ["44b772c9-8d98-445b-a04f-1fc2608570db"],
+    bvn_retrieval: ["9eab09bd-d4ac-4021-897d-9b32891fba9b"],
+    nin_ipe: ["203fa5cb-e2cb-48c6-ac98-3f54f660d77e"],
+    nin_personalisation: ["4af0ea4d-8832-401f-8ce5-892207e4c54f"],
+    nin_slip: ["195fa9f1-3e67-4f8c-875d-26087723e9b3", "12abf8e3-c7c7-4793-a628-1e5072bb4218", "3c351550-a268-4b52-9d35-bfc681cf8cd9", "66b96fa6-b12f-4f83-a996-2ab24c0322e6"],
+    bvn_slip: ["103d8f3f-c7f3-46a4-b6c9-605f230d497f", "6af8f90d-b8aa-4129-ba31-b55bcf7b1fa0", "fc48016f-acdd-416f-929b-17159355b1f7", "f63a3ca3-0bed-4cf9-8fd3-e3486ec91655"],
+    cac: ["c014a6f2-3612-40fd-86eb-b0ddf6dfe6c9"],
+    tin: ["aa06c2fd-eb8b-4b4a-81e3-4d8de8c90653"],
+    tin_corporate: ["43c54975-3287-46a6-923b-8bd6813a946b"]
+  };
+  for (const [serviceType, expectedIds] of Object.entries(expectedServiceIds)) {
+    const match = guard.match(new RegExp("when '" + serviceType + "' then([\\s\\S]*?)(?=\\n\\s*when '|\\n\\s*else false)"));
+    const actualIds = match ? [...match[1].matchAll(/'([0-9a-f-]{36})'::uuid/g)].map((item) => item[1]).sort() : [];
+    if (actualIds.join("|") !== [...expectedIds].sort().join("|")) {
+      failures.push("Stable verification service contract has an incorrect ID mapping for " + serviceType);
+    }
+  }
+  const customerCatalogIds = [...catalogSource.matchAll(/catalogId:"([0-9a-f-]{36})"/g)].map((item) => item[1]);
+  for (const id of customerCatalogIds) {
+    if (!guard.includes(id)) failures.push("Customer verification catalogue ID is missing from the wallet contract: " + id);
+  }
+  if (/v_service[.]name/.test(guard)) {
+    failures.push("Wallet verification service authorization must not depend on editable display names");
+  }
+  if (!walletContract.includes("if not v_service.is_enabled and not v_is_super_admin") ||
+      !walletContract.includes("v_charge_amount := round(v_service.price,2);") ||
+      !walletContract.includes("v_request.request_hash<>p_request_hash") ||
+      !walletContract.includes("wallet_ledger")) {
+    failures.push("Stable service ID migration does not preserve existing wallet safety and catalogue pricing guards");
+  }
+}
+
 console.log("EIS architecture safety checks");
 console.log("HTML pages inspected: " + checked.html);
 console.log("JavaScript files syntax-checked: " + checked.javascript);
