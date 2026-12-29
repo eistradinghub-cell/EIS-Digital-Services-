@@ -1,10 +1,10 @@
+import { resolveVerificationProviderCredentials } from "../_shared/verification-provider-config.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { AREWASMART_IDENTITY_SERVICES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
 import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
 import { resolveIdentityProviderRoute } from "../_shared/verification-provider-registry.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 
-const BASE = "https://api.arewasmart.com.ng/api/v1";
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
 const SERVICES: Record<string, IdentityServiceDefinition> = AREWASMART_IDENTITY_SERVICES;
@@ -283,11 +283,11 @@ async function loadStoredResult(path:string,key:string) {
   try{return await response.json();}catch{return null;}
 }
 async function providerFetch(path:string,token:string,providerId:VerificationProviderId,method="GET",body?:unknown) {
-  const adapter=providerDispatcher.resolve(providerId,{baseUrl:BASE,token});
+  const adapter=providerDispatcher.resolve(providerId,resolveVerificationProviderCredentials(providerId,{get:(name)=>Deno.env.get(name)}));
   return adapter.requestJson(path,{method,body,timeoutMs:18000});
 }
 async function providerSlipFetch(path:string,token:string,providerId:VerificationProviderId,body:unknown) {
-  const adapter=providerDispatcher.resolve(providerId,{baseUrl:BASE,token});
+  const adapter=providerDispatcher.resolve(providerId,resolveVerificationProviderCredentials(providerId,{get:(name)=>Deno.env.get(name)}));
   return adapter.requestSlip(path,body,25000);
 }
 function flattenRows(value:any):any[] {
@@ -338,8 +338,10 @@ Deno.serve(async(req:Request)=>{
   if(req.method==="OPTIONS") return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":origin||"https://eis-digital-services1.pages.dev","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, idempotency-key","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}});
   if(req.method!=="POST") return reply({error:"Method not allowed."},405,origin);
   if(origin&&!ORIGINS.has(origin)) return reply({error:"Origin not allowed."},403);
-  const token=Deno.env.get("AREWASMART_API_TOKEN"), serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if(!token||!serviceKey) return reply({error:"Identity service is not configured."},503,origin);
+  const providerCredentials=(()=>{try{return resolveVerificationProviderCredentials("arewasmart",{get:(name)=>Deno.env.get(name)});}catch{return null;}})();
+  const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!providerCredentials||!serviceKey) return reply({error:"Identity service is not configured."},503,origin);
+  const token=providerCredentials.token;
   try {
     const auth=await userFromRequest(req); if(!auth) return reply({error:"Please sign in again."},401,origin);
     const user=auth.user;
