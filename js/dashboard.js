@@ -4211,12 +4211,17 @@ async function initializeDashboard() {
     );
 
     const profileSettingsDialog = $("profile-settings-dialog");
+    const accountSecurityDialog = $("account-security-dialog");
     $("open-profile-settings")?.addEventListener("click", () => {
         if (profileSettingsDialog && !profileSettingsDialog.open) profileSettingsDialog.showModal();
     });
     $("profile-settings-close")?.addEventListener("click", () => profileSettingsDialog?.close());
     profileSettingsDialog?.addEventListener("click", (event) => {
         if (event.target === profileSettingsDialog) profileSettingsDialog.close();
+    });
+    $("account-security-close")?.addEventListener("click", () => accountSecurityDialog?.close());
+    accountSecurityDialog?.addEventListener("click", (event) => {
+        if (event.target === accountSecurityDialog) accountSecurityDialog.close();
     });
 
     $("profile-details-form")?.addEventListener("click", event => {
