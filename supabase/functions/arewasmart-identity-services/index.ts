@@ -838,12 +838,12 @@ Deno.serve(async(req:Request)=>{
     catch{await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider response is uncertain. Do not submit this request again."},202,origin);}
     const p=upstream.payload;
     if(!upstream.response.ok||!p||!success(p)) {
-      if(upstream.response.status>=400&&upstream.response.status<500&&p&&failed(p)) {
+      if(upstream.response.status>=400&&upstream.response.status<500&&![408,409,425,429].includes(upstream.response.status)&&p&&failed(p)) {
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p.code||"provider_rejected")},serviceKey);
         return reply({success:false,refunded:true,status:"failed",error:String(p.message||"The provider rejected the request. Your wallet charge was reversed.")},422,origin);
       }
       console.error("Arewa Smart slip/provider response not confirmed",{http_status:upstream.response.status,provider_status:p?.status,provider_success:p?.success,provider_code:p?.code,provider_message:typeof p?.message==="string"?p.message.slice(0,240):null,payload_keys:p&&typeof p==="object"?Object.keys(p):[],data_keys:p?.data&&typeof p.data==="object"?Object.keys(p.data):[]});
-      if(config.slip && p && failed(p) && ![408,409,425,429].includes(upstream.response.status)) {
+      if(config.slip && p && failed(p) && upstream.response.status < 500 && ![408,409,425,429].includes(upstream.response.status)) {
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p?.code||"provider_slip_rejected")},serviceKey);
         return reply({success:false,refunded:true,status:"failed",error:String(p?.message||"Arewa Smart could not generate the slip. Your wallet charge was reversed.")},422,origin);
       }
