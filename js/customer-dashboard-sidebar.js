@@ -2,10 +2,28 @@
 (() => {
  const body=document.body;
  if(!body.classList.contains("dashboard-page")) return;
- const toggle=document.getElementById("customer-sidebar-toggle");
- const backdrop=document.getElementById("customer-sidebar-backdrop");
  const sidebar=document.getElementById("customer-workspace-sidebar");
- if(!toggle||!backdrop||!sidebar) return;
+ if(!sidebar) return;
+ let toggle=document.getElementById("customer-sidebar-toggle");
+ let backdrop=document.getElementById("customer-sidebar-backdrop");
+ // Recover gracefully if an older cached HTML shell is served during deployment propagation.
+ if(!toggle){
+  toggle=document.createElement("button");
+  toggle.type="button";toggle.id="customer-sidebar-toggle";
+  toggle.className="customer-sidebar-toggle";
+  toggle.setAttribute("aria-label","Open navigation menu");
+  toggle.setAttribute("aria-controls","customer-workspace-sidebar");
+  toggle.setAttribute("aria-expanded","false");
+  toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+  document.querySelector(".site-header .brand")?.after(toggle);
+ }
+ if(!backdrop){
+  backdrop=document.createElement("div");
+  backdrop.id="customer-sidebar-backdrop";
+  backdrop.className="customer-sidebar-backdrop";
+  backdrop.hidden=true;
+  document.body.append(backdrop);
+ }
  const setOpen=open=>{
   body.classList.toggle("customer-sidebar-open",open);
   toggle.setAttribute("aria-expanded",String(open));
