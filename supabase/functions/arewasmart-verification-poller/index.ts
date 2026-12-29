@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { AREWASMART_IDENTITY_SERVICES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
+import { createArewaSmartAdapter } from "../_shared/arewasmart-adapter.ts";
 
 const BASE = "https://api.arewasmart.com.ng/api/v1";
 const SUPABASE_URL = "https://mbihyrbfeatcynspzune.supabase.co";
@@ -65,11 +66,8 @@ function flattenRows(value: any): any[] {
 }
 
 async function providerFetch(path: string, token: string) {
-  const response = await fetch(BASE + path, {
-    headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-    signal: AbortSignal.timeout(18000)
-  });
-  return { response, payload: await readJson(response) };
+  const adapter = createArewaSmartAdapter({ baseUrl: BASE, token });
+  return adapter.requestJson(path, { timeoutMs: 18000 });
 }
 
 async function providerPrice(code: string, token: string): Promise<number> {
