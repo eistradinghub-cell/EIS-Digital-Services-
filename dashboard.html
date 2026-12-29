@@ -18,6 +18,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/eis-typography.css?v=1">
+    <link rel="stylesheet" href="css/customer-dashboard-sidebar.css?v=1">
 
 <style>
 *{box-sizing:border-box}
@@ -1861,6 +1862,10 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
             </span>
         </a>
 
+        <button type="button" class="customer-sidebar-toggle" id="customer-sidebar-toggle" aria-label="Open navigation menu" aria-controls="customer-workspace-sidebar" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
         <div class="nav-right">
 
             <nav class="nav-links" aria-label="Main navigation">
@@ -1922,7 +1927,55 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     </div>
 </header>
 
-<main class="dashboard-main">
+<aside class="customer-workspace-sidebar" id="customer-workspace-sidebar" aria-label="Customer dashboard navigation">
+    <div class="customer-sidebar-caption">Workspace</div>
+    <nav class="customer-sidebar-nav" aria-label="Dashboard sections">
+        <a class="customer-sidebar-link is-active" href="#dashboard-top" data-sidebar-section="overview" data-sidebar-close aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg><span>Overview</span>
+        </a>
+        <a class="customer-sidebar-link" href="#customer-category-home" data-sidebar-section="services" data-sidebar-close>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg><span>Services</span>
+        </a>
+        <a class="customer-sidebar-link" href="#my-applications" data-sidebar-section="applications" data-sidebar-close>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 9h7M8.5 13h7M8.5 17h4"/></svg><span>My applications</span>
+        </a>
+        <a class="customer-sidebar-link" href="#eis-wallet-card" data-sidebar-section="wallet" data-sidebar-close>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M16 14h2"/></svg><span>Wallet</span>
+        </a>
+        <a class="customer-sidebar-link" href="#payment-history" data-sidebar-section="payments" data-sidebar-close>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 9h16M8 14h3"/></svg><span>Payment history</span>
+        </a>
+        <a class="customer-sidebar-link" href="verification.html" data-sidebar-close>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg><span>Verifications</span>
+        </a>
+        <a class="customer-sidebar-link" href="marketplace.html" data-sidebar-close>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1 12H5L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg><span>Marketplace</span>
+        </a>
+    </nav>
+    <div class="customer-sidebar-divider"></div>
+    <div class="customer-sidebar-caption">Account</div>
+    <nav class="customer-sidebar-nav" aria-label="Account links">
+        <a class="customer-sidebar-link" href="support.html" data-sidebar-section="support" data-sidebar-close>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg><span>Customer support</span>
+        </a>
+        <button class="customer-sidebar-link" type="button" data-sidebar-action="profile-settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.3 3.2-5 7-5s6.3 1.7 7 5"/></svg><span>Profile &amp; security</span>
+        </button>
+        <button class="customer-sidebar-link" type="button" data-sidebar-action="wallet-history">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Wallet transactions</span>
+        </button>
+    </nav>
+    <div class="customer-sidebar-spacer"></div>
+    <div class="customer-sidebar-help">
+        <strong>Need assistance?</strong>
+        <p>Our support team is available to help with your requests.</p>
+        <a href="support.html" data-sidebar-close>Contact support <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="customer-sidebar-footer">EIS Digital Services<br>Secure digital services, made simple.</div>
+</aside>
+<div class="customer-sidebar-backdrop" id="customer-sidebar-backdrop" hidden></div>
+
+<main class="dashboard-main" id="dashboard-top">
 
 <section class="dashboard-intro">
         <h1>Welcome to EIS Digital Services</h1>
@@ -2199,7 +2252,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
     </section>
 
     
-    <section class="card dashboard-card payment-history-section" aria-label="Payment history">
+    <section class="card dashboard-card payment-history-section" id="payment-history" aria-label="Payment history">
         <details class="payment-history-details">
             <summary class="payment-history-toggle">
                 <span>
@@ -2493,6 +2546,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
 </footer>
 
 <script type="module" src="js/dashboard.js?v=134"></script>
+<script src="js/customer-dashboard-sidebar.js?v=1" defer></script>
 
 
 
