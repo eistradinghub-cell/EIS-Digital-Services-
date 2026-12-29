@@ -117,6 +117,10 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
       verificationHistory.includes("await persistGeneratedVerificationPdf(blob,row,filename)")
     ],
     [
+      "Historical IPE PDF generator import has an explicit cache-busting version",
+      /\.\/js\/ipe-clearance-pdf\.js\?v=20261229-1/.test(verificationHistory)
+    ],
+    [
       "Historical IPE PDF persistence uses the authenticated customer's request path",
       verificationHistory.includes('const path=currentUser.id+"/"+requestId+"/result.pdf"') &&
         verificationHistory.includes('supabase.rpc("wallet_attach_customer_verification_pdf"')
