@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.js";
 import { initializeCustomerPinLock } from "./customer-pin-lock.js?v=17";
+import { renderGenericServiceForm as renderCustomerApplicationForm } from "./features/customer-applications/generic-form-renderer.js?v=1";
 
 /* =========================================
    EIS DIGITAL SERVICES
@@ -1630,179 +1631,19 @@ async function populateLgaSelect(select, selectedValue = "", selectedState = "")
 async function populateLegacyLgaSelect() {
     const lgaSelect = $("f-local-govt");
     const stateSelect = $("f-residence-state") || $("f-state") || $("f-state-of-origin") || $("f-state-of-residence");
-    await populateLgaSelect(lgaSelect, lgaSelect?.value || "", stateSelect?.value || "");
-    stateSelect?.addEventListener("change", () => populateLgaSelect(lgaSelect, "", stateSelect.value));
-}
-
-function renderGenericServiceForm(service, formData = {}, includeSensitive = false) {
-    const serviceName = String(service?.name || "");
-    const form = $("generic-service-form");
-    const grid = $("generic-service-form-grid");
-    const title = $("generic-service-form-title");
-    if (!form || !grid || !service) return false;
-    const schema = Array.isArray(service.form_schema) ? service.form_schema : [];
-    if (!schema.length) {
-        showMessage("This service's application form has not been configured yet. Please contact support.", "err", "generic-service-form-msg");
-        return false;
-    }
-    grid.replaceChildren();
-    const isBvnModificationTitle = isBvnModificationService(serviceName);
-    const isNinModificationTitle = isNinModificationService(serviceName);
-    const isIdentityModificationTitle = isBvnModificationTitle || isNinModificationTitle;
-    const isDobModificationTitle = /(?:date\s*of\s*birth|\bdob\b)/i.test(serviceName);
-    const modificationTypeLabel = isDobModificationTitle ? "DOB" : "Name";
-    title.textContent = isBvnModificationTitle
-        ? "BVN " + modificationTypeLabel + " Mod. application"
-        : isNinModificationTitle
-            ? "NIN " + modificationTypeLabel + " Mod. application"
-            : service.name + " application";
-    title.classList.toggle("bvn-modification-form-title", isIdentityModificationTitle);
-    form.querySelector(".bvn-modification-intro")?.remove();
-    if (isIdentityModificationTitle) {
-        const intro = document.createElement("div");
-        intro.className = "bvn-modification-intro";
-        intro.setAttribute("role", "note");
-        const identityName = isBvnModificationTitle ? "BVN" : "NIN";
-        const guidance = isDobModificationTitle
-            ? "Enter your current " + identityName + " details under Old Records, then provide the correct date of birth under New Records."
-            : "Enter your current " + identityName + " details under Old Records, then provide the correct name under New Records.";
-        intro.innerHTML = '<span class="bvn-modification-intro-label">PLEASE READ</span><p>' + guidance + ' Please check that all information is accurate before submitting.</p>';
-        title.insertAdjacentElement("afterend", intro);
-    }
-    let activeGroup = "";
-    const stateFieldSelects = [];
-    const lgaFieldSelects = [];
-    schema.forEach((field, index) => {
-        const fieldKey = String(field?.key || field?.name || "").trim();
-        const isBvnModificationForm = isBvnModificationService(serviceName);
-        const isNinModificationForm = isNinModificationService(serviceName);
-        const isIdentityModificationForm = isBvnModificationForm || isNinModificationForm;
-        const group = String(field?.group || "").trim();
-        if (group && group !== activeGroup) {
-            activeGroup = group;
-            const heading = document.createElement("h3");
-            heading.className = "generic-form-group-heading full";
-            if (isIdentityModificationForm) {
-                if (/^old records?$/i.test(group)) heading.classList.add("bvn-record-heading", "bvn-old-record-heading");
-                if (/^new records?$/i.test(group)) heading.classList.add("bvn-record-heading", "bvn-new-record-heading");
-            }
-            heading.textContent = group;
-            grid.appendChild(heading);
-        }
-        if (!field || !/^[a-z][a-z0-9_]{1,59}$/i.test(fieldKey)) return;
-        const wrap = document.createElement("div");
-        if (field.type === "textarea") wrap.className = "full";
-        const label = document.createElement("label");
-        const id = "generic-field-" + index;
-        label.htmlFor = id;
-        const fieldLabel = isIdentityModificationForm
-            ? String(field.label || fieldKey)
-                .replace(/^\s*(?:old|new)\s+records?\s*[:\-–—]?\s*/i, "")
-                .replace(/\*/g, "")
-                .trim()
-            : String(field.label || fieldKey);
-        label.textContent = isIdentityModificationForm
-            ? fieldLabel
-            : fieldLabel + (field.required ? " *" : "");
-        let input;
-        const normalizedFieldIdentity = (fieldKey + " " + fieldLabel).toLowerCase().replace(/[^a-z]/g, "");
-        const isLgaField = normalizedFieldIdentity.startsWith("lga") ||
-            normalizedFieldIdentity.includes("localgovernment") ||
-            normalizedFieldIdentity.includes("localgovt");
-        const isStateField = !isLgaField && (
-            normalizedFieldIdentity === "state" ||
-            normalizedFieldIdentity.startsWith("stateof") ||
-            normalizedFieldIdentity.includes("stateoforigin") ||
-            normalizedFieldIdentity.includes("stateofresidence")
-        );
-        if (isLgaField || isStateField) {
-            input = document.createElement("select");
-            const placeholder = document.createElement("option");
-            placeholder.value = "";
-            placeholder.textContent = isStateField ? "Loading states…" : "Select state first";
-            input.appendChild(placeholder);
-            if (isStateField) stateFieldSelects.push({ key: fieldKey, select: input });
-            if (isLgaField) lgaFieldSelects.push({ key: fieldKey, select: input, savedValue: formData[fieldKey] || "" });
-        } else if (field.type === "select") {
-            input = document.createElement("select");
-            const placeholder = document.createElement("option");
-            placeholder.value = "";
-            placeholder.textContent = "Select an option";
-            input.appendChild(placeholder);
-            (Array.isArray(field.options) ? field.options : []).forEach(optionValue => {
-                const option = document.createElement("option");
-                option.value = String(optionValue);
-                option.textContent = String(optionValue);
-                input.appendChild(option);
-            });
-        } else if (field.type === "textarea") {
-            input = document.createElement("textarea");
-            input.rows = 3;
-        } else {
-            input = document.createElement("input");
-            input.type = ["text","email","tel","number","date"].includes(field.type) ? field.type : "text";
-        }
-        input.id = id;
-        input.name = fieldKey;
-        input.required = Boolean(field.required);
-        input.autocomplete = "off";
-        if (field.placeholder) input.placeholder = String(field.placeholder);
-        if (!isLgaField && !isStateField && formData[fieldKey] !== undefined && (includeSensitive || !/(bvn|nin|otp|password|passcode|account|card|pin|secret|token)/i.test(fieldKey))) input.value = String(formData[fieldKey]);
-        if (isStateField && formData[fieldKey] !== undefined) input.dataset.savedState = String(formData[fieldKey]);
-        wrap.append(label, input);
-        if (isIdentityModificationForm && /date\s*of\s*birth|^dob$/i.test(fieldLabel)) {
-            const isOldRecord = /^old records?$/i.test(group);
-            const isNewRecord = /^new records?$/i.test(group);
-            if (isOldRecord || isNewRecord) {
-                const hint = document.createElement("div");
-                hint.className = "privacy-note compact-bank-note bvn-dob-guidance";
-                const identityName = isBvnModificationForm ? "BVN" : "NIN";
-                hint.innerHTML = isOldRecord
-                    ? "<strong>Note:</strong> Enter the date of birth currently linked to your " + identityName + "."
-                    : "<strong>Note:</strong> Enter the new date of birth you want updated on your " + identityName + ".";
-                wrap.appendChild(hint);
-            }
-        }
-        grid.appendChild(wrap);
+    await populateLgaSelect(lgaSelect, lgaSelect?.value ||function renderGenericServiceForm(service, formData = {}, includeSensitive = false) {
+    return renderCustomerApplicationForm(service, formData, includeSensitive, {
+        documentRef: document,
+        OptionCtor: Option,
+        showMessage,
+        isBvnModificationService,
+        isNinModificationService,
+        loadNigeriaLgas,
+        populateLgaSelect,
+        logger: console
     });
-    if (stateFieldSelects.length) {
-        loadNigeriaLgas().then(records => {
-            const states = [...new Set(records.map(record => record?.state).filter(Boolean))]
-                .sort((a, b) => a.localeCompare(b));
-            stateFieldSelects.forEach(({ select }) => {
-                const savedState = select.dataset.savedState || "";
-                select.replaceChildren(new Option("Select state", ""));
-                states.forEach(stateName => select.add(new Option(stateName, stateName)));
-                select.value = states.find(name => name.toLowerCase() === savedState.toLowerCase()) || "";
-                select.disabled = false;
-            });
-            lgaFieldSelects.forEach(({ select, savedValue }) => {
-                const stateControl = stateFieldSelects[0]?.select;
-                populateLgaSelect(select, savedValue, stateControl?.value || "");
-                stateControl?.addEventListener("change", () => populateLgaSelect(select, "", stateControl.value));
-            });
-        }).catch(error => {
-            console.error("Nigeria state directory could not be loaded:", error);
-            stateFieldSelects.forEach(({ select }) => {
-                select.replaceChildren(new Option("State list unavailable — refresh and try again", ""));
-                select.disabled = true;
-            });
-        });
-    } else if (lgaFieldSelects.length) {
-        lgaFieldSelects.forEach(({ select }) => populateLgaSelect(select, "", ""));
-    }
-    const isBvnModificationForm = isBvnModificationService(serviceName);
-    const isNinModificationForm = isNinModificationService(serviceName);
-    form.querySelector(".application-processing-note")?.remove();
-    if (isBvnModificationForm || isNinModificationForm) {
-        const note = document.createElement("p");
-        note.className = "application-processing-note";
-        note.textContent = isBvnModificationForm
-            ? "Your BVN modification will be completed successfully within 3 to 7 days. Network or service delays from NIBSS may affect this timeframe."
-            : "Your NIN modification will be completed within the applicable processing timeframe. Delays from NIMC or network issues may affect processing.";
-        note.setAttribute("role", "note");
-        const submitButton = form.querySelector('button[type="submit"]');
-        if (submitButton) submitButton.insertAdjacentElement("afterend", note);
+}
+n.insertAdjacentElement("afterend", note);
         else form.appendChild(note);
     }
     form.style.display = "block";
