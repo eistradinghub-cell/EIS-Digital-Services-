@@ -4,8 +4,7 @@ import {
   type IdentityServiceDefinition,
   type BasicVerificationServiceDefinition
 } from "./identity-service-registry.ts";
-
-export type VerificationProviderId = "arewasmart";
+import type { VerificationProviderId } from "./verification-provider-dispatcher.ts";
 export interface IdentityProviderRoute { providerId: VerificationProviderId; catalogId: string; service: IdentityServiceDefinition; }
 export interface BasicVerificationProviderRoute { providerId: VerificationProviderId; catalogId: string; service: BasicVerificationServiceDefinition; }
 
