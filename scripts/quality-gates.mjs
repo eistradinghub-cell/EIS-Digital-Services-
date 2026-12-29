@@ -151,7 +151,7 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
     ],
     [
       "IPE PDF generator restored to the pre-repair customer template",
-      ipePdfGenerator.includes('text("DATA SOURCE: AREWA SMART API"') &&
+      !ipePdfGenerator.includes('text("DATA SOURCE: AREWA SMART API"') &&
         ipePdfGenerator.includes('section("PROVIDER-VERIFIED APPLICANT DETAILS",contentY)') &&
         ipePdfGenerator.includes('section("VERIFICATION UPDATE",contentY)') &&
         ipePdfGenerator.includes('section("NATIONAL IDENTIFICATION NUMBER",contentY)') &&
