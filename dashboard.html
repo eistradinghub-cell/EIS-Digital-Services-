@@ -2181,7 +2181,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
                 
             </article>
             <article class="overview-stat">
-                <span class="overview-stat-label">In review</span>
+                <span class="overview-stat-label">In Review</span>
                 <strong id="stat-pending" aria-live="polite">0</strong>
                 
             </article>
@@ -2194,10 +2194,6 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
                 <span class="overview-stat-label">Completed</span>
                 <strong id="stat-completed" aria-live="polite">0</strong>
                 
-            </article>
-            <article class="overview-stat overview-stat-attention">
-                <span class="overview-stat-label">Needs attention</span>
-                <strong id="stat-attention" aria-live="polite">0</strong>
             </article>
         </div>
     </section>
@@ -2438,18 +2434,9 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         <h2 class="section-heading" id="my-applications">Your applications</h2>
         <p class="section-description">View the applications you have submitted and check their latest status.</p>
 
-        <form class="customer-applications-toolbar" id="customer-applications-filter-form">
-            <label class="customer-application-service-filter" for="customer-application-service-filter">
-                <span>Service</span>
-                <select id="customer-application-service-filter" aria-label="Show applications for a service"><option value="all">All services</option></select>
-            </label>
-            <label class="customer-application-reference-search" for="customer-application-reference-search">
-                <span>Find a reference</span>
-                <input id="customer-application-reference-search" type="search" inputmode="search" autocomplete="off" placeholder="Enter EIS reference number" aria-label="Search applications by reference number">
-            </label>
-            <button type="submit" class="customer-application-search-button">Search</button>
-            <button type="button" id="customer-application-search-clear" class="customer-application-clear-button">Clear</button>
-        </form>
+        <label class="customer-application-service-filter" for="customer-application-service-filter">
+            <select id="customer-application-service-filter" aria-label="Show applications for a service"><option value="all">All services</option></select>
+        </label>
         <div class="table-wrapper customer-applications-table-wrap">
             <table class="applications-table customer-applications-table">
                 <thead>
@@ -4297,8 +4284,6 @@ html.eis-dashboard-role-pending .dashboard-page .nav-links #nav-admin{
   }
 }
 </style>
-
-<link rel="stylesheet" href="css/customer-dashboard-premium.css?v=1">
 
 </body>
 </html>
