@@ -59,11 +59,10 @@ Deno.test("basic verification codes and routes remain stable", () => {
 import { getIdentityVerificationCatalog } from "../../../js/features/identity-verification/service-catalog.js";
 
 Deno.test("every customer-facing identity service resolves to a provider contract by stable ID", () => {
-  const registryById = new Map(
-    Object.values(AREWASMART_IDENTITY_SERVICES)
-      .filter((config) => Boolean(config.catalogId))
-      .map((config) => [String(config.catalogId), config])
-  );
+  const registryById = new Map<string, IdentityServiceDefinition>();
+  for (const config of Object.values(AREWASMART_IDENTITY_SERVICES)) {
+    if (config.catalogId) registryById.set(config.catalogId, config);
+  }
 
   const categories = ["nin", "bvn", "cac", "tin"] as const;
   const seen = new Set<string>();
