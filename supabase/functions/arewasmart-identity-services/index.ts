@@ -1,12 +1,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { AREWASMART_IDENTITY_SERVICES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
 import { createArewaSmartAdapter } from "../_shared/arewasmart-adapter.ts";
+import { resolveIdentityProviderRoute } from "../_shared/verification-provider-registry.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 
 const BASE = "https://api.arewasmart.com.ng/api/v1";
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
 const SERVICES: Record<string, IdentityServiceDefinition> = AREWASMART_IDENTITY_SERVICES;
-const SERVICES_BY_ID = new Map<string, IdentityServiceDefinition>(Object.values(SERVICES).map((config) => [config.catalogId, config]));
 
 function reply(data:Record<string,unknown>, status=200, origin="") {
   const headers = new Headers({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"});
@@ -480,7 +480,7 @@ Deno.serve(async(req:Request)=>{
       if(row.status==="failed") return reply({success:false,refunded:true,status:"failed",wallet_charged:row.wallet_charged!==false},200,origin);
       const serviceLookup=await rest("services?id=eq."+encodeURIComponent(row.service_id)+"&select=id,name,price",serviceKey);
       const serviceRows=await readJson(serviceLookup); const service=Array.isArray(serviceRows)?serviceRows[0]:null;
-      const config=service?(SERVICES_BY_ID.get(String(service.id))||SERVICES[String(service.name)]):null;
+      const config=service?(resolveIdentityProviderRoute(service.id,service.name)?.service):null;
       const isLocalNinSlip=config?.kind==="nin_slip" && ["S701","S702","S703"].includes(config.code);
       if(isLocalNinSlip && row.result_data_path && row.result_storage_path) {
         const savedData=await loadStoredResult(String(row.result_data_path),serviceKey);
@@ -553,7 +553,7 @@ Deno.serve(async(req:Request)=>{
     const serviceId=String(body.service_id||"");
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(serviceId)) return reply({error:"Select a valid service."},400,origin);
     const sr=await rest("services?id=eq."+encodeURIComponent(serviceId)+"&select=id,name,price",serviceKey);
-    const srows=await readJson(sr); const service=Array.isArray(srows)?srows[0]:null; const config=service?(SERVICES_BY_ID.get(String(service.id))||SERVICES[String(service.name)]):null;
+    const srows=await readJson(sr); const service=Array.isArray(srows)?srows[0]:null; const config=service?(resolveIdentityProviderRoute(service.id,service.name)?.service):null;
     if(!service||!config) return reply({error:"This service is not enabled."},403,origin);
     const retail=Number(service.price); if(!Number.isFinite(retail)||retail<=0) return reply({error:"The EIS retail price is not configured."},409,origin);
     const rawValue=String(body[config.input]||"").trim();
