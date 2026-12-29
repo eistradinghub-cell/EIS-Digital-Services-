@@ -97,10 +97,12 @@ if (fs.existsSync(edgeRoot)) {
 const identityServicePath = path.join(root, "supabase", "functions", "arewasmart-identity-services", "index.ts");
 const verificationHistoryPath = path.join(root, "verification-history.html");
 const ipePdfGeneratorPath = path.join(root, "js", "ipe-clearance-pdf.js");
-if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath) && fs.existsSync(ipePdfGeneratorPath)) {
+const verificationPollerPath = path.join(root, "supabase", "functions", "arewasmart-verification-poller", "index.ts");
+if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath) && fs.existsSync(ipePdfGeneratorPath) && fs.existsSync(verificationPollerPath)) {
   const identityService = fs.readFileSync(identityServicePath, "utf8");
   const verificationHistory = fs.readFileSync(verificationHistoryPath, "utf8");
   const ipePdfGenerator = fs.readFileSync(ipePdfGeneratorPath, "utf8");
+  const verificationPoller = fs.readFileSync(verificationPollerPath, "utf8");
   const ipeContracts = [
     [
       "IPE status response attests only a saved Arewa Smart provider result",
@@ -124,6 +126,18 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
       identityService.includes('const isIpe=serviceType==="nin_ipe"') &&
         identityService.includes('const target=isIpe?root+"/provider-original.pdf":root+"/result.pdf"') &&
         identityService.includes('if(providerPdfPath) patch.provider_pdf_storage_path=providerPdfPath;')
+    ],
+    [
+      "IPE first-completion response exposes the EIS PDF generation metadata",
+      identityService.includes('provider_result_verified:config.kind==="nin_ipe"&&Boolean(stored.dataPath)') &&
+        identityService.includes('provider_pdf_storage_path:stored.providerPdfPath||null')
+    ],
+    [
+      "Background poller stores IPE provider PDFs separately from customer PDFs",
+      verificationPoller.includes('const isIpe = String(row.service_type) === "nin_ipe"') &&
+        verificationPoller.includes('const target = isIpe ? root + "/provider-original.pdf" : root + "/result.pdf"') &&
+        verificationPoller.includes('if (providerPdfPath) patch.provider_pdf_storage_path = providerPdfPath;') &&
+        !verificationPoller.includes('if (providerPdfPath) patch.result_storage_path = providerPdfPath;')
     ],
     [
       "IPE keeps the existing EIS wallet reservation and settlement flow",
