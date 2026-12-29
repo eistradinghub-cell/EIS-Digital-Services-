@@ -15,7 +15,7 @@ export function resolveVerificationProviderCredentials(providerId: unknown, envi
   if (!config) throw new Error("UNSUPPORTED_VERIFICATION_PROVIDER");
   const token = String(environment.get(config.tokenEnv) ?? "").trim();
   const configuredBaseUrl = String(environment.get(config.baseUrlEnv) ?? "").trim();
-  const baseUrl = (configuredBaseUrl || config.defaultBaseUrl).replace(/\\/+$/, "");
+  const baseUrl = (configuredBaseUrl || config.defaultBaseUrl).replace(/\/+$/, "");
   if (!token) throw new Error("VERIFICATION_PROVIDER_CREDENTIALS_REQUIRED");
   let parsed: URL;
   try { parsed = new URL(baseUrl); } catch { throw new Error("VERIFICATION_PROVIDER_BASE_URL_INVALID"); }
