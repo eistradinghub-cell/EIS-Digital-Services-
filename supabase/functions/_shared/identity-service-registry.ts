@@ -10,6 +10,8 @@ export interface IdentityServiceDefinition {
   plainBody?: boolean;
   fieldCode?: boolean;
   statusEndpoint?: string;
+  /** Query parameter used by the provider status endpoint for async requests. */
+  statusQuery?: string;
   slip?: boolean;
 }
 
@@ -37,9 +39,9 @@ export const AREWASMART_IDENTITY_SERVICES = {
   "TIN Corporate Verification": { catalogId:"43c54975-3287-46a6-923b-8bd6813a946b", kind:"tin_corporate", code:"801", endpoint:"/tin/verify", input:"tin", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
   "BVN Basic Verification": { catalogId:"31402b31-c780-41d0-8d6e-f7c7c596dcc7", kind:"bvn_basic", code:"600", endpoint:"/bvn/verify", input:"bvn", providerInput:"bvn", priceGroup:"verifications", plainBody:true, async:false },
   "BVN Advanced Verification": { catalogId:"42e4d905-ceef-4558-89ee-b52219f014a5", kind:"bvn_advanced", code:"V600", endpoint:"/bvn/v2", input:"bvn", providerInput:"bvn", priceGroup:"verifications", plainBody:true, async:false },
-  "BVN Retrieval": { catalogId:"9eab09bd-d4ac-4021-897d-9b32891fba9b", kind:"bvn_retrieval", code:"45", endpoint:"/bvn/phone-search", input:"phone_number", providerInput:"phone_number", priceGroup:"all", fieldCode:true, async:true, statusEndpoint:"/bvn/phone-search" },
-  "NIN IPE Clearance": { catalogId:"203fa5cb-e2cb-48c6-ac98-3f54f660d77e", kind:"nin_ipe", code:"002", endpoint:"/nin/ipe", input:"tracking_id", providerInput:"tracking_id", priceGroup:"ipe", fieldCode:true, async:true, statusEndpoint:"/nin/ipe" },
-  "NIN Personalisation": { catalogId:"4af0ea4d-8832-401f-8ce5-892207e4c54f", kind:"nin_personalisation", code:"005", endpoint:"/nin/personalisation", input:"tracking_id", providerInput:"tracking_id", priceGroup:"verifications", fieldCode:true, async:true, statusEndpoint:"/nin/personalisation" },
+  "BVN Retrieval": { catalogId:"9eab09bd-d4ac-4021-897d-9b32891fba9b", kind:"bvn_retrieval", code:"45", endpoint:"/bvn/phone-search", input:"phone_number", providerInput:"phone_number", priceGroup:"all", fieldCode:true, async:true, statusEndpoint:"/bvn/phone-search", statusQuery:"reference" },
+  "NIN IPE Clearance": { catalogId:"203fa5cb-e2cb-48c6-ac98-3f54f660d77e", kind:"nin_ipe", code:"002", endpoint:"/nin/ipe", input:"tracking_id", providerInput:"tracking_id", priceGroup:"ipe", fieldCode:true, async:true, statusEndpoint:"/nin/ipe", statusQuery:"tracking_id" },
+  "NIN Personalisation": { catalogId:"4af0ea4d-8832-401f-8ce5-892207e4c54f", kind:"nin_personalisation", code:"005", endpoint:"/nin/personalisation", input:"tracking_id", providerInput:"tracking_id", priceGroup:"verifications", fieldCode:true, async:true, statusEndpoint:"/nin/personalisation", statusQuery:"tracking_id" },
   "Regular NIN Slip (S701)": { catalogId:"195fa9f1-3e67-4f8c-875d-26087723e9b3", kind:"nin_slip", code:"S701", endpoint:"/slips/download", input:"nin", providerInput:"nin", slip:true },
   "Standard NIN Slip (S702)": { catalogId:"12abf8e3-c7c7-4793-a628-1e5072bb4218", kind:"nin_slip", code:"S702", endpoint:"/slips/download", input:"nin", providerInput:"nin", slip:true },
   "Premium NIN Slip (S703)": { catalogId:"3c351550-a268-4b52-9d35-bfc681cf8cd9", kind:"nin_slip", code:"S703", endpoint:"/slips/download", input:"nin", providerInput:"nin", slip:true },
