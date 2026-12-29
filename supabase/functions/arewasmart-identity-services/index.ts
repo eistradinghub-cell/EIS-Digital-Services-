@@ -920,7 +920,25 @@ Deno.serve(async(req:Request)=>{
       ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,eis_reference:"EIS-"+requestId,request_id:requestId,transaction_ref:ref||reference}
       : config.kind==="nin_retrieval"
         ? {...d,eis_generated_slip:true,slip_code:"NIN-VERIFICATION",slip_name:"NIN Retrieval Verification Result",identity_data:d,nin:String(d.nin||d.NIN||""),request_id:requestId,transaction_ref:ref||reference}
-        : config.slip?{...d,...p,pdf_base64:providerPdf.encoded,file_url:providerPdf.remote,filename:String(p.filename||d.filename||"ArewaSmart-identity-slip.pdf"),slip_name:String(p.slip_name||d.slip_name||service.name),transaction_ref:ref}:d;
+        : config.slip?{
+          // Keep the original identity-verification payload when the slip
+          // response contains only PDF metadata. saveResultFiles writes one
+          // result.json per request, so omitting this merge would overwrite
+          // the securely saved identity data with a slip-only response.
+          ...(verificationPayload?.data&&typeof verificationPayload.data==="object"
+            ? verificationPayload.data
+            : {}),
+          ...d,
+          ...p,
+          verification_data:verificationPayload?.data&&typeof verificationPayload.data==="object"
+            ? verificationPayload.data
+            : null,
+          pdf_base64:providerPdf.encoded,
+          file_url:providerPdf.remote,
+          filename:String(p.filename||d.filename||"ArewaSmart-identity-slip.pdf"),
+          slip_name:String(p.slip_name||d.slip_name||service.name),
+          transaction_ref:ref
+        }:d;
     let stored:any;
     try {
       if(isEisGeneratedNinSlip || config.kind==="nin_retrieval") {
