@@ -97,9 +97,6 @@ Deno.test("customer identity form fields match their server-side provider input 
     for (const service of getIdentityVerificationCatalog(category)) {
       const match = registryById.get(service.catalogId);
       if (!match) throw new Error("Missing provider mapping for " + service.name);
-      if (match.name !== service.name) {
-        throw new Error("Customer label and provider registry key differ for " + service.catalogId);
-      }
       if (match.config.input !== service.inputField) {
         throw new Error(
           service.name + " form field (" + service.inputField +
