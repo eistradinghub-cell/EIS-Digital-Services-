@@ -1,10 +1,11 @@
 import {
   AREWASMART_IDENTITY_SERVICES,
-  AREWASMART_VERIFICATION_SERVICES
+  AREWASMART_VERIFICATION_SERVICES,
+  type IdentityServiceDefinition
 } from "./identity-service-registry.ts";
 
 Deno.test("extended identity service definitions have valid provider contracts", () => {
-  const entries = Object.entries(AREWASMART_IDENTITY_SERVICES);
+  const entries = Object.entries(AREWASMART_IDENTITY_SERVICES) as [string, IdentityServiceDefinition][];
   if (entries.length !== 17) throw new Error("Expected 17 extended identity service definitions.");
   const catalogueIds = entries.map(([, config]) => config.catalogId);
   if (catalogueIds.some((id) => !id)) throw new Error("Every extended service must have a stable catalogue ID.");
@@ -21,7 +22,7 @@ Deno.test("extended identity service definitions have valid provider contracts",
 });
 
 Deno.test("NIN and BVN slip codes are unique and map to the slip download endpoint", () => {
-  const slips = Object.entries(AREWASMART_IDENTITY_SERVICES).filter(([, config]) => config.slip);
+  const slips = (Object.entries(AREWASMART_IDENTITY_SERVICES) as [string, IdentityServiceDefinition][]).filter(([, config]) => config.slip);
   const codes = slips.map(([, config]) => config.code);
   if (slips.length !== 8) throw new Error("Expected 8 NIN/BVN slip definitions.");
   if (new Set(codes).size !== codes.length) throw new Error("Duplicate slip provider code found.");
@@ -32,7 +33,7 @@ Deno.test("NIN and BVN slip codes are unique and map to the slip download endpoi
 });
 
 Deno.test("asynchronous services retain their status endpoints", () => {
-  const asyncServices = Object.entries(AREWASMART_IDENTITY_SERVICES).filter(([, config]) => config.async);
+  const asyncServices = (Object.entries(AREWASMART_IDENTITY_SERVICES) as [string, IdentityServiceDefinition][]).filter(([, config]) => config.async);
   const names = asyncServices.map(([name]) => name).sort().join("|");
   if (names !== "BVN Retrieval|NIN IPE Clearance|NIN Personalisation") {
     throw new Error("The asynchronous service set changed unexpectedly: " + names);
