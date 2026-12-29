@@ -28,9 +28,8 @@ const moduleOrder: readonly VerificationModuleId[] = Object.freeze([
   "nin", "bvn", "ipe", "slip", "cac", "tin"
 ]);
 
-const grouped = new Map<VerificationModuleId, VerificationServiceContract[]>(
-  moduleOrder.map(id => [id, []])
-);
+const grouped = new Map<VerificationModuleId, VerificationServiceContract[]>();
+for (const moduleId of moduleOrder) grouped.set(moduleId, []);
 
 for (const service of VERIFICATION_SERVICE_CONTRACTS) {
   const moduleId = classifyService(service);
@@ -51,7 +50,7 @@ export const VERIFICATION_SERVICE_MODULES: readonly VerificationServiceModule[] 
   }));
 
 const modulesById = new Map<VerificationModuleId, VerificationServiceModule>(
-  VERIFICATION_SERVICE_MODULES.map(module => [module.moduleId, module])
+  VERIFICATION_SERVICE_MODULES.map(module => [module.moduleId, module] as const)
 );
 
 export interface ResolvedVerificationModule {
