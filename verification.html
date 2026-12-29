@@ -503,7 +503,7 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 
 <script type="module">
 import { supabase } from "./js/supabase.js";
-import { buildIpeClearancePdf } from "./js/ipe-clearance-pdf.js?v=20261229-4";
+import { buildIpeClearancePdf } from "./js/ipe-clearance-pdf.js?v=20261229-5";
 import { getIdentityVerificationCatalog } from "./js/features/identity-verification/service-catalog.js?v=20261229-1";
 
 const $ = id => document.getElementById(id);
@@ -1640,9 +1640,9 @@ function renderRequestHistory(rows) {
           makePdf.disabled = true;
           makePdf.textContent = "Preparing IPE PDF…";
           try {
-            if (!row.result_data_path) throw new Error("The Arewa Smart provider result is not attached to this IPE request yet.");
+            if (!row.result_data_path) throw new Error("The verified result is not attached to this IPE request yet.");
             const {data:file,error} = await supabase.storage.from("verification-results").download(row.result_data_path);
-            if (error || !file) throw error || new Error("The saved Arewa Smart provider result is unavailable.");
+            if (error || !file) throw error || new Error("The saved verification result is unavailable.");
             const raw = JSON.parse(await file.text());
             const source = {
               ...(raw || {}),
@@ -1739,7 +1739,7 @@ function renderVerificationServiceOptions(services = [], providerAvailability = 
     const button = document.createElement("button");
     button.type = "button";
     button.className = "service-option";
-    const displayName = String(service ? (serviceDisplayNames[String(service.id)] || config.name) : config.name).replace(/\s*\(S\d+\)/g, "");
+    const displayName = customerSafeText(String(service ? (serviceDisplayNames[String(service.id)] || config.name) : config.name).replace(/\s*\(S\d+\)/g, ""));
     const title = document.createElement("strong");
     title.textContent = displayName;
     const note = document.createElement("small");
@@ -1760,7 +1760,7 @@ function renderVerificationServiceOptions(services = [], providerAvailability = 
     note.textContent = eisUnavailable
       ? "Temporarily Unavailable from EIS"
       : providerUnavailable
-        ? (providerAvailabilityReasons[config.name] || "Temporarily unavailable")
+        ? customerSafeText(providerAvailabilityReasons[config.name] || "Temporarily unavailable")
         : config.description;
     const artwork = serviceCardArtwork(config.name, service.id);
     if (artwork) { button.classList.add("has-service-art"); button.append(artwork); }
@@ -1770,7 +1770,7 @@ function renderVerificationServiceOptions(services = [], providerAvailability = 
       button.title = "Temporarily Unavailable from EIS";
     } else if (!providerKnown) {
       button.disabled = true;
-      button.title = "Preparing secure provider availability";
+      button.title = "Preparing secure service availability";
     } else if (providerUnavailable) {
       button.disabled = true;
       button.title = "This service is currently unavailable.";
