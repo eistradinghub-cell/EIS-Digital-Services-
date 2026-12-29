@@ -472,17 +472,14 @@ Deno.serve(async (request: Request) => {
     let providerPayload: any;
     try {
       const providerBody = { [config.field]: identityNumber, ...(config.advanced ? { ref: `EIS-${requestId}` } : {}) };
-      providerResponse = await fetch(`${BASE_URL}${config.endpoint}`, {
+      const adapter = createArewaSmartAdapter({ baseUrl: BASE_URL, token: providerToken });
+      const providerResult = await adapter.requestJson(config.endpoint, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${providerToken}`,
-          "Content-Type": "application/json",
-          Accept: "application/json"
-        },
-        body: JSON.stringify(providerBody),
-        signal: AbortSignal.timeout(18000)
+        body: providerBody,
+        timeoutMs: 18000
       });
-      providerPayload = await readJson(providerResponse);
+      providerResponse = providerResult.response;
+      providerPayload = providerResult.payload;
     } catch {
       await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
       return json({
