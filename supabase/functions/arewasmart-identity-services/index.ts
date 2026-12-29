@@ -714,8 +714,14 @@ Deno.serve(async(req:Request)=>{
       const confirmedEnvelope=success(vpRaw)||success(vpData);
       const confirmedDocumentedPayload=Number(vpRaw?.code??vpData?.code)===200 && returnedIdentity===value && hasIdentityData;
       const identityMatches=isVnin || (returnedIdentity===value && hasIdentityData);
-      const verificationConfirmed=verified.response.ok && Boolean(vpRaw) &&
-        (confirmedEnvelope||confirmedStatus||confirmedDocumentedPayload) && identityMatches;
+      // A provider gateway can return HTTP 5xx after its upstream identity
+      // service has completed the lookup. Accept that response only when the
+      // body independently matches Arewa's documented success contract: code 200,
+      // the exact submitted identity number, and actual identity fields.
+      const documentedVerifiedBody=confirmedDocumentedPayload && identityMatches;
+      const verificationConfirmed=Boolean(vpRaw) && identityMatches &&
+        ((verified.response.ok && (confirmedEnvelope||confirmedStatus||confirmedDocumentedPayload)) ||
+          documentedVerifiedBody);
       const providerFailed=failed(vpRaw)||failed(vpData)||["failed","error","rejected","false"].includes(providerStatus);
       if(!verificationConfirmed) {
         if(providerFailed) {
@@ -791,6 +797,32 @@ Deno.serve(async(req:Request)=>{
         return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart confirmed the identity, but EIS could not save the provider reference safely. The request is held for support reconciliation; do not submit again."},202,origin);
       }
       verificationPayload={...vpRaw,data:vd};
+      // Save the verified identity data before making the separate paid slip
+      // request. If the slip endpoint times out or returns an uncertain response,
+      // EIS still retains the verified data for safe manual reconciliation.
+      try {
+        const verificationSnapshot=await saveResultFiles(user.id,requestId,verificationPayload,token,serviceKey);
+        if(!verificationSnapshot?.dataPath) throw new Error("Verification snapshot was not saved.");
+        const snapshotStatus=await rest(
+          "wallet_verification_requests?id=eq."+encodeURIComponent(requestId),
+          serviceKey,
+          "PATCH",
+          {
+            last_provider_status:"identity_verified_result_saved_waiting_for_slip",
+            progress_message:"Arewa Smart confirmed the identity. EIS has securely saved the verification data and is requesting the PDF slip.",
+            updated_at:new Date().toISOString()
+          }
+        );
+        if(!snapshotStatus.ok) throw new Error("Verification snapshot status could not be saved.");
+      } catch {
+        await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+          last_provider_status:"identity_verified_result_storage_failed",
+          progress_message:"The identity verification was confirmed, but EIS could not securely save the result. The request is held for support reconciliation; do not submit again.",
+          updated_at:new Date().toISOString()
+        }).catch(()=>null);
+        await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+        return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Your identity verification was confirmed, but EIS could not securely save the result yet. Your request is held safely; do not submit again."},202,origin);
+      }
       providerBody={field_code:config.code,reference,[config.providerInput]:value};
     }
     try{
