@@ -155,6 +155,17 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
         !ipePdfGenerator.includes('text("DATA SOURCE: AREWA SMART API"') &&
         !ipePdfGenerator.includes('"Arewa Smart API status: "') &&
         !ipePdfGenerator.includes('section("PROVIDER DETAILS"')
+    ],
+    [
+      "IPE verified NIN, name, DOB and provider reply are rendered together on one line below VERIFICATION OF UPDATE",
+      ipePdfGenerator.includes('section("VERIFICATION OF UPDATE",contentY)') &&
+        ipePdfGenerator.includes('["NIN",nin]') &&
+        ipePdfGenerator.includes('["Name",applicantName]') &&
+        ipePdfGenerator.includes('["DOB",dob]') &&
+        ipePdfGenerator.includes('["Reply",reply]') &&
+        ipePdfGenerator.includes('doc.text(updateLine,L,contentY+9,{maxWidth:CW})') &&
+        !ipePdfGenerator.includes('section("VERIFIED APPLICANT DETAILS"') &&
+        !ipePdfGenerator.includes('section("NATIONAL IDENTIFICATION NUMBER"')
     ]
   ];
   for (const [label, passed] of ipeContracts) {
