@@ -282,11 +282,11 @@ async function loadStoredResult(path:string,key:string) {
   if(!response.ok) return null;
   try{return await response.json();}catch{return null;}
 }
-async function providerFetch(path:string,token:string,method="GET",body?:unknown,providerId:VerificationProviderId="arewasmart") {
+async function providerFetch(path:string,token:string,method="GET",body?:unknown,providerId:VerificationProviderId) {
   const adapter=providerDispatcher.resolve(providerId,{baseUrl:BASE,token});
   return adapter.requestJson(path,{method,body,timeoutMs:18000});
 }
-async function providerSlipFetch(path:string,token:string,body:unknown,providerId:VerificationProviderId="arewasmart") {
+async function providerSlipFetch(path:string,token:string,body:unknown,providerId:VerificationProviderId) {
   const adapter=providerDispatcher.resolve(providerId,{baseUrl:BASE,token});
   return adapter.requestSlip(path,body,25000);
 }
@@ -350,8 +350,8 @@ Deno.serve(async(req:Request)=>{
       // outage must not disable ordinary NIN/BVN/TIN verification services.
       // Every NIN and BVN slip product requires the live Arewa Smart slip catalog.
       const [pricesResult,slipsResult]=await Promise.allSettled([
-        providerFetch("/prices",token),
-        providerFetch("/slips",token)
+        providerFetch("/prices",token,"GET",undefined,"arewasmart"),
+        providerFetch("/slips",token,"GET",undefined,"arewasmart")
       ]);
       const pricesCheck=pricesResult.status==="fulfilled"?pricesResult.value:null;
       const slipsCheck=slipsResult.status==="fulfilled"?slipsResult.value:null;
@@ -488,7 +488,7 @@ Deno.serve(async(req:Request)=>{
         const savedData=await loadStoredResult(String(row.result_data_path),serviceKey);
         if(savedData?.eis_generated_slip===true) {
           try {
-            const providerCost=await getProviderPrice({code:"610"},token,providerRoute?.providerId||"arewasmart");
+            const providerCost=await getProviderPrice({code:"610"},token,providerRoute!.providerId);
     const settled=await rpc("wallet_complete_arewasmart_verification",{
               p_request_id:row.id,
               p_provider_reference:String(row.provider_reference),
