@@ -110,7 +110,7 @@ function preloadVerificationPages() {
     overlay.style.cssText = [
         "position:fixed",
         "inset:0",
-        "z-index:3000",
+        "z-index:6000",
         "width:100%",
         "height:100dvh",
         "background:#f5f7f7",
