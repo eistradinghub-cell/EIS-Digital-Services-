@@ -4,6 +4,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { AREWASMART_VERIFICATION_SERVICES, type BasicVerificationServiceDefinition } from "../_shared/identity-service-registry.ts";
 import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
 import { resolveBasicVerificationProviderRoute } from "../_shared/verification-provider-registry.ts";
+import { resolveVerificationServiceModule } from "../_shared/verification-service-modules.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ALLOWED_ORIGINS = new Set([
@@ -391,7 +392,8 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Could not confirm the service price." }, 500, origin);
     }
     const service = serviceRows[0];
-    const providerRoute = service ? resolveBasicVerificationProviderRoute(service.id, service.name) : null;
+    const moduleResolution = service ? resolveVerificationServiceModule(service.id) : null;
+    const providerRoute = moduleResolution ? resolveBasicVerificationProviderRoute(service.id) : null;
     const config = providerRoute?.service || null;
     if (!service || !config) return json({ error: "This service is not enabled for Arewa Smart verification." }, 403, origin);
     const retailPrice = Number(service.price);
