@@ -802,6 +802,21 @@ async function loadEvents(requestId) {
   if (error) throw error;
   return Array.isArray(data) ? data : [];
 }
+async function persistGeneratedVerificationPdf(blob,row,filename) {
+  const requestId=String(row?.id||"");
+  if(!currentUser?.id||!requestId||!(blob instanceof Blob)||blob.type!=="application/pdf") return false;
+  const path=currentUser.id+"/"+requestId+"/result.pdf";
+  const {error:uploadError}=await supabase.storage.from("verification-results").upload(path,blob,{
+    contentType:"application/pdf",upsert:true,cacheControl:"3600"
+  });
+  if(uploadError) throw uploadError;
+  const {error:attachError}=await supabase.rpc("wallet_attach_customer_verification_pdf",{
+    p_request_id:requestId,p_storage_path:path,p_filename:filename
+  });
+  if(attachError) throw attachError;
+  return true;
+}
+
 async function downloadIpePdf(row,button){
   if(!row||!button||button.dataset.downloading==="true")return;
   button.dataset.downloading="true";
@@ -849,10 +864,19 @@ async function downloadIpePdf(row,button){
     // Always generate from the current EIS template. Never reuse an old saved/generated PDF.
     const blob=await buildIpeClearancePdf(pdfData,supabase);
     if(!blob||blob.size<1000)throw new Error("The current IPE PDF could not be generated correctly.");
+    const filename="EIS-IPE-Clearance-"+String(row.id).slice(0,8)+".pdf";
+    // Persist the latest EIS template separately; never overwrite the provider's original PDF.
+    let persisted=false;
+    try {
+      persisted=await persistGeneratedVerificationPdf(blob,row,filename);
+    } catch(saveError) {
+      console.warn("Historical IPE PDF download succeeded but its history copy could not be saved:",saveError?.message||"storage_error");
+      button.title="PDF downloaded, but its saved history copy could not be updated. Retry the download to save it.";
+    }
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;
-    link.download="EIS-IPE-Clearance-"+String(row.id).slice(0,8)+".pdf";
+    link.download=filename;
     link.rel="noopener";
     link.style.display="none";
     document.body.append(link);
@@ -860,6 +884,10 @@ async function downloadIpePdf(row,button){
     link.remove();
     window.setTimeout(()=>URL.revokeObjectURL(url),60000);
     button.textContent="Download IPE Clearance PDF";
+    if(persisted) {
+      button.title="The latest EIS IPE PDF has been saved securely to this request.";
+      await loadRequests().catch(()=>{});
+    }
   }catch(error){
     button.textContent="Try IPE PDF again";
     button.title=error?.message||"The IPE clearance PDF could not be prepared.";

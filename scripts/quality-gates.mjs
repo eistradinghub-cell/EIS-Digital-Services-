@@ -94,6 +94,35 @@ if (fs.existsSync(edgeRoot)) {
   }
 }
 
+const identityServicePath = path.join(root, "supabase", "functions", "arewasmart-identity-services", "index.ts");
+const verificationHistoryPath = path.join(root, "verification-history.html");
+if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)) {
+  const identityService = fs.readFileSync(identityServicePath, "utf8");
+  const verificationHistory = fs.readFileSync(verificationHistoryPath, "utf8");
+  const ipeContracts = [
+    [
+      "IPE status response attests only a saved Arewa Smart provider result",
+      identityService.includes('provider_result_verified:row.service_type==="nin_ipe"&&row.safe_result?.provider==="Arewa Smart"&&Boolean(row.result_data_path)')
+    ],
+    [
+      "IPE submit response exposes its verified provider result",
+      identityService.includes('provider_result_verified:config.kind==="nin_ipe"&&Boolean(stored.dataPath)')
+    ],
+    [
+      "Historical IPE PDF generation persists the current EIS document",
+      verificationHistory.includes("await persistGeneratedVerificationPdf(blob,row,filename)")
+    ],
+    [
+      "Historical IPE PDF persistence uses the authenticated customer's request path",
+      verificationHistory.includes('const path=currentUser.id+"/"+requestId+"/result.pdf"') &&
+        verificationHistory.includes('supabase.rpc("wallet_attach_customer_verification_pdf"')
+    ]
+  ];
+  for (const [label, passed] of ipeContracts) {
+    if (!passed) failures.push("IPE result/PDF regression: " + label);
+  }
+}
+
 console.log("EIS architecture safety checks");
 console.log("HTML pages inspected: " + checked.html);
 console.log("JavaScript files syntax-checked: " + checked.javascript);
