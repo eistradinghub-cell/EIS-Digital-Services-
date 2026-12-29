@@ -228,7 +228,7 @@ Deno.serve(async (request: Request) => {
 
       if (action === "admin_list") {
         const queueResponse = await supabaseRest(
-          "wallet_verification_requests?status=in.(processing,unknown)&select=id,user_id,service_id,service_type,charged_amount,status,provider_reference,provider_transaction_ref,provider_cost,created_at,updated_at,failure_code&order=created_at.asc&limit=100",
+          "wallet_verification_requests?status=in.(processing,unknown)&select=id,user_id,service_id,service_type,charged_amount,status,provider_reference,provider_transaction_ref,provider_cost,wallet_charged,last_provider_status,progress_message,provider_check_attempts,result_data_path,result_storage_path,created_at,updated_at,failure_code&order=created_at.asc&limit=100",
           serviceRoleKey
         );
         const queueRows = await readJson(queueResponse);
@@ -258,8 +258,15 @@ Deno.serve(async (request: Request) => {
               customer_email: profile.email || "",
               charged_amount: Number(row.charged_amount),
               status: row.status,
-              provider_reference: row.provider_reference || row.provider_transaction_ref || "",
+              provider_reference: row.provider_reference || "",
+              provider_transaction_ref: row.provider_transaction_ref || "",
               provider_cost: row.provider_cost === null ? null : Number(row.provider_cost),
+              wallet_charged: row.wallet_charged === true,
+              last_provider_status: row.last_provider_status || "",
+              progress_message: row.progress_message || "",
+              provider_check_attempts: Number(row.provider_check_attempts || 0),
+              has_result_json: Boolean(row.result_data_path),
+              has_pdf: Boolean(row.result_storage_path),
               created_at: row.created_at,
               updated_at: row.updated_at,
               failure_code: row.failure_code || ""
