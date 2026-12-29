@@ -156,7 +156,6 @@ export async function buildIpeClearancePdf(data,supabaseClient){
   header();
   text("IPE Clearance",L,44,18,C.navy,"bold");
   text("Identity clearance record",L,52,8,C.muted,"normal");
-  text("DATA SOURCE: AREWA SMART API",L,59,6.2,C.tealDeep,"bold");
   // Premium completion badge with a clear, prominent status label.
   card(140,44,55,14,C.greenPale,[190,224,207]);
   doc.setFillColor(...C.teal);doc.roundedRect(140,44,1.2,14,.5,.5,"F");
