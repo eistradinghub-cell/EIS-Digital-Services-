@@ -37,7 +37,7 @@ export const APPLICATION_SERVICE_DEFINITIONS: readonly ApplicationServiceDefinit
     { serviceId: "d673ad70-bb53-43ba-ae86-1647d977a30a", moduleId: "unconfigured", workflow: "unconfigured", formMode: "none", paymentMode: "none", orderable: false },
     { serviceId: "a7289cb2-0a57-4488-934b-30a0328b13b0", moduleId: "unconfigured", workflow: "unconfigured", formMode: "none", paymentMode: "none", orderable: false },
     { serviceId: "731eba3b-5d0f-4a4a-98b6-a205378c32fa", moduleId: "unconfigured", workflow: "unconfigured", formMode: "none", paymentMode: "none", orderable: false }
-  ].map(definition => Object.freeze(definition)));
+  ] as ApplicationServiceDefinition[]));
 
 const applicationServicesById = new Map(
   APPLICATION_SERVICE_DEFINITIONS.map(definition => [definition.serviceId, definition] as const)
