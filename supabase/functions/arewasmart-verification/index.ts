@@ -10,7 +10,7 @@ const ALLOWED_ORIGINS = new Set([
 const PRICE_CACHE_TTL_MS = 15 * 60 * 1000;
 let priceCache: { expiresAt: number; rows: any[] } | null = null;
 
-const SERVICES = AREWASMART_VERIFICATION_SERVICES;
+const SERVICES: Record<string, (typeof AREWASMART_VERIFICATION_SERVICES)[keyof typeof AREWASMART_VERIFICATION_SERVICES]> = AREWASMART_VERIFICATION_SERVICES;
 const SERVICES_BY_ID = new Map<string, (typeof SERVICES)[keyof typeof SERVICES]>(Object.values(SERVICES).filter((config) => Boolean(config.catalogId)).map((config) => [String(config.catalogId), config]));
 
 function json(data: Record<string, unknown>, status = 200, origin = "") {
