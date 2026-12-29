@@ -39,6 +39,9 @@ jobs:
       - name: Test isolated customer application form renderer
         run: node --experimental-default-type=module --test js/features/customer-applications/generic-form-renderer.test.js
 
+      - name: Test customer application submission boundary
+        run: node --experimental-default-type=module --test js/features/customer-applications/submission-boundary.test.js
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:

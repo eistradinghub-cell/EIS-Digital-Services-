@@ -1,6 +1,7 @@
 import { supabase } from "./supabase.js";
 import { initializeCustomerPinLock } from "./customer-pin-lock.js?v=17";
 import { renderGenericServiceForm as renderCustomerApplicationForm } from "./features/customer-applications/generic-form-renderer.js?v=1";
+import { collectGenericServiceFormData, submitCustomerApplication as submitCustomerApplicationRpc } from "./features/customer-applications/submission-boundary.js?v=1";
 
 /* =========================================
    EIS DIGITAL SERVICES
@@ -1649,16 +1650,7 @@ function renderGenericServiceForm(service, formData = {}, includeSensitive = fal
 }
 
 function getGenericServiceFormData() {
-    const data = {};
-    $("generic-service-form")?.querySelectorAll("[name]").forEach(field => {
-        if (field.disabled || ["submit","button","password","file"].includes(field.type)) return;
-        data[field.name] = String(field.value || "").trim();
-    });
-    data.first_name = data.first_name || data.agent_first_name || "";
-    data.last_name = data.last_name || "";
-    data.email = data.email || "";
-    data.phone = data.phone || "";
-    return data;
+    return collectGenericServiceFormData($("generic-service-form"));
 }
 
 
@@ -1724,9 +1716,13 @@ async function submitGenericServiceApplication(event) {
     if (button) { button.disabled = true; button.textContent = "Submitting application..."; }
     try {
         paidCardSubmitStarted = true;
-        const { data, error } = isSuperAdmin
-            ? await supabase.rpc("submit_application_without_payment", { p_service_id: selectedService.id, p_form_data: formData })
-            : await supabase.rpc("submit_application_with_payment", { p_payment_reference: currentPaymentReference, p_form_data: formData });
+        const { data, error } = await submitCustomerApplicationRpc({
+            isSuperAdmin,
+            serviceId: selectedService.id,
+            paymentReference: currentPaymentReference,
+            formData,
+            rpc: (functionName, args) => supabase.rpc(functionName, args)
+        });
         if (error) throw error;
         if (!data) throw new Error("We could not confirm your application submission. Please try again.");
         let receiptSent = false;
