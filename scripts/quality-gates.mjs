@@ -269,6 +269,31 @@ if (fs.existsSync(providerAdapterPath) && fs.existsSync(providerAdapterTestPath)
   failures.push("Shared provider adapter or its regression tests are missing");
 }
 
+
+const providerRoutingPath = path.join(root, "supabase", "functions", "_shared", "verification-provider-registry.ts");
+const providerRoutingTestPath = path.join(root, "supabase", "functions", "_shared", "verification-provider-registry.test.ts");
+if (!fs.existsSync(providerRoutingPath) || !fs.existsSync(providerRoutingTestPath)) {
+  failures.push("Stable-ID verification provider routing registry or its tests are missing");
+} else {
+  const routingSource = fs.readFileSync(providerRoutingPath, "utf8");
+  const routingTests = fs.readFileSync(providerRoutingTestPath, "utf8");
+  for (const expected of ["resolveIdentityProviderRoute", "resolveBasicVerificationProviderRoute", "identityRoutesById", "basicRoutesById"]) {
+    if (!routingSource.includes(expected)) failures.push("Provider routing registry is missing " + expected);
+  }
+  for (const expected of ["changing a catalogue display name", "unknown supplied service ID", "legacy name aliases"]) {
+    if (!routingTests.toLowerCase().includes(expected.toLowerCase())) failures.push("Provider routing regression test is missing " + expected);
+  }
+  for (const [functionName, resolver] of [["arewasmart-identity-services", "resolveIdentityProviderRoute"], ["arewasmart-verification", "resolveBasicVerificationProviderRoute"]]) {
+    const entrypoint = path.join(root, "supabase", "functions", functionName, "index.ts");
+    const source = fs.existsSync(entrypoint) ? fs.readFileSync(entrypoint, "utf8") : "";
+    if (!source.includes("verification-provider-registry.ts") || !source.includes(resolver)) failures.push(functionName + " bypasses the stable-ID provider routing registry");
+    if (source.includes("SERVICES_BY_ID.get(String(service.id))") && source.includes("SERVICES[String(service.name)]")) failures.push(functionName + " falls back from an unknown ID to a mutable service name");
+  }
+  const pollerPath = path.join(root, "supabase", "functions", "arewasmart-verification-poller", "index.ts");
+  const pollerSource = fs.existsSync(pollerPath) ? fs.readFileSync(pollerPath, "utf8") : "";
+  if (!pollerSource.includes("IDENTITY_PROVIDER_ROUTES")) failures.push("Async verification poller bypasses the provider routing registry");
+}
+
 console.log("EIS architecture safety checks");
 console.log("HTML pages inspected: " + checked.html);
 console.log("JavaScript files syntax-checked: " + checked.javascript);
