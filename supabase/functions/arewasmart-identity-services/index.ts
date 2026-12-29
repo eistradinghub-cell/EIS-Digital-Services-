@@ -216,8 +216,9 @@ function stripProviderPdfTransport(value:any,remote:string):any {
   }
   return out;
 }
-async function saveResultFiles(userId:string,requestId:string,data:any,token:string,key:string) {
+async function saveResultFiles(userId:string,requestId:string,data:any,token:string,key:string,serviceType="") {
   const root=userId+"/"+requestId;
+  const isIpe=serviceType==="nin_ipe";
   const pdf=extractProviderPdf(data);
   const cleanData=stripProviderPdfTransport(data&&typeof data==="object"?data:{result:data},pdf.remote);
   const encodedPdf=pdf.encoded;
@@ -225,44 +226,50 @@ async function saveResultFiles(userId:string,requestId:string,data:any,token:str
   if(jsonBytes.byteLength>8*1024*1024) throw new Error("Verification result is too large to store.");
   const dataPath=root+"/result.json";
   await uploadVerificationObject(dataPath,jsonBytes,"application/json",key);
-  // Attach the verified identity result before attempting the PDF upload. If
-  // Storage fails for the PDF, the request remains recoverable without losing
-  // the provider result or its reconciliation reference.
+  // The EIS wallet request is the single source of truth for billing and
+  // settlement. Keep the verified provider result attached before any PDF work.
   const dataAttached=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),key,"PATCH",{
     result_data_path:dataPath,
-    progress_message:"The provider result is saved securely. EIS is preparing the PDF document."
+    progress_message:"The verified result is saved securely. EIS is preparing your document."
   });
   if(!dataAttached.ok) throw new Error("Could not attach the saved verification data to the request.");
 
   let pdfPath:string|null=null;
+  let providerPdfPath:string|null=null;
   let filename=String(data?.filename||data?.file_name||"EIS-verification-result.pdf").replace(/[^a-zA-Z0-9._-]/g,"-").slice(0,120);
-  if(encodedPdf) {
-    const bytes=base64Bytes(encodedPdf);
+  const savePdf=async(bytes:Uint8Array)=>{
+    if(bytes.length<5||bytes[0]!==0x25||bytes[1]!==0x50||bytes[2]!==0x44||bytes[3]!==0x46||bytes[4]!==0x2d) throw new Error("Provider document is not a valid PDF.");
     if(bytes.byteLength>14*1024*1024) throw new Error("Provider PDF exceeds the allowed file size.");
-    pdfPath=root+"/result.pdf";
-    await uploadVerificationObject(pdfPath,bytes,"application/pdf",key);
+    // IPE's provider-original file is private/internal only. The customer PDF
+    // path is reserved for the EIS-generated template attached after generation.
+    const target=isIpe?root+"/provider-original.pdf":root+"/result.pdf";
+    await uploadVerificationObject(target,bytes,"application/pdf",key);
+    if(isIpe) providerPdfPath=target;
+    else pdfPath=target;
+  };
+  if(encodedPdf) {
+    await savePdf(base64Bytes(encodedPdf));
     filename=String(data.filename||filename).replace(/[^a-zA-Z0-9._-]/g,"-").slice(0,120);
-  } else {
-    const remote=pdf.remote;
-    if(remote) {
-      const url=new URL(remote);
-      const allowedHosts=new Set(["api.arewasmart.com.ng","arewasmart.com.ng","staff.arewasmart.com.ng","staff.arewasmart.com","storage.arewasmart.com"]);
-      if(url.protocol!=="https:"||url.username||url.password||url.port||!allowedHosts.has(url.hostname.toLowerCase())) throw new Error("Provider returned an unsupported document host.");
-      const response=await fetch(url,{headers:{Authorization:"Bearer "+token,Accept:"application/pdf"},redirect:"error",signal:AbortSignal.timeout(20000)});
-      if(!response.ok) throw new Error("Provider document is not available yet.");
-      const bytes=new Uint8Array(await response.arrayBuffer());
-      if(bytes.length<5||bytes[0]!==0x25||bytes[1]!==0x50||bytes[2]!==0x44||bytes[3]!==0x46||bytes[4]!==0x2d) throw new Error("Provider document is not a valid PDF.");
-      if(bytes.byteLength>14*1024*1024) throw new Error("Provider PDF exceeds the allowed file size.");
-      pdfPath=root+"/result.pdf";
-      await uploadVerificationObject(pdfPath,bytes,"application/pdf",key);
-    }
+  } else if(pdf.remote) {
+    const url=new URL(pdf.remote);
+    const allowedHosts=new Set(["api.arewasmart.com.ng","arewasmart.com.ng","staff.arewasmart.com.ng","staff.arewasmart.com","storage.arewasmart.com"]);
+    if(url.protocol!=="https:"||url.username||url.password||url.port||!allowedHosts.has(url.hostname.toLowerCase())) throw new Error("Provider returned an unsupported document host.");
+    const response=await fetch(url,{headers:{Authorization:"Bearer "+token,Accept:"application/pdf"},redirect:"error",signal:AbortSignal.timeout(20000)});
+    if(!response.ok) throw new Error("Provider document is not available yet.");
+    await savePdf(new Uint8Array(await response.arrayBuffer()));
   }
 
-  const patch:Record<string,unknown>={result_data_path:dataPath,progress_message:pdfPath?"Your verification and PDF are ready.":"Your verification is complete. Your result is saved securely."};
+  const patch:Record<string,unknown>={
+    result_data_path:dataPath,
+    progress_message:isIpe
+      ? "Your IPE result is verified. EIS will prepare your EIS Clearance PDF."
+      : pdfPath?"Your verification and PDF are ready.":"Your verification is complete. Your result is saved securely."
+  };
   if(pdfPath){patch.result_storage_path=pdfPath;patch.result_filename=filename;patch.result_mime_type="application/pdf";}
+  if(providerPdfPath) patch.provider_pdf_storage_path=providerPdfPath;
   const updated=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),key,"PATCH",patch);
   if(!updated.ok) throw new Error("Could not attach the saved result to your request.");
-  return {dataPath,pdfPath,filename};
+  return {dataPath,pdfPath,providerPdfPath,filename};
 }
 async function loadStoredResult(path:string,key:string) {
   const encoded=path.split("/").map(encodeURIComponent).join("/");
@@ -523,7 +530,7 @@ Deno.serve(async(req:Request)=>{
       }
       if(["completed","success","successful","approved","resolved"].includes(state)) {
         let stored:any;
-        try { stored=await saveResultFiles(String(row.user_id),String(row.id),d,token,serviceKey); }
+        try { stored=await saveResultFiles(String(row.user_id),String(row.id),d,token,serviceKey,config.kind); }
         catch {
           await rest("wallet_verification_requests?id=eq."+encodeURIComponent(String(row.id)),serviceKey,"PATCH",{progress_message:"Arewa Smart completed the request. EIS is securely saving your result before releasing it."}).catch(()=>null);
           return reply({success:true,pending:true,status:"unknown",message:"The provider completed the request. EIS is saving your result securely; do not submit again."},202,origin);
@@ -788,7 +795,7 @@ Deno.serve(async(req:Request)=>{
       // request. If the slip endpoint times out or returns an uncertain response,
       // EIS still retains the verified data for safe manual reconciliation.
       try {
-        const verificationSnapshot=await saveResultFiles(user.id,requestId,verificationPayload,token,serviceKey);
+        const verificationSnapshot=await saveResultFiles(user.id,requestId,verificationPayload,token,serviceKey,config.kind);
         if(!verificationSnapshot?.dataPath) throw new Error("Verification snapshot was not saved.");
         const snapshotStatus=await rest(
           "wallet_verification_requests?id=eq."+encodeURIComponent(requestId),
@@ -932,7 +939,7 @@ Deno.serve(async(req:Request)=>{
         resultData.filename=config.kind==="nin_retrieval"?"EIS-NIN-Verification-Result.pdf":"EIS-"+config.code+"-NIN-verification-slip.pdf";
         resultData.pdf_base64=generateEisNinSlipPdf(resultData);
       }
-      stored=await saveResultFiles(user.id,requestId,resultData,token,serviceKey);
+      stored=await saveResultFiles(user.id,requestId,resultData,token,serviceKey,config.kind);
       if(stored.pdfPath){resultData.result_storage_path=stored.pdfPath;resultData.result_filename=stored.filename;resultData.result_mime_type="application/pdf";}
       const safeResult=stripProviderPdfTransport(resultData,providerPdf.remote);
       for(const key of Object.keys(resultData)) delete resultData[key];
