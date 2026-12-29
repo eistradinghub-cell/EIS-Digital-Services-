@@ -2,7 +2,7 @@ import { supabase } from "./supabase.js";
 import { initializeCustomerPinLock } from "./customer-pin-lock.js?v=17";
 import { renderGenericServiceForm as renderCustomerApplicationForm } from "./features/customer-applications/generic-form-renderer.js?v=1";
 import { collectGenericServiceFormData, submitCustomerApplication as submitCustomerApplicationRpc } from "./features/customer-applications/submission-boundary.js?v=1";
-import { findServiceForPayment, initializePaystackPayment, verifyPaystackPayment } from "./features/payments/paystack-lifecycle.js?v=2";
+import { findServiceForPayment, initializePaystackPayment, isPaymentRecoverable, verifyPaystackPayment } from "./features/payments/paystack-lifecycle.js?v=3";
 
 /* =========================================
    EIS DIGITAL SERVICES
@@ -2014,14 +2014,18 @@ async function loadPaymentHistory() {
     try {
         const { data, error } = await supabase
             .from("payments")
-            .select("id,reference,service_name,amount,status,created_at")
+            .select("id,reference,service_id,service_name,amount,status,created_at")
             .eq("user_id", currentUser.id)
             .order("created_at", { ascending: false });
 
         if (error) throw error;
 
         const visiblePayments = activeServiceCategory
-            ? (data || []).filter(payment => CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(payment.service_name || "")))
+            ? (data || []).filter(payment => {
+                const currentService = servicesCache.find(service => String(service.id) === String(payment.service_id));
+                const categoryName = currentService?.name || payment.service_name || "";
+                return CUSTOMER_SERVICE_CATEGORIES[activeServiceCategory].matches(String(categoryName));
+            })
             : (data || []);
 
         container.replaceChildren();
@@ -2072,6 +2076,24 @@ async function loadPaymentHistory() {
                 receiptButton.setAttribute("aria-label", "Download receipt for payment " + (payment.reference || ""));
                 receiptButton.addEventListener("click", () => downloadPaymentReceipt(payment));
                 receipt.appendChild(receiptButton);
+            } else if (isPaymentRecoverable(payment)) {
+                const recoverButton = document.createElement("button");
+                recoverButton.type = "button";
+                recoverButton.className = "payment-receipt-button";
+                recoverButton.textContent = "Check payment";
+                recoverButton.setAttribute("aria-label", "Check payment status for " + (payment.reference || ""));
+                recoverButton.addEventListener("click", async () => {
+                    recoverButton.disabled = true;
+                    recoverButton.textContent = "Checking...";
+                    try {
+                        await restoreVerifiedPayment(payment.reference);
+                    } catch (recoveryError) {
+                        console.error("Payment recovery from history failed:", recoveryError);
+                        recoverButton.disabled = false;
+                        recoverButton.textContent = "Check payment";
+                    }
+                });
+                receipt.appendChild(recoverButton);
             } else {
                 const unavailable = document.createElement("span");
                 unavailable.className = "receipt-unavailable";

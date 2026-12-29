@@ -9,6 +9,16 @@
 export const PAYSTACK_REFERENCE_PATTERN = /^EIS[-_][a-f0-9]{32}$/i;
 
 /**
+ * Only pending EIS payment records can be recovered from payment history.
+ * The server remains responsible for ownership and Paystack verification.
+ */
+export function isPaymentRecoverable(payment) {
+    return String(payment?.status ?? "").trim().toLowerCase() === "pending" &&
+        typeof payment?.reference === "string" &&
+        PAYSTACK_REFERENCE_PATTERN.test(payment.reference);
+}
+
+/**
  * Resolve the service that owns a verified payment.
  * A stored service ID is authoritative; only legacy payments without an ID
  * may fall back to the historical service name.

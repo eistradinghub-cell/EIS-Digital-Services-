@@ -4,6 +4,7 @@ import {
     initializePaystackPayment,
     verifyPaystackPayment,
     findServiceForPayment,
+    isPaymentRecoverable,
     PAYSTACK_REFERENCE_PATTERN
 } from "./paystack-lifecycle.js";
 
@@ -197,4 +198,15 @@ test("accepts legacy verification responses that omit service ID", async () => {
         fetchImpl: async () => response(legacy)
     });
     assert.equal(result, legacy);
+});
+
+
+test("only pending payments with a valid EIS reference can be recovered", () => {
+    const reference = "EIS-0123456789abcdef0123456789abcdef";
+    assert.equal(isPaymentRecoverable({ status: "pending", reference }), true);
+    assert.equal(isPaymentRecoverable({ status: "PENDING", reference }), true);
+    assert.equal(isPaymentRecoverable({ status: "successful", reference }), false);
+    assert.equal(isPaymentRecoverable({ status: "used", reference }), false);
+    assert.equal(isPaymentRecoverable({ status: "failed", reference }), false);
+    assert.equal(isPaymentRecoverable({ status: "pending", reference: "invalid" }), false);
 });
