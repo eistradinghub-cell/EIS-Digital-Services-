@@ -18,7 +18,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/eis-typography.css?v=1">
-    <link rel="stylesheet" href="css/customer-dashboard-sidebar.css?v=1">
 
 <style>
 *{box-sizing:border-box}
@@ -1964,6 +1963,9 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         <button class="customer-sidebar-link" type="button" data-sidebar-action="wallet-history">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Wallet transactions</span>
         </button>
+        <button class="customer-sidebar-link" type="button" data-sidebar-action="logout">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span>Log out</span>
+        </button>
     </nav>
     <div class="customer-sidebar-spacer"></div>
     <div class="customer-sidebar-help">
@@ -2221,7 +2223,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
         </div>
     </dialog>
 
-    <section class="dashboard-overview" aria-label="Application overview">
+    <section class="dashboard-overview" id="dashboard-overview" aria-label="Application overview">
         <div class="overview-heading">
             <div>
                 <h2>Application Overview</h2>
@@ -4339,5 +4341,6 @@ html.eis-dashboard-role-pending .dashboard-page .nav-links #nav-admin{
 }
 </style>
 
+<link rel="stylesheet" href="css/customer-dashboard-sidebar.css?v=2">
 </body>
 </html>
