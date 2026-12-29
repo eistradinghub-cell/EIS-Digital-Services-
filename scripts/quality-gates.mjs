@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 
 const root = process.cwd();
 const failures = [];
-const checked = { html: 0, javascript: 0, imports: 0, edgeFunctions: 0 };
+const checked = { html: 0, javascript: 0, typescript: 0, imports: 0, edgeFunctions: 0 };
 
 function walk(directory) {
   if (!fs.existsSync(directory)) return [];
@@ -40,6 +40,21 @@ for (const file of walk(root).filter((item) => item.endsWith(".html"))) {
     const isCodeOrStyle = /\.(?:m?js|css)(?:[?#]|$)/i.test(reference);
     if (isCodeOrStyle && !localPathExists(reference, file)) {
       failures.push(path.relative(root, file) + " references missing asset: " + reference);
+    }
+  }
+}
+
+for (const file of walk(root).filter((item) => item.endsWith(".ts"))) {
+  checked.typescript += 1;
+  const source = fs.readFileSync(file, "utf8");
+  const importPattern = /(?:\\bimport\\s+(?:type\\s+)?(?:[^"'()]*?\\s+from\\s+)?|\\bexport\\s+[^"']*?\\s+from\\s+|\\bimport\\s*\\()\\s*["']([^"']+)["']/g;
+  for (const match of source.matchAll(importPattern)) {
+    const reference = match[1];
+    if (reference.startsWith(".") || reference.startsWith("/")) {
+      checked.imports += 1;
+      if (!localPathExists(reference, file)) {
+        failures.push(path.relative(root, file) + " imports missing module: " + reference);
+      }
     }
   }
 }
@@ -82,6 +97,7 @@ if (fs.existsSync(edgeRoot)) {
 console.log("EIS architecture safety checks");
 console.log("HTML pages inspected: " + checked.html);
 console.log("JavaScript files syntax-checked: " + checked.javascript);
+console.log("TypeScript files inspected: " + checked.typescript);
 console.log("Local module imports checked: " + checked.imports);
 console.log("Supabase Edge Function entrypoints checked: " + checked.edgeFunctions);
 
