@@ -39,7 +39,7 @@ for (const file of walk(root).filter((item) => item.endsWith(".html"))) {
     const reference = match[1];
     const isCodeOrStyle = /\.(?:m?js|css)(?:[?#]|$)/i.test(reference);
     if (isCodeOrStyle && !localPathExists(reference, file)) {
-      failures.push(\`\${path.relative(root, file)} references missing asset: \${reference}\`);
+      failures.push(path.relative(root, file) + " references missing asset: " + reference);
     }
   }
 }
@@ -53,7 +53,7 @@ for (const file of walk(root).filter((item) => item.endsWith(".js"))) {
     if (reference.startsWith(".") || reference.startsWith("/")) {
       checked.imports += 1;
       if (!localPathExists(reference, file)) {
-        failures.push(\`\${path.relative(root, file)} imports missing module: \${reference}\`);
+        failures.push(path.relative(root, file) + " imports missing module: " + reference);
       }
     }
   }
@@ -63,7 +63,7 @@ for (const file of walk(root).filter((item) => item.endsWith(".js"))) {
     encoding: "utf8",
   });
   if (result.status !== 0) {
-    failures.push(\`JavaScript syntax error in \${path.relative(root, file)}:\n\${result.stderr || result.stdout}\`);
+    failures.push("JavaScript syntax error in " + path.relative(root, file) + ":\n" + (result.stderr || result.stdout));
   }
 }
 
@@ -72,7 +72,7 @@ if (fs.existsSync(edgeRoot)) {
   for (const entry of fs.readdirSync(edgeRoot, { withFileTypes: true }).filter((item) => item.isDirectory())) {
     const entrypoint = path.join(edgeRoot, entry.name, "index.ts");
     if (!fs.existsSync(entrypoint)) {
-      failures.push(\`Supabase Edge Function "\${entry.name}" is missing index.ts\`);
+      failures.push('Supabase Edge Function "' + entry.name + '" is missing index.ts');
     } else {
       checked.edgeFunctions += 1;
     }
@@ -80,14 +80,14 @@ if (fs.existsSync(edgeRoot)) {
 }
 
 console.log("EIS architecture safety checks");
-console.log(\`HTML pages inspected: \${checked.html}\`);
-console.log(\`JavaScript files syntax-checked: \${checked.javascript}\`);
-console.log(\`Local module imports checked: \${checked.imports}\`);
-console.log(\`Supabase Edge Function entrypoints checked: \${checked.edgeFunctions}\`);
+console.log("HTML pages inspected: " + checked.html);
+console.log("JavaScript files syntax-checked: " + checked.javascript);
+console.log("Local module imports checked: " + checked.imports);
+console.log("Supabase Edge Function entrypoints checked: " + checked.edgeFunctions);
 
 if (failures.length) {
-  console.error(\`\n\${failures.length} safety check(s) failed:\`);
-  for (const failure of failures) console.error(\`- \${failure}\`);
+  console.error("\n" + failures.length + " safety check(s) failed:");
+  for (const failure of failures) console.error("- " + failure);
   process.exitCode = 1;
 } else {
   console.log("\nAll current structural safety checks passed.");
