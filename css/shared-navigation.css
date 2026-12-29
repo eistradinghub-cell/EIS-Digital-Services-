@@ -621,3 +621,158 @@ body > .navbar .logo-icon { width: 40px !important; height: 40px !important; bor
     font-size: 9px !important;
   }
 }
+
+/* =====================================================
+   EIS UNIVERSAL BRAND HEADER STANDARD
+   One visual identity across every public, customer and admin page.
+   Keep existing navigation controls, routes and handlers unchanged.
+===================================================== */
+:root {
+  --eis-header-ink: #14274e;
+  --eis-header-muted: #68777d;
+  --eis-header-border: #e2eae8;
+}
+
+body > .site-header,
+body > .topbar,
+body > .navbar,
+.dashboard-page .site-header,
+.marketplace-page .site-header,
+.admin-page .global-admin-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 3000 !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 68px !important;
+  box-sizing: border-box !important;
+  background: rgba(255,255,255,.97) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: blur(14px) !important;
+  border-bottom: 1px solid var(--eis-header-border) !important;
+  box-shadow: 0 4px 18px rgba(20,39,78,.055) !important;
+}
+
+body > .site-header .nav-row,
+.dashboard-page .nav-row,
+.marketplace-page .nav-row,
+.admin-page .global-admin-header-inner {
+  min-height: 68px !important;
+  box-sizing: border-box !important;
+}
+
+body > .site-header .brand-mark,
+.dashboard-page .brand-mark,
+.marketplace-page .brand-mark,
+.admin-page .global-admin-brand .brand-mark,
+body > .topbar .brand-mark,
+body > .navbar .logo-icon {
+  display: block !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  flex: 0 0 42px !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body > .site-header .brand-text,
+.dashboard-page .brand-text,
+.marketplace-page .brand-text,
+.admin-page .global-admin-brand .brand-text,
+body > .navbar .brand-text {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 1px !important;
+  min-width: 0 !important;
+  line-height: 1.12 !important;
+}
+
+body > .site-header .brand-text b,
+.dashboard-page .brand-text b,
+.marketplace-page .brand-text b,
+.admin-page .global-admin-brand .brand-text b,
+body > .topbar .brand > span,
+body > .navbar .brand-text b {
+  color: var(--eis-header-ink) !important;
+  font-family: Inter,"Segoe UI",Arial,sans-serif !important;
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -.35px !important;
+}
+
+body > .site-header .brand-text span,
+.dashboard-page .brand-text span,
+.marketplace-page .brand-text span,
+.admin-page .global-admin-brand .brand-text span,
+body > .topbar .brand small,
+body > .navbar .brand-text span {
+  color: var(--eis-header-muted) !important;
+  font-family: Inter,"Segoe UI",Arial,sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+}
+
+body > .navbar .logo {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+  color: var(--eis-header-ink) !important;
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  line-height: 1.12 !important;
+  text-decoration: none !important;
+}
+
+@media (max-width: 760px) {
+  body > .site-header,
+  body > .topbar,
+  body > .navbar,
+  .dashboard-page .site-header,
+  .marketplace-page .site-header,
+  .admin-page .global-admin-header {
+    min-height: 60px !important;
+  }
+  body > .site-header .nav-row,
+  .dashboard-page .nav-row,
+  .marketplace-page .nav-row,
+  .admin-page .global-admin-header-inner {
+    min-height: 60px !important;
+  }
+  body > .site-header .brand-mark,
+  .dashboard-page .brand-mark,
+  .marketplace-page .brand-mark,
+  .admin-page .global-admin-brand .brand-mark,
+  body > .topbar .brand-mark,
+  body > .navbar .logo-icon {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    flex-basis: 38px !important;
+  }
+  body > .site-header .brand-text b,
+  .dashboard-page .brand-text b,
+  .marketplace-page .brand-text b,
+  .admin-page .global-admin-brand .brand-text b,
+  body > .topbar .brand > span,
+  body > .navbar .brand-text b {
+    font-size: 19px !important;
+  }
+  body > .site-header .brand-text span,
+  .dashboard-page .brand-text span,
+  .marketplace-page .brand-text span,
+  .admin-page .global-admin-brand .brand-text span,
+  body > .topbar .brand small,
+  body > .navbar .brand-text span {
+    font-size: 11px !important;
+  }
+}
