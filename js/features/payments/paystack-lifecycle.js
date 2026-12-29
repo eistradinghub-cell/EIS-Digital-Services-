@@ -1,0 +1,79 @@
+/**
+ * Paystack payment lifecycle HTTP boundary.
+ *
+ * Owns the authenticated initialize/verify request contracts and response
+ * validation. Dashboard UI, local draft persistence, and application
+ * submission remain outside this module.
+ */
+
+export const PAYSTACK_REFERENCE_PATTERN = /^EIS[-_][a-f0-9]{32}$/i;
+
+export async function initializePaystackPayment({
+    fetchImpl = fetch,
+    endpoint,
+    accessToken,
+    serviceId
+}) {
+    if (typeof fetchImpl !== "function") {
+        throw new TypeError("A fetch implementation is required.");
+    }
+    if (!endpoint || !accessToken || !serviceId) {
+        throw new TypeError("Payment initialization requires endpoint, access token, and service ID.");
+    }
+
+    const response = await fetchImpl(endpoint, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({ service_id: serviceId })
+    });
+
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to initialize payment.");
+    }
+    if (
+        typeof result.authorization_url !== "string" ||
+        !result.authorization_url.startsWith("https://")
+    ) {
+        throw new Error("Invalid payment checkout address.");
+    }
+    return result;
+}
+
+export async function verifyPaystackPayment({
+    fetchImpl = fetch,
+    endpoint,
+    accessToken,
+    reference
+}) {
+    if (typeof reference !== "string" || !PAYSTACK_REFERENCE_PATTERN.test(reference)) {
+        throw new Error("Invalid payment reference.");
+    }
+    if (typeof fetchImpl !== "function") {
+        throw new TypeError("A fetch implementation is required.");
+    }
+    if (!endpoint || !accessToken) {
+        throw new TypeError("Payment verification requires endpoint and access token.");
+    }
+
+    const response = await fetchImpl(endpoint, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({ reference })
+    });
+    const result = await response.json();
+
+    if (!response.ok || !result.success || result.verified !== true) {
+        throw new Error(result.error || "Payment verification was unsuccessful.");
+    }
+    if (result.reference !== reference || typeof result.service_name !== "string") {
+        throw new Error("Payment verification response is invalid.");
+    }
+    return result;
+}
