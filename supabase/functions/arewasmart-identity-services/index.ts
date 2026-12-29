@@ -5,6 +5,7 @@ import { jsPDF } from "npm:jspdf@2.5.2";
 const BASE = "https://api.arewasmart.com.ng/api/v1";
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
 const SERVICES = AREWASMART_IDENTITY_SERVICES;
+const SERVICES_BY_ID = new Map(Object.values(SERVICES).map((config) => [config.catalogId, config]));
 
 function reply(data:Record<string,unknown>, status=200, origin="") {
   const headers = new Headers({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"});
@@ -483,9 +484,9 @@ Deno.serve(async(req:Request)=>{
         },200,origin);
       }
       if(row.status==="failed") return reply({success:false,refunded:true,status:"failed",wallet_charged:row.wallet_charged!==false},200,origin);
-      const serviceLookup=await rest("services?id=eq."+encodeURIComponent(row.service_id)+"&select=name,price",serviceKey);
+      const serviceLookup=await rest("services?id=eq."+encodeURIComponent(row.service_id)+"&select=id,name,price",serviceKey);
       const serviceRows=await readJson(serviceLookup); const service=Array.isArray(serviceRows)?serviceRows[0]:null;
-      const config=service?SERVICES[String(service.name)]:null;
+      const config=service?(SERVICES_BY_ID.get(String(service.id))||SERVICES[String(service.name)]):null;
       const isLocalNinSlip=config?.kind==="nin_slip" && ["S701","S702","S703"].includes(config.code);
       if(isLocalNinSlip && row.result_data_path && row.result_storage_path) {
         const savedData=await loadStoredResult(String(row.result_data_path),serviceKey);
