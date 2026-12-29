@@ -149,7 +149,7 @@ body.dashboard-page .customer-workspace-sidebar{
   .customer-sidebar-mobile-trigger{
     display:flex;
     width:min(1120px,calc(100% - 40px));
-    margin:-12px auto 14px;
+    margin:-12px auto 0;
     justify-content:flex-end;
     align-items:center;
   }
@@ -164,5 +164,5 @@ body.dashboard-page .customer-workspace-sidebar{
   }
 }
 @media(max-width:640px){
-  .customer-sidebar-mobile-trigger{width:calc(100% - 28px);margin:-8px auto 12px}
+  .customer-sidebar-mobile-trigger{width:calc(100% - 28px);margin:-8px auto 0}
 }
