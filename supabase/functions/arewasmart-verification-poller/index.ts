@@ -1,12 +1,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { AREWASMART_IDENTITY_SERVICES } from "../_shared/identity-service-registry.ts";
+import { AREWASMART_IDENTITY_SERVICES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
 
 const BASE = "https://api.arewasmart.com.ng/api/v1";
 const SUPABASE_URL = "https://mbihyrbfeatcynspzune.supabase.co";
 const BUCKET = "verification-results";
 
 const CONFIGS: Record<string, { code: string; endpoint: string; query: string }> = Object.fromEntries(
-  Object.values(AREWASMART_IDENTITY_SERVICES)
+  (Object.values(AREWASMART_IDENTITY_SERVICES) as IdentityServiceDefinition[])
     .filter(config => config.async && config.statusEndpoint && config.statusQuery)
     .map(config => [config.kind, {
       code: config.code,
