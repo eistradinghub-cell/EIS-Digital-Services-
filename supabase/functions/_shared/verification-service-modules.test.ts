@@ -37,7 +37,9 @@ Deno.test("NIN and BVN identities stay isolated from IPE, slips, CAC and TIN", (
   ] as const;
   for (const [serviceId, expectedModule] of cases) {
     const resolved = resolveVerificationServiceModule(serviceId);
-    assert(resolved?.module.moduleId === expectedModule, "Wrong domain module for " + serviceId);
+    if (!resolved || resolved.module.moduleId !== expectedModule) {
+      throw new Error("Wrong domain module for " + serviceId);
+    }
     assert(resolved.service.serviceId === serviceId, "Resolved service ID changed.");
   }
 });
