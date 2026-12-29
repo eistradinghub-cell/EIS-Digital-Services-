@@ -46,4 +46,6 @@ jobs:
 
       - name: Type-check shared identity service contract
         run: deno check supabase/functions/_shared/identity-service-registry.ts supabase/functions/_shared/arewasmart-adapter.ts supabase/functions/_shared/verification-provider-registry.ts supabase/functions/_shared/verification-provider-dispatcher.ts
+      - name: Type-check verification Edge Function entrypoints
+        run: deno check supabase/functions/arewasmart-identity-services/index.ts supabase/functions/arewasmart-verification/index.ts supabase/functions/arewasmart-verification-poller/index.ts
 
