@@ -546,10 +546,22 @@ Deno.serve(async(req:Request)=>{
           p_request_id:row.id,
           p_provider_reference:String(d.reference||row.provider_reference),
           p_provider_cost:cost,
-          p_safe_result:{provider:"Arewa Smart",service_name:service.name,status:"completed",result_saved:true,result_data_path:stored.dataPath,has_pdf:Boolean(stored.pdfPath)}
+          p_safe_result:{provider:"Arewa Smart",service_name:service.name,status:"completed",result_saved:true,result_data_path:stored.dataPath,has_pdf:Boolean(stored.pdfPath||stored.providerPdfPath)}
         },serviceKey);
         if(!settled) return reply({success:true,pending:true,status:"unknown",message:"The provider result is saved. Wallet reconciliation is still processing; do not submit again."},202,origin);
-        return reply({success:true,verified:true,status:"succeeded",data:safeData,result_data_path:stored.dataPath,result_storage_path:stored.pdfPath,result_filename:stored.filename},200,origin);
+        if(config.kind==="nin_ipe") {
+          await rest("wallet_verification_requests?id=eq."+encodeURIComponent(String(row.id)),serviceKey,"PATCH",{
+            progress_message:"Your IPE Clearance is completed. EIS will prepare your EIS clearance PDF."
+          }).catch(()=>null);
+        }
+        return reply({
+          success:true,verified:true,status:"succeeded",data:safeData,
+          provider_result_verified:config.kind==="nin_ipe"&&Boolean(stored.dataPath),
+          provider_name:"Arewa Smart",
+          provider_pdf_storage_path:stored.providerPdfPath||null,
+          completed_at:new Date().toISOString(),
+          result_data_path:stored.dataPath,result_storage_path:stored.pdfPath,result_filename:stored.filename
+        },200,origin);
       }
       return reply({success:true,pending:true,status:"unknown",message:"The provider returned a non-final status. Do not submit again."},202,origin);
     }
