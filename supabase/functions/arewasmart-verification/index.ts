@@ -175,9 +175,9 @@ Deno.serve(async (request: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const providerCredentials = resolveVerificationProviderCredentials("arewasmart", { get: (name) => Deno.env.get(name) });
-  const providerToken = providerCredentials.token;
-  if (!supabaseUrl || !anonKey || !serviceRoleKey || !providerToken) {
+  const providerCredentials = (() => { try { return resolveVerificationProviderCredentials("arewasmart", { get: (name) => Deno.env.get(name) }); } catch { return null; } })();
+  const providerToken = providerCredentials?.token;
+  if (!supabaseUrl || !anonKey || !serviceRoleKey || !providerCredentials) {
     return json({ error: "Verification service is not configured." }, 503, origin);
   }
 
