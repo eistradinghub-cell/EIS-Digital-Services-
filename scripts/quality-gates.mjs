@@ -215,7 +215,7 @@ if (fs.existsSync(stableServiceContractPath) && fs.existsSync(identityCatalogPat
   for (const id of customerCatalogIds) {
     if (!guard.includes(id)) failures.push("Customer verification catalogue ID is missing from the wallet contract: " + id);
   }
-  if (/v_service\\.name/.test(guard)) {
+  if (/v_service[.]name/.test(guard)) {
     failures.push("Wallet verification service authorization must not depend on editable display names");
   }
   if (!walletContract.includes("if not v_service.is_enabled and not v_is_super_admin") ||
