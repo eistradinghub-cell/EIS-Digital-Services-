@@ -1,15 +1,13 @@
-import {
-  createArewaSmartAdapter,
-  type ArewaSmartAdapterOptions,
-  type ArewaSmartRequestOptions,
-  type ArewaSmartResponse
-} from "./arewasmart-adapter.ts";
+import { createArewaSmartAdapter } from "./arewasmart-adapter.ts";
 
 export type VerificationProviderId = "arewasmart";
 
+export interface ProviderRequestOptions { method?: string; body?: unknown; timeoutMs?: number; }
+export interface ProviderResponse { response: Response; payload: any; }
+/** Provider-neutral transport contract; implementations may wrap any upstream API. */
 export interface VerificationProviderAdapter {
-  requestJson(path: string, request?: ArewaSmartRequestOptions): Promise<ArewaSmartResponse>;
-  requestSlip(path: string, body: unknown, timeoutMs?: number): Promise<ArewaSmartResponse>;
+  requestJson(path: string, request?: ProviderRequestOptions): Promise<ProviderResponse>;
+  requestSlip(path: string, body: unknown, timeoutMs?: number): Promise<ProviderResponse>;
 }
 
 export interface VerificationProviderCredentials {
@@ -22,7 +20,7 @@ export type VerificationProviderAdapterFactory = (
 ) => VerificationProviderAdapter;
 
 export const PROVIDER_ADAPTER_FACTORIES: Readonly<Record<string, VerificationProviderAdapterFactory>> = Object.freeze({
-  arewasmart: ({ baseUrl, token }) => createArewaSmartAdapter({ baseUrl, token } satisfies ArewaSmartAdapterOptions)
+  arewasmart: ({ baseUrl, token }) => createArewaSmartAdapter({ baseUrl, token })
 });
 
 /**
