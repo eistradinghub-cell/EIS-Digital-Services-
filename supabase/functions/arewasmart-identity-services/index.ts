@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { AREWASMART_IDENTITY_SERVICES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
+import { createArewaSmartAdapter } from "../_shared/arewasmart-adapter.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 
 const BASE = "https://api.arewasmart.com.ng/api/v1";
@@ -281,30 +282,12 @@ async function loadStoredResult(path:string,key:string) {
   try{return await response.json();}catch{return null;}
 }
 async function providerFetch(path:string,token:string,method="GET",body?:unknown) {
-  const r=await fetch(BASE+path,{method,headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(18000)});
-  return {response:r,payload:await readJson(r)};
+  const adapter=createArewaSmartAdapter({baseUrl:BASE,token});
+  return adapter.requestJson(path,{method,body,timeoutMs:18000});
 }
 async function providerSlipFetch(path:string,token:string,body:unknown) {
-  const response=await fetch(BASE+path,{
-    method:"POST",
-    headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},
-    // Ask Arewa Smart for its documented JSON/base64 response so PDF handling
-    // is deterministic; retain binary-PDF fallback for provider compatibility.
-    body:JSON.stringify({...((body&&typeof body==="object")?body:{}),format:"base64"}),
-    signal:AbortSignal.timeout(25000)
-  });
-  const bytes=new Uint8Array(await response.arrayBuffer());
-  const isPdf=bytes.length>=5 && bytes[0]===0x25 && bytes[1]===0x50 && bytes[2]===0x44 && bytes[3]===0x46 && bytes[4]===0x2d;
-  if(isPdf) {
-    let binary="";
-    const chunk=0x8000;
-    for(let i=0;i<bytes.length;i+=chunk) binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+chunk,bytes.length)));
-    const charge=response.headers.get("X-Charge");
-    return {response,payload:{status:"success",code:200,message:"Slip generated successfully.",charge:charge===null?undefined:Number(charge),transaction_ref:response.headers.get("X-Transaction-Ref")||"",pdf_base64:btoa(binary)}};
-  }
-  let payload:any=null;
-  try { payload=JSON.parse(new TextDecoder().decode(bytes)); } catch {}
-  return {response,payload};
+  const adapter=createArewaSmartAdapter({baseUrl:BASE,token});
+  return adapter.requestSlip(path,body,25000);
 }
 function flattenRows(value:any):any[] {
   if(Array.isArray(value)) return value.flatMap(flattenRows);
