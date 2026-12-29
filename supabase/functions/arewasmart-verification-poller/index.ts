@@ -67,7 +67,7 @@ function flattenRows(value: any): any[] {
   return [];
 }
 
-async function providerFetch(path: string, token: string, providerId: VerificationProviderId = "arewasmart") {
+async function providerFetch(path: string, token: string, providerId: VerificationProviderId) {
   const adapter = providerDispatcher.resolve(providerId, { baseUrl: BASE, token });
   return adapter.requestJson(path, { timeoutMs: 18000 });
 }
@@ -343,8 +343,8 @@ Deno.serve(async (request: Request) => {
     const body = await request.json().catch(() => ({}));
     if (body?.action === "health") {
       const [pricesCheck, slipsCheck] = await Promise.all([
-        providerFetch("/prices", token),
-        providerFetch("/slips", token)
+        providerFetch("/prices", token, "arewasmart"),
+        providerFetch("/slips", token, "arewasmart")
       ]);
       if (!pricesCheck.response.ok || !pricesCheck.payload || !providerSuccess(pricesCheck.payload)) {
         return json({ success: false, provider: "Arewa Smart", prices_endpoint: "unavailable", provider_http_status: pricesCheck.response.status }, 502);
