@@ -1,0 +1,34 @@
+name: Architecture safety gates
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - main
+      - "chore/**"
+      - "feature/**"
+      - "fix/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-safety-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  structural-checks:
+    name: Structural regression checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check page assets, module imports, JavaScript syntax and Edge Function entrypoints
+        run: node --experimental-default-type=module scripts/quality-gates.mjs
