@@ -1,11 +1,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { AREWASMART_IDENTITY_SERVICES } from "../_shared/identity-service-registry.ts";
+import { AREWASMART_IDENTITY_SERVICES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 
 const BASE = "https://api.arewasmart.com.ng/api/v1";
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
-const SERVICES: Record<string, (typeof AREWASMART_IDENTITY_SERVICES)[keyof typeof AREWASMART_IDENTITY_SERVICES]> = AREWASMART_IDENTITY_SERVICES;
-const SERVICES_BY_ID = new Map<string, (typeof SERVICES)[keyof typeof SERVICES]>(Object.values(SERVICES).map((config) => [config.catalogId, config]));
+const SERVICES: Record<string, IdentityServiceDefinition> = AREWASMART_IDENTITY_SERVICES;
+const SERVICES_BY_ID = new Map<string, IdentityServiceDefinition>(Object.values(SERVICES).map((config) => [config.catalogId, config]));
 
 function reply(data:Record<string,unknown>, status=200, origin="") {
   const headers = new Headers({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"});
