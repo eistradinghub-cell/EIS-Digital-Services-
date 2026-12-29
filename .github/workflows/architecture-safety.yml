@@ -43,3 +43,6 @@ jobs:
 
       - name: Type-check shared identity service contract
         run: deno check supabase/functions/_shared/identity-service-registry.ts
+
+      - name: Validate active Edge Function module graphs
+        run: deno check --no-check supabase/functions/arewasmart-identity-services/index.ts supabase/functions/arewasmart-verification/index.ts
