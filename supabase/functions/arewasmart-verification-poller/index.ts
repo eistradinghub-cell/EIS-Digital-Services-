@@ -1,20 +1,20 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createArewaSmartAdapter } from "../_shared/arewasmart-adapter.ts";
+import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
 import { IDENTITY_PROVIDER_ROUTES } from "../_shared/verification-provider-registry.ts";
 
 const BASE = "https://api.arewasmart.com.ng/api/v1";
+const providerDispatcher = createVerificationProviderDispatcher();
 const SUPABASE_URL = "https://mbihyrbfeatcynspzune.supabase.co";
 const BUCKET = "verification-results";
 
-const CONFIGS: Record<string, { code: string; endpoint: string; query: string }> = Object.fromEntries(
+const CONFIGS: Record<string, { providerId: VerificationProviderId; code: string; endpoint: string; query: string }> = Object.fromEntries(
   IDENTITY_PROVIDER_ROUTES
-    .filter(route => route.providerId === "arewasmart")
-    .map(route => route.service)
-    .filter(config => config.async && config.statusEndpoint && config.statusQuery)
-    .map(config => [config.kind, {
-      code: config.code,
-      endpoint: config.statusEndpoint!,
-      query: config.statusQuery!
+    .filter(route => route.service.async && route.service.statusEndpoint && route.service.statusQuery)
+    .map(route => [route.service.kind, {
+      providerId: route.providerId,
+      code: route.service.code,
+      endpoint: route.service.statusEndpoint!,
+      query: route.service.statusQuery!
     }])
 );
 
@@ -67,13 +67,13 @@ function flattenRows(value: any): any[] {
   return [];
 }
 
-async function providerFetch(path: string, token: string) {
-  const adapter = createArewaSmartAdapter({ baseUrl: BASE, token });
+async function providerFetch(path: string, token: string, providerId: VerificationProviderId) {
+  const adapter = providerDispatcher.resolve(providerId, { baseUrl: BASE, token });
   return adapter.requestJson(path, { timeoutMs: 18000 });
 }
 
-async function providerPrice(code: string, token: string): Promise<number> {
-  const { response, payload } = await providerFetch("/prices", token);
+async function providerPrice(code: string, token: string, providerId: VerificationProviderId): Promise<number> {
+  const { response, payload } = await providerFetch("/prices", token, providerId);
   if (!response.ok || !providerSuccess(payload)) throw new Error("Provider price is temporarily unavailable.");
   const row = flattenRows(payload?.data ?? payload).find(item =>
     String(item?.code ?? item?.field_code ?? "") === code &&
@@ -225,7 +225,7 @@ async function processRequest(row: any, token: string, serviceKey: string) {
   const query = config.query + "=" + encodeURIComponent(String(row.provider_reference));
   let checked: any;
   try {
-    checked = await providerFetch(config.endpoint + "?" + query, token);
+    checked = await providerFetch(config.endpoint + "?" + query, token, config.providerId);
   } catch {
     await updatePending(row, "Arewa Smart is temporarily unreachable. EIS will automatically check again; do not resubmit.", "provider_unreachable", serviceKey);
     return "pending";
@@ -286,7 +286,7 @@ async function processRequest(row: any, token: string, serviceKey: string) {
   const serviceName = Array.isArray(serviceRows) ? String(serviceRows[0]?.name || "") : "";
   let cost: number;
   try {
-    cost = await providerPrice(config.code, token);
+    cost = await providerPrice(config.code, token, config.providerId);
   } catch {
     await updatePending(row, "Arewa Smart has completed the request. EIS is reconciling the provider charge before releasing the result.", "completed_reconciling", serviceKey);
     return "pending";
@@ -343,8 +343,8 @@ Deno.serve(async (request: Request) => {
     const body = await request.json().catch(() => ({}));
     if (body?.action === "health") {
       const [pricesCheck, slipsCheck] = await Promise.all([
-        providerFetch("/prices", token),
-        providerFetch("/slips", token)
+        providerFetch("/prices", token, "arewasmart"),
+        providerFetch("/slips", token, "arewasmart")
       ]);
       if (!pricesCheck.response.ok || !pricesCheck.payload || !providerSuccess(pricesCheck.payload)) {
         return json({ success: false, provider: "Arewa Smart", prices_endpoint: "unavailable", provider_http_status: pricesCheck.response.status }, 502);

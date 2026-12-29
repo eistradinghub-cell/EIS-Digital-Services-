@@ -250,9 +250,12 @@ if (fs.existsSync(providerAdapterPath) && fs.existsSync(providerAdapterTestPath)
       continue;
     }
     const source = fs.readFileSync(entrypoint, "utf8");
-    if (!source.includes('../_shared/arewasmart-adapter.ts') ||
-        !source.includes("createArewaSmartAdapter")) {
-      failures.push(functionName + " is not using the shared provider adapter");
+    if (!source.includes('../_shared/verification-provider-dispatcher.ts') ||
+        !source.includes("providerDispatcher.resolve")) {
+      failures.push(functionName + " is not using the provider adapter dispatcher");
+    }
+    if (source.includes("createArewaSmartAdapter") || source.includes('../_shared/arewasmart-adapter.ts')) {
+      failures.push(functionName + " constructs a provider adapter directly instead of using the dispatcher");
     }
     if (functionName === "arewasmart-identity-services" &&
         (!source.includes(jsonCall) || !source.includes(slipCall))) {
@@ -269,6 +272,31 @@ if (fs.existsSync(providerAdapterPath) && fs.existsSync(providerAdapterTestPath)
   failures.push("Shared provider adapter or its regression tests are missing");
 }
 
+
+const providerDispatcherPath = path.join(root, "supabase", "functions", "_shared", "verification-provider-dispatcher.ts");
+const providerDispatcherTestPath = path.join(root, "supabase", "functions", "_shared", "verification-provider-dispatcher.test.ts");
+if (!fs.existsSync(providerDispatcherPath) || !fs.existsSync(providerDispatcherTestPath)) {
+  failures.push("Provider adapter dispatcher or its regression tests are missing");
+} else {
+  const dispatcherSource = fs.readFileSync(providerDispatcherPath, "utf8");
+  const dispatcherTests = fs.readFileSync(providerDispatcherTestPath, "utf8");
+  for (const expected of ["createVerificationProviderDispatcher", "UNSUPPORTED_VERIFICATION_PROVIDER", "PROVIDER_ADAPTER_FACTORIES"]) {
+    if (!dispatcherSource.includes(expected)) failures.push("Provider adapter dispatcher is missing " + expected);
+  }
+  for (const expected of ["immutable provider ID", "unknown provider IDs", "missing provider IDs and credentials"]) {
+    if (!dispatcherTests.toLowerCase().includes(expected.toLowerCase())) failures.push("Provider dispatcher regression test is missing " + expected);
+  }
+  for (const functionName of ["arewasmart-identity-services", "arewasmart-verification", "arewasmart-verification-poller"]) {
+    const entrypoint = path.join(root, "supabase", "functions", functionName, "index.ts");
+    const source = fs.existsSync(entrypoint) ? fs.readFileSync(entrypoint, "utf8") : "";
+    if (!source.includes("providerDispatcher.resolve")) failures.push(functionName + " does not resolve its adapter through the dispatcher");
+    if (source.includes("createArewaSmartAdapter")) failures.push(functionName + " bypasses the provider dispatcher");
+  }
+  const registrySource = fs.readFileSync(path.join(root, "supabase", "functions", "_shared", "verification-provider-registry.ts"), "utf8");
+  if (!registrySource.includes('import type { VerificationProviderId } from "./verification-provider-dispatcher.ts"')) {
+    failures.push("Service provider routing and adapter dispatcher do not share one provider ID contract");
+  }
+}
 
 const providerRoutingPath = path.join(root, "supabase", "functions", "_shared", "verification-provider-registry.ts");
 const providerRoutingTestPath = path.join(root, "supabase", "functions", "_shared", "verification-provider-registry.test.ts");

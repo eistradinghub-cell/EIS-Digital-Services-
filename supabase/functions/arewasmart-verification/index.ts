@@ -1,9 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { AREWASMART_VERIFICATION_SERVICES, type BasicVerificationServiceDefinition } from "../_shared/identity-service-registry.ts";
-import { createArewaSmartAdapter } from "../_shared/arewasmart-adapter.ts";
+import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
 import { resolveBasicVerificationProviderRoute } from "../_shared/verification-provider-registry.ts";
 
 const BASE_URL = "https://api.arewasmart.com.ng/api/v1";
+const providerDispatcher = createVerificationProviderDispatcher();
 const ALLOWED_ORIGINS = new Set([
   "https://eis-digital-services1.pages.dev",
   "http://localhost:8788",
@@ -146,9 +147,9 @@ async function loadVerificationPdf(path: string, serviceRoleKey: string) {
     bytes[3] === 0x46 && bytes[4] === 0x2d;
 }
 
-async function getPrices(token: string) {
+async function getPrices(token: string, providerId: VerificationProviderId) {
   if (priceCache && priceCache.expiresAt > Date.now()) return priceCache.rows;
-  const adapter = createArewaSmartAdapter({ baseUrl: BASE_URL, token });
+  const adapter = providerDispatcher.resolve(providerId, { baseUrl: BASE_URL, token });
   const { response, payload } = await adapter.requestJson("/prices", { timeoutMs: 12000 });
   if (!response.ok || payload?.status !== "success" || !Array.isArray(payload?.data?.verifications)) {
     throw new Error("PROVIDER_PRICE_LOOKUP_FAILED");
@@ -386,7 +387,8 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Could not confirm the service price." }, 500, origin);
     }
     const service = serviceRows[0];
-    const config = service ? (resolveBasicVerificationProviderRoute(service.id, service.name)?.service) : null;
+    const providerRoute = service ? resolveBasicVerificationProviderRoute(service.id, service.name) : null;
+    const config = providerRoute?.service || null;
     if (!service || !config) return json({ error: "This service is not enabled for Arewa Smart verification." }, 403, origin);
     const retailPrice = Number(service.price);
     if (!Number.isFinite(retailPrice) || retailPrice <= 0) {
@@ -400,7 +402,7 @@ Deno.serve(async (request: Request) => {
 
     // Verify the authenticated Arewa Smart account price before reserving any customer funds.
     let prices: any[];
-    try { prices = await getPrices(providerToken); }
+    try { prices = await getPrices(providerToken, providerRoute!.providerId); }
     catch {
       return json({ error: "Arewa Smart pricing could not be confirmed. No wallet debit was made." }, 503, origin);
     }
@@ -472,7 +474,7 @@ Deno.serve(async (request: Request) => {
     let providerPayload: any;
     try {
       const providerBody = { [config.field]: identityNumber, ...(config.advanced ? { ref: `EIS-${requestId}` } : {}) };
-      const adapter = createArewaSmartAdapter({ baseUrl: BASE_URL, token: providerToken });
+      const adapter = providerDispatcher.resolve(providerRoute!.providerId, { baseUrl: BASE_URL, token: providerToken });
       const providerResult = await adapter.requestJson(config.endpoint, {
         method: "POST",
         body: providerBody,
