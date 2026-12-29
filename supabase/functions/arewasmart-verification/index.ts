@@ -147,7 +147,7 @@ async function loadVerificationPdf(path: string, serviceRoleKey: string) {
     bytes[3] === 0x46 && bytes[4] === 0x2d;
 }
 
-async function getPrices(token: string, providerId: VerificationProviderId = "arewasmart") {
+async function getPrices(token: string, providerId: VerificationProviderId) {
   if (priceCache && priceCache.expiresAt > Date.now()) return priceCache.rows;
   const adapter = providerDispatcher.resolve(providerId, { baseUrl: BASE_URL, token });
   const { response, payload } = await adapter.requestJson("/prices", { timeoutMs: 12000 });
