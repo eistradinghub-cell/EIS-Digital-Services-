@@ -1,27 +1,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { AREWASMART_IDENTITY_SERVICES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 
 const BASE = "https://api.arewasmart.com.ng/api/v1";
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
-const SERVICES: Record<string, any> = {
-  "NIN Retrieval": { kind:"nin_retrieval", code:"605", endpoint:"/nin/phone", input:"phone_number", providerInput:"number", priceGroup:"verifications", async:false },
-  "CAC Corporate Verification": { kind:"cac", code:"801", endpoint:"/tin/verify", input:"cac_number", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
-  "TIN Individual Verification": { kind:"tin", code:"800", endpoint:"/tin/verify", input:"tin", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
-  "TIN Corporate Verification": { kind:"tin_corporate", code:"801", endpoint:"/tin/verify", input:"tin", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
-    "BVN Basic Verification": { kind:"bvn_basic", code:"600", endpoint:"/bvn/verify", input:"bvn", providerInput:"bvn", priceGroup:"verifications", plainBody:true, async:false },
-  "BVN Advanced Verification": { kind:"bvn_advanced", code:"V600", endpoint:"/bvn/v2", input:"bvn", providerInput:"bvn", priceGroup:"verifications", plainBody:true, async:false },
-  "BVN Retrieval": { kind:"bvn_retrieval", code:"45", endpoint:"/bvn/phone-search", input:"phone_number", providerInput:"phone_number", priceGroup:"all", fieldCode:true, async:true, statusEndpoint:"/bvn/phone-search" },
-  "NIN IPE Clearance": { kind:"nin_ipe", code:"002", endpoint:"/nin/ipe", input:"tracking_id", providerInput:"tracking_id", priceGroup:"ipe", fieldCode:true, async:true, statusEndpoint:"/nin/ipe" },
-  "NIN Personalisation": { kind:"nin_personalisation", code:"005", endpoint:"/nin/personalisation", input:"tracking_id", providerInput:"tracking_id", priceGroup:"verifications", fieldCode:true, async:true, statusEndpoint:"/nin/personalisation" },
-  "Regular NIN Slip (S701)": { kind:"nin_slip", code:"S701", endpoint:"/slips/download", input:"nin", providerInput:"nin", slip:true },
-  "Standard NIN Slip (S702)": { kind:"nin_slip", code:"S702", endpoint:"/slips/download", input:"nin", providerInput:"nin", slip:true },
-  "Premium NIN Slip (S703)": { kind:"nin_slip", code:"S703", endpoint:"/slips/download", input:"nin", providerInput:"nin", slip:true },
-  "VNIN Slip (S704)": { kind:"nin_slip", code:"S704", endpoint:"/slips/download", input:"nin", providerInput:"vnin", slip:true },
-  "BVN Plastic ID (S705)": { kind:"bvn_slip", code:"S705", endpoint:"/slips/download", input:"bvn", providerInput:"bvn", slip:true },
-  "BVN Standard Slip (S706)": { kind:"bvn_slip", code:"S706", endpoint:"/slips/download", input:"bvn", providerInput:"bvn", slip:true },
-  "BVN Premium Slip (S707)": { kind:"bvn_slip", code:"S707", endpoint:"/slips/download", input:"bvn", providerInput:"bvn", slip:true },
-  "BVN VIP Slip (S708)": { kind:"bvn_slip", code:"S708", endpoint:"/slips/download", input:"bvn", providerInput:"bvn", slip:true }
-};
+const SERVICES: Record<string, IdentityServiceDefinition> = AREWASMART_IDENTITY_SERVICES;
+const SERVICES_BY_ID = new Map<string, IdentityServiceDefinition>(Object.values(SERVICES).map((config) => [config.catalogId, config]));
 
 function reply(data:Record<string,unknown>, status=200, origin="") {
   const headers = new Headers({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"});
@@ -500,9 +484,9 @@ Deno.serve(async(req:Request)=>{
         },200,origin);
       }
       if(row.status==="failed") return reply({success:false,refunded:true,status:"failed",wallet_charged:row.wallet_charged!==false},200,origin);
-      const serviceLookup=await rest("services?id=eq."+encodeURIComponent(row.service_id)+"&select=name,price",serviceKey);
+      const serviceLookup=await rest("services?id=eq."+encodeURIComponent(row.service_id)+"&select=id,name,price",serviceKey);
       const serviceRows=await readJson(serviceLookup); const service=Array.isArray(serviceRows)?serviceRows[0]:null;
-      const config=service?SERVICES[String(service.name)]:null;
+      const config=service?(SERVICES_BY_ID.get(String(service.id))||SERVICES[String(service.name)]):null;
       const isLocalNinSlip=config?.kind==="nin_slip" && ["S701","S702","S703"].includes(config.code);
       if(isLocalNinSlip && row.result_data_path && row.result_storage_path) {
         const savedData=await loadStoredResult(String(row.result_data_path),serviceKey);
@@ -564,7 +548,7 @@ Deno.serve(async(req:Request)=>{
     const serviceId=String(body.service_id||"");
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(serviceId)) return reply({error:"Select a valid service."},400,origin);
     const sr=await rest("services?id=eq."+encodeURIComponent(serviceId)+"&select=id,name,price",serviceKey);
-    const srows=await readJson(sr); const service=Array.isArray(srows)?srows[0]:null; const config=service?SERVICES[String(service.name)]:null;
+    const srows=await readJson(sr); const service=Array.isArray(srows)?srows[0]:null; const config=service?(SERVICES_BY_ID.get(String(service.id))||SERVICES[String(service.name)]):null;
     if(!service||!config) return reply({error:"This service is not enabled."},403,origin);
     const retail=Number(service.price); if(!Number.isFinite(retail)||retail<=0) return reply({error:"The EIS retail price is not configured."},409,origin);
     const rawValue=String(body[config.input]||"").trim();

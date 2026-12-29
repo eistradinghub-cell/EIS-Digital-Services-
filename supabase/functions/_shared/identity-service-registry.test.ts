@@ -1,0 +1,57 @@
+import {
+  AREWASMART_IDENTITY_SERVICES,
+  AREWASMART_VERIFICATION_SERVICES,
+  type IdentityServiceDefinition
+} from "./identity-service-registry.ts";
+
+Deno.test("extended identity service definitions have valid provider contracts", () => {
+  const entries = Object.entries(AREWASMART_IDENTITY_SERVICES) as [string, IdentityServiceDefinition][];
+  if (entries.length !== 17) throw new Error("Expected 17 extended identity service definitions.");
+  const catalogueIds = entries.map(([, config]) => config.catalogId);
+  if (catalogueIds.some((id) => !id)) throw new Error("Every extended service must have a stable catalogue ID.");
+  if (new Set(catalogueIds).size !== catalogueIds.length) throw new Error("Duplicate catalogue ID in extended identity registry.");
+
+  for (const [name, config] of entries) {
+    if (!name.trim()) throw new Error("A service name is empty.");
+    if (!config.code.trim()) throw new Error(name + " has no provider code.");
+    if (!config.endpoint.startsWith("/")) throw new Error(name + " endpoint must be a relative API path.");
+    if (!config.input.trim() || !config.providerInput.trim()) throw new Error(name + " has incomplete input mapping.");
+    if (config.async && !config.statusEndpoint) throw new Error(name + " is asynchronous but has no status endpoint.");
+    if (config.slip && config.endpoint !== "/slips/download") throw new Error(name + " slip service has an unexpected endpoint.");
+  }
+});
+
+Deno.test("NIN and BVN slip codes are unique and map to the slip download endpoint", () => {
+  const slips = (Object.entries(AREWASMART_IDENTITY_SERVICES) as [string, IdentityServiceDefinition][]).filter(([, config]) => config.slip);
+  const codes = slips.map(([, config]) => config.code);
+  if (slips.length !== 8) throw new Error("Expected 8 NIN/BVN slip definitions.");
+  if (new Set(codes).size !== codes.length) throw new Error("Duplicate slip provider code found.");
+  for (const [name, config] of slips) {
+    if (!/^S70[1-8]$/.test(config.code)) throw new Error(name + " has an unrecognised slip code.");
+    if (config.endpoint !== "/slips/download") throw new Error(name + " must use the slip download endpoint.");
+  }
+});
+
+Deno.test("asynchronous services retain their status endpoints", () => {
+  const asyncServices = (Object.entries(AREWASMART_IDENTITY_SERVICES) as [string, IdentityServiceDefinition][]).filter(([, config]) => config.async);
+  const names = asyncServices.map(([name]) => name).sort().join("|");
+  if (names !== "BVN Retrieval|NIN IPE Clearance|NIN Personalisation") {
+    throw new Error("The asynchronous service set changed unexpectedly: " + names);
+  }
+});
+
+Deno.test("basic verification codes and routes remain stable", () => {
+  const expected = {
+    "NIN Basic Verification": ["865a1e1d-410c-4e6a-92f5-2b6cb2936bf5", "610", "/nin/verify", "nin"],
+    "NIN Advanced Verification": ["5cb70873-9106-4f31-8c43-b8ae59bd7730", "V606", "/nin/v2", "nin"],
+    "BVN Basic Verification": ["31402b31-c780-41d0-8d6e-f7c7c596dcc7", "600", "/bvn/verify", "bvn"],
+    "BVN Advanced Verification": ["42e4d905-ceef-4558-89ee-b52219f014a5", "V600", "/bvn/v2", "bvn"],
+    "BVN Advanced Verification (V2)": [null, "V600", "/bvn/v2", "bvn"]
+  };
+  for (const [name, [catalogId, code, endpoint, type]] of Object.entries(expected)) {
+    const config = AREWASMART_VERIFICATION_SERVICES[name as keyof typeof AREWASMART_VERIFICATION_SERVICES];
+    if (!config || config.catalogId !== catalogId || config.code !== code || config.endpoint !== endpoint || config.type !== type) {
+      throw new Error(name + " provider mapping changed unexpectedly.");
+    }
+  }
+});

@@ -32,3 +32,15 @@ jobs:
 
       - name: Check page assets, module imports, JavaScript syntax and Edge Function entrypoints
         run: node --experimental-default-type=module scripts/quality-gates.mjs
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Test shared identity service contracts
+        run: deno test supabase/functions/_shared/identity-service-registry.test.ts
+
+      - name: Type-check shared identity service contract
+        run: deno check supabase/functions/_shared/identity-service-registry.ts
+
