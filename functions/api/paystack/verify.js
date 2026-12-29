@@ -69,7 +69,7 @@ export async function onRequestPost({ request, env }) {
 
     // Retrieve payment belonging to authenticated user
     const paymentResponse = await fetch(
-      `${SUPABASE_URL}/rest/v1/payments?reference=eq.${encodeURIComponent(reference)}&user_id=eq.${encodeURIComponent(user.id)}&select=reference,user_id,service_name,amount,status`,
+      `${SUPABASE_URL}/rest/v1/payments?reference=eq.${encodeURIComponent(reference)}&user_id=eq.${encodeURIComponent(user.id)}&select=reference,user_id,service_id,service_name,amount,status`,
       {
         headers: {
           apikey: serviceRoleKey,
@@ -112,6 +112,7 @@ export async function onRequestPost({ request, env }) {
         success: true,
         verified: true,
         reference,
+        service_id: payment.service_id,
         service_name: payment.service_name,
         amount: Number(payment.amount)
       });
@@ -192,6 +193,7 @@ export async function onRequestPost({ request, env }) {
       success: true,
       verified: true,
       reference,
+      service_id: payment.service_id,
       service_name: payment.service_name,
       amount: Number(payment.amount)
     });

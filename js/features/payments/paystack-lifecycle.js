@@ -8,6 +8,26 @@
 
 export const PAYSTACK_REFERENCE_PATTERN = /^EIS[-_][a-f0-9]{32}$/i;
 
+/**
+ * Resolve the service that owns a verified payment.
+ * A stored service ID is authoritative; only legacy payments without an ID
+ * may fall back to the historical service name.
+ */
+export function findServiceForPayment(services, payment) {
+    if (!Array.isArray(services) || !payment) return null;
+
+    const serviceId = payment.service_id;
+    if (typeof serviceId === "string" && serviceId.trim()) {
+        return services.find(service => String(service?.id ?? "") === serviceId) || null;
+    }
+
+    const serviceName = String(payment.service_name ?? "").trim();
+    if (!serviceName) return null;
+    return services.find(service =>
+        String(service?.name ?? "").trim() === serviceName
+    ) || null;
+}
+
 export async function initializePaystackPayment({
     fetchImpl = fetch,
     endpoint,
@@ -72,7 +92,13 @@ export async function verifyPaystackPayment({
     if (!response.ok || !result.success || result.verified !== true) {
         throw new Error(result.error || "Payment verification was unsuccessful.");
     }
-    if (result.reference !== reference || typeof result.service_name !== "string") {
+    if (
+        result.reference !== reference ||
+        typeof result.service_name !== "string" ||
+        (result.service_id !== undefined &&
+            result.service_id !== null &&
+            (typeof result.service_id !== "string" || !result.service_id.trim()))
+    ) {
         throw new Error("Payment verification response is invalid.");
     }
     return result;

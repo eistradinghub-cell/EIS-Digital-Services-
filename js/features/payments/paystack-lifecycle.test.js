@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
     initializePaystackPayment,
     verifyPaystackPayment,
+    findServiceForPayment,
     PAYSTACK_REFERENCE_PATTERN
 } from "./paystack-lifecycle.js";
 
@@ -82,6 +83,7 @@ test("verifies payment with the existing authenticated API contract", async () =
         success: true,
         verified: true,
         reference,
+        service_id: "a2e1c0f0-7c9d-4c1a-9e10-7c8e2a7f1b22",
         service_name: "NIN Modification",
         amount: 250
     };
@@ -142,4 +144,57 @@ test("rejects a response that does not match the requested payment reference", a
         }),
         /response is invalid/
     );
+});
+
+
+test("resolves a renamed service by immutable service ID", () => {
+    const services = [
+        { id: "service-1", name: "Current Parkway BVN Service", form_schema: [{ name: "account_no" }] },
+        { id: "service-2", name: "NIN Modification" }
+    ];
+    const payment = {
+        service_id: "service-1",
+        service_name: "Old Parkway BVN User"
+    };
+    assert.equal(findServiceForPayment(services, payment), services[0]);
+});
+
+test("uses historical service name only for legacy payments without service ID", () => {
+    const services = [
+        { id: "service-1", name: "Legacy BVN User" },
+        { id: "service-2", name: "Current BVN User" }
+    ];
+    assert.equal(
+        findServiceForPayment(services, { service_id: null, service_name: "Legacy BVN User" }),
+        services[0]
+    );
+});
+
+test("does not fall back to a matching name when a stored service ID is present but unknown", () => {
+    const services = [{ id: "service-2", name: "NIN Modification" }];
+    assert.equal(
+        findServiceForPayment(services, {
+            service_id: "missing-service-id",
+            service_name: "NIN Modification"
+        }),
+        null
+    );
+});
+
+test("accepts legacy verification responses that omit service ID", async () => {
+    const reference = "EIS-0123456789abcdef0123456789abcdef";
+    const legacy = {
+        success: true,
+        verified: true,
+        reference,
+        service_name: "Legacy BVN User",
+        amount: 100
+    };
+    const result = await verifyPaystackPayment({
+        endpoint: "/api/paystack/verify",
+        accessToken: "token",
+        reference,
+        fetchImpl: async () => response(legacy)
+    });
+    assert.equal(result, legacy);
 });
