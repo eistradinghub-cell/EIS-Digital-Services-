@@ -1,5 +1,4 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { AREWASMART_IDENTITY_SERVICES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
 import { createArewaSmartAdapter } from "../_shared/arewasmart-adapter.ts";
 import { IDENTITY_PROVIDER_ROUTES } from "../_shared/verification-provider-registry.ts";
 
