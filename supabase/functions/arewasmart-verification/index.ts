@@ -1,9 +1,9 @@
+import { resolveVerificationProviderCredentials } from "../_shared/verification-provider-config.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { AREWASMART_VERIFICATION_SERVICES, type BasicVerificationServiceDefinition } from "../_shared/identity-service-registry.ts";
 import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
 import { resolveBasicVerificationProviderRoute } from "../_shared/verification-provider-registry.ts";
 
-const BASE_URL = "https://api.arewasmart.com.ng/api/v1";
 const providerDispatcher = createVerificationProviderDispatcher();
 const ALLOWED_ORIGINS = new Set([
   "https://eis-digital-services1.pages.dev",
@@ -149,7 +149,7 @@ async function loadVerificationPdf(path: string, serviceRoleKey: string) {
 
 async function getPrices(token: string, providerId: VerificationProviderId) {
   if (priceCache && priceCache.expiresAt > Date.now()) return priceCache.rows;
-  const adapter = providerDispatcher.resolve(providerId, { baseUrl: BASE_URL, token });
+  const adapter = providerDispatcher.resolve(providerId, resolveVerificationProviderCredentials(providerId, { get: (name) => Deno.env.get(name) }));
   const { response, payload } = await adapter.requestJson("/prices", { timeoutMs: 12000 });
   if (!response.ok || payload?.status !== "success" || !Array.isArray(payload?.data?.verifications)) {
     throw new Error("PROVIDER_PRICE_LOOKUP_FAILED");
@@ -175,7 +175,8 @@ Deno.serve(async (request: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const providerToken = Deno.env.get("AREWASMART_API_TOKEN");
+  const providerCredentials = resolveVerificationProviderCredentials("arewasmart", { get: (name) => Deno.env.get(name) });
+  const providerToken = providerCredentials.token;
   if (!supabaseUrl || !anonKey || !serviceRoleKey || !providerToken) {
     return json({ error: "Verification service is not configured." }, 503, origin);
   }
@@ -474,7 +475,7 @@ Deno.serve(async (request: Request) => {
     let providerPayload: any;
     try {
       const providerBody = { [config.field]: identityNumber, ...(config.advanced ? { ref: `EIS-${requestId}` } : {}) };
-      const adapter = providerDispatcher.resolve(providerRoute!.providerId, { baseUrl: BASE_URL, token: providerToken });
+      const adapter = providerDispatcher.resolve(providerRoute!.providerId, resolveVerificationProviderCredentials(providerRoute!.providerId, { get: (name) => Deno.env.get(name) }));
       const providerResult = await adapter.requestJson(config.endpoint, {
         method: "POST",
         body: providerBody,
