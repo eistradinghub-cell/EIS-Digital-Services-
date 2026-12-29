@@ -1,0 +1,94 @@
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+
+const root = process.cwd();
+const failures = [];
+const checked = { html: 0, javascript: 0, imports: 0, edgeFunctions: 0 };
+
+function walk(directory) {
+  if (!fs.existsSync(directory)) return [];
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if ([".git", "node_modules", ".wrangler", "dist"].includes(entry.name)) return [];
+      return walk(full);
+    }
+    return [full];
+  });
+}
+
+function localPathExists(reference, fromFile) {
+  const clean = reference.split(/[?#]/, 1)[0];
+  if (!clean || /^(?:[a-z]+:)?\/\//i.test(clean) || clean.startsWith("data:") || clean.startsWith("#")) return true;
+  if (!clean.startsWith(".") && !clean.startsWith("/")) return true;
+  const target = clean.startsWith("/")
+    ? path.join(root, clean.replace(/^\/+/, ""))
+    : path.resolve(path.dirname(fromFile), clean);
+  return fs.existsSync(target);
+}
+
+for (const file of walk(root).filter((item) => item.endsWith(".html"))) {
+  checked.html += 1;
+  const source = fs.readFileSync(file, "utf8");
+  const tags = [
+    ...source.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi),
+    ...source.matchAll(/<link\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi),
+  ];
+  for (const match of tags) {
+    const reference = match[1];
+    const isCodeOrStyle = /\.(?:m?js|css)(?:[?#]|$)/i.test(reference);
+    if (isCodeOrStyle && !localPathExists(reference, file)) {
+      failures.push(\`\${path.relative(root, file)} references missing asset: \${reference}\`);
+    }
+  }
+}
+
+for (const file of walk(root).filter((item) => item.endsWith(".js"))) {
+  checked.javascript += 1;
+  const source = fs.readFileSync(file, "utf8");
+  const importPattern = /(?:\bimport\s+(?:[^"'()]*?\s+from\s+)?|\bexport\s+[^"']*?\s+from\s+|\bimport\s*\()\s*["']([^"']+)["']/g;
+  for (const match of source.matchAll(importPattern)) {
+    const reference = match[1];
+    if (reference.startsWith(".") || reference.startsWith("/")) {
+      checked.imports += 1;
+      if (!localPathExists(reference, file)) {
+        failures.push(\`\${path.relative(root, file)} imports missing module: \${reference}\`);
+      }
+    }
+  }
+
+  const result = spawnSync(process.execPath, ["--experimental-default-type=module", "--check", file], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.status !== 0) {
+    failures.push(\`JavaScript syntax error in \${path.relative(root, file)}:\n\${result.stderr || result.stdout}\`);
+  }
+}
+
+const edgeRoot = path.join(root, "supabase", "functions");
+if (fs.existsSync(edgeRoot)) {
+  for (const entry of fs.readdirSync(edgeRoot, { withFileTypes: true }).filter((item) => item.isDirectory())) {
+    const entrypoint = path.join(edgeRoot, entry.name, "index.ts");
+    if (!fs.existsSync(entrypoint)) {
+      failures.push(\`Supabase Edge Function "\${entry.name}" is missing index.ts\`);
+    } else {
+      checked.edgeFunctions += 1;
+    }
+  }
+}
+
+console.log("EIS architecture safety checks");
+console.log(\`HTML pages inspected: \${checked.html}\`);
+console.log(\`JavaScript files syntax-checked: \${checked.javascript}\`);
+console.log(\`Local module imports checked: \${checked.imports}\`);
+console.log(\`Supabase Edge Function entrypoints checked: \${checked.edgeFunctions}\`);
+
+if (failures.length) {
+  console.error(\`\n\${failures.length} safety check(s) failed:\`);
+  for (const failure of failures) console.error(\`- \${failure}\`);
+  process.exitCode = 1;
+} else {
+  console.log("\nAll current structural safety checks passed.");
+}
