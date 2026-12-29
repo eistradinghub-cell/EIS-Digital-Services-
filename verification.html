@@ -504,6 +504,7 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 <script type="module">
 import { supabase } from "./js/supabase.js";
 import { buildIpeClearancePdf } from "./js/ipe-clearance-pdf.js?v=20261225-8";
+import { getIdentityVerificationCatalog } from "./js/features/identity-verification/service-catalog.js?v=20261229-1";
 
 const $ = id => document.getElementById(id);
 
@@ -517,33 +518,8 @@ const type = ["bvn", "nin", "cac", "tin"].includes(params.get("type")) ? params.
 if (type === "cac") document.body.classList.add("cac-verification-page");
 const identityField = type === "bvn" ? "bvn" : type === "cac" ? "cac_number" : type === "tin" ? "tin" : "nin";
 const identityLabel = type === "bvn" ? "BVN" : type === "cac" ? "CAC Registration Number or TIN" : type === "tin" ? "Tax Identification Number (TIN)" : "NIN";
-const serviceCatalog = type === "tin"
-  ? [
-      { name:"TIN Individual Verification", description:"Verify an individual TIN.", handler:"extended", inputField:"tin", label:"Individual 10-digit Tax Identification Number (TIN)", maxLength:10, pattern:"^\\d{10}$", mode:"numeric" },
-      { name:"TIN Corporate Verification", description:"Verify a company TIN.", handler:"extended", inputField:"tin", label:"Corporate 10-digit Tax Identification Number (TIN)", maxLength:10, pattern:"^\\d{10}$", mode:"numeric" }
-    ]
-  : type === "cac"
-  ? [
-      { name:"CAC Corporate Verification", description:"Check a company or business name with CAC.", handler:"extended", inputField:"cac_number", label:"CAC Registration Number or TIN", maxLength:20, pattern:"^(?:[A-Za-z]{2,3}[0-9]{5,12}|[0-9]{5,12})$", mode:"text" }
-    ]
-  : type === "bvn"
-  ? [
-      { name:"BVN Retrieval", description:"Find BVN using registered phone number.", handler:"extended", inputField:"phone_number", label:"Registered phone number", maxLength:11, pattern:"^\\d{10,11}$", mode:"tel" },
-      { name:"BVN Plastic ID (S705)", description:"Verify your BVN and download your completed PDF slip.", handler:"extended", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"BVN Standard Slip (S706)", description:"Verify your BVN and download your completed PDF slip.", handler:"extended", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"BVN Premium Slip (S707)", description:"Verify your BVN and download your completed PDF slip.", handler:"extended", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"BVN VIP Slip (S708)", description:"Verify your BVN and download your completed PDF slip.", handler:"extended", inputField:"bvn", label:"BVN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" }
-    ]
-  : [
-      { name:"Premium NIN Slip (S703)", description:"Receive your original PDF slip after successful verification.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"Regular NIN Slip (S701)", description:"Receive your original PDF slip after successful verification.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"Standard NIN Slip (S702)", description:"Receive your original PDF slip after successful verification.", handler:"extended", inputField:"nin", label:"NIN number", maxLength:11, pattern:"^\\d{11}$", mode:"numeric" },
-      { name:"NIN Retrieval", description:"Find NIN using your 11-digit registered phone number.", handler:"extended", inputField:"phone_number", label:"Registered phone number", maxLength:11, pattern:"^\\d{11}$", mode:"tel" },
-      { name:"VNIN Slip (S704)", description:"Verify your VNIN and download your completed PDF slip.", handler:"extended", inputField:"nin", label:"VNIN number", maxLength:20, pattern:"^[A-Za-z0-9]{16,20}$", mode:"text" },
-      { name:"NIN IPE Clearance", description:"Request IPE clearance using tracking ID.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" },
-      { name:"NIN Personalisation", description:"Complete NIN personalisation and receive your PDF when it is ready.", handler:"extended", inputField:"tracking_id", label:"NIMC Enrolment Tracking ID", maxLength:40, pattern:"^[A-Za-z0-9]{8,40}$", mode:"text" }
-    ];
-const names = serviceCatalog.map(service => service.name);
+const serviceCatalog = getIdentityVerificationCatalog(type);
+const serviceIds = serviceCatalog.map(service => service.catalogId);
 $("page-title").textContent = type === "tin" ? "TIN Verification" : type === "cac" ? "CAC Verification" : type === "bvn" ? "BVN Verifications" : "NIN Verifications";
 $("page-copy").textContent = type === "tin" ? "Verify an individual or corporate 10-digit Tax Identification Number (TIN) through EIS Digital Services. The service fee is taken from your EIS wallet." : type === "cac" ? "Verify a company or business using its CAC Registration Number or 10-digit TIN. The service fee is taken from your EIS wallet." : "Choose a verification service, enter the identity number and confirm your authorisation. The service fee is taken from your EIS wallet.";
 
@@ -1282,7 +1258,7 @@ function selectService(service) {
   });
   $("request-panel").hidden = false;
   $("selected-service-title").textContent = String(serviceDisplayNames[String(service.id)] || service.name).replace(/\s*\(S\d+\)/g, "").trim();
-  const config = serviceCatalog.find(item => item.name === service.name);
+  const config = serviceCatalog.find(item => item.catalogId === service.id);
   $("identity-label").textContent = config?.label || (identityLabel + " number");
   $("identity-number").inputMode = config?.mode || "numeric";
   $("identity-number").maxLength = config?.maxLength || 11;
@@ -1398,7 +1374,7 @@ async function checkStatus(automatic = false) {
 }
 $("check-status-button").addEventListener("click", checkStatus);
 $("identity-number").addEventListener("input", event => {
-  const config = selectedService && serviceCatalog.find(item => item.name === selectedService.name);
+  const config = selectedService && serviceCatalog.find(item => item.catalogId === selectedService.id);
   event.target.value = config?.mode === "text"
     ? event.target.value.replace(/[^a-z0-9]/gi, "").slice(0, config?.maxLength || 40)
     : event.target.value.replace(/\D/g, "").slice(0, config?.maxLength || 11);
@@ -1416,7 +1392,7 @@ $("verification-form").addEventListener("submit", async event => {
   event.preventDefault();
   if (busy || !selectedService || !currentUser) return;
   const identityNumber = $("identity-number").value.trim();
-  const config = serviceCatalog.find(item => item.name === selectedService.name);
+  const config = serviceCatalog.find(item => item.catalogId === selectedService.id);
   const inputPattern = new RegExp(config?.pattern || "^\\d{11}$");
   if (!inputPattern.test(identityNumber)) {
     message("Please enter a valid " + (config?.label || identityLabel + " number") + ".", "error");
@@ -1523,7 +1499,7 @@ function requestDate(value) {
   return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString("en-NG",{hour12:true}).replace(/\b(am|pm)\b/i,part=>part.toUpperCase());
 }
 function requestServiceName(row) {
-  const fallback = serviceCatalog.find(item => item.name && item.name.toLowerCase().replace(/[^a-z0-9]/g,"") === String(row.service_type||"").toLowerCase().replace(/[^a-z0-9]/g,""))?.name;
+  const fallback = serviceCatalog.find(item => item.catalogId === row.service_id)?.name || serviceCatalog.find(item => item.name && item.name.toLowerCase().replace(/[^a-z0-9]/g,"") === String(row.service_type||"").toLowerCase().replace(/[^a-z0-9]/g,""))?.name;
   return String(row.service_name || fallback || row.service_type || "Verification service").replace(/\s*\(S\d+\)/g,"").trim();
 }
 function renderRequestHistory(rows) {
@@ -1759,7 +1735,7 @@ function renderVerificationServiceOptions(services = [], providerAvailability = 
   if (!container) return;
   container.replaceChildren();
   serviceCatalog.forEach(config => {
-    const service = services.find(item => item.name === config.name);
+    const service = services.find(item => item.id === config.catalogId);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "service-option";
@@ -1839,7 +1815,7 @@ async function initialize() {
     { data: nameSetting, error: nameError },
     imageSettingsResult
   ] = await Promise.all([
-    supabase.from("services").select("id,name,price,is_enabled").in("name", names),
+    supabase.from("services").select("id,name,price,is_enabled").in("id", serviceIds),
     supabase.from("site_settings").select("setting_value").eq("setting_key","service_display_names").maybeSingle(),
     imageSettingsPromise
   ]);
