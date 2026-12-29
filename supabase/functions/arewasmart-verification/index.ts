@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { AREWASMART_VERIFICATION_SERVICES, type BasicVerificationServiceDefinition } from "../_shared/identity-service-registry.ts";
+import { createArewaSmartAdapter } from "../_shared/arewasmart-adapter.ts";
 
 const BASE_URL = "https://api.arewasmart.com.ng/api/v1";
 const ALLOWED_ORIGINS = new Set([
@@ -147,11 +148,8 @@ async function loadVerificationPdf(path: string, serviceRoleKey: string) {
 
 async function getPrices(token: string) {
   if (priceCache && priceCache.expiresAt > Date.now()) return priceCache.rows;
-  const response = await fetch(`${BASE_URL}/prices`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-    signal: AbortSignal.timeout(12000)
-  });
-  const payload = await readJson(response);
+  const adapter = createArewaSmartAdapter({ baseUrl: BASE_URL, token });
+  const { response, payload } = await adapter.requestJson("/prices", { timeoutMs: 12000 });
   if (!response.ok || payload?.status !== "success" || !Array.isArray(payload?.data?.verifications)) {
     throw new Error("PROVIDER_PRICE_LOOKUP_FAILED");
   }
