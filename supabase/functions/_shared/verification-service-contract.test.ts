@@ -16,7 +16,7 @@ Deno.test("unified service contract indexes all unique stable IDs exactly once",
   const extendedIds = Object.values(AREWASMART_IDENTITY_SERVICES).map(service => service.catalogId);
   const basicIds = Object.values(AREWASMART_VERIFICATION_SERVICES)
     .flatMap(service => service.catalogId ? [service.catalogId] : []);
-  const expected = new Set([...extendedIds, ...basicIds]);
+  const expected = new Set<string>([...extendedIds, ...basicIds]);
   const actual = VERIFICATION_SERVICE_CONTRACTS.map(service => service.serviceId);
   assert(actual.length === expected.size, "Unified contract count does not match the unique legacy service IDs.");
   assert(new Set(actual).size === actual.length, "Unified contract contains duplicate service IDs.");
