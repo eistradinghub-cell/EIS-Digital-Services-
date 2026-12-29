@@ -140,5 +140,5 @@ test("preserves identity modification guidance and processing note", () => {
   assert.equal(fixture.title.classList.contains("bvn-modification-form-title"), true);
   assert.ok(fixture.form.querySelector(".bvn-modification-intro"));
   assert.ok(fixture.form.querySelector(".application-processing-note"));
-  assert.ok(fixture.grid.children.some(item => item.className.includes("bvn-old-record-heading")));
+  assert.ok(fixture.grid.children.some(item => item.classList.contains("bvn-old-record-heading")));
 });
