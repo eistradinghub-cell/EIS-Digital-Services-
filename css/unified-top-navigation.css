@@ -408,3 +408,106 @@ body.admin-page .global-admin-notice-item time {
   color: #8495ad !important;
   font-size: 10px !important;
 }
+
+/* =====================================================
+   UNIVERSAL EIS BRAND HEADER — PUBLIC AND CUSTOMER PAGES
+   Reuse the dashboard/marketplace brand scale and sticky surface.
+   Navigation controls and existing route/auth behavior remain untouched.
+===================================================== */
+body > .site-header,
+body > .topbar,
+body > .navbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 4000 !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 68px !important;
+  box-sizing: border-box !important;
+  background: rgba(255,255,255,.97) !important;
+  border-bottom: 1px solid var(--eis-topnav-line) !important;
+  box-shadow: 0 2px 9px rgba(25,48,55,.045) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+}
+body > .site-header .nav-row {
+  min-height: 68px !important;
+  box-sizing: border-box !important;
+  max-width: 1200px !important;
+  margin: 0 auto !important;
+  padding: 10px 20px !important;
+}
+body > .site-header .brand,
+body > .topbar .brand,
+body > .navbar .logo {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+  color: var(--eis-topnav-ink) !important;
+  font-weight: 750 !important;
+  text-decoration: none !important;
+}
+body > .site-header .brand-mark,
+body > .topbar .brand-mark,
+body > .navbar .logo-icon {
+  display: block !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  flex: 0 0 42px !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body > .site-header .brand-text,
+body > .navbar .brand-text {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 1px !important;
+  min-width: 0 !important;
+  line-height: 1.1 !important;
+}
+body > .site-header .brand-text b,
+body > .navbar .brand-text b,
+body > .topbar .brand > span {
+  display: block !important;
+  color: var(--eis-topnav-ink) !important;
+  font: 750 17px/1.1 Inter,"Segoe UI",Arial,sans-serif !important;
+  letter-spacing: -.2px !important;
+}
+body > .site-header .brand-text span,
+body > .navbar .brand-text span,
+body > .topbar .brand small {
+  display: block !important;
+  margin-top: 2px !important;
+  color: var(--eis-topnav-muted) !important;
+  font: 550 10px/1.1 Inter,"Segoe UI",Arial,sans-serif !important;
+  letter-spacing: 0 !important;
+}
+body > .topbar .brand > span { display: flex !important; flex-direction: column !important; }
+body > .navbar .logo { font-size: 17px !important; line-height: 1.1 !important; }
+@media (max-width: 760px) {
+  body > .site-header,
+  body > .topbar,
+  body > .navbar { min-height: 60px !important; }
+  body > .site-header .nav-row { min-height: 60px !important; padding: 7px 12px !important; }
+  body > .site-header .brand-mark,
+  body > .topbar .brand-mark,
+  body > .navbar .logo-icon {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    flex-basis: 40px !important;
+  }
+  body > .site-header .brand-text b,
+  body > .navbar .brand-text b,
+  body > .topbar .brand > span { font-size: 15px !important; }
+  body > .site-header .brand-text span,
+  body > .navbar .brand-text span,
+  body > .topbar .brand small { font-size: 9px !important; }
+}
