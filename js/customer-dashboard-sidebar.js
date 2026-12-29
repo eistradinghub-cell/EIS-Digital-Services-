@@ -4,7 +4,7 @@
  if(!body.classList.contains("dashboard-page")) return;
  const sidebar=document.getElementById("customer-workspace-sidebar");
  if(!sidebar) return;
- const toggle=document.getElementById("customer-sidebar-toggle");
+ const toggle=document.getElementById("open-profile-settings");
  const backdrop=document.getElementById("customer-sidebar-backdrop");
  if(!toggle||!backdrop) return;
  const setOpen=open=>{
