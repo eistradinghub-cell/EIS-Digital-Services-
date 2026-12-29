@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { AREWASMART_VERIFICATION_SERVICES } from "../_shared/identity-service-registry.ts";
 
 const BASE_URL = "https://api.arewasmart.com.ng/api/v1";
 const ALLOWED_ORIGINS = new Set([
@@ -9,19 +10,7 @@ const ALLOWED_ORIGINS = new Set([
 const PRICE_CACHE_TTL_MS = 15 * 60 * 1000;
 let priceCache: { expiresAt: number; rows: any[] } | null = null;
 
-const SERVICES: Record<string, {
-  type: "nin" | "bvn";
-  field: "nin" | "bvn";
-  code: string;
-  endpoint: string;
-  advanced: boolean;
-}> = {
-  "NIN Basic Verification": { type: "nin", field: "nin", code: "610", endpoint: "/nin/verify", advanced: false },
-  "NIN Advanced Verification": { type: "nin", field: "nin", code: "V606", endpoint: "/nin/v2", advanced: true },
-  "BVN Basic Verification": { type: "bvn", field: "bvn", code: "600", endpoint: "/bvn/verify", advanced: false },
-  "BVN Advanced Verification": { type: "bvn", field: "bvn", code: "V600", endpoint: "/bvn/v2", advanced: true },
-  "BVN Advanced Verification (V2)": { type: "bvn", field: "bvn", code: "V600", endpoint: "/bvn/v2", advanced: true }
-};
+const SERVICES = AREWASMART_VERIFICATION_SERVICES;
 
 function json(data: Record<string, unknown>, status = 200, origin = "") {
   const headers = new Headers({
