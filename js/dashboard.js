@@ -2482,7 +2482,7 @@ async function loadApplications() {
             ? categoryVisibleApplications
             : categoryVisibleApplications.filter(application => String(application.service_name || "").trim() === selectedServiceName);
         const referenceSearch = $("customer-application-reference-search")?.value.trim().toLowerCase() || "";
-        const normalizedReferenceSearch = referenceSearch.replace(/^eis[\\s-]*/, "");
+        const normalizedReferenceSearch = referenceSearch.replace(/^eis[\s-]*/, "");
         const visibleApplications = referenceSearch
             ? serviceFilteredApplications.filter(application => {
                 const applicationId = String(application.id || "").trim().toLowerCase();
