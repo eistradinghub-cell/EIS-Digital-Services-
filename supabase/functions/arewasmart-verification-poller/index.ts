@@ -112,6 +112,7 @@ async function uploadObject(path: string, bytes: Uint8Array, mime: string, servi
 
 async function saveProviderResult(row: any, data: any, token: string, serviceKey: string) {
   const root = String(row.user_id) + "/" + String(row.request_id);
+  const isIpe = String(row.service_type) === "nin_ipe";
   const jsonPath = root + "/result.json";
   const safeData = data && typeof data === "object" ? { ...data } : { result: data ?? null };
   const nestedData = safeData.data && typeof safeData.data === "object" ? { ...safeData.data } : null;
@@ -129,15 +130,20 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
   await uploadObject(jsonPath, jsonBytes, "application/json", serviceKey);
 
   let pdfPath: string | null = null;
+  let providerPdfPath: string | null = null;
   let filename = "EIS-verification-result.pdf";
-  if (encodedPdf) {
-    const bytes = base64Bytes(encodedPdf);
+  const savePdf = async (bytes: Uint8Array) => {
     if (bytes.length < 5 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46 || bytes[4] !== 0x2d) {
-      throw new Error("Provider returned an invalid PDF file.");
+      throw new Error("Provider document is not a valid PDF.");
     }
     if (bytes.byteLength > 14 * 1024 * 1024) throw new Error("Provider PDF exceeds the allowed file size.");
-    pdfPath = root + "/result.pdf";
-    await uploadObject(pdfPath, bytes, "application/pdf", serviceKey);
+    const target = isIpe ? root + "/provider-original.pdf" : root + "/result.pdf";
+    await uploadObject(target, bytes, "application/pdf", serviceKey);
+    if (isIpe) providerPdfPath = target;
+    else pdfPath = target;
+  };
+  if (encodedPdf) {
+    await savePdf(base64Bytes(encodedPdf));
     filename = String(data?.filename || filename).replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 120);
   } else {
     const remote = String(data?.file_url || data?.nin_slip_url || data?.pdf_url || data?.document_url || data?.download_url || "").trim();
@@ -160,14 +166,7 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
         signal: AbortSignal.timeout(20000)
       });
       if (!response.ok) throw new Error("Provider document is not available yet.");
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (bytes.length < 5 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46 || bytes[4] !== 0x2d) {
-        throw new Error("Provider document is not a valid PDF.");
-      }
-      if (bytes.byteLength > 14 * 1024 * 1024) throw new Error("Provider PDF exceeds the allowed file size.");
-      pdfPath = root + "/result.pdf";
-      await uploadObject(pdfPath, bytes, "application/pdf", serviceKey);
-      filename = "EIS-verification-result.pdf";
+      await savePdf(new Uint8Array(await response.arrayBuffer()));
     }
   }
 
@@ -177,13 +176,16 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
     last_provider_check_at: new Date().toISOString(),
     next_provider_check_at: null,
     updated_at: new Date().toISOString(),
-    progress_message: pdfPath ? "Arewa Smart has completed your request. Your PDF result is ready to view and download." : "Arewa Smart has completed your request. Your information result is ready to view."
+    progress_message: isIpe
+      ? "Your IPE Clearance result is verified. EIS will prepare your EIS clearance PDF."
+      : pdfPath ? "Arewa Smart has completed your request. Your PDF result is ready to view and download." : "Arewa Smart has completed your request. Your information result is ready to view."
   };
   if (pdfPath) {
     patch.result_storage_path = pdfPath;
     patch.result_filename = filename;
     patch.result_mime_type = "application/pdf";
   }
+  if (providerPdfPath) patch.provider_pdf_storage_path = providerPdfPath;
   const update = await rest(
     "wallet_verification_requests?id=eq." + encodeURIComponent(String(row.request_id)),
     serviceKey,
@@ -191,7 +193,7 @@ async function saveProviderResult(row: any, data: any, token: string, serviceKey
     patch
   );
   if (!update.ok) throw new Error("Could not attach the saved result to the verification request.");
-  return { jsonPath, pdfPath, filename };
+  return { jsonPath, pdfPath, providerPdfPath, filename };
 }
 
 async function updatePending(row: any, message: string, providerStatus: string, serviceKey: string) {
@@ -311,9 +313,17 @@ async function processRequest(row: any, token: string, serviceKey: string) {
       service_name: serviceName,
       status: "completed",
       result_saved: true,
-      has_pdf: Boolean(stored.pdfPath)
+      has_pdf: Boolean(stored.pdfPath || stored.providerPdfPath)
     }
   }, serviceKey);
+  if (String(row.service_type) === "nin_ipe") {
+    await rest(
+      "wallet_verification_requests?id=eq." + encodeURIComponent(String(row.request_id)),
+      serviceKey,
+      "PATCH",
+      { progress_message: "Your IPE Clearance is completed. EIS will prepare your EIS clearance PDF." }
+    );
+  }
   return "completed";
 }
 
