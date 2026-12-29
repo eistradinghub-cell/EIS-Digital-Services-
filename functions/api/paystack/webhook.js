@@ -1,3 +1,5 @@
+import { verifyPaystackWebhookSignature } from "./webhook-signature.js";
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -5,30 +7,6 @@ function json(data, status = 200) {
   });
 }
 
-function toHex(buffer) {
-  return [...new Uint8Array(buffer)].map(byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
-async function verifyPaystackSignature(rawBody, secret, signature) {
-  if (!signature || !/^[a-f0-9]{128}$/i.test(signature)) return false;
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-512" },
-    false,
-    ["sign"]
-  );
-  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody));
-  const expected = toHex(digest).toLowerCase();
-  const supplied = signature.toLowerCase();
-  if (expected.length !== supplied.length) return false;
-  // Compare every character so the first differing byte does not short-circuit.
-  let difference = 0;
-  for (let i = 0; i < expected.length; i++) {
-    difference |= expected.charCodeAt(i) ^ supplied.charCodeAt(i);
-  }
-  return difference === 0;
-}
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -44,14 +22,19 @@ export async function onRequestPost({ request, env }) {
       return json({ error: "Webhook configuration is incomplete." }, 500);
     }
 
-    const rawBody = await request.text();
-    const signature = request.headers.get("x-paystack-signature");
-    if (!(await verifyPaystackSignature(rawBody, paystackKey, signature))) {
+    const rawBody = new Uint8Array(await request.arrayBuffer());
+    if (!(await verifyPaystackWebhookSignature({
+      rawBody,
+      headers: request.headers,
+      secretKey: paystackKey,
+      webhookSecret: env.PAYSTACK_WEBHOOK_SECRET
+    }))) {
       return json({ error: "Invalid webhook signature." }, 401);
     }
 
+    const rawText = new TextDecoder().decode(rawBody);
     let event;
-    try { event = JSON.parse(rawBody); }
+    try { event = JSON.parse(rawText); }
     catch { return json({ error: "Invalid event payload." }, 400); }
 
     // Only successful charge events can change a payment to successful.
