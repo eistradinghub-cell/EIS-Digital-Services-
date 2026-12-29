@@ -118,7 +118,7 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
     ],
     [
       "Historical IPE PDF generator import has an explicit cache-busting version",
-      /\.\/js\/ipe-clearance-pdf\.js\?v=20261229-2/.test(verificationHistory)
+      /\.\/js\/ipe-clearance-pdf\.js\?v=20261229-3/.test(verificationHistory)
     ],
     [
       "Historical IPE PDF persistence uses the authenticated customer's request path",
@@ -150,22 +150,14 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
         identityService.includes('rpc("wallet_refund_verification"')
     ],
     [
-      "Customer-facing IPE PDF uses EIS branding and hides provider branding",
-      ipePdfGenerator.includes('text("EIS VERIFIED CLEARANCE RECORD"') &&
-        !ipePdfGenerator.includes('text("DATA SOURCE: AREWA SMART API"') &&
-        !ipePdfGenerator.includes('"Arewa Smart API status: "') &&
-        !ipePdfGenerator.includes('section("PROVIDER DETAILS"')
-    ],
-    [
-      "IPE verified NIN, name, DOB and provider reply are rendered together on one line below VERIFICATION OF UPDATE",
-      ipePdfGenerator.includes('section("VERIFICATION OF UPDATE",contentY)') &&
-        ipePdfGenerator.includes('["NIN",nin]') &&
-        ipePdfGenerator.includes('["Name",applicantName]') &&
-        ipePdfGenerator.includes('["DOB",dob]') &&
-        ipePdfGenerator.includes('["Reply",reply]') &&
-        ipePdfGenerator.includes('doc.text(updateLine,L,contentY+9,{maxWidth:CW})') &&
-        !ipePdfGenerator.includes('section("VERIFIED APPLICANT DETAILS"') &&
-        !ipePdfGenerator.includes('section("NATIONAL IDENTIFICATION NUMBER"')
+      "IPE PDF generator restored to the pre-repair customer template",
+      ipePdfGenerator.includes('text("DATA SOURCE: AREWA SMART API"') &&
+        ipePdfGenerator.includes('section("PROVIDER-VERIFIED APPLICANT DETAILS",contentY)') &&
+        ipePdfGenerator.includes('section("VERIFICATION UPDATE",contentY)') &&
+        ipePdfGenerator.includes('section("NATIONAL IDENTIFICATION NUMBER",contentY)') &&
+        ipePdfGenerator.includes('section("PROVIDER DETAILS",contentY)') &&
+        !ipePdfGenerator.includes('section("VERIFICATION OF UPDATE",contentY)') &&
+        !ipePdfGenerator.includes('["Reply",reply]')
     ]
   ];
   for (const [label, passed] of ipeContracts) {
