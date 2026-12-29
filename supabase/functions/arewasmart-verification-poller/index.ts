@@ -329,10 +329,10 @@ async function processRequest(row: any, token: string, serviceKey: string) {
 
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  const providerCredentials = resolveVerificationProviderCredentials("arewasmart", { get: (name) => Deno.env.get(name) });
-  const token = providerCredentials.token;
+  const providerCredentials = (() => { try { return resolveVerificationProviderCredentials("arewasmart", { get: (name) => Deno.env.get(name) }); } catch { return null; } })();
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!token || !serviceKey) return json({ error: "Verification poller is not configured." }, 503);
+  if (!providerCredentials || !serviceKey) return json({ error: "Verification poller is not configured." }, 503);
+  const token = providerCredentials.token;
 
   try {
     const supplied = request.headers.get("x-eis-poller-token") || "";
