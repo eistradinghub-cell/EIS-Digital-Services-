@@ -96,9 +96,11 @@ if (fs.existsSync(edgeRoot)) {
 
 const identityServicePath = path.join(root, "supabase", "functions", "arewasmart-identity-services", "index.ts");
 const verificationHistoryPath = path.join(root, "verification-history.html");
-if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)) {
+const ipePdfGeneratorPath = path.join(root, "js", "ipe-clearance-pdf.js");
+if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath) && fs.existsSync(ipePdfGeneratorPath)) {
   const identityService = fs.readFileSync(identityServicePath, "utf8");
   const verificationHistory = fs.readFileSync(verificationHistoryPath, "utf8");
+  const ipePdfGenerator = fs.readFileSync(ipePdfGeneratorPath, "utf8");
   const ipeContracts = [
     [
       "IPE status response attests only a saved Arewa Smart provider result",
@@ -128,6 +130,13 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
       identityService.includes('rpc("wallet_reserve_verification"') &&
         identityService.includes('rpc("wallet_complete_arewasmart_verification"') &&
         identityService.includes('rpc("wallet_refund_verification"')
+    ],
+    [
+      "Customer-facing IPE PDF uses EIS branding and hides provider branding",
+      ipePdfGenerator.includes('text("EIS VERIFIED CLEARANCE RECORD"') &&
+        !ipePdfGenerator.includes('text("DATA SOURCE: AREWA SMART API"') &&
+        !ipePdfGenerator.includes('"Arewa Smart API status: "') &&
+        !ipePdfGenerator.includes('section("PROVIDER DETAILS"')
     ]
   ];
   for (const [label, passed] of ipeContracts) {
