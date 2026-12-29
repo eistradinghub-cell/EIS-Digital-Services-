@@ -6,6 +6,9 @@ import {
 Deno.test("extended identity service definitions have valid provider contracts", () => {
   const entries = Object.entries(AREWASMART_IDENTITY_SERVICES);
   if (entries.length !== 17) throw new Error("Expected 17 extended identity service definitions.");
+  const catalogueIds = entries.map(([, config]) => config.catalogId);
+  if (catalogueIds.some((id) => !id)) throw new Error("Every extended service must have a stable catalogue ID.");
+  if (new Set(catalogueIds).size !== catalogueIds.length) throw new Error("Duplicate catalogue ID in extended identity registry.");
 
   for (const [name, config] of entries) {
     if (!name.trim()) throw new Error("A service name is empty.");
@@ -38,15 +41,15 @@ Deno.test("asynchronous services retain their status endpoints", () => {
 
 Deno.test("basic verification codes and routes remain stable", () => {
   const expected = {
-    "NIN Basic Verification": ["610", "/nin/verify", "nin"],
-    "NIN Advanced Verification": ["V606", "/nin/v2", "nin"],
-    "BVN Basic Verification": ["600", "/bvn/verify", "bvn"],
-    "BVN Advanced Verification": ["V600", "/bvn/v2", "bvn"],
-    "BVN Advanced Verification (V2)": ["V600", "/bvn/v2", "bvn"]
+    "NIN Basic Verification": ["865a1e1d-410c-4e6a-92f5-2b6cb2936bf5", "610", "/nin/verify", "nin"],
+    "NIN Advanced Verification": ["5cb70873-9106-4f31-8c43-b8ae59bd7730", "V606", "/nin/v2", "nin"],
+    "BVN Basic Verification": ["31402b31-c780-41d0-8d6e-f7c7c596dcc7", "600", "/bvn/verify", "bvn"],
+    "BVN Advanced Verification": ["42e4d905-ceef-4558-89ee-b52219f014a5", "V600", "/bvn/v2", "bvn"],
+    "BVN Advanced Verification (V2)": [null, "V600", "/bvn/v2", "bvn"]
   };
-  for (const [name, [code, endpoint, type]] of Object.entries(expected)) {
+  for (const [name, [catalogId, code, endpoint, type]] of Object.entries(expected)) {
     const config = AREWASMART_VERIFICATION_SERVICES[name as keyof typeof AREWASMART_VERIFICATION_SERVICES];
-    if (!config || config.code !== code || config.endpoint !== endpoint || config.type !== type) {
+    if (!config || config.catalogId !== catalogId || config.code !== code || config.endpoint !== endpoint || config.type !== type) {
       throw new Error(name + " provider mapping changed unexpectedly.");
     }
   }
