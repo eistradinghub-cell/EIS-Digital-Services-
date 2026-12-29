@@ -19,8 +19,8 @@ function classifyService(service: VerificationServiceContract): VerificationModu
   if (type.endsWith("_slip")) return "slip";
   if (type === "cac") return "cac";
   if (type === "tin" || type === "tin_corporate") return "tin";
-  if (type.startsWith("bvn_")) return "bvn";
-  if (type.startsWith("nin_")) return "nin";
+  if (type === "bvn" || type.startsWith("bvn_")) return "bvn";
+  if (type === "nin" || type.startsWith("nin_")) return "nin";
   throw new Error("VERIFICATION_SERVICE_MODULE_UNASSIGNED:" + service.serviceType);
 }
 
