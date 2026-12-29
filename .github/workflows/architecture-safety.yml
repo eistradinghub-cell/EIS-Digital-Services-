@@ -48,6 +48,9 @@ jobs:
       - name: Test Paystack webhook signature verification
         run: node --experimental-default-type=module --test functions/api/paystack/webhook-signature.test.js
 
+      - name: Test Paystack webhook handler reliability
+        run: node --experimental-default-type=module --test functions/api/paystack/webhook-handler.test.js
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
