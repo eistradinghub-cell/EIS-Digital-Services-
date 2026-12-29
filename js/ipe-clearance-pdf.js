@@ -94,6 +94,9 @@ export async function buildIpeClearancePdf(data,supabaseClient){
     clean(findText(/(?:DATE\s*OF\s*BIRTH|\bDOB\b|BIRTH\s*DATE)\s*[:=\-]\s*([^|,;\n]+)/i));
   const tracking=clean(pick("tracking_id","trackingId","trackingID","tracking_number","trackingNumber","tracking_no","trackingNo","tracking","enrolment_tracking_id","enrollment_tracking_id","enrolmentTrackingId","enrollmentTrackingId","enrolmentTrackingNumber","enrollmentTrackingNumber","trackingIdNumber","tracking_code","trackingCode"))||
     clean(findText(/(?:TRACKING\s*(?:ID|NUMBER|NO)|ENROLMENT\s*TRACKING\s*ID)\s*[:=\-]\s*([^|,;\n]+)/i));
+  const reply=clean(pick("reply","reply_code","replyCode","provider_reply","providerReply","reply_message","replyMessage"))||
+    clean(findText(/\bREPLY\b\s*[:=\-]\s*([^|,;\n]+)/i));
+  const applicantName=clean(fullName||[nameFirst,nameMiddle,nameLast].filter(Boolean).join(" "));
   const rawRef=String(data?.request_id||"").trim();
   const requestRef=rawRef?(/^[0-9a-f-]{30,}$/i.test(rawRef)?"EIS-"+rawRef.replace(/-/g,"").slice(0,12).toUpperCase():rawRef):"—";
   const rawDate=String(data?.completed_at||"").trim();
@@ -166,52 +169,39 @@ export async function buildIpeClearancePdf(data,supabaseClient){
   text("COMPLETED",153,50.8,11.5,C.green,"bold");
   text("SUCCESSFULLY PROCESSED",153,55.2,6.5,C.tealDeep,"bold");
   let contentY=75;
-  const nameParts=[
-    ["First name",nameFirst],
-    ["Middle name",nameMiddle],
-    ["Last name",nameLast]
+  const updateFields=[
+    ["NIN",nin],
+    ["Name",applicantName],
+    ["DOB",dob],
+    ["Reply",reply]
   ].filter(([,value])=>Boolean(clean(value)));
-  if(nameParts.length){
-    section("VERIFIED APPLICANT DETAILS",contentY);
-    const nameGap=3,nameW=(CW-nameGap*(nameParts.length-1))/nameParts.length;
-    nameParts.forEach(([label,value],index)=>{
-      fieldCard(label,value,L+index*(nameW+nameGap),contentY+5,nameW,22,{fill:C.paper,accent:C.teal,size:11.5});
-    });
-    contentY+=31;
+  section("VERIFICATION OF UPDATE",contentY);
+  if(updateFields.length){
+    const updateLine=updateFields.map(([label,value])=>label+": "+clean(value)).join("  |  ");
+    let updateFont=7.4;
+    doc.setFont("helvetica","normal");
+    while(updateFont>5.4){
+      doc.setFontSize(updateFont);
+      if(doc.getTextWidth(updateLine)<=CW)break;
+      updateFont-=.2;
+    }
+    doc.setTextColor(...C.ink);
+    doc.text(updateLine,L,contentY+9,{maxWidth:CW});
+  }else{
+    text("Verified identity details were not included in the saved provider result.",L,contentY+9,8,C.muted,"normal");
   }
-  section("VERIFICATION UPDATE",contentY);
-  const updateLines=doc.splitTextToSize(providerUpdate,CW).slice(0,4);
-  doc.setFont("helvetica","normal");
-  doc.setFontSize(8.6);
-  doc.setTextColor(...C.ink);
-  doc.text(updateLines,L,contentY+9,{lineHeightFactor:1.35});
-  contentY+=13+(updateLines.length*4.1);
+  contentY+=18;
   doc.setDrawColor(...C.teal);
   doc.setLineWidth(.7);
   doc.line(L,contentY-1,R,contentY-1);
   contentY+=5;
-  if(nin){
-    section("NATIONAL IDENTIFICATION NUMBER",contentY);
-    card(L,contentY+5,CW,28,C.tealPale,[190,225,220]);
-    text("NIN",L+7,contentY+12.5,7.5,C.tealDeep,"bold");
-    text(nin,L+7,contentY+25.5,22,C.navy,"bold");
-    const digits=nin.split("");
-    const digitW=8.2,startX=R-7-digits.length*digitW;
-    digits.forEach((digit,index)=>{
-      doc.setFillColor(...C.white);doc.setDrawColor(210,231,228);
-      doc.roundedRect(startX+index*digitW,contentY+10,6.8,8,1,1,"FD");
-      text(digit,startX+index*digitW+3.4,contentY+15.8,7.5,C.navy,"bold","center");
-    });
-    contentY+=37;
-  }
   section("CLEARANCE SUMMARY",contentY);
   const gap=4,half=(CW-gap)/2,summaryY=contentY+5;
-  // These are EIS-issued record metadata, not provider identity fields.
-  // Keep them visible while the four identity fields above/below remain provider-only.
+  // EIS-issued record metadata remains separate from the provider-sourced update line.
   fieldCard("EIS service","NIN IPE Clearance",L,summaryY,half,22,{fill:C.paper,size:11.5});
   fieldCard("EIS completion date",completed,L+half+gap,summaryY,half,22,{fill:C.paper,size:10});
   contentY+=31;
-  const extraDetails=[["Date of birth",dob],["Enrolment tracking ID",tracking]].filter(([,value])=>Boolean(clean(value)));
+  const extraDetails=[["Enrolment tracking ID",tracking]].filter(([,value])=>Boolean(clean(value)));
   if(extraDetails.length){
     section("CLEARANCE DETAILS",contentY);
     const detailGap=4,detailW=(CW-detailGap*(extraDetails.length-1))/extraDetails.length;
@@ -219,9 +209,6 @@ export async function buildIpeClearancePdf(data,supabaseClient){
       fieldCard(label,value,L+index*(detailW+detailGap),contentY+5,detailW,22,{fill:C.white,accent:C.gold,size:10.5});
     });
     contentY+=31;
-  }
-  if(!nameParts.length){
-    text("Applicant name details were not included in the verified IPE result. EIS has not guessed or generated a name.",L,contentY+2,8,C.muted,"normal");
   }
   // Keep the original A4 page height and the original footer position limit.
   const footerY=Math.min(263,Math.max(125,contentY+12));
