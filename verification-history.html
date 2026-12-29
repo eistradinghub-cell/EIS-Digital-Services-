@@ -639,7 +639,7 @@ body{background:#f5f7f7;color:#1d3038}
 </main>
 <script type="module">
 import { supabase } from "./js/supabase.js";
-import { buildIpeClearancePdf } from "./js/ipe-clearance-pdf.js?v=20261229-4";
+import { buildIpeClearancePdf } from "./js/ipe-clearance-pdf.js?v=20261229-5";
 
 const $ = id => document.getElementById(id);
 const requestedCategory = new URLSearchParams(window.location.search).get("type");
@@ -847,10 +847,10 @@ async function downloadIpePdf(row,button){
           ...(raw?.personalInformation&&typeof raw.personalInformation==="object"?raw.personalInformation:{})
         };
       }catch(readError){
-        throw new Error("The saved Arewa Smart provider result could not be read. Please try again later.");
+        throw new Error("The saved verification result could not be read. Please try again later.");
       }
     }else{
-      throw new Error("The Arewa Smart provider result is not attached to this IPE request yet.");
+      throw new Error("The verified result is not attached to this IPE request yet.");
     }
     const pdfData={
       provider_result:source,
@@ -890,7 +890,7 @@ async function downloadIpePdf(row,button){
     }
   }catch(error){
     button.textContent="Try IPE PDF again";
-    button.title=error?.message||"The IPE clearance PDF could not be prepared.";
+    button.title=customerSafeText(error?.message||"The IPE clearance PDF could not be prepared.");
     console.warn("IPE PDF download failed:",error?.message||error);
   }finally{
     button.disabled=false;
@@ -905,7 +905,7 @@ async function render() {
     return;
   }
   list.innerHTML = rows.map(row => {
-    const title = serviceNames[row.service_id] || TYPE_LABELS[row.service_type] || "Verification service";
+    const title = customerSafeText(serviceNames[row.service_id] || TYPE_LABELS[row.service_type] || "Verification service");
     const ref = "EIS-" + String(row.id).replace(/-/g,"").slice(0,12).toUpperCase();
     const isOpen = expanded.has(row.id);
     const viewStatus = displayStatus(row);
@@ -1013,7 +1013,7 @@ async function render() {
       try {
         const events = await loadEvents(row.id);
         target.innerHTML = '<p class="events-title">Request timeline</p>' +
-          (events.length ? events.map(event => '<div class="event"><p>' + escapeHtml(event.message) + '</p><time>' + escapeHtml(date(event.created_at)) + '</time></div>').join("") :
+          (events.length ? events.map(event => '<div class="event"><p>' + escapeHtml(customerSafeText(event.message)) + '</p><time>' + escapeHtml(date(event.created_at)) + '</time></div>').join("") :
             '<p class="meta">No additional updates have been recorded yet.</p>');
       } catch {
         target.innerHTML = '<p class="events-title">Request timeline</p><p class="meta">Updates could not be loaded. Please refresh.</p>';

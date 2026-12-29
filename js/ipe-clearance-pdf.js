@@ -3,7 +3,7 @@ export async function buildIpeClearancePdf(data,supabaseClient){
   const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
   const providerData=data?.provider_result&&typeof data.provider_result==="object"?data.provider_result:null;
   if(data?.provider_result_verified!==true||String(data?.provider_name||"").toLowerCase()!=="arewa smart"||!data?.result_data_path||!providerData||!Object.keys(providerData).length){
-    throw new Error("A verified Arewa Smart provider result is not available. EIS will not create an IPE PDF from guessed or customer-entered details.");
+    throw new Error("EIS has not received a verified IPE result. A document cannot be created from guessed or customer-entered details.");
   }
   // Only the separately stored original provider PDF is eligible for data extraction.
   // result_storage_path may contain a previously generated EIS PDF and is never read here.
@@ -100,16 +100,17 @@ export async function buildIpeClearancePdf(data,supabaseClient){
   const parsedDate=rawDate?new Date(rawDate):null;
   const completed=parsedDate&&!Number.isNaN(parsedDate.getTime())?parsedDate.toLocaleString("en-NG",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).replace(/\b(am|pm)\b/i,part=>part.toUpperCase()):"Not recorded";
   const providerStatus=clean(pick("status")).toLowerCase();
-  const providerUpdate=clean(pick("comment","response","message","provider_update","status_message","description"))||(providerStatus?"Arewa Smart API status: "+providerStatus:"");
+  const rawUpdate=clean(pick("comment","response","message","provider_update","status_message","description"))||(providerStatus?"EIS service status: "+providerStatus:"");
+  const providerUpdate=rawUpdate.replace(/arewa\s*smart|arewasmart|arewa/gi,"EIS Digital Services").replace(/\bproviders?\b/gi,"EIS service").replace(/\bupstream\b/gi,"service");
   const finalProviderStatuses=["completed","successful","approved","resolved"];
   if(!tracking){
-    throw new Error("Arewa Smart has not returned the enrolment tracking ID in its result. EIS will not substitute the customer-entered value.");
+    throw new Error("EIS has not received the enrolment tracking ID in the verified result. The customer-entered value will not be substituted.");
   }
   if(!finalProviderStatuses.includes(providerStatus)){
-    throw new Error("Arewa Smart has not returned a final completed status for this IPE request.");
+    throw new Error("EIS has not confirmed a completed status for this IPE request.");
   }
   if(!providerUpdate){
-    throw new Error("Arewa Smart did not return a provider status update for this IPE request.");
+    throw new Error("EIS has not received a verification update for this IPE request.");
   }
   let logoData="";
   try{
@@ -171,7 +172,7 @@ export async function buildIpeClearancePdf(data,supabaseClient){
     ["Last name",nameLast]
   ].filter(([,value])=>Boolean(clean(value)));
   if(nameParts.length){
-    section("PROVIDER-VERIFIED APPLICANT DETAILS",contentY);
+    section("VERIFIED APPLICANT DETAILS",contentY);
     const nameGap=3,nameW=(CW-nameGap*(nameParts.length-1))/nameParts.length;
     nameParts.forEach(([label,value],index)=>{
       fieldCard(label,value,L+index*(nameW+nameGap),contentY+5,nameW,22,{fill:C.paper,accent:C.teal,size:11.5});
@@ -212,7 +213,7 @@ export async function buildIpeClearancePdf(data,supabaseClient){
   contentY+=31;
   const extraDetails=[["Date of birth",dob],["Enrolment tracking ID",tracking]].filter(([,value])=>Boolean(clean(value)));
   if(extraDetails.length){
-    section("PROVIDER DETAILS",contentY);
+    section("SERVICE DETAILS",contentY);
     const detailGap=4,detailW=(CW-detailGap*(extraDetails.length-1))/extraDetails.length;
     extraDetails.forEach(([label,value],index)=>{
       fieldCard(label,value,L+index*(detailW+detailGap),contentY+5,detailW,22,{fill:C.white,accent:C.gold,size:10.5});
@@ -220,7 +221,7 @@ export async function buildIpeClearancePdf(data,supabaseClient){
     contentY+=31;
   }
   if(!nameParts.length){
-    text("Applicant name fields were not included in the provider's IPE completion response. EIS has not guessed or generated a name.",L,contentY+2,8,C.muted,"normal");
+    text("Applicant name fields were not included in the verified IPE completion details. EIS has not guessed or generated a name.",L,contentY+2,8,C.muted,"normal");
   }
   // Keep the original A4 page height and the original footer position limit.
   const footerY=Math.min(263,Math.max(125,contentY+12));

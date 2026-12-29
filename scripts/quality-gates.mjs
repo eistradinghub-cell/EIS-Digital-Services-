@@ -118,7 +118,7 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
     ],
     [
       "Historical IPE PDF generator import has an explicit cache-busting version",
-      /\.\/js\/ipe-clearance-pdf\.js\?v=20261229-4/.test(verificationHistory)
+      /\.\/js\/ipe-clearance-pdf\.js\?v=20261229-5/.test(verificationHistory)
     ],
     [
       "Historical IPE PDF persistence uses the authenticated customer's request path",
@@ -150,12 +150,29 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
         identityService.includes('rpc("wallet_refund_verification"')
     ],
     [
-      "IPE PDF generator restored to the pre-repair customer template",
-      !ipePdfGenerator.includes('text("DATA SOURCE: AREWA SMART API"') &&
-        ipePdfGenerator.includes('section("PROVIDER-VERIFIED APPLICANT DETAILS",contentY)') &&
+      "Customer-visible verification history sanitizes provider text in progress, results, events, and errors",
+      verificationHistory.includes('escapeHtml(customerSafeText(progress))') &&
+        verificationHistory.includes('escapeHtml(customerSafeText(event.message))') &&
+        verificationHistory.includes('customerSafeText(error?.message||"The IPE clearance PDF could not be prepared.")') &&
+        verificationHistory.includes('const title = customerSafeText(serviceNames[row.service_id] || TYPE_LABELS[row.service_type] || "Verification service");')
+    ],
+    [
+      "Customer verification service labels and availability messages are sanitized",
+      fs.readFileSync(path.join(root, "verification.html"), "utf8").includes('customerSafeText(providerAvailabilityReasons[config.name] || "Temporarily unavailable")') &&
+        fs.readFileSync(path.join(root, "verification.html"), "utf8").includes('const displayName = customerSafeText(String(service ? (serviceDisplayNames[String(service.id)] || config.name) : config.name).replace(/\\s*\\(S\\d+\\)/g, ""));') &&
+        fs.readFileSync(path.join(root, "verification.html"), "utf8").includes('return customerSafeText(String(row.service_name || fallback || row.service_type || "Verification service").replace(/\\s*\\(S\\d+\\)/g,"").trim());')
+    ],
+    [
+      "IPE customer PDF and visible errors do not expose provider branding",
+      !ipePdfGenerator.includes("DATA SOURCE: AREWA SMART API") &&
+        !ipePdfGenerator.includes("Arewa Smart API status:") &&
+        !ipePdfGenerator.includes("Arewa Smart has not") &&
+        !ipePdfGenerator.includes("Arewa Smart did not") &&
+        ipePdfGenerator.includes('section("VERIFIED APPLICANT DETAILS",contentY)') &&
         ipePdfGenerator.includes('section("VERIFICATION UPDATE",contentY)') &&
         ipePdfGenerator.includes('section("NATIONAL IDENTIFICATION NUMBER",contentY)') &&
-        ipePdfGenerator.includes('section("PROVIDER DETAILS",contentY)') &&
+        ipePdfGenerator.includes('section("SERVICE DETAILS",contentY)') &&
+        ipePdfGenerator.includes('replace(/arewa\\s*smart|arewasmart|arewa/gi,"EIS Digital Services")') &&
         !ipePdfGenerator.includes('section("VERIFICATION OF UPDATE",contentY)') &&
         !ipePdfGenerator.includes('["Reply",reply]')
     ]
