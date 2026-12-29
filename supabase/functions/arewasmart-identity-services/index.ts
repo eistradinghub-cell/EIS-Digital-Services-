@@ -504,9 +504,8 @@ Deno.serve(async(req:Request)=>{
         }
         return reply({success:true,pending:true,status:"unknown",message:"Your verified NIN slip is saved. EIS is reconciling the final wallet status; check again shortly."},202,origin);
       }
-      if(!config?.async||!row.provider_reference) return reply({success:true,pending:true,status:"unknown",message:"Your request is still being processed. Do not submit it again."},202,origin);
-      const query=["nin_ipe","nin_personalisation"].includes(config.kind)?"?tracking_id=":"?reference=";
-      const url=config.statusEndpoint+query+encodeURIComponent(String(row.provider_reference));
+      if(!config?.async||!config.statusEndpoint||!config.statusQuery||!row.provider_reference) return reply({success:true,pending:true,status:"unknown",message:"Your request is still being processed. Do not submit it again."},202,origin);
+      const url=config.statusEndpoint+"?"+config.statusQuery+"="+encodeURIComponent(String(row.provider_reference));
       let checked:any;
       try { checked=await providerFetch(url,token); }
       catch { return reply({success:true,pending:true,status:"unknown",message:"The provider status is temporarily unavailable. Do not submit again."},202,origin); }
