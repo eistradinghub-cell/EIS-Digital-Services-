@@ -23,11 +23,15 @@
  sidebar.querySelectorAll("[data-sidebar-action]").forEach(button=>{
   button.addEventListener("click",()=>{
    const action=button.dataset.sidebarAction;
-   if(action==="profile-details"||action==="profile-security"){
-    document.getElementById("open-profile-settings")?.click();
-    const targetId=action==="profile-security"?"profile-current-password":"profile-full-name";
-    const target=document.getElementById(targetId);
-    if(target) target.focus({preventScroll:false});
+   if(action==="profile-details"){
+    const dialog=document.getElementById("profile-settings-dialog");
+    if(dialog&&!dialog.open) dialog.showModal();
+    document.getElementById("profile-full-name")?.focus({preventScroll:false});
+   }
+   if(action==="profile-security"){
+    const dialog=document.getElementById("account-security-dialog");
+    if(dialog&&!dialog.open) dialog.showModal();
+    document.getElementById("profile-current-password")?.focus({preventScroll:false});
    }
    if(action==="logout") document.getElementById("nav-logout")?.click();
    setOpen(false);
