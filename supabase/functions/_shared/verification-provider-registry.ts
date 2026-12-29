@@ -13,9 +13,11 @@ export const IDENTITY_PROVIDER_ROUTES: readonly IdentityProviderRoute[] = Object
   Object.values(AREWASMART_IDENTITY_SERVICES).map(service => Object.freeze({ providerId: "arewasmart" as const, catalogId: service.catalogId, service }))
 );
 export const BASIC_VERIFICATION_PROVIDER_ROUTES: readonly BasicVerificationProviderRoute[] = Object.freeze(
-  Object.values(AREWASMART_VERIFICATION_SERVICES)
-    .filter((service): service is BasicVerificationServiceDefinition & { catalogId: string } => Boolean(service.catalogId))
-    .map(service => Object.freeze({ providerId: "arewasmart" as const, catalogId: service.catalogId, service }))
+  Object.values(AREWASMART_VERIFICATION_SERVICES).flatMap(service =>
+    service.catalogId
+      ? [Object.freeze({ providerId: "arewasmart" as const, catalogId: service.catalogId, service })]
+      : []
+  )
 );
 const identityRoutesById = new Map(IDENTITY_PROVIDER_ROUTES.map(route => [route.catalogId, route]));
 const basicRoutesById = new Map(BASIC_VERIFICATION_PROVIDER_ROUTES.map(route => [route.catalogId, route]));
