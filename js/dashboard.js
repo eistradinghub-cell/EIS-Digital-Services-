@@ -1631,7 +1631,11 @@ async function populateLgaSelect(select, selectedValue = "", selectedState = "")
 async function populateLegacyLgaSelect() {
     const lgaSelect = $("f-local-govt");
     const stateSelect = $("f-residence-state") || $("f-state") || $("f-state-of-origin") || $("f-state-of-residence");
-    await populateLgaSelect(lgaSelect, lgaSelect?.value ||function renderGenericServiceForm(service, formData = {}, includeSensitive = false) {
+    await populateLgaSelect(lgaSelect, lgaSelect?.value || "", stateSelect?.value || "");
+    stateSelect?.addEventListener("change", () => populateLgaSelect(lgaSelect, "", stateSelect.value));
+}
+
+function renderGenericServiceForm(service, formData = {}, includeSensitive = false) {
     return renderCustomerApplicationForm(service, formData, includeSensitive, {
         documentRef: document,
         OptionCtor: Option,
@@ -1642,12 +1646,6 @@ async function populateLegacyLgaSelect() {
         populateLgaSelect,
         logger: console
     });
-}
-n.insertAdjacentElement("afterend", note);
-        else form.appendChild(note);
-    }
-    form.style.display = "block";
-    return true;
 }
 
 function getGenericServiceFormData() {
