@@ -1,7 +1,7 @@
 /* EIS Customer Dashboard — premium workspace sidebar */
 :root{--customer-sidebar-width:252px;--customer-sidebar-ink:#142d4e;--customer-sidebar-teal:#168477;--customer-sidebar-muted:#71808c;--customer-sidebar-line:#e5eceb}
 body.dashboard-page .customer-workspace-sidebar{
- position:fixed;z-index:950;left:0;top:106px;bottom:0;width:var(--customer-sidebar-width);
+ position:fixed;z-index:950;left:0;top:107px;bottom:0;width:var(--customer-sidebar-width);
  display:flex;flex-direction:column;padding:22px 14px 16px;
  background:rgba(255,255,255,.98);border-right:1px solid var(--customer-sidebar-line);
  box-shadow:3px 0 18px rgba(20,45,78,.035);overflow-y:auto;overscroll-behavior:contain;
