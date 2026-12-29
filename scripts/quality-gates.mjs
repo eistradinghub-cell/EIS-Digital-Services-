@@ -118,7 +118,7 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
     ],
     [
       "Historical IPE PDF generator import has an explicit cache-busting version",
-      /\.\/js\/ipe-clearance-pdf\.js\?v=20261229-3/.test(verificationHistory)
+      /\.\/js\/ipe-clearance-pdf\.js\?v=20261229-4/.test(verificationHistory)
     ],
     [
       "Historical IPE PDF persistence uses the authenticated customer's request path",
