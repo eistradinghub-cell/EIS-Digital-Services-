@@ -55,3 +55,36 @@ Deno.test("basic verification codes and routes remain stable", () => {
     }
   }
 });
+
+import { getIdentityVerificationCatalog } from "../../../js/features/identity-verification/service-catalog.js";
+
+Deno.test("every customer-facing identity service resolves to a provider contract by stable ID", () => {
+  const registryById = new Map(
+    Object.values(AREWASMART_IDENTITY_SERVICES)
+      .filter((config) => Boolean(config.catalogId))
+      .map((config) => [String(config.catalogId), config])
+  );
+
+  const categories = ["nin", "bvn", "cac", "tin"] as const;
+  const seen = new Set<string>();
+  let checked = 0;
+
+  for (const category of categories) {
+    for (const service of getIdentityVerificationCatalog(category)) {
+      if (seen.has(service.catalogId)) {
+        throw new Error("Customer catalogue contains a duplicate service ID: " + service.catalogId);
+      }
+      seen.add(service.catalogId);
+
+      const providerContract = registryById.get(service.catalogId);
+      if (!providerContract) {
+        throw new Error(category + " service is missing its provider contract: " + service.name + " (" + service.catalogId + ")");
+      }
+      checked += 1;
+    }
+  }
+
+  if (checked !== 15) {
+    throw new Error("Expected 15 customer-facing identity services to resolve, received " + checked + ".");
+  }
+});
