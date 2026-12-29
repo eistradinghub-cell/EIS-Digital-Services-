@@ -24,7 +24,7 @@ function response(data, status = 200) {
   });
 }
 
-async function invoke({ payload, payment, verifiedTx, ownerEmail = "customer@example.com", fetchImpl }) {
+async function invoke({ payload, fetchImpl }) {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = fetchImpl;
   try {
@@ -62,6 +62,10 @@ function standardFetch({ paymentStatus = "pending", amount = 50, paidEmail = "cu
   const fetchImpl = async (input, init = {}) => {
     const url = String(input);
     calls.push({ url, method: init.method || "GET", body: init.body });
+    if (url.includes("/rest/v1/payments?") && init.method === "PATCH") {
+      onPatch?.(JSON.parse(init.body));
+      return response([{ reference, status: "successful" }]);
+    }
     if (url.includes("/rest/v1/payments?")) {
       return response([{ reference, user_id: userId, amount, status: paymentStatus }]);
     }
@@ -80,13 +84,6 @@ function standardFetch({ paymentStatus = "pending", amount = 50, paidEmail = "cu
     }
     if (url.includes("/rest/v1/profiles?")) {
       return response([{ email: "customer@example.com" }]);
-    }
-    if (url.includes("/rest/v1/payments?") && init.method === "PATCH") {
-      return response([{ reference, status: "successful" }]);
-    }
-    if (init.method === "PATCH") {
-      onPatch?.(JSON.parse(init.body));
-      return response([{ reference, status: "successful" }]);
     }
     throw new Error("Unexpected webhook fetch: " + url);
   };
