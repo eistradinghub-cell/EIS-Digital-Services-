@@ -1,4 +1,5 @@
 import { resolveVerificationProviderCredentials } from "../_shared/verification-provider-config.ts";
+import { executeVerificationWalletRpc } from "../_shared/verification-wallet-rpc.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { AREWASMART_VERIFICATION_SERVICES, type BasicVerificationServiceDefinition } from "../_shared/identity-service-registry.ts";
 import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
@@ -85,10 +86,12 @@ async function supabaseRest(path: string, serviceRoleKey: string, method = "GET"
 }
 
 async function rpc(name: string, args: Record<string, unknown>, serviceRoleKey: string) {
-  const response = await supabaseRest(`rpc/${name}`, serviceRoleKey, "POST", args);
-  const payload = await readJson(response);
-  if (!response.ok) throw new Error(String(payload?.message || payload?.details || `RPC_${name}_FAILED`));
-  return payload;
+  return executeVerificationWalletRpc(name,args,serviceRoleKey,async (operation,operationArgs,key) => {
+    const response = await supabaseRest(`rpc/${operation}`, key, "POST", operationArgs);
+    const payload = await readJson(response);
+    if (!response.ok) throw new Error(String(payload?.message || payload?.details || `RPC_${operation}_FAILED`));
+    return payload;
+  });
 }
 
 async function saveVerificationResult(userId: string, requestId: string, data: unknown, serviceRoleKey: string) {
