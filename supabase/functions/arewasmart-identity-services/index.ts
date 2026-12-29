@@ -338,9 +338,10 @@ Deno.serve(async(req:Request)=>{
   if(req.method==="OPTIONS") return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":origin||"https://eis-digital-services1.pages.dev","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, idempotency-key","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}});
   if(req.method!=="POST") return reply({error:"Method not allowed."},405,origin);
   if(origin&&!ORIGINS.has(origin)) return reply({error:"Origin not allowed."},403);
-  const providerCredentials=resolveVerificationProviderCredentials("arewasmart",{get:(name)=>Deno.env.get(name)});
-  const token=providerCredentials.token, serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if(!token||!serviceKey) return reply({error:"Identity service is not configured."},503,origin);
+  const providerCredentials=(()=>{try{return resolveVerificationProviderCredentials("arewasmart",{get:(name)=>Deno.env.get(name)});}catch{return null;}})();
+  const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!providerCredentials||!serviceKey) return reply({error:"Identity service is not configured."},503,origin);
+  const token=providerCredentials.token;
   try {
     const auth=await userFromRequest(req); if(!auth) return reply({error:"Please sign in again."},401,origin);
     const user=auth.user;
