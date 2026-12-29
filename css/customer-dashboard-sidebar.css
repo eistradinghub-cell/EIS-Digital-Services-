@@ -1,0 +1,69 @@
+/* EIS Customer Dashboard — premium workspace sidebar */
+:root{--customer-sidebar-width:252px;--customer-sidebar-ink:#142d4e;--customer-sidebar-teal:#168477;--customer-sidebar-muted:#71808c;--customer-sidebar-line:#e5eceb}
+body.dashboard-page .customer-workspace-sidebar{
+ position:fixed;z-index:950;left:0;top:68px;bottom:0;width:var(--customer-sidebar-width);
+ display:flex;flex-direction:column;padding:22px 14px 16px;
+ background:rgba(255,255,255,.98);border-right:1px solid var(--customer-sidebar-line);
+ box-shadow:3px 0 18px rgba(20,45,78,.035);overflow-y:auto;overscroll-behavior:contain;
+}
+.customer-sidebar-caption{padding:0 12px 12px;color:#87949d;font-size:10px;font-weight:750;letter-spacing:1.05px;text-transform:uppercase}
+.customer-sidebar-nav{display:grid;gap:5px}
+.customer-sidebar-link{
+ position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;
+ padding:10px 12px;border:1px solid transparent;border-radius:9px;background:transparent;
+ color:#536474;text-align:left;text-decoration:none;font:600 13px/1.35 Inter,"Segoe UI",Arial,sans-serif;
+ cursor:pointer;transition:background .18s,border-color .18s,color .18s,transform .18s;
+}
+.customer-sidebar-link svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.customer-sidebar-link:hover{background:#f4f8f7;border-color:#e6efed;color:var(--customer-sidebar-ink)}
+.customer-sidebar-link.is-active{background:#eaf5f2;border-color:#d8ebe6;color:#116b61;font-weight:700}
+.customer-sidebar-link.is-active:before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:3px;border-radius:0 4px 4px 0;background:var(--customer-sidebar-teal)}
+.customer-sidebar-divider{height:1px;background:var(--customer-sidebar-line);margin:17px 8px}
+.customer-sidebar-spacer{flex:1;min-height:20px}
+.customer-sidebar-help{
+ margin:14px 2px 0;padding:14px;border:1px solid #e0ece9;border-radius:11px;
+ background:linear-gradient(145deg,#f8fbfa,#f2f8f6)
+}
+.customer-sidebar-help strong{display:block;color:var(--customer-sidebar-ink);font-size:12px;font-weight:750}
+.customer-sidebar-help p{margin:5px 0 10px;color:var(--customer-sidebar-muted);font-size:11px;line-height:1.5}
+.customer-sidebar-help a{display:inline-flex;align-items:center;gap:6px;color:#116b61;font-size:11px;font-weight:750;text-decoration:none}
+.customer-sidebar-footer{padding:13px 10px 0;margin-top:15px;border-top:1px solid var(--customer-sidebar-line);color:#89959d;font-size:10px;line-height:1.5}
+.customer-sidebar-toggle{
+ display:none;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 40px;
+ padding:0;border:1px solid #e1e9e7;border-radius:9px;background:#fff;color:#183b45;cursor:pointer;
+}
+.customer-sidebar-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.customer-sidebar-backdrop{display:none}
+body.dashboard-page .dashboard-main{transition:margin .2s ease,width .2s ease}
+@media(min-width:1101px){
+ body.dashboard-page .dashboard-main{
+  width:calc(100% - var(--customer-sidebar-width) - 52px)!important;
+  max-width:none!important;margin-left:calc(var(--customer-sidebar-width) + 28px)!important;
+  margin-right:24px!important;
+ }
+ body.dashboard-page .site-footer{margin-left:var(--customer-sidebar-width)}
+}
+@media(max-width:1100px){
+ .customer-sidebar-toggle{display:inline-flex}
+ body.dashboard-page .customer-workspace-sidebar{
+  top:0;bottom:0;left:0;width:min(290px,86vw);z-index:5000;
+  padding:22px 15px 16px;transform:translateX(-105%);transition:transform .24s ease;
+  box-shadow:12px 0 35px rgba(14,35,55,.16)
+ }
+ body.dashboard-page.customer-sidebar-open .customer-workspace-sidebar{transform:translateX(0)}
+ .customer-sidebar-backdrop{
+  display:block;position:fixed;inset:0;z-index:4900;background:rgba(13,29,43,.38);
+  opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s
+ }
+ body.dashboard-page.customer-sidebar-open .customer-sidebar-backdrop{opacity:1;visibility:visible}
+ body.dashboard-page .dashboard-main{width:100%!important;max-width:1180px!important;margin-left:auto!important;margin-right:auto!important}
+ body.dashboard-page .site-footer{margin-left:0}
+}
+@media(max-width:700px){
+ .customer-sidebar-toggle{width:38px;height:38px;flex-basis:38px}
+ .customer-sidebar-link{min-height:46px;font-size:13px}
+ .customer-sidebar-help{margin-top:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .customer-workspace-sidebar,.customer-sidebar-backdrop,body.dashboard-page .dashboard-main{transition:none!important}
+}
