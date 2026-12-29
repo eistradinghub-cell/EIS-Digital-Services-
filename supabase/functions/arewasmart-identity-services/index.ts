@@ -50,13 +50,15 @@ async function uploadVerificationObject(path:string,bytes:Uint8Array,mime:string
   const encoded=path.split("/").map(encodeURIComponent).join("/");
   const url=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"")+"/storage/v1/object/verification-results/"+encoded;
   let lastError:unknown=null;
+  const bodyBuffer=new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(bodyBuffer).set(bytes);
   for(let attempt=0;attempt<3;attempt++) {
     let response:Response;
     try {
       response=await fetch(url,{
         method:"POST",
         headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":mime,"x-upsert":"true"},
-        body:bytes,
+        body:bodyBuffer,
         signal:AbortSignal.timeout(25000)
       });
     } catch(error) {
@@ -74,6 +76,12 @@ async function uploadVerificationObject(path:string,bytes:Uint8Array,mime:string
 }
 
 
+function bytesToBase64(bytes:Uint8Array):string {
+  let binary="";
+  for(let index=0;index<bytes.length;index++) binary+=String.fromCharCode(bytes[index]);
+  return btoa(binary);
+}
+
 function generateEisNinSlipPdf(data:any):string {
   const raw=data?.identity_data&&typeof data.identity_data==="object"?data.identity_data:{};
   const pick=(...keys:string[])=>{
@@ -82,7 +90,7 @@ function generateEisNinSlipPdf(data:any):string {
   };
   const code=String(data.slip_code||"S701").toUpperCase();
   const tier=code==="NIN-VERIFICATION"?"VERIFICATION":code==="S703"?"PREMIUM":code==="S702"?"STANDARD":"REGULAR";
-  const navy=[20,39,78],teal=[22,133,122],pale=[244,247,249],ink=[34,45,59],muted=[103,115,128],line=[214,222,229];
+  const navy:[number,number,number]=[20,39,78],teal:[number,number,number]=[22,133,122],pale:[number,number,number]=[244,247,249],ink:[number,number,number]=[34,45,59],muted:[number,number,number]=[103,115,128],line:[number,number,number]=[214,222,229];
   const surname=pick("surname","last_name","lastName");
   const firstName=pick("firstname","first_name","firstName","given_name");
   const middleName=pick("middlename","middle_name","middleName");
@@ -364,11 +372,11 @@ Deno.serve(async(req:Request)=>{
       const slipsCheck=slipsResult.status==="fulfilled"?slipsResult.value:null;
       const pricesAvailable=Boolean(pricesCheck?.response.ok&&success(pricesCheck.payload));
       const slipsAvailable=Boolean(slipsCheck?.response.ok&&success(slipsCheck.payload));
-      if(!pricesAvailable) {
+      if(!pricesCheck?.response.ok||!success(pricesCheck.payload)) {
         return reply({success:false,error:"Arewa Smart identity-price availability could not be confirmed. Please try again shortly."},503,origin);
       }
       const priceRows=flattenRows(pricesCheck.payload?.data ?? pricesCheck.payload);
-      const slipRows=slipsAvailable?flattenRows(slipsCheck.payload?.data ?? slipsCheck.payload):[];
+      const slipRows=slipsAvailable&&slipsCheck?flattenRows(slipsCheck.payload?.data ?? slipsCheck.payload):[];
       const diagnosticPriceCodes=new Set(["600","V600","45","610","V606","605","002","005","800","801"]);
       const diagnosticSlipCodes=new Set(["S701","S702","S703","S704","S705","S706","S707","S708"]);
       console.info("Arewa Smart live identity catalog diagnostic",{
@@ -423,7 +431,7 @@ Deno.serve(async(req:Request)=>{
           : code==="S704" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
           : config.kind==="bvn_slip" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("600")
           : activePriceCodes.has(code);
-        const priceCovered=providerCost!==null&&Number.isFinite(retail)&&retail>=providerCost;
+        const priceCovered=providerCost!==null&&typeof retail==="number"&&Number.isFinite(retail)&&retail>=providerCost;
         availability[name]=providerListed&&priceCovered;
         if(!providerListed) {
           if(config.slip&&!slipsAvailable) availabilityReasons[name]="Arewa Smart slip catalog is temporarily unavailable";
@@ -440,7 +448,7 @@ Deno.serve(async(req:Request)=>{
       for(const [name,code] of Object.entries(legacyRequirements)) {
         const providerCost=priceFor(code),retail=retailPrices.get(name);
         const providerListed=activePriceCodes.has(code);
-        const priceCovered=providerCost!==null&&Number.isFinite(retail)&&retail>=providerCost;
+        const priceCovered=providerCost!==null&&typeof retail==="number"&&Number.isFinite(retail)&&retail>=providerCost;
         availability[name]=providerListed&&priceCovered;
         if(!providerListed) availabilityReasons[name]="Temporarily unavailable from the provider";
         else if(!priceCovered) availabilityReasons[name]="Price review required before this service can be ordered";
