@@ -1888,9 +1888,6 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
             </nav>
 
             <div class="header-actions" aria-label="Account controls">
-                <button type="button" class="customer-sidebar-toggle" id="customer-sidebar-toggle" aria-label="Open navigation menu" aria-controls="customer-workspace-sidebar" aria-expanded="false">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-                </button>
                 <div class="notification-area">
                     <button type="button" class="notification-button" id="notification-button" aria-label="Notifications" aria-expanded="false">
                         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1913,7 +1910,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
                         <div id="notifications-list">Loading notifications...</div>
                     </div>
                 </div>
-                <button type="button" class="account-settings-button" id="open-profile-settings" aria-label="Open profile and account settings" title="Profile settings">
+                <button type="button" class="account-settings-button" id="open-profile-settings" aria-label="Open account menu" aria-controls="customer-workspace-sidebar" aria-expanded="false" title="Account Center">
                     <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="8" r="3.5"></circle>
                         <path d="M5 20c.7-3.3 3.2-5 7-5s6.3 1.7 7 5"></path>
@@ -2552,7 +2549,7 @@ html.eis-restoring-customer-page body.dashboard-page .dashboard-main>.customer-c
 </footer>
 
 <script type="module" src="js/dashboard.js?v=135"></script>
-<script src="js/customer-dashboard-sidebar.js?v=4" defer></script>
+<script src="js/customer-dashboard-sidebar.js?v=5" defer></script>
 
 
 
@@ -4345,6 +4342,6 @@ html.eis-dashboard-role-pending .dashboard-page .nav-links #nav-admin{
 }
 </style>
 
-<link rel="stylesheet" href="css/customer-dashboard-sidebar.css?v=7">
+<link rel="stylesheet" href="css/customer-dashboard-sidebar.css?v=8">
 </body>
 </html>
