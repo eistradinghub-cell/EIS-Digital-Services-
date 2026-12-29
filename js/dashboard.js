@@ -2,6 +2,7 @@ import { supabase } from "./supabase.js";
 import { initializeCustomerPinLock } from "./customer-pin-lock.js?v=17";
 import { renderGenericServiceForm as renderCustomerApplicationForm } from "./features/customer-applications/generic-form-renderer.js?v=1";
 import { collectGenericServiceFormData, submitCustomerApplication as submitCustomerApplicationRpc } from "./features/customer-applications/submission-boundary.js?v=1";
+import { initializePaystackPayment, verifyPaystackPayment } from "./features/payments/paystack-lifecycle.js?v=1";
 
 /* =========================================
    EIS DIGITAL SERVICES
@@ -1300,31 +1301,12 @@ async function initializePayment() {
             throw new Error("Your session has expired. Please sign in again.");
         }
 
-        const response = await fetch(PAYSTACK_INITIALIZE_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${accessToken}`
-            },
-            body: JSON.stringify({
-                service_id: selectedService.id
-            })
+        const result = await initializePaystackPayment({
+            fetchImpl: fetch,
+            endpoint: PAYSTACK_INITIALIZE_URL,
+            accessToken,
+            serviceId: selectedService.id
         });
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-            throw new Error(
-                result.error || "Unable to initialize payment."
-            );
-        }
-
-        if (
-            typeof result.authorization_url !== "string" ||
-            !result.authorization_url.startsWith("https://")
-        ) {
-            throw new Error("Invalid payment checkout address.");
-        }
 
         window.location.assign(result.authorization_url);
 
@@ -1375,37 +1357,12 @@ async function verifyPayment(reference) {
         throw new Error("Please sign in again to verify your payment.");
     }
 
-    const response = await fetch(PAYSTACK_VERIFY_URL, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`
-        },
-        body: JSON.stringify({
-            reference
-        })
+    return verifyPaystackPayment({
+        fetchImpl: fetch,
+        endpoint: PAYSTACK_VERIFY_URL,
+        accessToken,
+        reference
     });
-
-    const result = await response.json();
-
-    if (
-        !response.ok ||
-        !result.success ||
-        result.verified !== true
-    ) {
-        throw new Error(
-            result.error || "Payment verification was unsuccessful."
-        );
-    }
-
-    if (
-        result.reference !== reference ||
-        typeof result.service_name !== "string"
-    ) {
-        throw new Error("Payment verification response is invalid.");
-    }
-
-    return result;
 }
 
 /* =========================================
