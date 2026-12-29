@@ -31,7 +31,7 @@ async function readJson(response: Response): Promise<any> {
  * in their existing service handlers and are deliberately not handled here.
  */
 export function createArewaSmartAdapter(options: ArewaSmartAdapterOptions) {
-  const baseUrl = options.baseUrl.replace(/\\/+$/, "");
+  const baseUrl = options.baseUrl.replace(/\/+$/, "");
   const fetcher = options.fetcher || fetch;
 
   async function requestJson(path: string, request: ArewaSmartRequestOptions = {}): Promise<ArewaSmartResponse> {
