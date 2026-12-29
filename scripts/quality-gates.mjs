@@ -226,6 +226,49 @@ if (fs.existsSync(stableServiceContractPath) && fs.existsSync(identityCatalogPat
   }
 }
 
+
+const providerAdapterPath = path.join(root, "supabase", "functions", "_shared", "arewasmart-adapter.ts");
+const providerAdapterTestPath = path.join(root, "supabase", "functions", "_shared", "arewasmart-adapter.test.ts");
+const providerEntrypoints = [
+  ["arewasmart-identity-services", "requestJson(path,{method,body,timeoutMs:18000})", "requestSlip(path,body,25000)"],
+  ["arewasmart-verification", "requestJson(\"/prices\",{timeoutMs:12000})", null],
+  ["arewasmart-verification-poller", "requestJson(path, { timeoutMs: 18000 })", null]
+];
+if (fs.existsSync(providerAdapterPath) && fs.existsSync(providerAdapterTestPath)) {
+  const adapterSource = fs.readFileSync(providerAdapterPath, "utf8");
+  const adapterTests = fs.readFileSync(providerAdapterTestPath, "utf8");
+  if (!adapterSource.includes("assertRelativePath") ||
+      !adapterSource.includes("Authorization: \"Bearer \" + options.token") ||
+      !adapterSource.includes('format: "base64"') ||
+      !adapterSource.includes("X-Transaction-Ref")) {
+    failures.push("Provider adapter lost endpoint, authentication, or PDF response safeguards");
+  }
+  for (const [functionName, jsonCall, slipCall] of providerEntrypoints) {
+    const entrypoint = path.join(root, "supabase", "functions", functionName, "index.ts");
+    if (!fs.existsSync(entrypoint)) {
+      failures.push("Provider adapter entrypoint is missing: " + functionName);
+      continue;
+    }
+    const source = fs.readFileSync(entrypoint, "utf8");
+    if (!source.includes('../_shared/arewasmart-adapter.ts') ||
+        !source.includes("createArewaSmartAdapter")) {
+      failures.push(functionName + " is not using the shared provider adapter");
+    }
+    if (functionName === "arewasmart-identity-services" &&
+        (!source.includes(jsonCall) || !source.includes(slipCall))) {
+      failures.push("Identity service JSON and slip requests must use the shared provider adapter");
+    }
+    if (functionName !== "arewasmart-identity-services" && !source.includes(jsonCall)) {
+      failures.push(functionName + " is missing its shared provider adapter request");
+    }
+  }
+  for (const expected of ["authenticated JSON requests", "binary PDF fallback", "rejects absolute and traversal"]) {
+    if (!adapterTests.includes(expected)) failures.push("Provider adapter regression test is missing: " + expected);
+  }
+} else {
+  failures.push("Shared provider adapter or its regression tests are missing");
+}
+
 console.log("EIS architecture safety checks");
 console.log("HTML pages inspected: " + checked.html);
 console.log("JavaScript files syntax-checked: " + checked.javascript);
