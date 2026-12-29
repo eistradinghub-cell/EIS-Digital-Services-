@@ -17,6 +17,7 @@ Deno.test("extended identity service definitions have valid provider contracts",
     if (!config.endpoint.startsWith("/")) throw new Error(name + " endpoint must be a relative API path.");
     if (!config.input.trim() || !config.providerInput.trim()) throw new Error(name + " has incomplete input mapping.");
     if (config.async && !config.statusEndpoint) throw new Error(name + " is asynchronous but has no status endpoint.");
+    if (config.async && !config.statusQuery?.trim()) throw new Error(name + " is asynchronous but has no status query parameter.");
     if (config.slip && config.endpoint !== "/slips/download") throw new Error(name + " slip service has an unexpected endpoint.");
   }
 });
@@ -108,6 +109,25 @@ Deno.test("customer identity form fields match their server-side provider input 
       if (!match.config.providerInput.trim() || !match.config.endpoint.startsWith("/")) {
         throw new Error(service.name + " has an incomplete provider request contract.");
       }
+    }
+  }
+});
+
+
+Deno.test("async poller contracts preserve each provider status lookup parameter", () => {
+  const expected: Record<string, [string, string, string]> = {
+    bvn_retrieval: ["45", "/bvn/phone-search", "reference"],
+    nin_ipe: ["002", "/nin/ipe", "tracking_id"],
+    nin_personalisation: ["005", "/nin/personalisation", "tracking_id"]
+  };
+  const actual = Object.values(AREWASMART_IDENTITY_SERVICES)
+    .filter((config) => config.async)
+    .map((config) => [config.kind, config.code, config.statusEndpoint, config.statusQuery] as const);
+  if (actual.length !== 3) throw new Error("Expected exactly three asynchronous provider status contracts.");
+  for (const [kind, [code, endpoint, query]] of Object.entries(expected)) {
+    const match = actual.find(([actualKind]) => actualKind === kind);
+    if (!match || match[1] !== code || match[2] !== endpoint || match[3] !== query) {
+      throw new Error(kind + " status lookup contract changed unexpectedly.");
     }
   }
 });
