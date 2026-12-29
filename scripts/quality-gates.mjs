@@ -116,6 +116,18 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
       "Historical IPE PDF persistence uses the authenticated customer's request path",
       verificationHistory.includes('const path=currentUser.id+"/"+requestId+"/result.pdf"') &&
         verificationHistory.includes('supabase.rpc("wallet_attach_customer_verification_pdf"')
+    ],
+    [
+      "IPE provider-original PDF is stored separately from the EIS customer PDF",
+      identityService.includes('const isIpe=serviceType==="nin_ipe"') &&
+        identityService.includes('const target=isIpe?root+"/provider-original.pdf":root+"/result.pdf"') &&
+        identityService.includes('if(providerPdfPath) patch.provider_pdf_storage_path=providerPdfPath;')
+    ],
+    [
+      "IPE keeps the existing EIS wallet reservation and settlement flow",
+      identityService.includes('rpc("wallet_reserve_verification"') &&
+        identityService.includes('rpc("wallet_complete_arewasmart_verification"') &&
+        identityService.includes('rpc("wallet_refund_verification"')
     ]
   ];
   for (const [label, passed] of ipeContracts) {
