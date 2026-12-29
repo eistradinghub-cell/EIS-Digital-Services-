@@ -72,7 +72,7 @@ async function providerFetch(path: string, token: string, providerId: Verificati
   return adapter.requestJson(path, { timeoutMs: 18000 });
 }
 
-async function providerPrice(code: string, token: string, providerId: VerificationProviderId = "arewasmart"): Promise<number> {
+async function providerPrice(code: string, token: string, providerId: VerificationProviderId): Promise<number> {
   const { response, payload } = await providerFetch("/prices", token, providerId);
   if (!response.ok || !providerSuccess(payload)) throw new Error("Provider price is temporarily unavailable.");
   const row = flattenRows(payload?.data ?? payload).find(item =>
