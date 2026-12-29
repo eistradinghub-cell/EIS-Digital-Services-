@@ -231,7 +231,7 @@ const providerAdapterPath = path.join(root, "supabase", "functions", "_shared", 
 const providerAdapterTestPath = path.join(root, "supabase", "functions", "_shared", "arewasmart-adapter.test.ts");
 const providerEntrypoints = [
   ["arewasmart-identity-services", "requestJson(path,{method,body,timeoutMs:18000})", "requestSlip(path,body,25000)"],
-  ["arewasmart-verification", 'requestJson("/prices", { timeoutMs: 12000 })', null],
+  ["arewasmart-verification", 'requestJson("/prices", { timeoutMs: 12000 })', 'requestJson(config.endpoint, {\n        method: "POST",\n        body: providerBody,\n        timeoutMs: 18000\n      })'],
   ["arewasmart-verification-poller", "requestJson(path, { timeoutMs: 18000 })", null]
 ];
 if (fs.existsSync(providerAdapterPath) && fs.existsSync(providerAdapterTestPath)) {
