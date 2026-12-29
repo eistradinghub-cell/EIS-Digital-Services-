@@ -87,3 +87,27 @@ Deno.test("every customer-facing identity service resolves to a provider contrac
     throw new Error("Expected 15 customer-facing identity services to resolve, received " + checked + ".");
   }
 });
+
+Deno.test("customer identity form fields match their server-side provider input contracts", () => {
+  const registryEntries = Object.entries(AREWASMART_IDENTITY_SERVICES) as [string, IdentityServiceDefinition][];
+  const registryById = new Map(registryEntries.map(([name, config]) => [config.catalogId, { name, config }]));
+
+  for (const category of ["nin", "bvn", "cac", "tin"] as const) {
+    for (const service of getIdentityVerificationCatalog(category)) {
+      const match = registryById.get(service.catalogId);
+      if (!match) throw new Error("Missing provider mapping for " + service.name);
+      if (match.name !== service.name) {
+        throw new Error("Customer label and provider registry key differ for " + service.catalogId);
+      }
+      if (match.config.input !== service.inputField) {
+        throw new Error(
+          service.name + " form field (" + service.inputField +
+          ") does not match server input (" + match.config.input + ")."
+        );
+      }
+      if (!match.config.providerInput.trim() || !match.config.endpoint.startsWith("/")) {
+        throw new Error(service.name + " has an incomplete provider request contract.");
+      }
+    }
+  }
+});
