@@ -159,7 +159,8 @@ if (fs.existsSync(identityServicePath) && fs.existsSync(verificationHistoryPath)
     [
       "Customer verification service labels and availability messages are sanitized",
       fs.readFileSync(path.join(root, "verification.html"), "utf8").includes('customerSafeText(providerAvailabilityReasons[config.name] || "Temporarily unavailable")') &&
-        fs.readFileSync(path.join(root, "verification.html"), "utf8").includes('const displayName = customerSafeText(String(service ? (serviceDisplayNames[String(service.id)] || config.name) : config.name).replace(/\\s*\\(S\\d+\\)/g, ""));')
+        fs.readFileSync(path.join(root, "verification.html"), "utf8").includes('const displayName = customerSafeText(String(service ? (serviceDisplayNames[String(service.id)] || config.name) : config.name).replace(/\\s*\\(S\\d+\\)/g, ""));') &&
+        fs.readFileSync(path.join(root, "verification.html"), "utf8").includes('return customerSafeText(String(row.service_name || fallback || row.service_type || "Verification service").replace(/\\s*\\(S\\d+\\)/g,"").trim());')
     ],
     [
       "IPE customer PDF and visible errors do not expose provider branding",
