@@ -33,6 +33,9 @@ jobs:
       - name: Check page assets, module imports, JavaScript syntax and Edge Function entrypoints
         run: node --experimental-default-type=module scripts/quality-gates.mjs
 
+      - name: Test identity verification UI service catalogue
+        run: node --experimental-default-type=module scripts/test-identity-service-catalog.mjs
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
