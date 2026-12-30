@@ -1278,9 +1278,9 @@ function selectService(service) {
 function verificationFailureMessage(result) {
   const detail = String(result?.error || result?.message || "");
   const serviceName = String(selectedService?.name || "");
-  const noPhoneRecord = /record\s+for\s+PHONE\s*\([^)]*\)\s*(?:was\s+)?not\s+found|no matching.*phone.*record|phone.*record.*not found/i.test(detail);
-  if (/nin retrieval/i.test(serviceName) && noPhoneRecord) {
-    return "No NIN record was found for the phone number entered. Confirm that it is the same number linked to the person's NIN. Your EIS wallet charge has been reversed. If the number was recently changed on the NIN record, wait 24 hours before trying again.";
+  const phoneLookupRejected = /record\s+for\s+PHONE\s*\([^)]*\)\s*(?:was\s+)?not\s+found|no matching.*phone.*record|phone.*record.*not found|phone(?:\s+number)?\s+verification failed|record not found/i.test(detail);
+  if (/nin retrieval/i.test(serviceName) && phoneLookupRejected) {
+    return "The phone-number lookup could not be completed by the verification provider. This does not necessarily mean the number has no NIN record. Confirm it is the exact mobile number registered with the NIN. If the provider has asked you to wait 24 hours, wait before retrying. Your EIS wallet charge has been reversed.";
   }
   return "The verification could not be completed. Your EIS wallet charge has been reversed. Please check the details or contact EIS Support before submitting another request.";
 }
