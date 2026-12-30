@@ -18,3 +18,9 @@ assert.match(ui,/The request status and wallet were not changed/);
 assert.match(html,/Do not enter NIN, BVN, dates of birth, passwords, API keys/);
 assert.match(html,/does not change request status, refund a wallet or submit another provider request/);
 console.log("Provider evidence capture safety checks passed.");
+
+const renderPagination = ui.slice(ui.indexOf("function renderPagination"), ui.indexOf("function setEvidenceFeedback"));
+const setup = ui.slice(ui.indexOf("export function setupVerificationReconciliation"));
+assert.doesNotMatch(renderPagination, /verification-evidence-form/);
+assert.match(setup, /verification-evidence-form/);
+assert.match(setup, /addEventListener\("submit",saveVerificationEvidence\)/);
