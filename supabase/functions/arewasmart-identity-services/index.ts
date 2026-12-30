@@ -116,7 +116,7 @@ async function loadOfficialNinSlipTemplate(code:string,key:string) {
     throw new Error("The approved "+code+" template must be a JPG or PNG image.");
   }
   const encodedPath=path.split("/").map(encodeURIComponent).join("/");
-  const base=String(Deno.env.get("SUPABASE_URL")||"").replace(/\\/+$/,"");
+  const base=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"");
   const response=await fetch(base+"/storage/v1/object/verification-templates/"+encodedPath,{
     headers:{apikey:key,Authorization:"Bearer "+key,Accept:mime},
     signal:AbortSignal.timeout(15000)
@@ -159,7 +159,7 @@ async function generateOfficialNinSlipPdf(data:any,key:string):Promise<string> {
     dateOfBirth:formatNinSlipDate(pick("birthdate","date_of_birth","dateOfBirth","dob","birthDate")),
     issueDate:formatNinSlipDate(pick("issue_date","issueDate","date_issued","dateIssued","issued_at"))
   };
-  if(!/^\\d{11}$/.test(values.nin)) throw new Error("Verified NIN is missing from the provider result.");
+  if(!/^\d{11}$/.test(values.nin)) throw new Error("Verified NIN is missing from the provider result.");
   if(!values.surname&&!values.firstName) throw new Error("Verified name is missing from the provider result.");
 
   const template=await loadOfficialNinSlipTemplate(code,key);
