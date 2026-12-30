@@ -68,4 +68,14 @@ assert.match(extended, /config\.kind==="nin_retrieval"[\s\S]*?nin_phone_response
 assert.match(extended, /request_id:requestId,service_type:config\.kind,endpoint:config\.endpoint/,
   "Provider diagnostics must identify the affected EIS request and route without logging identity values.");
 
+
+assert.match(extended, /definitiveProviderFailure=Boolean/ ,
+  "A definitive explicit Arewa failure must refund consistently across NIN, BVN, retrieval and slip services.");
+assert.match(extended, /normalizedSubmissionStatus\.outcome==="pending"/,
+  "Synchronous services must not settle an accepted-but-pending provider response as a completed verification.");
+assert.match(legacy, /const definitiveFailure = isNoMatchingVerificationRecord/ ,
+  "Legacy NIN/BVN verification must identify definitive provider failures.");
+assert.match(legacy, /providerResponse\.status < 500/ ,
+  "Legacy NIN/BVN verification must refund definitive failures without treating transient 5xx responses as failures.");
+
 console.log("Duplicate verification recovery and repeat-identity checks passed.");
