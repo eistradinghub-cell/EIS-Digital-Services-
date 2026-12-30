@@ -1301,11 +1301,14 @@ async function initializePayment() {
             throw new Error("Your session has expired. Please sign in again.");
         }
 
+        const requestId = crypto.randomUUID().replace(/-/g, "");
+        savePaymentReference("EIS-" + requestId);
         const result = await initializePaystackPayment({
             fetchImpl: fetch,
             endpoint: PAYSTACK_INITIALIZE_URL,
             accessToken,
-            serviceId: selectedService.id
+            serviceId: selectedService.id,
+            requestId
         });
 
         window.location.assign(result.authorization_url);
@@ -1319,6 +1322,7 @@ async function initializePayment() {
             ? "We could not confirm whether checkout was created. Your payment request is saved. Do not start another payment yet. Open Payment History and select Check payment. Reference: " + error.reference
             : (error.message || "We could not start the payment. Check your connection and try again.");
         if (paymentNeedsRecovery) savePaymentReference(error.reference);
+        else clearPaymentReference();
         if (checkoutError) {
             checkoutError.textContent = message;
             checkoutError.hidden = false;
