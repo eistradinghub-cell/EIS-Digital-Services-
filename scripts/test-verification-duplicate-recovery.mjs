@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-const migration = read("supabase/migrations/20261230093000_link_duplicate_verification_request_status.sql");
+const migration = read("supabase/migrations/20261230093022_link_duplicate_verification_request_status.sql");
 const extended = read("supabase/functions/arewasmart-identity-services/index.ts");
 const legacy = read("supabase/functions/arewasmart-verification/index.ts");
 const page = read("verification.html");
