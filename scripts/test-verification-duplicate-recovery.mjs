@@ -19,5 +19,15 @@ assert.match(page, /adoptExistingRequestKey\(result\);/,
   "Pending or duplicate responses must switch polling to the original request key.");
 assert.match(page, /invoke\("status", \{\}, activeIdempotencyKey\)/,
   "Status polling must use the adopted original request key.");
+assert.match(page, /function isTerminalVerificationRequest\(result\)/,
+  "A previous request must be classified before reusing its idempotency key.");
+assert.match(page, /status === "succeeded"/,
+  "A confirmed successful request must allow a fresh request key for the same identity.");
+assert.match(page, /status === "failed"/,
+  "A definitively failed request must allow a fresh request key.");
+assert.match(page, /if \(isTerminalVerificationRequest\(previous\)\)/,
+  "The browser must rotate its key after any terminal request.");
+assert.match(migration, /status in \('processing','unknown'\)/,
+  "Only unresolved requests should block a new paid submission.");
 
-console.log("Duplicate verification recovery reference checks passed.");
+console.log("Duplicate verification recovery and repeat-identity checks passed.");
