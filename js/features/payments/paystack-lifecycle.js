@@ -42,7 +42,8 @@ export async function initializePaystackPayment({
     fetchImpl = fetch,
     endpoint,
     accessToken,
-    serviceId
+    serviceId,
+    requestId = crypto.randomUUID().replace(/-/g, "")
 }) {
     if (typeof fetchImpl !== "function") {
         throw new TypeError("A fetch implementation is required.");
@@ -51,14 +52,26 @@ export async function initializePaystackPayment({
         throw new TypeError("Payment initialization requires endpoint, access token, and service ID.");
     }
 
-    const response = await fetchImpl(endpoint, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`
-        },
-        body: JSON.stringify({ service_id: serviceId })
-    });
+    if (typeof requestId !== "string" || !/^[a-f0-9]{32}$/i.test(requestId)) {
+        throw new TypeError("Payment initialization requires a valid request ID.");
+    }
+    const reference = `EIS-${requestId.toLowerCase()}`;
+    let response;
+    try {
+        response = await fetchImpl(endpoint, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${accessToken}`
+            },
+            body: JSON.stringify({ service_id: serviceId, request_id: requestId })
+        });
+    } catch {
+        const error = new Error("We could not confirm whether checkout was created. Check Payment History before trying another payment.");
+        error.paymentPending = true;
+        error.reference = reference;
+        throw error;
+    }
 
     let result;
     try { result = await response.json(); }
