@@ -52,7 +52,7 @@ h1{margin:0 0 7px;color:var(--navy);font-size:clamp(25px,4vw,34px);letter-spacin
 .service-name{margin:0 0 5px;color:var(--navy);font-size:15px;font-weight:750}
 .meta{display:flex;flex-wrap:wrap;gap:7px 14px;color:var(--muted);font-size:11px;line-height:1.5}
 .status{flex:0 0 auto;padding:6px 9px;border-radius:20px;font-size:10px;font-weight:800;letter-spacing:.02em;background:var(--amber-bg);color:var(--amber)}
-.status.processing,.status.unknown{background:var(--amber-bg);color:var(--amber)}
+.status.processing,.status.unknown,.status.attention{background:var(--amber-bg);color:var(--amber)}
 .status.succeeded{background:var(--green-bg);color:var(--green)}
 .status.failed{background:var(--red-bg);color:var(--red)}
 .progress{margin:14px 0 0;padding:11px 12px;border-radius:8px;background:#f6f9f8;color:#52636a;font-size:12px;line-height:1.55}
@@ -293,7 +293,7 @@ h1{font-size:clamp(27px,4vw,36px);font-weight:800;letter-spacing:-1.15px;line-he
  padding:7px 11px!important;border-radius:30px!important;font-size:9px!important;
  font-weight:800!important;letter-spacing:.025em;border:1px solid transparent
 }
-.status.processing,.status.unknown{background:#fff5df!important;color:#91600b!important;border-color:#f0dfb8!important}
+.status.processing,.status.unknown,.status.attention{background:#fff5df!important;color:#91600b!important;border-color:#f0dfb8!important}
 .status.succeeded{background:#eaf7ef!important;color:#17764d!important;border-color:#cfe9d8!important}
 .status.failed{background:#fff0ef!important;color:#a23c37!important;border-color:#f1d4d1!important}
 .progress{
@@ -434,7 +434,7 @@ body{background:#f5f7f7;color:#1d3038}
 .request:hover{border-color:#b9d2ce;box-shadow:0 8px 20px rgba(20,70,65,.08)}
 .service-name{color:#14274e}
 .status{background:#fff5df;color:#95620a}
-.status.processing,.status.unknown{background:#fff5df;color:#95620a}
+.status.processing,.status.unknown,.status.attention{background:#fff5df;color:#95620a}
 .status.succeeded{background:#eaf7ef;color:#18794e}
 .status.failed{background:#fff0ef;color:#a33c37}
 .progress{background:#f1f7f6;color:#496761}
@@ -490,7 +490,7 @@ body{background:#f5f7f7;color:#1d3038}
  padding:6px 11px!important;border:1px solid transparent;border-radius:30px!important;
  font-size:9px!important;font-weight:800!important;letter-spacing:.045em;text-transform:uppercase
 }
-.status.processing,.status.unknown{background:#fff6e5!important;color:#94620b!important;border-color:#f2e2bd!important}
+.status.processing,.status.unknown,.status.attention{background:#fff6e5!important;color:#94620b!important;border-color:#f2e2bd!important}
 .status.succeeded{background:#eaf7ef!important;color:#18794e!important;border-color:#cfe9d8!important}
 .status.failed{background:#fff0ef!important;color:#a33c37!important;border-color:#f0d5d2!important}
 .progress{
@@ -735,19 +735,22 @@ function displayStatus(row) {
   const missingNinDocumentPdf = ["nin_retrieval","nin_personalisation"].includes(row?.service_type) && !row?.result_storage_path;
   const missingIpeResult = row?.service_type === "nin_ipe" && !row?.result_data_path;
   const missingNinVerificationResult = row?.service_type === "nin" && !row?.result_data_path;
+  if (status === "unknown" && ["nin_slip","bvn_slip"].includes(row?.service_type)) return "attention";
+  if (status === "succeeded" && missingSlipPdf) return "attention";
   if (status === "succeeded" && (
     (needsAttachedResult && !(row?.result_data_path || row?.result_storage_path)) ||
-    missingSlipPdf || missingNinDocumentPdf || missingIpeResult || missingNinVerificationResult
+    missingNinDocumentPdf || missingIpeResult || missingNinVerificationResult
   )) return "unknown";
-  return ["processing","unknown","succeeded","failed"].includes(status) ? status : "unknown";
+  return ["processing","unknown","attention","succeeded","failed"].includes(status) ? status : "unknown";
 }
 function statusLabel(status) {
   return status === "succeeded" ? "Completed" :
     status === "failed" ? "Not completed" :
-    status === "unknown" ? "Awaiting update" : "Processing";
+    status === "unknown" ? "Awaiting update" :
+    status === "attention" ? "Needs attention" : "Processing";
 }
 function statusClass(status) {
-  return ["processing","unknown","succeeded","failed"].includes(status) ? status : "unknown";
+  return ["processing","unknown","attention","succeeded","failed"].includes(status) ? status : "unknown";
 }
 function typeForRequest(row) {
   if (["bvn","bvn_retrieval","bvn_slip"].includes(row.service_type)) return "bvn";
@@ -775,7 +778,7 @@ function filteredRows() {
     const matchesStatus = activeFilter === "all" ||
       (activeFilter === "progress" && ["processing","unknown"].includes(status)) ||
       (activeFilter === "succeeded" && status === "succeeded") ||
-      (activeFilter === "failed" && status === "failed");
+      (activeFilter === "failed" && ["failed","attention"].includes(status));
     return matchesReference && matchesStatus;
   });
 }
@@ -922,7 +925,9 @@ async function render() {
       ? '<div class="result-fields" data-result-panel="' + escapeHtml(row.id) + '"><div class="loading">Loading saved result…</div></div>'
       : "";
     const defaultProgress = "Your request has been received.";
-    const progress = row.service_type === "nin_ipe" && viewStatus === "succeeded"
+    const progress = viewStatus === "attention"
+      ? "This request needs EIS review. Do not submit it again. Please contact EIS Support and quote your EIS reference."
+      : (row.service_type === "nin_ipe" && viewStatus === "succeeded"
       ? "Your IPE Clearance is completed. Your EIS clearance PDF is ready to prepare and download."
       : (viewStatus === "unknown" && row.status === "succeeded" && ["nin","nin_ipe","nin_retrieval","nin_slip","bvn_slip"].includes(row.service_type))
         ? "This completed request is missing its saved result or PDF. Do not submit it again; contact EIS Support for reconciliation."
@@ -937,7 +942,7 @@ async function render() {
           : row.progress_message || (viewStatus === "failed"
             ? "EIS could not complete this request. Check your wallet history for the refund."
             : viewStatus === "succeeded" ? "Your verification is complete and the saved result is ready."
-            : "Your request is being checked automatically. Do not submit it again.");
+            : "Your request is being checked automatically. Do not submit it again."));
     const completedMeta = viewStatus === "succeeded" && row.completed_at
       ? '<span>Completed: ' + escapeHtml(date(row.completed_at)) + '</span>'
       : '';
@@ -1032,7 +1037,7 @@ async function loadRequests() {
     : requests;
   $("count-progress").textContent = categoryRequests.filter(r => ["processing","unknown"].includes(displayStatus(r))).length;
   $("count-completed").textContent = categoryRequests.filter(r => displayStatus(r) === "succeeded").length;
-  $("count-attention").textContent = categoryRequests.filter(r => displayStatus(r) === "failed").length;
+  $("count-attention").textContent = categoryRequests.filter(r => ["failed","attention"].includes(displayStatus(r))).length;
   const ids = [...new Set(requests.map(r => r.service_id).filter(Boolean))];
   if (ids.length) {
     const {data:services,error:serviceError} = await supabase.from("services").select("id,name").in("id",ids);
