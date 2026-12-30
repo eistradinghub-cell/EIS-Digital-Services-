@@ -1853,6 +1853,23 @@ async function restoreVerifiedPayment(reference) {
         return true;
     } catch (error) {
         console.error("Payment verification or form loading error:", error);
+        // A 404 from our own payment lookup means the request never created
+        // an EIS payment row, so there is no provider transaction to charge.
+        // Release the locally reserved reference and allow a fresh checkout.
+        if (error.httpStatus === 404 && /payment record not found/i.test(error.message || "")) {
+            clearPaymentReference();
+            document.body.classList.remove("eis-payment-verification-pending", "eis-paid-submission-loading");
+            const checkoutButton = $("eis-checkout-continue") || $("btn-pay") || $("start-service-application");
+            if (checkoutButton) {
+                checkoutButton.disabled = false;
+                checkoutButton.removeAttribute("aria-busy");
+                if (checkoutButton.textContent.trim() === "Payment check required") checkoutButton.textContent = "Try again";
+            }
+            const section = $("pay-section");
+            if (section) { section.hidden = true; section.style.display = "none"; section.replaceChildren(); }
+            showMessage("No payment request was recorded. You can safely start the payment again.", "info", "eis-checkout-error");
+            return false;
+        }
         // Keep the transaction reference and draft intact. A temporary network
         // or verification failure must not send a paid customer back to Services.
         if ($("app-form")) $("app-form").style.display = "none";
