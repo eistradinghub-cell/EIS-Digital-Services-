@@ -1225,6 +1225,7 @@ if (!isSuperAdmin) {
 updateAdminIdentity();
 updateDate();
 setupNavigation();
+setupVerificationReconciliation();
 setupAdminNavigationSearch();
 setupServiceImageManager();
 setupCategoryImageManager();
@@ -1244,6 +1245,7 @@ const allowedSections = new Set([
 "marketplace",
 "applications",
 "payments",
+"verification-reconciliation",
 "reports",
 "customers",
 "customer-care",
