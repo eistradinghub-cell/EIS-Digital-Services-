@@ -444,7 +444,11 @@ Deno.serve(async(req:Request)=>{
       const serviceRows=await readJson(serviceResponse);
       if(!Array.isArray(serviceRows)||serviceRows.length===0) return reply({success:false,error:"EIS service pricing could not be confirmed. Please try again shortly."},503,origin);
       const retailPrices=new Map<string,number>();
-      for(const row of serviceRows) retailPrices.set(String(row.name),Number(row.price));
+      const enabledServiceIds=new Set<string>();
+      for(const row of serviceRows) {
+        retailPrices.set(String(row.name),Number(row.price));
+        if(row.is_enabled===true) enabledServiceIds.add(String(row.id));
+      }
       const priceFor=(code:string)=>{
         const row=priceRows.find(x=>String(x?.code??x?.field_code??"").trim().toUpperCase()===code&&providerRowIsActive(x));
         const value=Number(row?.price);
@@ -473,14 +477,16 @@ Deno.serve(async(req:Request)=>{
           providerCost=verification===null||slip===null?null:verification+slip;
         } else providerCost=priceFor(code);
         const retail=retailPrices.get(name);
+        const serviceEnabled=enabledServiceIds.has(config.catalogId);
         const providerListed=["S701","S702","S703"].includes(code)
           ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
           : code==="S704" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
           : config.kind==="bvn_slip" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has(AREWASMART_SLIP_PREREQUISITES.bvn.code)
           : activePriceCodes.has(code);
         const priceCovered=providerCost!==null&&typeof retail==="number"&&Number.isFinite(retail)&&retail>=providerCost;
-        availability[name]=providerListed&&priceCovered;
-        if(!providerListed) {
+        availability[name]=serviceEnabled&&providerListed&&priceCovered;
+        if(!serviceEnabled) availabilityReasons[name]="Temporarily unavailable from EIS.";
+        else if(!providerListed) {
           if(config.slip&&!slipsAvailable) availabilityReasons[name]="Arewa Smart slip catalog is temporarily unavailable";
           else if(config.kind==="bvn_slip"&&!activePriceCodes.has(AREWASMART_SLIP_PREREQUISITES.bvn.code)) availabilityReasons[name]="Temporarily unavailable";
           else if(code==="S704"&&!activePriceCodes.has("V606")) availabilityReasons[name]="Arewa Smart NIN V2 verification prerequisite (code V606) is missing from the live price catalog";
@@ -493,11 +499,14 @@ Deno.serve(async(req:Request)=>{
         "NIN Basic Verification":"610","NIN Advanced Verification":"V606"
       };
       for(const [name,code] of Object.entries(legacyRequirements)) {
+        const legacy=Object.entries(AREWASMART_VERIFICATION_SERVICES).find(([label])=>label===name)?.[1];
         const providerCost=priceFor(code),retail=retailPrices.get(name);
+        const serviceEnabled=Boolean(legacy?.catalogId&&enabledServiceIds.has(legacy.catalogId));
         const providerListed=activePriceCodes.has(code);
         const priceCovered=providerCost!==null&&typeof retail==="number"&&Number.isFinite(retail)&&retail>=providerCost;
-        availability[name]=providerListed&&priceCovered;
-        if(!providerListed) availabilityReasons[name]="Temporarily unavailable from the provider";
+        availability[name]=serviceEnabled&&providerListed&&priceCovered;
+        if(!serviceEnabled) availabilityReasons[name]="Temporarily unavailable from EIS.";
+        else if(!providerListed) availabilityReasons[name]="Temporarily unavailable from the provider";
         else if(!priceCovered) availabilityReasons[name]="Price review required before this service can be ordered";
       }
       return reply({success:true,availability,availability_reasons:availabilityReasons,active_price_count:activePriceCodes.size,active_slip_count:activeSlipCodes.size},200,origin);
