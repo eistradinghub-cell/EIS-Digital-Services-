@@ -60,6 +60,9 @@ jobs:
       - name: Test Paystack payment verification race recovery
         run: node --experimental-default-type=module --test functions/api/paystack/verify.test.js
 
+      - name: Test wallet top-up reconciliation safety
+        run: node --experimental-default-type=module --test functions/api/wallet/topup/reconciliation-contract.test.js
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
