@@ -1,0 +1,86 @@
+.admin-page .verification-recon-notice {
+  display:flex; flex-direction:column; gap:5px; padding:14px 17px;
+  margin:0 0 18px; border:1px solid #dce8e7; border-left:3px solid #16857a;
+  border-radius:10px; background:#f5faf9; color:#425b61; font-size:12px; line-height:1.55;
+}
+.admin-page .verification-recon-notice strong { color:#14274e; font-size:12px; }
+.admin-page .verification-recon-summary {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:12px;
+}
+.admin-page .verification-recon-stat {
+  min-width:0; padding:17px 18px; border:1px solid var(--admin-border);
+  border-radius:12px; background:#fff; box-shadow:var(--admin-shadow);
+}
+.admin-page .verification-recon-stat span {
+  display:block; color:var(--admin-muted); font-size:11px; font-weight:650;
+}
+.admin-page .verification-recon-stat strong {
+  display:block; margin-top:10px; color:var(--admin-navy); font-size:clamp(17px,2vw,23px);
+  font-weight:800; letter-spacing:-.35px; overflow-wrap:anywhere;
+}
+.admin-page .verification-recon-stat strong.is-warning { color:#a45c08; }
+.admin-page .verification-recon-secondary-summary {
+  margin:0 0 18px; color:var(--admin-muted); font-size:11px;
+}
+.admin-page .verification-recon-secondary-summary strong { color:var(--admin-text); }
+.admin-page .verification-recon-toolbar {
+  display:grid; grid-template-columns:minmax(220px,1fr) minmax(170px,.45fr) auto;
+  align-items:end; gap:12px; padding:16px 18px; border-bottom:1px solid var(--admin-border);
+}
+.admin-page .verification-recon-toolbar label { display:flex; min-width:0; flex-direction:column; gap:7px; }
+.admin-page .verification-recon-toolbar label span { color:#526077; font-size:10px; font-weight:750; }
+.admin-page .verification-recon-feedback {
+  margin:12px 18px 0; padding:9px 11px; border-radius:8px;
+  background:#f2f8f7; color:#42615d; font-size:11px; line-height:1.5;
+}
+.admin-page .verification-recon-feedback[data-state="error"] { background:#fff2f0; color:#a12f2a; }
+.admin-page .verification-recon-table-wrap { width:100%; overflow-x:auto; }
+.admin-page .verification-recon-table { width:100%; min-width:1080px; border-collapse:collapse; }
+.admin-page .verification-recon-table th {
+  padding:11px 10px; border-bottom:1px solid var(--admin-border); background:#f8faff;
+  color:#77849a; text-align:left; font-size:9px; font-weight:800; white-space:nowrap;
+}
+.admin-page .verification-recon-table td {
+  padding:11px 10px; border-bottom:1px solid #eef1f6; color:#526077;
+  text-align:left; vertical-align:top; font-size:10px; white-space:nowrap;
+}
+.admin-page .verification-recon-table td.numeric { font-variant-numeric:tabular-nums; }
+.admin-page .verification-recon-request { min-width:190px; white-space:normal!important; }
+.admin-page .verification-recon-request strong { display:block; color:#17243a; font-size:11px; }
+.admin-page .verification-recon-request small,.admin-page .verification-recon-provider small,
+.admin-page .verification-recon-subline { display:block; margin-top:4px; color:#8a95a7; font-size:9px; overflow-wrap:anywhere; }
+.admin-page .verification-recon-request code,.admin-page .verification-recon-provider code {
+  display:block; margin-top:5px; color:#53647b; font-size:9px; overflow-wrap:anywhere;
+}
+.admin-page .verification-recon-status,.admin-page .verification-recon-ledger {
+  display:inline-flex; align-items:center; padding:5px 8px; border-radius:20px;
+  background:#eef2f7; color:#526077; font-size:9px; font-weight:800; text-transform:capitalize;
+}
+.admin-page .verification-recon-status.status-unknown { background:#fff4df; color:#98600d; }
+.admin-page .verification-recon-status.status-failed { background:#fff0ef; color:#b13a34; }
+.admin-page .verification-recon-status.status-succeeded { background:#eaf7ef; color:#167447; }
+.admin-page .verification-recon-status.status-processing { background:#edf3ff; color:#315fbd; }
+.admin-page .verification-recon-ledger.success { background:#eaf7ef; color:#167447; }
+.admin-page .verification-recon-ledger.warning { background:#fff4df; color:#98600d; }
+.admin-page .verification-recon-ledger.danger { background:#fff0ef; color:#b13a34; }
+.admin-page .verification-recon-outstanding { color:#14274e!important; font-weight:800; }
+.admin-page .verification-recon-detail-row td {
+  padding:7px 10px 12px!important; background:#fbfcfe; color:#77849a!important;
+  font-size:9px!important; white-space:normal!important;
+}
+.admin-page .verification-recon-empty,.admin-page .verification-recon-loading,
+.admin-page .verification-recon-error {
+  padding:30px 18px; color:#7b879b; text-align:center; font-size:12px;
+}
+.admin-page .verification-recon-error { color:#b13a34; }
+@media(max-width:900px) {
+  .admin-page .verification-recon-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:600px) {
+  .admin-page .verification-recon-toolbar { grid-template-columns:1fr; padding:14px; }
+  .admin-page .verification-recon-toolbar .admin-primary-button { width:100%; }
+  .admin-page .verification-recon-summary { gap:9px; }
+  .admin-page .verification-recon-stat { padding:13px; }
+  .admin-page .verification-recon-stat strong { font-size:17px; }
+  .admin-page .verification-recon-notice { padding:12px 13px; }
+}
