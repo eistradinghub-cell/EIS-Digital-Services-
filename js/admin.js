@@ -1,4 +1,5 @@
-import { supabase } from "./supabase.js";\nimport { setupVerificationReconciliation, loadVerificationReconciliation } from "./features/admin/verification-reconciliation.js";
+import { supabase } from "./supabase.js";
+import { setupVerificationReconciliation, loadVerificationReconciliation } from "./features/admin/verification-reconciliation.js";
 const $ = (id) => document.getElementById(id);
 let currentUser = null;
 let currentProfile = null;
