@@ -74,6 +74,15 @@ assert.match(extended, /request_id:requestId,service_type:config\.kind,endpoint:
   "Provider diagnostics must identify the affected EIS request and route without logging identity values.");
 
 
+assert.match(page, /detail\.refunded === true \|\| detail\.status === "failed"\) return detail/,
+  "The verification UI must preserve structured refunded provider failures instead of displaying raw HTTP errors.");
+assert.match(page, /function verificationFailureMessage\(result\)/,
+  "Definitive verification failures must use customer-safe, service-aware guidance.");
+assert.match(page, /No NIN record was found for the phone number entered[\s\S]*wait 24 hours before trying again/,
+  "NIN phone lookup misses must explain the linked-phone requirement, refund, and provider retry window.");
+assert.match(page, /message\(verificationFailureMessage\(result\), "error"\)/,
+  "Both immediate and polled failed requests must show the safe failure guidance.");
+
 assert.match(extended, /definitiveProviderFailure=Boolean/ ,
   "A definitive explicit Arewa failure must refund consistently across NIN, BVN, retrieval and slip services.");
 assert.match(extended, /normalizedSubmissionStatus\.outcome==="pending"/,
