@@ -7,6 +7,7 @@ let currentSearch = "";
 let loading = false;
 let requestSequence = 0;
 let totalCount = 0;
+let selectedEvidenceRequestId = "";
 
 const byId = id => document.getElementById(id);
 const currency = value => new Intl.NumberFormat("en-NG", {
@@ -97,7 +98,7 @@ function renderRows(rows = []) {
   const table = element("table", "verification-recon-table");
   const thead = document.createElement("thead");
   const header = document.createElement("tr");
-  ["Request / customer", "Service", "Request status", "EIS charge", "EIS wallet debit", "EIS wallet refund", "EIS wallet outstanding", "EIS ledger check", "Provider reference", "Last updated"].forEach(label => {
+  ["Request / customer", "Service", "Request status", "EIS charge", "EIS wallet debit", "EIS wallet refund", "EIS wallet outstanding", "EIS ledger check", "Provider reference", "Last updated", "Evidence"].forEach(label => {
     header.append(element("th", "", label));
   });
   thead.append(header);
@@ -137,12 +138,20 @@ function renderRows(rows = []) {
     if (row.failure_code) providerCell.append(element("small", "verification-recon-subline", "Failure: " + row.failure_code));
     tr.append(providerCell);
     tr.append(element("td", "", dateTime(row.updated_at || row.created_at)));
+    const evidenceCell = document.createElement("td");
+    if (["unknown", "processing"].includes(String(row.status || "").toLowerCase())) {
+      const evidenceButton = element("button", "admin-secondary-button verification-evidence-open", "Record evidence");
+      evidenceButton.type = "button";
+      evidenceButton.addEventListener("click", () => selectEvidenceRequest(row));
+      evidenceCell.append(evidenceButton);
+    } else evidenceCell.append(element("span", "verification-evidence-na", "—"));
+    tr.append(evidenceCell);
     tbody.append(tr);
 
     const detailRow = document.createElement("tr");
     detailRow.className = "verification-recon-detail-row";
     const detailCell = document.createElement("td");
-    detailCell.colSpan = 10;
+    detailCell.colSpan = 11;
     const note = row.progress_message || (row.wallet_charged ? "EIS wallet debit recorded; confirm provider outcome before any manual settlement." : "No EIS customer wallet debit recorded; confirm provider-side charges separately.");
     detailCell.textContent = "Request created " + dateTime(row.created_at) + " · " + note;
     detailRow.append(detailCell);
@@ -159,6 +168,13 @@ function renderPagination(total) {
   const summary = byId("verification-reconciliation-page-summary");
   const previous = byId("verification-reconciliation-prev");
   const next = byId("verification-reconciliation-next");
+  const evidenceForm=byId("verification-evidence-form");
+  const evidenceCancel=byId("verification-evidence-cancel");
+  if(evidenceForm&&evidenceForm.dataset.ready!=="true"){evidenceForm.dataset.ready="true";evidenceForm.addEventListener("submit",saveVerificationEvidence);}
+  if(evidenceCancel&&evidenceCancel.dataset.ready!=="true"){evidenceCancel.dataset.ready="true";evidenceCancel.addEventListener("click",()=>{
+    const panel=byId("verification-evidence-panel");if(panel)panel.hidden=true;
+    selectedEvidenceRequestId="";if(byId("verification-evidence-request-id"))byId("verification-evidence-request-id").value="";
+  });}
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   if (pagination) pagination.hidden = total <= PAGE_SIZE;
   if (summary) summary.textContent = total
@@ -166,6 +182,69 @@ function renderPagination(total) {
     : "0 requests";
   if (previous) previous.disabled = loading || currentPage <= 1;
   if (next) next.disabled = loading || currentPage >= pages;
+}
+
+
+function setEvidenceFeedback(message, isError = false) {
+  const node = byId("verification-evidence-feedback");
+  if (!node) return;
+  node.textContent = message; node.hidden = !message;
+  node.dataset.state = isError ? "error" : "success";
+}
+async function loadVerificationEvidence(requestId) {
+  const root = byId("verification-evidence-list");
+  if (!root || !requestId) return;
+  root.replaceChildren(element("div","verification-recon-loading","Loading evidence history…"));
+  try {
+    const {data,error}=await supabase.rpc("admin_list_verification_provider_evidence",{p_request_id:requestId});
+    if(error)throw error;
+    const rows=Array.isArray(data)?data:[];
+    root.replaceChildren();
+    if(!rows.length){root.append(element("div","verification-recon-empty","No provider evidence has been recorded for this request."));return;}
+    rows.forEach(row=>{
+      const card=element("article","verification-evidence-record");
+      const top=element("div","verification-evidence-record-top");
+      top.append(element("strong","",String(row.provider_outcome||"pending").toUpperCase()));
+      top.append(element("time","",dateTime(row.created_at)));card.append(top);
+      card.append(element("p","","Source: "+text(row.evidence_source).replaceAll("_"," ")+" · Recorded by "+text(row.recorded_by_name)));
+      if(row.provider_reference)card.append(element("p","","Provider reference: "+row.provider_reference));
+      if(row.evidence_reference)card.append(element("p","","Evidence reference: "+row.evidence_reference));
+      card.append(element("p","verification-evidence-record-notes",row.notes));root.append(card);
+    });
+  } catch(error){console.error("Provider evidence history failed:",error);root.replaceChildren(element("div","verification-recon-error","Could not load evidence history. Check Admin access and try again."));}
+}
+function selectEvidenceRequest(row) {
+  selectedEvidenceRequestId=String(row?.id||"");if(!selectedEvidenceRequestId)return;
+  const panel=byId("verification-evidence-panel");if(panel)panel.hidden=false;
+  byId("verification-evidence-request-id").value=selectedEvidenceRequestId;
+  byId("verification-evidence-request").textContent=(row.service_name||row.service_type||"Verification")+" · "+(row.customer_name||"Customer")+" · "+selectedEvidenceRequestId;
+  setEvidenceFeedback("");loadVerificationEvidence(selectedEvidenceRequestId);
+  panel?.scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function saveVerificationEvidence(event) {
+  event.preventDefault();
+  const requestId=String(byId("verification-evidence-request-id")?.value||"");
+  const source=String(byId("verification-evidence-source")?.value||"");
+  const outcome=String(byId("verification-evidence-outcome")?.value||"");
+  const providerReference=String(byId("verification-evidence-provider-reference")?.value||"").trim();
+  const evidenceReference=String(byId("verification-evidence-reference")?.value||"").trim();
+  const notes=String(byId("verification-evidence-notes")?.value||"").trim();
+  const button=byId("verification-evidence-save");
+  if(!requestId)return setEvidenceFeedback("Select an unresolved request first.",true);
+  if(outcome!=="pending"&&!providerReference)return setEvidenceFeedback("A provider transaction or tracking reference is required for completed or failed outcomes.",true);
+  if(notes.length<10||notes.length>1000)return setEvidenceFeedback("Enter admin notes between 10 and 1000 characters.",true);
+  if(button){button.disabled=true;button.textContent="Saving…";}setEvidenceFeedback("");
+  try{
+    const {error}=await supabase.rpc("admin_record_verification_provider_evidence",{
+      p_request_id:requestId,p_evidence_source:source,p_provider_outcome:outcome,
+      p_provider_reference:providerReference||null,p_evidence_reference:evidenceReference||null,p_notes:notes
+    });
+    if(error)throw error;
+    byId("verification-evidence-notes").value="";
+    setEvidenceFeedback("Provider evidence saved. The request status and wallet were not changed.");
+    await loadVerificationEvidence(requestId);await loadVerificationReconciliation();
+  }catch(error){console.error("Provider evidence save failed:",error);setEvidenceFeedback(error?.message||"Evidence could not be saved. Check Admin access and try again.",true);}
+  finally{if(button){button.disabled=false;button.textContent="Save evidence record";}}
 }
 
 export async function loadVerificationReconciliation() {
