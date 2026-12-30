@@ -55,9 +55,9 @@ function setLoadingState(active) {
 function renderSummary(summary = {}) {
   const values = [
     ["Unresolved requests", Number(summary.unresolved_requests || 0).toLocaleString()],
-    ["Outstanding wallet debit", currency(summary.unresolved_outstanding_amount)],
+    ["EIS wallet outstanding", currency(summary.unresolved_outstanding_amount)],
     ["Ledger debit mismatches", Number(summary.debit_mismatch_count || 0).toLocaleString()],
-    ["Refunds recorded", currency(summary.total_verification_refunds)]
+    ["EIS wallet refunds", currency(summary.total_verification_refunds)]
   ];
   const root = byId("verification-reconciliation-summary");
   if (!root) return;
@@ -97,7 +97,7 @@ function renderRows(rows = []) {
   const table = element("table", "verification-recon-table");
   const thead = document.createElement("thead");
   const header = document.createElement("tr");
-  ["Request / customer", "Service", "Request status", "EIS charge", "Ledger debit", "Refund", "Outstanding", "Ledger check", "Provider reference", "Last updated"].forEach(label => {
+  ["Request / customer", "Service", "Request status", "EIS charge", "EIS wallet debit", "EIS wallet refund", "EIS wallet outstanding", "EIS ledger check", "Provider reference", "Last updated"].forEach(label => {
     header.append(element("th", "", label));
   });
   thead.append(header);
@@ -143,7 +143,7 @@ function renderRows(rows = []) {
     detailRow.className = "verification-recon-detail-row";
     const detailCell = document.createElement("td");
     detailCell.colSpan = 10;
-    const note = row.progress_message || (row.wallet_charged ? "Wallet charge recorded; confirm provider outcome before any manual settlement." : "No wallet charge recorded.");
+    const note = row.progress_message || (row.wallet_charged ? "EIS wallet debit recorded; confirm provider outcome before any manual settlement." : "No EIS customer wallet debit recorded; confirm provider-side charges separately.");
     detailCell.textContent = "Request created " + dateTime(row.created_at) + " · " + note;
     detailRow.append(detailCell);
     tbody.append(detailRow);
@@ -191,7 +191,7 @@ export async function loadVerificationReconciliation() {
     renderPagination(Number(result.total_count || 0));
     const count = byId("verification-reconciliation-count");
     if (count) count.textContent = Number(result.total_count || 0).toLocaleString() + " requests";
-    setFeedback("Wallet and verification records loaded. This page is read-only; confirm provider outcomes before any manual settlement.");
+    setFeedback("EIS wallet and verification records loaded. Provider-side wallet movements are not included; confirm them separately before any manual settlement.");
   } catch (error) {
     console.error("Verification reconciliation load failed:", error);
     root.replaceChildren(element("div", "verification-recon-error", "Could not load reconciliation records. Check your Admin access and try again."));
