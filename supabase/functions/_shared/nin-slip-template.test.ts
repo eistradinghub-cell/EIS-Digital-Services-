@@ -2,7 +2,7 @@ import {
   formatNinSlipDate,
   getNinSlipLayout,
   parseNinSlipImageDimensions
-} from "./nin-slip-template.ts";
+} from "../arewasmart-identity-services/nin-slip-template.ts";
 
 Deno.test("NIN slip layouts are restricted to the three approved template codes", () => {
   if (!getNinSlipLayout("S701")) throw new Error("S701 layout missing");
