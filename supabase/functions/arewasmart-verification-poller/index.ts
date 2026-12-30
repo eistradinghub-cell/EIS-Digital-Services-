@@ -89,6 +89,8 @@ function base64Bytes(value: string): Uint8Array {
 
 async function uploadObject(path: string, bytes: Uint8Array, mime: string, serviceKey: string) {
   const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  const body = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(body).set(bytes);
   const response = await fetch(SUPABASE_URL + "/storage/v1/object/" + BUCKET + "/" + encodedPath, {
     method: "POST",
     headers: {
@@ -97,7 +99,7 @@ async function uploadObject(path: string, bytes: Uint8Array, mime: string, servi
       "Content-Type": mime,
       "x-upsert": "true"
     },
-    body: bytes,
+    body,
     signal: AbortSignal.timeout(25000)
   });
   if (!response.ok) {
@@ -276,7 +278,7 @@ async function processRequest(row: any, token: string, serviceKey: string) {
     return "pending";
   }
 
-  let stored: { jsonPath: string; pdfPath: string | null; filename: string };
+  let stored: { jsonPath: string; pdfPath: string | null; providerPdfPath: string | null; filename: string };
   try {
     stored = await saveProviderResult(row, resultEnvelope, token, serviceKey);
   } catch {
