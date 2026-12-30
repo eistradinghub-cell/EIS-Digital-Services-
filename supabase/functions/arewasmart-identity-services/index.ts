@@ -397,9 +397,8 @@ Deno.serve(async(req:Request)=>{
           return reply({success:false,ready:false,error:"The EIS price does not cover the current provider cost.",wallet_debit:false,provider_submission:false},409,origin);
         }
         return reply({
-          success:true,ready:true,service_id:service.id,service_name:service.name,
-          wallet_debit:false,provider_submission:false,estimated_provider_cost:estimatedCost,
-          retail_price:retail,checks:{service_enabled:true,module_registered:true,provider_route:true,
+          success:true,ready:true,service_id:service.id,
+          wallet_debit:false,provider_submission:false,checks:{service_enabled:true,module_registered:true,provider_route:true,
             provider_price:true,prerequisite_price:config.slip?true:null,
             async_status_route:config.async?true:null}
         },200,origin);
