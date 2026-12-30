@@ -39,7 +39,7 @@ assert.match(migration, /status in \('processing','unknown'\)/,
 
 assert.match(identityRegistry, /"NIN Retrieval": \{[^\n]*code:"V105", endpoint:"\/nin\/phone\/v2", input:"phone_number", providerInput:"number", priceGroup:"verifications"/,
   "NIN Retrieval must use the active documented V2 phone endpoint and its live V105 price code.");
-assert.match(extended, /const returnedNin=String\(d\.nin\|\|d\.NIN\|\|"\)\.replace\(\/\\D\/g,""\)/,
+assert.match(extended, /const returnedNin=String\(d\.nin\|\|d\.NIN\|\|""\)\.replace\(\/\\D\/g,""\)/,
   "NIN Retrieval must validate the returned NIN digits before marking the lookup successful.");
 assert.match(extended, /const phoneMismatch=Boolean\(returnedPhone\)[\s\S]*normalizePhone\(returnedPhone\)!==normalizePhone\(value\)/,
   "A returned phone number that differs from the submitted phone must never be released as a successful result.");
