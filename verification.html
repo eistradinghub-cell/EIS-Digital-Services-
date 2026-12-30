@@ -1425,6 +1425,15 @@ $("verification-form").addEventListener("submit", async event => {
   try {
     const key = await getRequestKey(selectedService, identityNumber);
     const isExtended = selectedService.handler === "extended";
+    if (isExtended) {
+      // Read-only provider/service readiness check before any wallet reservation.
+      // The server confirms service enablement, route, live price and slip
+      // prerequisites; this call never submits a paid verification request.
+      const readiness = await invoke("preflight", { service_id: selectedService.id }, key);
+      if (readiness.ready !== true) {
+        throw new Error(readiness.error || "This service is not ready. No wallet debit was made.");
+      }
+    }
     const result = await invoke(isExtended ? "submit" : "verify", {
       service_id: selectedService.id,
       [isExtended ? config.inputField : identityField]: identityNumber,
