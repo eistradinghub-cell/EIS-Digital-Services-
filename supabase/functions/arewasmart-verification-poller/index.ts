@@ -236,41 +236,29 @@ async function processRequest(row: any, token: string, serviceKey: string) {
   const resultEnvelope = payload?.data && typeof payload.data === "object"
     ? { ...payload, ...payload.data, data: payload.data }
     : payload;
-  const state = String(data?.status ?? payload?.status ?? payload?.success ?? "").toLowerCase();
+  const providerStatus = classifyArewaStatus(payload);
+  const state = providerStatus.state;
 
-  if (checked.response.ok && payload && ["pending", "processing", "queued", "in_progress", "initiated", "submitted", "awaiting"].includes(state)) {
+  if (providerStatus.outcome === "failed") {
+    await rpc("wallet_refund_verification", {
+      p_request_id: row.request_id,
+      p_failure_code: "arewasmart_async_" + state.replace(/[^a-z0-9_-]/g, "").slice(0, 40)
+    }, serviceKey);
+    return "failed";
+  }
+
+  if (providerStatus.outcome === "pending") {
     await updatePending(
       row,
-      String(data.comment || data.response || payload.message || "Arewa Smart is still processing your request. EIS will check again automatically."),
+      String(data.comment || data.response || payload?.message || "Arewa Smart is still processing your request. EIS will check again automatically."),
       state,
       serviceKey
     );
     return "pending";
   }
 
-
-  if (!checked.response.ok || !payload || !providerSuccess(payload)) {
-    if (["failed", "rejected", "error", "cancelled", "declined"].includes(state) || payload?.success === false || payload?.status === false) {
-      await rpc("wallet_refund_verification", {
-        p_request_id: row.request_id,
-        p_failure_code: "arewasmart_async_" + state.replace(/[^a-z0-9_-]/g, "").slice(0, 40)
-      }, serviceKey);
-      return "failed";
-    }
+  if (!checked.response.ok || !payload || providerStatus.outcome !== "success") {
     await updatePending(row, "Arewa Smart has not confirmed a final result yet. EIS will check again automatically.", state || "unconfirmed", serviceKey);
-    return "pending";
-  }
-
-  if (["failed", "rejected", "error", "cancelled", "declined"].includes(state)) {
-    await rpc("wallet_refund_verification", {
-      p_request_id: row.request_id,
-      p_failure_code: "arewasmart_async_" + state
-    }, serviceKey);
-    return "failed";
-  }
-
-  if (!["completed", "success", "successful", "approved", "resolved", "true"].includes(state)) {
-    await updatePending(row, "The provider returned a non-final status. EIS will continue checking; do not submit again.", state || "non_final", serviceKey);
     return "pending";
   }
 
