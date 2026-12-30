@@ -1,5 +1,6 @@
 import {
   AREWASMART_IDENTITY_SERVICES,
+  AREWASMART_SLIP_PREREQUISITES,
   AREWASMART_VERIFICATION_SERVICES,
   type IdentityServiceDefinition
 } from "./identity-service-registry.ts";
@@ -126,5 +127,16 @@ Deno.test("async poller contracts preserve each provider status lookup parameter
     if (!match || match[1] !== code || match[2] !== endpoint || match[3] !== query) {
       throw new Error(kind + " status lookup contract changed unexpectedly.");
     }
+  }
+});
+
+Deno.test("NIN and BVN slip prerequisites use the canonical V2 routes", () => {
+  const nin = AREWASMART_SLIP_PREREQUISITES.nin;
+  const bvn = AREWASMART_SLIP_PREREQUISITES.bvn;
+  if (nin.code !== "V606" || nin.endpoint !== "/nin/v2" || nin.input !== "nin") {
+    throw new Error("NIN slip prerequisite must use the NIN V2 contract.");
+  }
+  if (bvn.code !== "V600" || bvn.endpoint !== "/bvn/v2" || bvn.input !== "bvn") {
+    throw new Error("BVN slip prerequisite must use the BVN V2 contract.");
   }
 });
