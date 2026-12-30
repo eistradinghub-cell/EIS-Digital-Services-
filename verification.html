@@ -1395,7 +1395,7 @@ async function checkStatus(automatic = false) {
       verificationNeedsManualReview = true;
       stopVerificationStatusPolling();
       $("check-status-button").hidden = true;
-      message(result.message || "This slip request needs EIS review. It is safely held; please contact EIS Support and quote your EIS reference. Do not submit it again.", "info");
+      message(result.message || "This request needs EIS review. It is safely held; please contact EIS Support and quote your EIS reference. Do not submit it again.", "info");
     } else {
       $("check-status-button").hidden = false;
       if (!automatic) message("Your request is still being processed. This page will check again automatically. Do not submit it again.", "info");
