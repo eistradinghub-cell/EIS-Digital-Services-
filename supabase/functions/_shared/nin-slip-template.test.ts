@@ -1,0 +1,61 @@
+import {
+  formatNinSlipDate,
+  getNinSlipLayout,
+  parseNinSlipImageDimensions
+} from "../arewasmart-identity-services/nin-slip-template.ts";
+
+Deno.test("NIN slip layouts are restricted to the three approved template codes", () => {
+  if (!getNinSlipLayout("S701")) throw new Error("S701 layout missing");
+  if (!getNinSlipLayout("S702")) throw new Error("S702 layout missing");
+  if (!getNinSlipLayout("S703")) throw new Error("S703 layout missing");
+  if (getNinSlipLayout("S704") !== null) throw new Error("S704 must remain outside this renderer");
+});
+
+Deno.test("S701 only overlays fields that exist on its template", () => {
+  const keys = getNinSlipLayout("S701")!.fields.map(field => field.key);
+  for (const key of ["trackingId", "nin", "surname", "firstName", "middleName", "gender", "address"]) {
+    if (!keys.includes(key as never)) throw new Error("Missing S701 field: " + key);
+  }
+  for (const key of ["dateOfBirth", "issueDate", "sex"]) {
+    if (keys.includes(key as never)) throw new Error("Unexpected S701 field: " + key);
+  }
+});
+
+Deno.test("S702 and S703 keep their different field sets", () => {
+  const standard = getNinSlipLayout("S702")!.fields.map(field => field.key);
+  const premium = getNinSlipLayout("S703")!.fields.map(field => field.key);
+  if (standard.includes("sex") || standard.includes("trackingId") || standard.includes("address")) {
+    throw new Error("S702 contains fields not present in its uploaded template");
+  }
+  if (!premium.includes("sex") || premium.includes("trackingId") || premium.includes("address")) {
+    throw new Error("S703 field mapping does not match its uploaded template");
+  }
+});
+
+Deno.test("JPEG dimensions are read from a SOF marker", () => {
+  const bytes = new Uint8Array([
+    0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08,
+    0x02, 0xd0, 0x03, 0x20, 0x03, 0x01, 0x11, 0x00,
+    0x02, 0x11, 0x00, 0x03, 0x11, 0x00, 0xff, 0xd9
+  ]);
+  const size = parseNinSlipImageDimensions(bytes, "image/jpeg");
+  if (size.width !== 800 || size.height !== 720 || size.format !== "JPEG") {
+    throw new Error("Unexpected JPEG dimensions");
+  }
+});
+
+Deno.test("PNG dimensions are read from the IHDR header", () => {
+  const bytes = new Uint8Array(24);
+  bytes.set([137, 80, 78, 71, 13, 10, 26, 10], 0);
+  bytes.set([0, 0, 1, 44], 16);
+  bytes.set([0, 0, 0, 200], 20);
+  const size = parseNinSlipImageDimensions(bytes, "image/png");
+  if (size.width !== 300 || size.height !== 200 || size.format !== "PNG") {
+    throw new Error("Unexpected PNG dimensions");
+  }
+});
+
+Deno.test("ISO dates are normalized without altering other provider date strings", () => {
+  if (formatNinSlipDate("1992-06-06") !== "06/06/1992") throw new Error("ISO date normalization failed");
+  if (formatNinSlipDate("06-06-1992") !== "06-06-1992") throw new Error("Provider date should be preserved");
+});

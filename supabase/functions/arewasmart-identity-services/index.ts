@@ -8,6 +8,7 @@ import { resolveVerificationServiceModule } from "../_shared/verification-servic
 import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
+import { formatNinSlipDate, getNinSlipLayout, parseNinSlipImageDimensions } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -91,6 +92,104 @@ function bytesToBase64(bytes:Uint8Array):string {
   let binary="";
   for(let index=0;index<bytes.length;index++) binary+=String.fromCharCode(bytes[index]);
   return btoa(binary);
+}
+
+
+async function loadOfficialNinSlipTemplate(code:string,key:string) {
+  const settingsResponse=await rest("site_settings?setting_key=eq.nin_slip_template_library&select=setting_value",key);
+  if(!settingsResponse.ok) throw new Error("The approved NIN slip template settings could not be read.");
+  const rows=await readJson(settingsResponse);
+  const storedValue=Array.isArray(rows)?rows[0]?.setting_value:null;
+  let settings:any=storedValue;
+  if(typeof settings==="string") {
+    try { settings=JSON.parse(settings); }
+    catch { throw new Error("The saved NIN slip template settings are invalid."); }
+  }
+  const saved=settings&&typeof settings==="object"?settings[code]:null;
+  const path=String(saved?.path||"");
+  const prefix="nin/"+code.toLowerCase()+"/";
+  if(!path.startsWith(prefix)||path.includes("..")||path.startsWith("/")||path.includes("\\")) {
+    throw new Error("The approved "+code+" template is not configured in the private template library.");
+  }
+  const mime=String(saved?.mimeType||"").toLowerCase();
+  if(mime!=="image/jpeg"&&mime!=="image/png") {
+    throw new Error("The approved "+code+" template must be a JPG or PNG image.");
+  }
+  const encodedPath=path.split("/").map(encodeURIComponent).join("/");
+  const base=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"");
+  const response=await fetch(base+"/storage/v1/object/verification-templates/"+encodedPath,{
+    headers:{apikey:key,Authorization:"Bearer "+key,Accept:mime},
+    signal:AbortSignal.timeout(15000)
+  });
+  if(!response.ok) throw new Error("The approved "+code+" template could not be loaded from private storage.");
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(!bytes.length||bytes.byteLength>15*1024*1024) throw new Error("The approved "+code+" template has an invalid file size.");
+  const dimensions=parseNinSlipImageDimensions(bytes,mime);
+  return {
+    dataUrl:"data:"+mime+";base64,"+bytesToBase64(bytes),
+    format:dimensions.format,
+    width:dimensions.width,
+    height:dimensions.height
+  };
+}
+
+async function generateOfficialNinSlipPdf(data:any,key:string):Promise<string> {
+  const code=String(data?.slip_code||"").toUpperCase();
+  const layout=getNinSlipLayout(code);
+  if(!layout) throw new Error("Only S701, S702 and S703 are supported by the official template renderer.");
+  const raw=data?.identity_data&&typeof data.identity_data==="object"?data.identity_data:{};
+  const pick=(...keys:string[])=>{
+    for(const source of [raw,data?.verification_data&&typeof data.verification_data==="object"?data.verification_data:{},data||{}]) {
+      for(const name of keys) {
+        const value=source?.[name];
+        if(value!==undefined&&value!==null&&typeof value!=="object"&&String(value).trim()) return String(value).trim();
+      }
+    }
+    return "";
+  };
+  const values:Record<string,string>={
+    trackingId:pick("tracking_id","trackingId","trackingID","trackingid","tracking_number","trackingNumber","tracking_no","trackingNo"),
+    nin:pick("nin","NIN"),
+    surname:pick("surname","last_name","lastName"),
+    firstName:pick("firstname","first_name","firstName","given_name","givenNames"),
+    middleName:pick("middlename","middle_name","middleName"),
+    gender:pick("gender","sex","SEX"),
+    sex:pick("sex","SEX","gender"),
+    address:pick("residential_address","residentialAddress","address"),
+    dateOfBirth:formatNinSlipDate(pick("birthdate","date_of_birth","dateOfBirth","dob","birthDate")),
+    issueDate:formatNinSlipDate(pick("issue_date","issueDate","date_issued","dateIssued","issued_at"))
+  };
+  if(!/^\d{11}$/.test(values.nin)) throw new Error("Verified NIN is missing from the provider result.");
+  if(!values.surname&&!values.firstName) throw new Error("Verified name is missing from the provider result.");
+
+  const template=await loadOfficialNinSlipTemplate(code,key);
+  const landscape=template.width>=template.height;
+  const pageWidth=landscape?210:148;
+  const pageHeight=pageWidth*template.height/template.width;
+  const doc=new jsPDF({
+    orientation:landscape?"landscape":"portrait",
+    unit:"mm",
+    format:[pageWidth,pageHeight],
+    compress:true
+  });
+  doc.addImage(template.dataUrl,template.format,0,0,pageWidth,pageHeight,undefined,"FAST");
+  doc.setFont("helvetica","normal");
+  doc.setTextColor(20,20,20);
+  doc.setLineHeightFactor(1);
+  for(const field of layout.fields) {
+    const value=values[field.key]||"";
+    if(!value) continue;
+    doc.setFontSize(field.fontSize);
+    const maxWidth=pageWidth*field.width/100;
+    const lines=doc.splitTextToSize(value,maxWidth).slice(0,field.maxLines||1);
+    if(!lines.length) continue;
+    doc.text(lines,pageWidth*field.x/100,pageHeight*field.y/100);
+  }
+  doc.setProperties({
+    title:"EIS "+code+" NIN Slip",
+    subject:"NIN slip generated using the Super Admin-approved private template"
+  });
+  return bytesToBase64(new Uint8Array(doc.output("arraybuffer") as ArrayBuffer));
 }
 
 function generateEisNinSlipPdf(data:any):string {
@@ -630,7 +729,7 @@ Deno.serve(async(req:Request)=>{
     const isTin=config.kind==="tin" || config.kind==="tin_corporate";
     const value=isCac?rawValue.toUpperCase().replace(/[\s-]/g,""):rawValue;
     const isVnin=config.code==="S704";
-    const isEisGeneratedNinSlip=config.kind==="nin_slip" && ["S701","S702","S703"].includes(String(config.code||"").toUpperCase()); // EIS creates its own clearly labelled information PDF for S701-S703; S704 remains provider-backed until its template is configured.
+    const isEisGeneratedNinSlip=config.kind==="nin_slip" && ["S701","S702","S703"].includes(String(config.code||"").toUpperCase()); // S701-S703 use the Super Admin-approved private NIN templates; S704 remains unchanged.
     // Arewa's documented /nin/phone/v2 retrieval response contains identity data,
     // not a PDF. EIS creates a clearly labelled information-copy PDF from that
     // verified response rather than leaving a successful lookup unresolved.
@@ -1086,7 +1185,7 @@ Deno.serve(async(req:Request)=>{
     try {
       if(isEisGeneratedNinSlip) {
         resultData.filename="EIS-"+config.code+"-NIN-verification-slip.pdf";
-        resultData.pdf_base64=generateEisNinSlipPdf(resultData);
+        resultData.pdf_base64=await generateOfficialNinSlipPdf(resultData,serviceKey);
       }
       if(config.kind==="nin_retrieval") {
         resultData.slip_code="NIN-RETRIEVAL";
