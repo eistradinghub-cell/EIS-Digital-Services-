@@ -631,7 +631,7 @@ Deno.serve(async(req:Request)=>{
     const value=isCac?rawValue.toUpperCase().replace(/[\s-]/g,""):rawValue;
     const isVnin=config.code==="S704";
     const isEisGeneratedNinSlip=false; // NIN slip products continue to use the provider-issued PDF.
-    // Arewa's documented /nin/phone retrieval response contains identity data,
+    // Arewa's documented /nin/phone/v2 retrieval response contains identity data,
     // not a PDF. EIS creates a clearly labelled information-copy PDF from that
     // verified response rather than leaving a successful lookup unresolved.
     const validCac=/^(?:[A-Z]{2,3}[0-9]{5,12}|[0-9]{5,12})$/.test(value);
