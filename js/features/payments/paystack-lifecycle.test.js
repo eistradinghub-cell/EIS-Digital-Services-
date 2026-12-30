@@ -270,3 +270,74 @@ test("preserves HTTP status for safe missing-payment recovery decisions", async 
         }
     );
 });
+
+test("resumes the saved checkout URL for the same pending payment reference", async () => {
+    const reference = "EIS-0123456789abcdef0123456789abcdef";
+    const result = await resumePaystackCheckout({
+        endpoint: "/api/paystack/resume-checkout",
+        accessToken: "token",
+        reference,
+        fetchImpl: async (url, options) => {
+            assert.equal(url, "/api/paystack/resume-checkout");
+            assert.equal(options.body, JSON.stringify({ reference }));
+            return response({
+                success: true,
+                checkout_available: true,
+                reference,
+                authorization_url: "https://checkout.paystack.com/session"
+            });
+        }
+    });
+    assert.equal(result.authorization_url, "https://checkout.paystack.com/session");
+});
+
+test("reports when no saved checkout URL exists without inventing a new one", async () => {
+    const reference = "EIS-0123456789abcdef0123456789abcdef";
+    const result = await resumePaystackCheckout({
+        endpoint: "/api/paystack/resume-checkout",
+        accessToken: "token",
+        reference,
+        fetchImpl: async () => response({
+            success: false,
+            checkout_available: false,
+            reference,
+            error: "The original checkout link is not available."
+        })
+    });
+    assert.equal(result.checkout_available, false);
+});
+
+test("rejects checkout URLs outside the official Paystack host", async () => {
+    const reference = "EIS-0123456789abcdef0123456789abcdef";
+    await assert.rejects(
+        resumePaystackCheckout({
+            endpoint: "/api/paystack/resume-checkout",
+            accessToken: "token",
+            reference,
+            fetchImpl: async () => response({
+                success: true,
+                checkout_available: true,
+                reference,
+                authorization_url: "https://checkout.paystack.com.evil.test/session"
+            })
+        }),
+        /saved checkout address is invalid/
+    );
+});
+
+test("rejects checkout recovery responses for a different payment reference", async () => {
+    await assert.rejects(
+        resumePaystackCheckout({
+            endpoint: "/api/paystack/resume-checkout",
+            accessToken: "token",
+            reference: "EIS-0123456789abcdef0123456789abcdef",
+            fetchImpl: async () => response({
+                success: true,
+                checkout_available: true,
+                reference: "EIS-fedcba9876543210fedcba9876543210",
+                authorization_url: "https://checkout.paystack.com/session"
+            })
+        }),
+        /does not match/
+    );
+});
