@@ -83,6 +83,7 @@ export async function initializePaystackPayment({
         throw error;
     }
     if (
+        result.reference !== reference ||
         typeof result.authorization_url !== "string" ||
         !result.authorization_url.startsWith("https://")
     ) {
