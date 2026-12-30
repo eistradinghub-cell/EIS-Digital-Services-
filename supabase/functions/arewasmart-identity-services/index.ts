@@ -907,9 +907,13 @@ Deno.serve(async(req:Request)=>{
     catch{await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider response is uncertain. Do not submit this request again."},202,origin);}
     const p=upstream.payload;
     if(!upstream.response.ok||!p||!success(p)) {
-      if(upstream.response.status>=400&&upstream.response.status<500&&![408,409,425,429].includes(upstream.response.status)&&p&&failed(p)) {
+      const definitiveProviderFailure=Boolean(
+        p && failed(p) && upstream.response.status<500 &&
+        ![408,409,425,429].includes(upstream.response.status)
+      );
+      if(definitiveProviderFailure) {
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p.code||"provider_rejected")},serviceKey);
-        return reply({success:false,refunded:true,status:"failed",error:String(p.message||"The provider rejected the request. Your wallet charge was reversed.")},422,origin);
+        return reply({success:false,refunded:true,status:"failed",error:String(p.message||p.data?.message||"Arewa Smart rejected the request. Your wallet charge was reversed.")},422,origin);
       }
       console.error("Arewa Smart provider response not confirmed",{
         request_id:requestId,service_type:config.kind,endpoint:config.endpoint,
@@ -919,14 +923,6 @@ Deno.serve(async(req:Request)=>{
         payload_keys:p&&typeof p==="object"?Object.keys(p):[],
         data_keys:p?.data&&typeof p.data==="object"?Object.keys(p.data):[]
       });
-      if(config.slip && p && failed(p) && upstream.response.status < 500 && ![408,409,425,429].includes(upstream.response.status)) {
-        await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p?.code||"provider_slip_rejected")},serviceKey);
-        return reply({success:false,refunded:true,status:"failed",error:String(p?.message||"Arewa Smart could not generate the slip. Your wallet charge was reversed.")},422,origin);
-      }
-      if(config.slip && upstream.response.status>=400 && upstream.response.status<500 && ![408,409,425,429].includes(upstream.response.status)) {
-        await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p?.code||"provider_slip_rejected")},serviceKey);
-        return reply({success:false,refunded:true,status:"failed",error:String(p?.message||"Arewa Smart could not generate the slip. Your wallet charge was reversed.")},422,origin);
-      }
       const uncertainSlipReference=String(p?.transaction_ref||p?.reference||p?.data?.reference||reference||"").trim();
       const unresolvedStatus=config.slip
         ? "slip_response_unconfirmed"
@@ -958,6 +954,16 @@ Deno.serve(async(req:Request)=>{
     const d=providerData.data&&typeof providerData.data==="object"
       ? {...providerData,...providerData.data}
       : providerData;
+    const normalizedSubmissionStatus=classifyArewaStatus(p);
+    if(!config.async && normalizedSubmissionStatus.outcome==="pending") {
+      await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+        last_provider_status:"provider_submission_pending",
+        progress_message:"Arewa Smart accepted the request but has not returned a final result. EIS is holding it safely for reconciliation; do not submit again.",
+        updated_at:new Date().toISOString()
+      }).catch(()=>null);
+      await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+      return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart accepted the request but has not returned a final result. EIS is reconciling it; do not submit again."},202,origin);
+    }
     if(config.async && ["pending","processing","queued","in_progress","initiated","submitted","awaiting"].includes(String(d.status||"").toLowerCase())) {
       const trackingService=["nin_ipe","nin_personalisation"].includes(config.kind);
       const providerRef=trackingService?String(value):String(d.reference||d.trx_ref||p.transaction_ref||"");
