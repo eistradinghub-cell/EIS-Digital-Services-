@@ -504,9 +504,9 @@ Deno.serve(async (request: Request) => {
       // Arewa responds with HTTP 200. Refund the EIS customer reservation rather
       // than leaving the request charged/unknown with no matching record.
       const definitiveFailure = isNoMatchingVerificationRecord(providerPayload) ||
-        (providerResponse.status >= 400 &&
+        (providerFailed(providerPayload) &&
           providerResponse.status < 500 &&
-          providerFailed(providerPayload));
+          ![408, 409, 425, 429].includes(providerResponse.status));
       if (!definitiveFailure) {
         await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
         return json({
