@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const migration = read("supabase/migrations/20261230093022_link_duplicate_verification_request_status.sql");
 const repeatRecovery = read("supabase/migrations/20261230151240_allow_repeat_after_confirmed_success.sql");
-const unlimitedRepeat = read("supabase/migrations/20261230162000_allow_repeat_verification_requests.sql");
+const unlimitedRepeat = read("supabase/migrations/20261230153105_allow_repeat_verification_requests.sql");
 const extended = read("supabase/functions/arewasmart-identity-services/index.ts");
 const edge = extended;
 const legacy = read("supabase/functions/arewasmart-verification/index.ts");
