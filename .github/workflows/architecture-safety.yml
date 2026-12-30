@@ -45,6 +45,9 @@ jobs:
       - name: Test isolated Paystack payment lifecycle boundary
         run: node --experimental-default-type=module --test js/features/payments/paystack-lifecycle.test.js
 
+      - name: Test Paystack initialization recovery classification
+        run: node --experimental-default-type=module --test functions/api/paystack/initialize-outcome.test.js
+
       - name: Test Paystack webhook signature verification
         run: node --experimental-default-type=module --test functions/api/paystack/webhook-signature.test.js
 
