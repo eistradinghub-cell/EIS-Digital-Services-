@@ -5,6 +5,7 @@ import { AREWASMART_VERIFICATION_SERVICES, type BasicVerificationServiceDefiniti
 import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
 import { resolveBasicVerificationProviderRoute } from "../_shared/verification-provider-registry.ts";
 import { resolveVerificationServiceModule } from "../_shared/verification-service-modules.ts";
+import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ALLOWED_ORIGINS = new Set([
@@ -51,12 +52,12 @@ function isNoMatchingVerificationRecord(payload: any): boolean {
 
 function providerSucceeded(payload: any) {
   return !isNoMatchingVerificationRecord(payload) &&
-    (payload?.status === "success" || payload?.status === true);
+    classifyArewaStatus(payload).outcome === "success";
 }
 
 function providerFailed(payload: any) {
   return isNoMatchingVerificationRecord(payload) ||
-    payload?.status === "failed" || payload?.status === "error" || payload?.status === false;
+    classifyArewaStatus(payload).outcome === "failed";
 }
 
 async function hmacSha256(secret: string, value: string) {
@@ -503,9 +504,9 @@ Deno.serve(async (request: Request) => {
       // Arewa responds with HTTP 200. Refund the EIS customer reservation rather
       // than leaving the request charged/unknown with no matching record.
       const definitiveFailure = isNoMatchingVerificationRecord(providerPayload) ||
-        (providerResponse.status >= 400 &&
+        (providerFailed(providerPayload) &&
           providerResponse.status < 500 &&
-          providerFailed(providerPayload));
+          ![408, 409, 425, 429].includes(providerResponse.status));
       if (!definitiveFailure) {
         await rpc("wallet_mark_verification_unknown", { p_request_id: requestId }, serviceRoleKey).catch(() => null);
         return json({
