@@ -48,6 +48,9 @@ jobs:
       - name: Test Paystack initialization recovery classification
         run: node --experimental-default-type=module --test functions/api/paystack/initialize-outcome.test.js
 
+      - name: Test persistent Paystack checkout recovery
+        run: node --experimental-default-type=module --test functions/api/paystack/checkout-session-contract.test.js
+
       - name: Test Paystack webhook signature verification
         run: node --experimental-default-type=module --test functions/api/paystack/webhook-signature.test.js
 

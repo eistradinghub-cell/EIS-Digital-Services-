@@ -8,6 +8,59 @@
 
 export const PAYSTACK_REFERENCE_PATTERN = /^EIS[-_][a-f0-9]{32}$/i;
 
+export function isTrustedPaystackCheckoutUrl(value) {
+    if (typeof value !== "string" || value.length > 2048) return false;
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" &&
+            url.hostname === "checkout.paystack.com" &&
+            !url.username && !url.password;
+    } catch {
+        return false;
+    }
+}
+
+export async function resumePaystackCheckout({
+    fetchImpl = fetch,
+    endpoint,
+    accessToken,
+    reference
+}) {
+    if (typeof reference !== "string" || !PAYSTACK_REFERENCE_PATTERN.test(reference)) {
+        throw new Error("Invalid payment reference.");
+    }
+    if (typeof fetchImpl !== "function" || !endpoint || !accessToken) {
+        throw new TypeError("Checkout recovery requires fetch, endpoint, and access token.");
+    }
+
+    const response = await fetchImpl(endpoint, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({ reference })
+    });
+    let result;
+    try { result = await response.json(); }
+    catch { throw new Error("The checkout recovery service returned an unreadable response."); }
+
+    if (!response.ok || (!result.success && result.checkout_available !== false)) {
+        const error = new Error(result.error || "Unable to resume checkout.");
+        error.httpStatus = response.status;
+        throw error;
+    }
+    if (result.reference !== reference) {
+        throw new Error("Checkout recovery response does not match the payment reference.");
+    }
+    if (result.paid === true || result.used === true) return result;
+    if (result.checkout_available === false) return result;
+    if (!isTrustedPaystackCheckoutUrl(result.authorization_url)) {
+        throw new Error("The saved checkout address is invalid.");
+    }
+    return result;
+}
+
 /**
  * Only pending EIS payment records can be recovered from payment history.
  * The server remains responsible for ownership and Paystack verification.

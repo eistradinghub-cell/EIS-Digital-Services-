@@ -2,7 +2,7 @@ import { supabase } from "./supabase.js";
 import { initializeCustomerPinLock } from "./customer-pin-lock.js?v=17";
 import { renderGenericServiceForm as renderCustomerApplicationForm } from "./features/customer-applications/generic-form-renderer.js?v=1";
 import { collectGenericServiceFormData, submitCustomerApplication as submitCustomerApplicationRpc } from "./features/customer-applications/submission-boundary.js?v=1";
-import { findServiceForPayment, initializePaystackPayment, isPaymentRecoverable, verifyPaystackPayment } from "./features/payments/paystack-lifecycle.js?v=3";
+import { findServiceForPayment, initializePaystackPayment, isPaymentRecoverable, resumePaystackCheckout, verifyPaystackPayment } from "./features/payments/paystack-lifecycle.js?v=4";
 
 /* =========================================
    EIS DIGITAL SERVICES
@@ -2042,6 +2042,38 @@ function updateApplicationOverview(applications) {
    LOAD PAYMENT HISTORY
 ========================================= */
 
+async function resumePendingCheckout(reference, button) {
+    try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error || !session?.access_token) throw new Error("Your session has expired. Please sign in again.");
+        const result = await resumePaystackCheckout({
+            endpoint: "/api/paystack/resume-checkout",
+            accessToken: session.access_token,
+            reference
+        });
+        if (result.paid === true) {
+            await restoreVerifiedPayment(reference);
+            return;
+        }
+        if (result.used === true) {
+            showMessage("This payment has already been used for an application.", "info");
+            return;
+        }
+        if (result.checkout_available === false) {
+            showMessage(result.error || "The original checkout link is not available. Check payment status before trying another payment.", "err");
+            return;
+        }
+        window.location.assign(result.authorization_url);
+    } catch (error) {
+        console.error("Checkout resume failed:", error);
+        showMessage(error.message || "Unable to resume checkout. Please try again.", "err");
+        if (button) {
+            button.disabled = false;
+            button.textContent = "Continue checkout";
+        }
+    }
+}
+
 async function loadPaymentHistory() {
     const container = $("payments-list");
     if (!currentUser || !container) return;
@@ -2114,6 +2146,17 @@ async function loadPaymentHistory() {
                 receiptButton.addEventListener("click", () => downloadPaymentReceipt(payment));
                 receipt.appendChild(receiptButton);
             } else if (isPaymentRecoverable(payment)) {
+                const resumeButton = document.createElement("button");
+                resumeButton.type = "button";
+                resumeButton.className = "payment-receipt-button";
+                resumeButton.textContent = "Continue checkout";
+                resumeButton.setAttribute("aria-label", "Continue payment checkout for " + (payment.reference || ""));
+                resumeButton.addEventListener("click", async () => {
+                    resumeButton.disabled = true;
+                    resumeButton.textContent = "Opening...";
+                    await resumePendingCheckout(payment.reference, resumeButton);
+                });
+
                 const recoverButton = document.createElement("button");
                 recoverButton.type = "button";
                 recoverButton.className = "payment-receipt-button";
@@ -2130,7 +2173,7 @@ async function loadPaymentHistory() {
                         recoverButton.textContent = "Check payment";
                     }
                 });
-                receipt.appendChild(recoverButton);
+                receipt.append(resumeButton, recoverButton);
             } else {
                 const unavailable = document.createElement("span");
                 unavailable.className = "receipt-unavailable";
