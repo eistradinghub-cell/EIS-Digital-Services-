@@ -610,7 +610,7 @@ Deno.serve(async(req:Request)=>{
     const requestId=String(reservation?.request_id||""); if(!requestId)return reply({error:"Wallet reservation could not be confirmed."},500,origin);
     if(reservation.existing) {
       if(reservation.status==="failed")return reply({success:false,refunded:true,status:"failed",message:"This request previously failed and its wallet charge was reversed. Start a new request to try again."},200,origin);
-      return reply({success:true,verified:reservation.status==="succeeded",pending:reservation.status!=="succeeded",existing:true,status:reservation.status,charged_amount:Number(reservation.charged_amount),wallet_charged:reservation.wallet_charged!==false},200,origin);
+      return reply({success:true,verified:reservation.status==="succeeded",pending:reservation.status!=="succeeded",existing:true,status:reservation.status,request_id:requestId,idempotency_key:String(reservation.idempotency_key||idem),charged_amount:Number(reservation.charged_amount),wallet_charged:reservation.wallet_charged!==false},200,origin);
     }
     // For tracking-ID based asynchronous services, persist the customer's tracking ID
     // before contacting Arewa Smart. This means a timeout cannot leave an accepted job
