@@ -15,6 +15,12 @@ export interface IdentityServiceDefinition {
   slip?: boolean;
 }
 
+/** Shared identity-verification prerequisite routes used by all NIN/BVN slip variants. */
+export const AREWASMART_SLIP_PREREQUISITES = Object.freeze({
+  nin: Object.freeze({ code: "V606", endpoint: "/nin/v2", input: "nin" }),
+  bvn: Object.freeze({ code: "V600", endpoint: "/bvn/v2", input: "bvn" })
+});
+
 export interface BasicVerificationServiceDefinition {
   catalogId: string | null;
   type: "nin" | "bvn";
