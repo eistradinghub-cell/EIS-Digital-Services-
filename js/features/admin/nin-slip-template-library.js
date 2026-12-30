@@ -122,7 +122,7 @@ async function validateFile(file) {
   const valid = file.type === "application/pdf" ? ascii(37,80,68,70,45) :
     file.type === "image/png" ? ascii(137,80,78,71,13,10,26,10) :
     file.type === "image/jpeg" ? ascii(255,216,255) :
-    file.type === "image/webp" ? ascii(82,73,70,70) && ascii(87,69,66,80,bytes[8],bytes[9],bytes[10],bytes[11]) : false;
+    file.type === "image/webp" ? ascii(82,73,70,70) && bytes[8] === 87 && bytes[9] === 69 && bytes[10] === 66 && bytes[11] === 80 : false;
   if (!valid) throw new Error("The file contents do not match the selected file type.");
 }
 async function uploadTemplate(code, file) {
