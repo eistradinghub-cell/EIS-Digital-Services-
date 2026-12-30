@@ -968,7 +968,19 @@ Deno.serve(async(req:Request)=>{
     const resultData=isEisGeneratedNinSlip
       ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,eis_reference:"EIS-"+requestId,request_id:requestId,transaction_ref:ref||reference}
       : config.kind==="nin_retrieval"
-        ? {...d,eis_generated_slip:true,slip_code:"NIN-VERIFICATION",slip_name:"NIN Retrieval Verification Result",identity_data:d,nin:String(d.nin||d.NIN||""),request_id:requestId,transaction_ref:ref||reference}
+        ? {
+          // NIN Retrieval must deliver the original Arewa Smart PDF, not an
+          // EIS-rendered information sheet. Merge the full provider envelope
+          // with its identity payload so extractProviderPdf can find either
+          // an inline PDF or an approved provider download URL.
+          ...p,
+          ...d,
+          identity_data:d,
+          nin:String(d.nin||d.NIN||""),
+          request_id:requestId,
+          transaction_ref:ref||reference,
+          filename:String(p.filename||d.filename||"ArewaSmart-NIN-Retrieval.pdf")
+        }
         : config.slip?{
           // Keep the original identity-verification payload when the slip
           // response contains only PDF metadata. saveResultFiles writes one
@@ -990,11 +1002,16 @@ Deno.serve(async(req:Request)=>{
         }:d;
     let stored:any;
     try {
-      if(isEisGeneratedNinSlip || config.kind==="nin_retrieval") {
-        resultData.filename=config.kind==="nin_retrieval"?"EIS-NIN-Verification-Result.pdf":"EIS-"+config.code+"-NIN-verification-slip.pdf";
+      if(isEisGeneratedNinSlip) {
+        resultData.filename="EIS-"+config.code+"-NIN-verification-slip.pdf";
         resultData.pdf_base64=generateEisNinSlipPdf(resultData);
       }
       stored=await saveResultFiles(user.id,requestId,resultData,token,serviceKey,config.kind);
+      // Retrieval is only complete when the original provider PDF has been
+      // securely stored as the customer-facing result document.
+      if(config.kind==="nin_retrieval"&&!stored.pdfPath) {
+        throw new Error("The original Arewa Smart NIN Retrieval PDF was not returned.");
+      }
       if(stored.pdfPath){resultData.result_storage_path=stored.pdfPath;resultData.result_filename=stored.filename;resultData.result_mime_type="application/pdf";}
       const safeResult=stripProviderPdfTransport(resultData,providerPdf.remote);
       for(const key of Object.keys(resultData)) delete resultData[key];
