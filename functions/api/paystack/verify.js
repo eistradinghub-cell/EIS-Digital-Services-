@@ -184,6 +184,45 @@ export async function onRequestPost({ request, env }) {
     const updatedPayments = await updateResponse.json();
 
     if (!updatedPayments.length) {
+      // The Paystack webhook may have confirmed this same transaction while
+      // this request was verifying it. Re-read the owner's payment before
+      // returning a conflict so a valid payment is not stranded in the UI.
+      const latestPaymentResponse = await fetch(
+        `${SUPABASE_URL}/rest/v1/payments?reference=eq.${encodeURIComponent(reference)}&user_id=eq.${encodeURIComponent(user.id)}&select=status`,
+        {
+          headers: {
+            apikey: serviceRoleKey,
+            Authorization: `Bearer ${serviceRoleKey}`
+          }
+        }
+      );
+
+      if (!latestPaymentResponse.ok) {
+        return json({ error: "Could not confirm the latest payment status." }, 500);
+      }
+
+      const latestPayments = await latestPaymentResponse.json();
+      const latestStatus = String(latestPayments[0]?.status || "").trim().toLowerCase();
+
+      if (latestStatus === "successful") {
+        return json({
+          success: true,
+          verified: true,
+          reference,
+          service_id: payment.service_id,
+          service_name: payment.service_name,
+          amount: Number(payment.amount)
+        });
+      }
+
+      if (latestStatus === "used") {
+        return json({ error: "This payment has already been used." }, 409);
+      }
+
+      if (latestStatus === "failed") {
+        return json({ error: "This payment was unsuccessful." }, 400);
+      }
+
       return json({
         error: "Payment status changed. Please verify again."
       }, 409);

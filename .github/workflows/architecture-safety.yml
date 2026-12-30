@@ -51,6 +51,9 @@ jobs:
       - name: Test Paystack webhook handler reliability
         run: node --experimental-default-type=module --test functions/api/paystack/webhook-handler.test.js
 
+      - name: Test Paystack payment verification race recovery
+        run: node --experimental-default-type=module --test functions/api/paystack/verify.test.js
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
