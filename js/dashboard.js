@@ -1314,17 +1314,27 @@ async function initializePayment() {
         console.error("Payment initialization error:", error);
 
         const checkoutError = $("eis-checkout-error");
+        const paymentNeedsRecovery = error.paymentPending === true && typeof error.reference === "string";
+        const message = paymentNeedsRecovery
+            ? "We could not confirm whether checkout was created. Your payment request is saved. Do not start another payment yet. Open Payment History and select Check payment. Reference: " + error.reference
+            : (error.message || "We could not start the payment. Check your connection and try again.");
+        if (paymentNeedsRecovery) savePaymentReference(error.reference);
         if (checkoutError) {
-            checkoutError.textContent = error.message || "We could not start the payment. Check your connection and try again.";
+            checkoutError.textContent = message;
             checkoutError.hidden = false;
         } else {
-            showMessage(error.message || "We could not start the payment. Check your connection and try again.", "err");
+            showMessage(message, "err");
         }
 
         if (button) {
-            button.disabled = false;
             button.removeAttribute("aria-busy");
-            if (button.id === "btn-pay" || button.id === "eis-checkout-continue") button.textContent = "Try again";
+            if (paymentNeedsRecovery) {
+                button.disabled = true;
+                if (button.id === "btn-pay" || button.id === "eis-checkout-continue") button.textContent = "Payment check required";
+            } else {
+                button.disabled = false;
+                if (button.id === "btn-pay" || button.id === "eis-checkout-continue") button.textContent = "Try again";
+            }
         }
 
     } finally {
