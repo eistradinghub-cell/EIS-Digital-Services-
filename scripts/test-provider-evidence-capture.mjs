@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read=(p)=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
-const migration=read("supabase/migrations/20261230220000_admin_provider_evidence_capture.sql");
+const migration=read("supabase/migrations/20261230094014_admin_provider_evidence_capture.sql");
 const ui=read("js/features/admin/verification-reconciliation.js");
 const html=read("admin.html");
 assert.match(migration,/create table if not exists public\.verification_provider_evidence/);
