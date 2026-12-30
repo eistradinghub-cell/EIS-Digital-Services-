@@ -390,7 +390,8 @@ Deno.serve(async(req:Request)=>{
           if(!prerequisite) throw new Error("SLIP_PREREQUISITE_NOT_CONFIGURED");
           prerequisiteCost=await getProviderPrice(prerequisite,token,providerRoute.providerId);
         }
-        const providerCost=await getProviderPrice(config,token,providerRoute.providerId);
+        const localNinSlip=config.kind==="nin_slip"&&["S701","S702","S703"].includes(String(config.code||"").toUpperCase());
+        const providerCost=localNinSlip?0:await getProviderPrice(config,token,providerRoute.providerId);
         const retail=Number(service.price);
         const estimatedCost=providerCost+prerequisiteCost;
         if(!Number.isFinite(retail)||retail<=0||estimatedCost>retail) {
@@ -460,10 +461,9 @@ Deno.serve(async(req:Request)=>{
         const code=String(config.code??"").trim().toUpperCase();
         let providerCost:number|null=null;
         if(["S701","S702","S703"].includes(code)) {
-          // These slips submit NIN V2 verification before requesting the PDF.
-          // Availability must use the same V606 prerequisite as submission.
-          const verification=priceFor("V606"),slip=slipPriceFor(code);
-          providerCost=verification===null||slip===null?null:verification+slip;
+          // EIS generates these information PDFs after the paid V606 identity check;
+          // no Arewa Smart slip-download code or charge is required.
+          providerCost=priceFor("V606");
         } else if(code==="S704") {
           const verification=priceFor("V606"),slip=slipPriceFor(code);
           providerCost=verification===null||slip===null?null:verification+slip;
@@ -474,7 +474,7 @@ Deno.serve(async(req:Request)=>{
         const retail=retailPrices.get(name);
         const serviceEnabled=enabledServiceIds.has(config.catalogId);
         const providerListed=["S701","S702","S703"].includes(code)
-          ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
+          ? activePriceCodes.has("V606")
           : code==="S704" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
           : config.kind==="bvn_slip" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has(AREWASMART_SLIP_PREREQUISITES.bvn.code)
           : activePriceCodes.has(code);
@@ -554,7 +554,7 @@ Deno.serve(async(req:Request)=>{
         const savedData=await loadStoredResult(String(row.result_data_path),serviceKey);
         if(savedData?.eis_generated_slip===true) {
           try {
-            const providerCost=await getProviderPrice({code:"610"},token,providerRoute!.providerId);
+            const providerCost=await getProviderPrice(AREWASMART_SLIP_PREREQUISITES.nin,token,providerRoute!.providerId);
     const settled=await rpc("wallet_complete_arewasmart_verification",{
               p_request_id:row.id,
               p_provider_reference:String(row.provider_reference),
@@ -630,7 +630,7 @@ Deno.serve(async(req:Request)=>{
     const isTin=config.kind==="tin" || config.kind==="tin_corporate";
     const value=isCac?rawValue.toUpperCase().replace(/[\s-]/g,""):rawValue;
     const isVnin=config.code==="S704";
-    const isEisGeneratedNinSlip=false; // NIN slip products continue to use the provider-issued PDF.
+    const isEisGeneratedNinSlip=config.kind==="nin_slip" && ["S701","S702","S703"].includes(String(config.code||"").toUpperCase()); // EIS creates its own clearly labelled information PDF for S701-S703; S704 remains provider-backed until its template is configured.
     // Arewa's documented /nin/phone/v2 retrieval response contains identity data,
     // not a PDF. EIS creates a clearly labelled information-copy PDF from that
     // verified response rather than leaving a successful lookup unresolved.
@@ -646,7 +646,12 @@ Deno.serve(async(req:Request)=>{
       catch { return reply({error:"Arewa Smart could not confirm the live identity verification price. No wallet debit was made."},409,origin); }
     }
     let providerCost:number;
-    try{providerCost=await getProviderPrice(config,token,providerRoute!.providerId);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin); }
+    if(isEisGeneratedNinSlip) {
+      // No paid Arewa Smart slip-download request is made for S701-S703.
+      providerCost=0;
+    } else {
+      try{providerCost=await getProviderPrice(config,token,providerRoute!.providerId);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin); }
+    }
     const totalEstimatedCost=providerCost+verificationCost;
     if(totalEstimatedCost>retail) return reply({error:"This service is temporarily unavailable because its EIS price does not cover the current provider charges. No wallet debit was made."},409,origin);
     const reqHash=await hmac(token,user.id+"|"+serviceId+"|"+config.kind+"|"+value+"|"+reference);
