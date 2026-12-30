@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const migration = read("supabase/migrations/20261230093022_link_duplicate_verification_request_status.sql");
 const repeatRecovery = read("supabase/migrations/20261230151240_allow_repeat_after_confirmed_success.sql");
+const unlimitedRepeat = read("supabase/migrations/20261230162000_allow_repeat_verification_requests.sql");
 const extended = read("supabase/functions/arewasmart-identity-services/index.ts");
 const edge = extended;
 const legacy = read("supabase/functions/arewasmart-verification/index.ts");
@@ -22,14 +23,12 @@ assert.match(page, /adoptExistingRequestKey\(result\);/,
   "Pending or duplicate responses must switch polling to the original request key.");
 assert.match(page, /invoke\("status", \{\}, activeIdempotencyKey\)/,
   "Status polling must use the adopted original request key.");
-assert.match(page, /function isTerminalVerificationRequest\(result\)/,
-  "A previous request must be classified before reusing its idempotency key.");
-assert.match(page, /status === "succeeded"/,
-  "A confirmed successful request must allow a fresh request key for the same identity.");
-assert.match(page, /status === "failed"/,
-  "A definitively failed request must allow a fresh request key.");
-assert.match(page, /if \(isTerminalVerificationRequest\(previous\)\)/,
-  "The browser must rotate its key after any terminal request.");
+assert.match(page, /activeIdempotencyKey = crypto\.randomUUID\(\);/,
+  "Every deliberate submission must receive a fresh idempotency key, including after an unresolved response.");
+assert.match(page, /requests\[fingerprint\] = activeIdempotencyKey;/,
+  "The latest deliberate request key must be persisted for status recovery.");
+assert.doesNotMatch(page, /The previous request status could not be confirmed/,
+  "An earlier uncertain request must not permanently block a new deliberate submission.");
 assert.doesNotMatch(page, /This slip request needs EIS review/,
   "Manual reconciliation copy must not incorrectly label NIN Retrieval as a slip.");
 assert.match(edge, /previous NIN Retrieval request received an uncertain provider response/,
@@ -42,11 +41,17 @@ assert.match(extended, /rpc\("wallet_reserve_verification"/,
 assert.match(legacy, /rpc\("wallet_reserve_verification"/,
   "The legacy Arewa Smart handler must use the same duplicate-safe wallet reservation.");
 assert.match(repeatRecovery, /candidate\.status in \('processing','unknown'\)/,
-  "Active processing and uncertain requests must continue to block duplicate paid submissions.");
-assert.match(repeatRecovery, /not exists \([\s\S]*wallet_verification_request_events[\s\S]*evidence\.old_status='succeeded'[\s\S]*evidence\.new_status='unknown'/,
-  "Historical requests with an audited prior success must no longer block a fresh request.");
-assert.match(repeatRecovery, /evidence\.request_id=candidate\.id/,
-  "The historical-success exception must be scoped to the exact unresolved request.");
+  "The prior migration documents the old unresolved-request lock.");
+assert.match(unlimitedRepeat, /Only the exact idempotency key above is deduplicated/,
+  "The new reservation contract must preserve exact idempotency-key safety.");
+assert.doesNotMatch(unlimitedRepeat, /duplicate_blocked|candidate\.status in \('processing','unknown'\)/,
+  "No previous request with the same NIN/BVN fingerprint may block a fresh explicit submission.");
+assert.match(unlimitedRepeat, /where user_id=p_user_id and idempotency_key=p_idempotency_key/,
+  "The same HTTP request key must still return its original reservation and avoid double debit.");
+assert.match(unlimitedRepeat, /from public\.wallet_accounts where user_id=p_user_id for update/,
+  "Concurrent customer submissions must remain serialized by the wallet row lock.");
+assert.match(page, /it will be charged separately, and the earlier request may still complete/,
+  "The UI must explain the cost and uncertainty when a customer chooses to submit again.");
 
 
 assert.match(extended, /nestedOutcome===\"failed\"\) return false/ ,
