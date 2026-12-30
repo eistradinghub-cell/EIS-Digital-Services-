@@ -1504,7 +1504,7 @@ $("verification-form").addEventListener("submit", async event => {
         /(?:NIN|BVN).*Slip|Slip/i.test(String(selectedService?.name || ""));
       verificationNeedsManualReview = result.reconciliation_required === true || slipNeedsReview;
       message(verificationNeedsManualReview
-        ? (result.message || "This slip request needs EIS review. It is safely held; please contact EIS Support and quote your EIS reference. Do not submit it again.")
+        ? (result.message || "This request needs EIS review. It is safely held; please contact EIS Support and quote your EIS reference. Do not submit it again.")
         : (result.message || "Your request is being processed. This page will update automatically when the result is ready. Do not submit it again."), "info");
       $("check-status-button").hidden = verificationNeedsManualReview;
       if (verificationNeedsManualReview) stopVerificationStatusPolling();
