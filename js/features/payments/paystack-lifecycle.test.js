@@ -23,6 +23,7 @@ test("initializes payment with the existing authenticated API contract", async (
         endpoint: "/api/paystack/initialize",
         accessToken: "session-token",
         serviceId: "service-id",
+        requestId: "0123456789abcdef0123456789abcdef",
         fetchImpl: async (...args) => { calls.push(args); return response(expected); }
     });
     assert.deepEqual(calls, [[
@@ -33,7 +34,7 @@ test("initializes payment with the existing authenticated API contract", async (
                 "Content-Type": "application/json",
                 Authorization: "Bearer session-token"
             },
-            body: JSON.stringify({ service_id: "service-id" })
+            body: JSON.stringify({ service_id: "service-id", request_id: "0123456789abcdef0123456789abcdef" })
         }
     ]]);
     assert.equal(result, expected);
@@ -209,4 +210,43 @@ test("only pending payments with a valid EIS reference can be recovered", () => 
     assert.equal(isPaymentRecoverable({ status: "used", reference }), false);
     assert.equal(isPaymentRecoverable({ status: "failed", reference }), false);
     assert.equal(isPaymentRecoverable({ status: "pending", reference: "invalid" }), false);
+});
+
+test("preserves the deterministic payment reference when the browser loses the initialization response", async () => {
+    await assert.rejects(
+        initializePaystackPayment({
+            endpoint: "/api/paystack/initialize",
+            accessToken: "token",
+            serviceId: "service-id",
+            requestId: "0123456789abcdef0123456789abcdef",
+            fetchImpl: async () => { throw new TypeError("Network connection lost"); }
+        }),
+        error => {
+            assert.equal(error.paymentPending, true);
+            assert.equal(error.reference, "EIS-0123456789abcdef0123456789abcdef");
+            return true;
+        }
+    );
+});
+
+test("preserves the payment reference returned by an ambiguous server response", async () => {
+    await assert.rejects(
+        initializePaystackPayment({
+            endpoint: "/api/paystack/initialize",
+            accessToken: "token",
+            serviceId: "service-id",
+            requestId: "0123456789abcdef0123456789abcdef",
+            fetchImpl: async () => response({
+                success: false,
+                pending: true,
+                reference: "EIS-0123456789abcdef0123456789abcdef",
+                error: "Check Payment History."
+            })
+        }),
+        error => {
+            assert.equal(error.paymentPending, true);
+            assert.equal(error.reference, "EIS-0123456789abcdef0123456789abcdef");
+            return true;
+        }
+    );
 });
