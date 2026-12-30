@@ -1299,7 +1299,7 @@ async function invoke(action, body, key) {
     // A definitive provider rejection is returned with HTTP 422 only after
     // the wallet refund has been committed. Preserve that structured outcome
     // so the customer sees the refund confirmation and a useful next step.
-    if (detail && (detail.refunded === true || detail.status === "failed")) return detail;
+    if (detail?.refunded === true) return detail;
     throw new Error(customerSafeText(detail?.error || detail?.message || error.message || "Verification request failed."));
   }
   if (!data) throw new Error("The verification service returned an empty response.");
