@@ -1,7 +1,7 @@
 import { resolveVerificationProviderCredentials } from "../_shared/verification-provider-config.ts";
 import { executeVerificationWalletRpc } from "../_shared/verification-wallet-rpc.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { AREWASMART_IDENTITY_SERVICES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
+import { AREWASMART_IDENTITY_SERVICES, AREWASMART_SLIP_PREREQUISITES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
 import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
 import { resolveIdentityProviderRoute } from "../_shared/verification-provider-registry.ts";
 import { resolveVerificationServiceModule } from "../_shared/verification-service-modules.ts";
@@ -422,20 +422,20 @@ Deno.serve(async(req:Request)=>{
           const verification=priceFor("V606"),slip=slipPriceFor(code);
           providerCost=verification===null||slip===null?null:verification+slip;
         } else if(config.kind==="bvn_slip") {
-          const verification=priceFor("600"),slip=slipPriceFor(code);
+          const verification=priceFor(AREWASMART_SLIP_PREREQUISITES.bvn.code),slip=slipPriceFor(code);
           providerCost=verification===null||slip===null?null:verification+slip;
         } else providerCost=priceFor(code);
         const retail=retailPrices.get(name);
         const providerListed=["S701","S702","S703"].includes(code)
           ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
           : code==="S704" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
-          : config.kind==="bvn_slip" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("600")
+          : config.kind==="bvn_slip" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has(AREWASMART_SLIP_PREREQUISITES.bvn.code)
           : activePriceCodes.has(code);
         const priceCovered=providerCost!==null&&typeof retail==="number"&&Number.isFinite(retail)&&retail>=providerCost;
         availability[name]=providerListed&&priceCovered;
         if(!providerListed) {
           if(config.slip&&!slipsAvailable) availabilityReasons[name]="Arewa Smart slip catalog is temporarily unavailable";
-          else if(config.kind==="bvn_slip"&&!activePriceCodes.has("600")) availabilityReasons[name]="Temporarily unavailable";
+          else if(config.kind==="bvn_slip"&&!activePriceCodes.has(AREWASMART_SLIP_PREREQUISITES.bvn.code)) availabilityReasons[name]="Temporarily unavailable";
           else if(code==="S704"&&!activePriceCodes.has("V606")) availabilityReasons[name]="Arewa Smart NIN V2 verification prerequisite (code V606) is missing from the live price catalog";
           else if(["S701","S702","S703"].includes(code)&&!activePriceCodes.has("V606")) availabilityReasons[name]="Arewa Smart NIN V2 verification prerequisite (code V606) is missing from the live price catalog";
           else if(config.slip&&!activeSlipCodes.has(code)) availabilityReasons[name]="This slip code is not active in the Arewa Smart slip catalog";
@@ -585,8 +585,8 @@ Deno.serve(async(req:Request)=>{
     let verificationCost=0;
     if(config.slip && ["nin_slip","bvn_slip"].includes(config.kind)) {
       const verificationConfig=config.kind==="nin_slip"
-        ? {code:"V606",endpoint:"/nin/v2",input:"nin"}
-        : {code:"600",endpoint:"/bvn/verify",input:"bvn"};
+        ? AREWASMART_SLIP_PREREQUISITES.nin
+        : AREWASMART_SLIP_PREREQUISITES.bvn;
       try { verificationCost=await getProviderPrice(verificationConfig,token,providerRoute!.providerId); }
       catch { return reply({error:"Arewa Smart could not confirm the live identity verification price. No wallet debit was made."},409,origin); }
     }
@@ -682,28 +682,26 @@ Deno.serve(async(req:Request)=>{
     let verificationPayload:any=null;
     if(config.slip && ["nin_slip","bvn_slip"].includes(config.kind)) {
       const isNinIdentitySlip=config.kind==="nin_slip";
-      const verifyPath=isNinIdentitySlip?"/nin/v2":"/bvn/verify";
+      const verifyPath=verificationConfig.endpoint;
       const identityField=isNinIdentitySlip?"nin":"bvn";
       const identityLabel=isNinIdentitySlip?"NIN":"BVN";
       let verified:any;
       const verificationBody:any={[identityField]:value};
-      // Arewa Smart documents only the identity number for V1 /nin/verify and /bvn/verify.
-      // Sending the optional merchant ref to these V1 endpoints can trigger provider-side
-      // errors after a wallet debit. Keep the ref only for the documented NIN V2 endpoint.
-      const verificationMerchantRef=isNinIdentitySlip?"EIS-"+requestId+"-VERIFY":"";
-      if(isNinIdentitySlip) verificationBody.ref=verificationMerchantRef;
-      if(isNinIdentitySlip) {
-        const savedReference=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
-          provider_name:"Arewa Smart",
-          provider_reference:verificationMerchantRef,
-          last_provider_status:"nin_v2_verification_submitting",
-          progress_message:"EIS is submitting your NIN to Arewa Smart V2 with a unique reconciliation reference.",
-          updated_at:new Date().toISOString()
-        }).catch(()=>null);
-        if(!savedReference?.ok) {
-          await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"nin_v2_reference_not_saved"},serviceKey).catch(()=>null);
-          return reply({success:false,refunded:true,status:"failed",error:"EIS could not safely save the NIN provider reference. Your EIS wallet charge was reversed; contact support before retrying."},503,origin);
-        }
+      // Both slip prerequisites use documented V2 endpoints, which accept an EIS
+      // merchant reference. Persist it before the upstream call for safe reconciliation.
+      const verificationMerchantRef="EIS-"+requestId+"-VERIFY";
+      verificationBody.ref=verificationMerchantRef;
+      const savedReference=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+        provider_name:"Arewa Smart",
+        provider_reference:verificationMerchantRef,
+        provider_transaction_ref:verificationMerchantRef,
+        last_provider_status:isNinIdentitySlip?"nin_v2_verification_submitting":"bvn_v2_verification_submitting",
+        progress_message:"EIS is submitting the identity prerequisite to Arewa Smart V2 with a unique reconciliation reference.",
+        updated_at:new Date().toISOString()
+      }).catch(()=>null);
+      if(!savedReference?.ok) {
+        await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"slip_prerequisite_reference_not_saved"},serviceKey).catch(()=>null);
+        return reply({success:false,refunded:true,status:"failed",error:"EIS could not safely save the provider reference. Your EIS wallet charge was reversed; contact support before retrying."},503,origin);
       }
       try { verified=await providerFetch(verifyPath,token,providerRoute!.providerId,"POST",verificationBody); }
       catch { await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null); return reply({success:true,pending:true,status:"unknown",message:identityLabel+" verification response is uncertain. Do not submit again; contact support if the status does not update."},202,origin); }
