@@ -84,3 +84,22 @@
   .admin-page .verification-recon-stat strong { font-size:17px; }
   .admin-page .verification-recon-notice { padding:12px 13px; }
 }
+
+/* Append-only provider evidence capture; no status or wallet controls. */
+.admin-page .verification-evidence-panel{margin:0 0 20px;padding:18px}
+.admin-page .verification-evidence-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px 0}
+.admin-page .verification-evidence-form label{display:flex;flex-direction:column;gap:7px;min-width:0}
+.admin-page .verification-evidence-form label span{color:#34445d;font-size:12px;font-weight:700}
+.admin-page .verification-evidence-form .full-width{grid-column:1/-1}
+.admin-page .verification-evidence-form textarea{min-height:90px;resize:vertical}
+.admin-page .verification-evidence-warning{border:1px solid #e7d8b8;border-radius:10px;background:#fffaf0;color:#79591f;padding:12px 14px;font-size:11px;line-height:1.55}
+.admin-page .verification-evidence-actions{display:flex;justify-content:flex-end;gap:9px}
+.admin-page .verification-evidence-history{border-top:1px solid #e8edf3;padding-top:14px}
+.admin-page .verification-evidence-history h4{margin:0 0 10px;color:#14274e;font-size:13px}
+.admin-page .verification-evidence-record{border:1px solid #e7edf3;border-radius:10px;padding:12px;margin:8px 0}
+.admin-page .verification-evidence-record-top{display:flex;justify-content:space-between;gap:12px;color:#14274e;font-size:11px}
+.admin-page .verification-evidence-record p{margin:7px 0 0;color:#526178;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.admin-page .verification-evidence-record-notes{white-space:pre-wrap}
+.admin-page .verification-evidence-open{padding:7px 9px;white-space:nowrap;font-size:10px}
+.admin-page .verification-evidence-na{color:#94a0b1}
+@media(max-width:600px){.admin-page .verification-evidence-form{grid-template-columns:1fr;gap:12px}.admin-page .verification-evidence-form .full-width{grid-column:auto}.admin-page .verification-evidence-panel{padding:14px}.admin-page .verification-evidence-actions{flex-direction:column-reverse}.admin-page .verification-evidence-actions button{width:100%}}
