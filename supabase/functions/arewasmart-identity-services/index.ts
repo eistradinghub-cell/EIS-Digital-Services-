@@ -482,7 +482,7 @@ Deno.serve(async(req:Request)=>{
         availability[name]=serviceEnabled&&providerListed&&priceCovered;
         if(!serviceEnabled) availabilityReasons[name]="Temporarily unavailable from EIS.";
         else if(!providerListed) {
-          if(config.slip&&!slipsAvailable) availabilityReasons[name]="Arewa Smart slip catalog is temporarily unavailable";
+          if(config.slip&&!["S701","S702","S703"].includes(code)&&!slipsAvailable) availabilityReasons[name]="Arewa Smart slip catalog is temporarily unavailable";
           else if(config.kind==="bvn_slip"&&!activePriceCodes.has(AREWASMART_SLIP_PREREQUISITES.bvn.code)) availabilityReasons[name]="Temporarily unavailable";
           else if(code==="S704"&&!activePriceCodes.has("V606")) availabilityReasons[name]="Arewa Smart NIN V2 verification prerequisite (code V606) is missing from the live price catalog";
           else if(["S701","S702","S703"].includes(code)&&!activePriceCodes.has("V606")) availabilityReasons[name]="Arewa Smart NIN V2 verification prerequisite (code V606) is missing from the live price catalog";
