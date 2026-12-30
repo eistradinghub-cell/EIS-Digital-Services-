@@ -27,6 +27,10 @@ assert.match(page, /status === "failed"/,
   "A definitively failed request must allow a fresh request key.");
 assert.match(page, /if \(isTerminalVerificationRequest\(previous\)\)/,
   "The browser must rotate its key after any terminal request.");
+assert.doesNotMatch(page, /This slip request needs EIS review/,
+  "Manual reconciliation copy must not incorrectly label NIN Retrieval as a slip.");
+assert.match(edge.result.content, /previous NIN Retrieval request received an uncertain provider response/,
+  "An unresolved NIN Retrieval duplicate must explain why it is held.");
 assert.match(migration, /status in \('processing','unknown'\)/,
   "Only unresolved requests should block a new paid submission.");
 
