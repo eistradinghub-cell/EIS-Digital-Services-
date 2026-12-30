@@ -5,6 +5,7 @@ import { AREWASMART_IDENTITY_SERVICES, AREWASMART_VERIFICATION_SERVICES, AREWASM
 import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
 import { resolveIdentityProviderRoute } from "../_shared/verification-provider-registry.ts";
 import { resolveVerificationServiceModule } from "../_shared/verification-service-modules.ts";
+import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 
 const providerDispatcher = createVerificationProviderDispatcher();
@@ -576,14 +577,15 @@ Deno.serve(async(req:Request)=>{
       try { checked=await providerFetch(url,token,providerRoute!.providerId); }
       catch { return reply({success:true,pending:true,status:"unknown",message:"The provider status is temporarily unavailable. Do not submit again."},202,origin); }
       const p=checked.payload; const d=p?.data&&typeof p.data==="object"?p.data:p;
-      if(!checked.response.ok||!success(p)) return reply({success:true,pending:true,status:"unknown",message:"The provider has not confirmed a final result yet. Do not submit again."},202,origin);
-      const state=String(d.status??p.status??"").toLowerCase();
-      if(["pending","processing","queued","in_progress","initiated","submitted","awaiting"].includes(state)) return reply({success:true,pending:true,status:"unknown",message:String(d.comment||p.message||"Your request is still processing.")},202,origin);
-      if(["failed","rejected","error"].includes(state)) {
+      const providerStatus=classifyArewaStatus(p);
+      const state=providerStatus.state;
+      if(providerStatus.outcome==="failed") {
         await rpc("wallet_refund_verification",{p_request_id:row.id,p_failure_code:"arewasmart_async_failed"},serviceKey);
         return reply({success:false,refunded:true,status:"failed",message:String(d.comment||p.message||"The request failed and your wallet charge was reversed.")},200,origin);
       }
-      if(["completed","success","successful","approved","resolved"].includes(state)) {
+      if(!checked.response.ok||providerStatus.outcome==="unknown") return reply({success:true,pending:true,status:"unknown",message:"The provider has not confirmed a final result yet. Do not submit again."},202,origin);
+      if(providerStatus.outcome==="pending" || ["pending","processing","queued","in_progress","initiated","submitted","awaiting"].includes(state)) return reply({success:true,pending:true,status:"unknown",message:String(d.comment||p.message||"Your request is still processing.")},202,origin);
+      if(providerStatus.outcome==="success") {
         let stored:any;
         try { stored=await saveResultFiles(String(row.user_id),String(row.id),d,token,serviceKey,config.kind); }
         catch {
