@@ -4209,7 +4209,8 @@ console.warn("Could not update Admin route:", error);
 target.classList.add("active");
 
 if (sectionName === "applications") markApplicationsAsSeen();
-if (sectionName === "payments") loadPayments();\nif (sectionName === "verification-reconciliation") loadVerificationReconciliation();
+if (sectionName === "payments") loadPayments();
+if (sectionName === "verification-reconciliation") loadVerificationReconciliation();
 if (sectionName === "reports") loadReports();
 if (sectionName === "customers") loadCustomers();
 if (sectionName === "staff-management") loadManagedAdmins();
