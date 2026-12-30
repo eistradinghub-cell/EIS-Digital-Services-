@@ -9,6 +9,7 @@ const extended = read("supabase/functions/arewasmart-identity-services/index.ts"
 const edge = extended;
 const legacy = read("supabase/functions/arewasmart-verification/index.ts");
 const statusHelper = read("supabase/functions/_shared/arewasmart-status.ts");
+const identityRegistry = read("supabase/functions/_shared/identity-service-registry.ts");
 const page = read("verification.html");
 
 assert.equal((migration.match(/'idempotency_key',v_request\.idempotency_key/g) || []).length, 3,
@@ -35,6 +36,11 @@ assert.match(edge, /previous NIN Retrieval request received an uncertain provide
   "An unresolved NIN Retrieval duplicate must explain why it is held.");
 assert.match(migration, /status in \('processing','unknown'\)/,
   "Only unresolved requests should block a new paid submission.");
+
+assert.match(identityRegistry, /"NIN Retrieval": \{[^\n]*code:"V105", endpoint:"\/nin\/phone\/v2", input:"phone_number", providerInput:"number", priceGroup:"verifications"/,
+  "NIN Retrieval must use the active documented V2 phone endpoint and its live V105 price code.");
+assert.match(page, /This does not necessarily mean the number has no NIN record[\s\S]*If the provider has asked you to wait 24 hours/,
+  "NIN phone lookup failures must not falsely claim the identity record is absent.");
 
 assert.match(extended, /rpc\("wallet_reserve_verification"/,
   "The extended Arewa Smart handler must use the shared duplicate-safe wallet reservation.");
