@@ -570,7 +570,7 @@ Deno.serve(async(req:Request)=>{
         }
         return reply({success:true,pending:true,status:"unknown",message:"Your verified NIN slip is saved. EIS is reconciling the final wallet status; check again shortly."},202,origin);
       }
-      if(!config?.async||!config.statusEndpoint||!config.statusQuery||!row.provider_reference) return reply({success:true,pending:true,status:"unknown",message:"Your request is still being processed. Do not submit it again."},202,origin);
+      if(!config?.async||!config.statusEndpoint||!config.statusQuery||!row.provider_reference) return reply({success:true,pending:true,status:"unknown",service_type:row.service_type,reconciliation_required:true,message:"Your request needs EIS review because its final result has not been confirmed. It is safely held; please contact EIS Support and do not submit it again."},202,origin);
       const url=config.statusEndpoint+"?"+config.statusQuery+"="+encodeURIComponent(String(row.provider_reference));
       let checked:any;
       try { checked=await providerFetch(url,token,providerRoute!.providerId); }
@@ -665,7 +665,7 @@ Deno.serve(async(req:Request)=>{
     const requestId=String(reservation?.request_id||""); if(!requestId)return reply({error:"Wallet reservation could not be confirmed."},500,origin);
     if(reservation.existing) {
       if(reservation.status==="failed")return reply({success:false,refunded:true,status:"failed",message:"This request previously failed and its wallet charge was reversed. Start a new request to try again."},200,origin);
-      return reply({success:true,verified:reservation.status==="succeeded",pending:reservation.status!=="succeeded",existing:true,status:reservation.status,request_id:requestId,idempotency_key:String(reservation.idempotency_key||idem),charged_amount:Number(reservation.charged_amount),wallet_charged:reservation.wallet_charged!==false},200,origin);
+      return reply({success:true,verified:reservation.status==="succeeded",pending:reservation.status!=="succeeded",existing:true,status:reservation.status,service_type:config.kind,reconciliation_required:reservation.status==="unknown"&&!config.async,request_id:requestId,idempotency_key:String(reservation.idempotency_key||idem),charged_amount:Number(reservation.charged_amount),wallet_charged:reservation.wallet_charged!==false},200,origin);
     }
     // For tracking-ID based asynchronous services, persist the customer's tracking ID
     // before contacting Arewa Smart. This means a timeout cannot leave an accepted job
@@ -815,7 +815,7 @@ Deno.serve(async(req:Request)=>{
         }
         await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",uncertainPatch).catch(()=>null);
         await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
-        return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart has not confirmed the "+identityLabel+" verification result. EIS is holding the request safely. Do not submit again."},202,origin);
+        return reply({success:true,pending:true,status:"unknown",service_type:config.kind,reconciliation_required:true,request_id:requestId,message:"Your request needs EIS review because its final result has not been confirmed. It is safely held; please contact EIS Support and do not submit it again."},202,origin);
       }
       if(returnedIdentity && !isVnin && returnedIdentity!==value) {
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:identityField+"_identity_mismatch"},serviceKey);
