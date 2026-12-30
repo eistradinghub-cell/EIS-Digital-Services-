@@ -1196,38 +1196,14 @@ async function getRequestKey(service, identityNumber) {
   let saved = {};
   try { saved = JSON.parse(sessionStorage.getItem(storageKey) || "{}"); } catch {}
   const requests = saved && typeof saved.requests === "object" && saved.requests ? saved.requests : {};
-  if (typeof requests[fingerprint] === "string" && requests[fingerprint]) {
-    activeIdempotencyKey = requests[fingerprint];
-    // Reconcile a saved key before reusing it. A terminally failed/refunded
-    // request must receive a fresh key; pending/uncertain requests must keep
-    // their original key to prevent a duplicate wallet debit.
-    try {
-      const previous = await invoke("status", {}, activeIdempotencyKey);
-      // A confirmed success is terminal too: the customer may intentionally
-      // run the same NIN/registered phone again as a new paid transaction.
-      // Only processing/unknown outcomes retain the old key to prevent
-      // duplicate provider submissions and wallet debits.
-      if (isTerminalVerificationRequest(previous)) {
-        activeIdempotencyKey = crypto.randomUUID();
-        requests[fingerprint] = activeIdempotencyKey;
-        sessionStorage.setItem(storageKey, JSON.stringify({ requests }));
-      }
-    } catch (statusError) {
-      // A missing row means the old key never reserved a wallet request.
-      // It is safe to replace it. For every other uncertain status, fail closed.
-      if (String(statusError?.message || "").toLowerCase().includes("could not be found")) {
-        activeIdempotencyKey = crypto.randomUUID();
-        requests[fingerprint] = activeIdempotencyKey;
-        sessionStorage.setItem(storageKey, JSON.stringify({ requests }));
-      } else {
-        throw new Error("The previous request status could not be confirmed. Please check its status before submitting again.");
-      }
-    }
-  } else {
-    activeIdempotencyKey = crypto.randomUUID();
-    requests[fingerprint] = activeIdempotencyKey;
-    sessionStorage.setItem(storageKey, JSON.stringify({ requests }));
-  }
+
+  // Each explicit customer submission is a new paid attempt, even when the
+  // same NIN/BVN was used before or the previous response is still uncertain.
+  // The same key is still retained for retries of this exact request by the
+  // server; the next deliberate form submission receives a fresh UUID.
+  activeIdempotencyKey = crypto.randomUUID();
+  requests[fingerprint] = activeIdempotencyKey;
+  sessionStorage.setItem(storageKey, JSON.stringify({ requests }));
   activeFingerprint = fingerprint;
   return activeIdempotencyKey;
 }
@@ -1395,7 +1371,7 @@ async function checkStatus(automatic = false) {
       verificationNeedsManualReview = true;
       stopVerificationStatusPolling();
       $("check-status-button").hidden = true;
-      message(result.message || "This request needs EIS review. It is safely held; please contact EIS Support and quote your EIS reference. Do not submit it again.", "info");
+      message("This request is awaiting reconciliation. You may submit another verification if you choose; it will be charged separately, and the earlier request may still complete.", "info");
     } else {
       $("check-status-button").hidden = false;
       if (!automatic) message("Your request is still being processed. This page will check again automatically. Do not submit it again.", "info");
