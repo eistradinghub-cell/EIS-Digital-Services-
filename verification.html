@@ -1186,6 +1186,10 @@ async function sha256(value) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
+function isTerminalVerificationRequest(result) {
+  const status = String(result?.status || "").toLowerCase();
+  return status === "succeeded" || status === "failed" || result?.refunded === true;
+}
 async function getRequestKey(service, identityNumber) {
   const fingerprint = await sha256(service.id + "|" + identityNumber);
   const storageKey = "eis_arewa_verification_" + currentUser.id + "_" + service.id;
@@ -1199,7 +1203,11 @@ async function getRequestKey(service, identityNumber) {
     // their original key to prevent a duplicate wallet debit.
     try {
       const previous = await invoke("status", {}, activeIdempotencyKey);
-      if (previous?.status === "failed" || previous?.refunded === true) {
+      // A confirmed success is terminal too: the customer may intentionally
+      // run the same NIN/registered phone again as a new paid transaction.
+      // Only processing/unknown outcomes retain the old key to prevent
+      // duplicate provider submissions and wallet debits.
+      if (isTerminalVerificationRequest(previous)) {
         activeIdempotencyKey = crypto.randomUUID();
         requests[fingerprint] = activeIdempotencyKey;
         sessionStorage.setItem(storageKey, JSON.stringify({ requests }));
@@ -1387,7 +1395,7 @@ async function checkStatus(automatic = false) {
       verificationNeedsManualReview = true;
       stopVerificationStatusPolling();
       $("check-status-button").hidden = true;
-      message(result.message || "This slip request needs EIS review. It is safely held; please contact EIS Support and quote your EIS reference. Do not submit it again.", "info");
+      message(result.message || "This request needs EIS review. It is safely held; please contact EIS Support and quote your EIS reference. Do not submit it again.", "info");
     } else {
       $("check-status-button").hidden = false;
       if (!automatic) message("Your request is still being processed. This page will check again automatically. Do not submit it again.", "info");
@@ -1496,7 +1504,7 @@ $("verification-form").addEventListener("submit", async event => {
         /(?:NIN|BVN).*Slip|Slip/i.test(String(selectedService?.name || ""));
       verificationNeedsManualReview = result.reconciliation_required === true || slipNeedsReview;
       message(verificationNeedsManualReview
-        ? (result.message || "This slip request needs EIS review. It is safely held; please contact EIS Support and quote your EIS reference. Do not submit it again.")
+        ? (result.message || "This request needs EIS review. It is safely held; please contact EIS Support and quote your EIS reference. Do not submit it again.")
         : (result.message || "Your request is being processed. This page will update automatically when the result is ready. Do not submit it again."), "info");
       $("check-status-button").hidden = verificationNeedsManualReview;
       if (verificationNeedsManualReview) stopVerificationStatusPolling();
