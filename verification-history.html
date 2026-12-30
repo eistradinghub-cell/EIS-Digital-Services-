@@ -776,9 +776,9 @@ function filteredRows() {
     const matchesReference = !query || ref.includes(query.replace(/-/g,"").replace(/\s/g,""));
     const status = displayStatus(row);
     const matchesStatus = activeFilter === "all" ||
-      (activeFilter === "progress" && ["processing","unknown","attention"].includes(status)) ||
+      (activeFilter === "progress" && ["processing","unknown"].includes(status)) ||
       (activeFilter === "succeeded" && status === "succeeded") ||
-      (activeFilter === "failed" && status === "failed");
+      (activeFilter === "failed" && ["failed","attention"].includes(status));
     return matchesReference && matchesStatus;
   });
 }
@@ -1037,7 +1037,7 @@ async function loadRequests() {
     : requests;
   $("count-progress").textContent = categoryRequests.filter(r => ["processing","unknown"].includes(displayStatus(r))).length;
   $("count-completed").textContent = categoryRequests.filter(r => displayStatus(r) === "succeeded").length;
-  $("count-attention").textContent = categoryRequests.filter(r => displayStatus(r) === "failed").length;
+  $("count-attention").textContent = categoryRequests.filter(r => ["failed","attention"].includes(displayStatus(r))).length;
   const ids = [...new Set(requests.map(r => r.service_id).filter(Boolean))];
   if (ids.length) {
     const {data:services,error:serviceError} = await supabase.from("services").select("id,name").in("id",ids);
