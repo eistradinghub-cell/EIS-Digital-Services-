@@ -250,3 +250,23 @@ test("preserves the payment reference returned by an ambiguous server response",
         }
     );
 });
+
+test("preserves HTTP status for safe missing-payment recovery decisions", async () => {
+    await assert.rejects(
+        verifyPaystackPayment({
+            endpoint: "/api/paystack/verify",
+            accessToken: "token",
+            reference: "EIS-0123456789abcdef0123456789abcdef",
+            fetchImpl: async () => ({
+                ok: false,
+                status: 404,
+                json: async () => ({ error: "Payment record not found." })
+            })
+        }),
+        error => {
+            assert.equal(error.httpStatus, 404);
+            assert.match(error.message, /Payment record not found/);
+            return true;
+        }
+    );
+});
