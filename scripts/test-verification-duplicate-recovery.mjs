@@ -7,6 +7,7 @@ const repeatRecovery = read("supabase/migrations/20261230151240_allow_repeat_aft
 const extended = read("supabase/functions/arewasmart-identity-services/index.ts");
 const edge = extended;
 const legacy = read("supabase/functions/arewasmart-verification/index.ts");
+const statusHelper = read("supabase/functions/_shared/arewasmart-status.ts");
 const page = read("verification.html");
 
 assert.equal((migration.match(/'idempotency_key',v_request\.idempotency_key/g) || []).length, 3,
@@ -46,5 +47,23 @@ assert.match(repeatRecovery, /not exists \([\s\S]*wallet_verification_request_ev
   "Historical requests with an audited prior success must no longer block a fresh request.");
 assert.match(repeatRecovery, /evidence\.request_id=candidate\.id/,
   "The historical-success exception must be scoped to the exact unresolved request.");
+
+
+assert.match(extended, /function success\(p:any\) \{ return classifyArewaStatus\(p\)\.outcome==="success"; \}/,
+  "All Arewa identity endpoints must accept the documented normalized success envelope.");
+assert.match(extended, /function failed\(p:any\) \{ return classifyArewaStatus\(p\)\.outcome==="failed"/,
+  "All Arewa identity endpoints must classify nested and top-level provider failures consistently.");
+assert.match(legacy, /classifyArewaStatus\(payload\)\.outcome === "success"/,
+  "Legacy NIN/BVN verification must use the same normalized provider success contract.");
+assert.match(legacy, /classifyArewaStatus\(payload\)\.outcome === "failed"/,
+  "Legacy NIN/BVN verification must use the same normalized provider failure contract.");
+assert.match(statusHelper, /nested\?\.status \?\? payload\?\.status/,
+  "Provider status normalization must prefer a nested operation status over an envelope status.");
+assert.match(extended, /config\.kind==="nin_retrieval"[\s\S]*?resultData\.pdf_base64=generateEisNinSlipPdf\(resultData\)/,
+  "NIN Phone Retrieval must create an EIS information PDF because Arewa's documented phone response is JSON identity data.");
+assert.match(extended, /config\.kind==="nin_retrieval"[\s\S]*?nin_phone_response_unconfirmed/,
+  "Uncertain NIN phone lookup responses must be labelled accurately, not as slip failures.");
+assert.match(extended, /request_id:requestId,service_type:config\.kind,endpoint:config\.endpoint/,
+  "Provider diagnostics must identify the affected EIS request and route without logging identity values.");
 
 console.log("Duplicate verification recovery and repeat-identity checks passed.");
