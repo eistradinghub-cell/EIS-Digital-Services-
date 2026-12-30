@@ -955,13 +955,13 @@ Deno.serve(async(req:Request)=>{
       ? {...providerData,...providerData.data}
       : providerData;
     if(config.kind==="nin_retrieval") {
-      const returnedNin=String(d.nin||d.NIN||"").replace(/\\D/g,"");
-      const returnedPhone=String(d.phone||d.phoneNumber||d.telephoneno||d.phone_number||"").replace(/\\D/g,"");
+      const returnedNin=String(d.nin||d.NIN||"").replace(/\D/g,"");
+      const returnedPhone=String(d.phone||d.phoneNumber||d.telephoneno||d.phone_number||"").replace(/\D/g,"");
       const normalizePhone=(phone:string)=>{
-        const digits=String(phone||"").replace(/\\D/g,"");
+        const digits=String(phone||"").replace(/\D/g,"");
         return digits.startsWith("234")&&digits.length===13?"0"+digits.slice(3):digits;
       };
-      const hasIdentity= /^\\d{11}$/.test(returnedNin) &&
+      const hasIdentity= /^\d{11}$/.test(returnedNin) &&
         Boolean(d.firstname||d.firstName||d.first_name) &&
         Boolean(d.surname||d.lastName||d.last_name);
       const phoneMismatch=Boolean(returnedPhone) &&
