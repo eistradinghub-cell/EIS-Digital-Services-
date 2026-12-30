@@ -595,9 +595,10 @@ Deno.serve(async(req:Request)=>{
     const totalEstimatedCost=providerCost+verificationCost;
     if(totalEstimatedCost>retail) return reply({error:"This service is temporarily unavailable because its EIS price does not cover the current provider charges. No wallet debit was made."},409,origin);
     const reqHash=await hmac(token,user.id+"|"+serviceId+"|"+config.kind+"|"+value+"|"+reference);
-    // Customers may retry an unresolved identity request. Each new submission
-    // receives its own idempotency key and wallet reservation. The previous
-    // request remains in history for reconciliation; provider charges may repeat.
+    // A new browser idempotency key cannot bypass the database guard:
+    // an unresolved request with the same customer, immutable service ID and
+    // HMAC request fingerprint is returned instead of creating another debit.
+    // A fresh reservation is allowed only after the prior request is terminal.
     let reservation:any;
     try{reservation=await rpc("wallet_reserve_verification",{p_user_id:user.id,p_service_id:serviceId,p_service_type:config.kind,p_idempotency_key:idem,p_request_hash:reqHash,p_amount:retail},serviceKey);}
     catch(e){
