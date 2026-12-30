@@ -43,7 +43,7 @@ async function findExistingPayment({ reference, userId, service, amount, service
 export async function onRequestPost({ request, env }) {
   let paymentReference = null;
   try {
-    const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
+    const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Authentication required." }, 401);
 
     const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
