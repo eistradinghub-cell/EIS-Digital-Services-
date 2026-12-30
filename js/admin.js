@@ -1,4 +1,4 @@
-import { supabase } from "./supabase.js";
+import { supabase } from "./supabase.js";\nimport { setupVerificationReconciliation, loadVerificationReconciliation } from "./features/admin/verification-reconciliation.js";
 const $ = (id) => document.getElementById(id);
 let currentUser = null;
 let currentProfile = null;
@@ -4206,7 +4206,7 @@ console.warn("Could not update Admin route:", error);
 target.classList.add("active");
 
 if (sectionName === "applications") markApplicationsAsSeen();
-if (sectionName === "payments") loadPayments();
+if (sectionName === "payments") loadPayments();\nif (sectionName === "verification-reconciliation") loadVerificationReconciliation();
 if (sectionName === "reports") loadReports();
 if (sectionName === "customers") loadCustomers();
 if (sectionName === "staff-management") loadManagedAdmins();
@@ -4231,7 +4231,7 @@ overview: "Overview",
 marketplace: "Marketplace",
 applications: "Applications",
 payments: "Payments",
-reports: "Reports & Analytics",
+reports: "Reports & Analytics",\n"verification-reconciliation": "Verification Reconciliation",
 customers: "Customers",
 "customer-care": "Customer Care",
 prices: "Prices Management",
