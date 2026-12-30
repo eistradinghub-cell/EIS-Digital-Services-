@@ -32,7 +32,11 @@ export async function onRequestPost({ request, env }) {
     try { body = await request.json(); }
     catch { return json({ error: "Invalid request body." }, 400); }
     const serviceId = body?.service_id;
+    const requestId = body?.request_id;
     if (!serviceId) return json({ error: "Service is required." }, 400);
+    if (typeof requestId !== "string" || !/^[a-f0-9]{32}$/i.test(requestId)) {
+      return json({ error: "Invalid payment request ID." }, 400);
+    }
 
     const serviceResponse = await fetch(
       `${SUPABASE_URL}/rest/v1/services?id=eq.${encodeURIComponent(serviceId)}&select=id,name,price,is_enabled`,
@@ -49,7 +53,9 @@ export async function onRequestPost({ request, env }) {
     }
 
     const amount = Number(service.price);
-    paymentReference = `EIS-${crypto.randomUUID().replace(/-/g, "")}`;
+    // The browser supplies a one-time random request ID so it can recover
+    // this exact payment reference even if the HTTP response is lost.
+    paymentReference = `EIS-${requestId.toLowerCase()}`;
     const paymentInsert = await fetch(`${SUPABASE_URL}/rest/v1/payments`, {
       method: "POST",
       headers: {
