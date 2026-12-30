@@ -23,8 +23,8 @@ function reply(data:Record<string,unknown>, status=200, origin="") {
   return new Response(JSON.stringify(data),{status,headers});
 }
 async function readJson(r:Response) { try { return await r.json(); } catch { return null; } }
-function success(p:any) { return p?.status==="success" || p?.status===true || p?.success===true; }
-function failed(p:any) { return p?.status==="failed" || p?.status==="error" || p?.status===false || p?.success===false || Boolean(p?.error); }
+function success(p:any) { return classifyArewaStatus(p).outcome==="success"; }
+function failed(p:any) { return classifyArewaStatus(p).outcome==="failed" || Boolean(p?.error); }
 async function rest(path:string,key:string,method="GET",body?:unknown) {
   const url=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"");
   return fetch(url+"/rest/v1/"+path,{method,headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"return=representation"},...(body===undefined?{}:{body:JSON.stringify(body)})});
@@ -621,7 +621,10 @@ Deno.serve(async(req:Request)=>{
     const isTin=config.kind==="tin" || config.kind==="tin_corporate";
     const value=isCac?rawValue.toUpperCase().replace(/[\s-]/g,""):rawValue;
     const isVnin=config.code==="S704";
-    const isEisGeneratedNinSlip=false; // New NIN slip requests must use Arewa Smart PDFs.
+    const isEisGeneratedNinSlip=false; // NIN slip products continue to use the provider-issued PDF.
+    // Arewa's documented /nin/phone retrieval response contains identity data,
+    // not a PDF. EIS creates a clearly labelled information-copy PDF from that
+    // verified response rather than leaving a successful lookup unresolved.
     const validCac=/^(?:[A-Z]{2,3}[0-9]{5,12}|[0-9]{5,12})$/.test(value);
     if(config.input==="tracking_id" ? !/^[A-Za-z0-9]{8,40}$/.test(value) : isCac ? !validCac : isTin ? !/^\d{10}$/.test(value) : config.kind==="nin_retrieval" ? !/^\d{11}$/.test(value) : config.input==="phone_number" ? !/^\d{10,11}$/.test(value) : isVnin ? !/^[A-Za-z0-9]{16,20}$/.test(value) : !/^\d{11}$/.test(value)) return reply({error:config.input==="tracking_id"?"Enter a valid enrolment tracking ID (at least 8 letters or numbers).":isCac?"Enter a valid CAC registration number (for example RC123456) or TIN.":isTin?"Enter a valid 10-digit Tax Identification Number (TIN).":isVnin?"Enter a valid 16–20 character VNIN.":config.kind==="nin_retrieval"?"Enter the 11-digit registered phone number.":"Enter a valid 11-digit NIN or BVN."},400,origin);
     let reference="";
@@ -899,7 +902,14 @@ Deno.serve(async(req:Request)=>{
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p.code||"provider_rejected")},serviceKey);
         return reply({success:false,refunded:true,status:"failed",error:String(p.message||"The provider rejected the request. Your wallet charge was reversed.")},422,origin);
       }
-      console.error("Arewa Smart slip/provider response not confirmed",{http_status:upstream.response.status,provider_status:p?.status,provider_success:p?.success,provider_code:p?.code,provider_message:typeof p?.message==="string"?p.message.slice(0,240):null,payload_keys:p&&typeof p==="object"?Object.keys(p):[],data_keys:p?.data&&typeof p.data==="object"?Object.keys(p.data):[]});
+      console.error("Arewa Smart provider response not confirmed",{
+        request_id:requestId,service_type:config.kind,endpoint:config.endpoint,
+        http_status:upstream.response.status,provider_status:p?.status,
+        provider_success:p?.success,provider_code:p?.code,
+        provider_message:typeof p?.message==="string"?p.message.slice(0,240):null,
+        payload_keys:p&&typeof p==="object"?Object.keys(p):[],
+        data_keys:p?.data&&typeof p.data==="object"?Object.keys(p.data):[]
+      });
       if(config.slip && p && failed(p) && upstream.response.status < 500 && ![408,409,425,429].includes(upstream.response.status)) {
         await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:String(p?.code||"provider_slip_rejected")},serviceKey);
         return reply({success:false,refunded:true,status:"failed",error:String(p?.message||"Arewa Smart could not generate the slip. Your wallet charge was reversed.")},422,origin);
@@ -909,10 +919,22 @@ Deno.serve(async(req:Request)=>{
         return reply({success:false,refunded:true,status:"failed",error:String(p?.message||"Arewa Smart could not generate the slip. Your wallet charge was reversed.")},422,origin);
       }
       const uncertainSlipReference=String(p?.transaction_ref||p?.reference||p?.data?.reference||reference||"").trim();
+      const unresolvedStatus=config.slip
+        ? "slip_response_unconfirmed"
+        : config.kind==="nin_retrieval"
+          ? "nin_phone_response_unconfirmed"
+          : config.async
+            ? "async_submission_response_unconfirmed"
+            : "verification_response_unconfirmed";
+      const unresolvedMessage=config.kind==="nin_retrieval"
+        ? "Arewa Smart could not confirm the NIN phone lookup response. EIS is holding the request for reconciliation; do not submit again."
+        : config.slip
+          ? "Arewa Smart could not confirm the slip response. EIS is reconciling the provider reference; do not submit again."
+          : "Arewa Smart could not confirm the verification response. EIS is holding the request for reconciliation; do not submit again.";
       const uncertainSlipPatch:any={
         provider_name:"Arewa Smart",
-        last_provider_status:"slip_response_unconfirmed",
-        progress_message:"Arewa Smart could not confirm the slip response. EIS is reconciling the provider reference; do not submit again.",
+        last_provider_status:unresolvedStatus,
+        progress_message:unresolvedMessage,
         updated_at:new Date().toISOString()
       };
       if(/^[A-Za-z0-9_-]{6,100}$/.test(uncertainSlipReference)){
@@ -923,7 +945,10 @@ Deno.serve(async(req:Request)=>{
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
       return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart could not confirm the result. Your request is under review. Do not submit it again."},202,origin);
     }
-    const d=p.data&&typeof p.data==="object"?p.data:{};
+    const providerData=p.data&&typeof p.data==="object"?p.data:{};
+    const d=providerData.data&&typeof providerData.data==="object"
+      ? {...providerData,...providerData.data}
+      : providerData;
     if(config.async && ["pending","processing","queued","in_progress","initiated","submitted","awaiting"].includes(String(d.status||"").toLowerCase())) {
       const trackingService=["nin_ipe","nin_personalisation"].includes(config.kind);
       const providerRef=trackingService?String(value):String(d.reference||d.trx_ref||p.transaction_ref||"");
@@ -1012,6 +1037,11 @@ Deno.serve(async(req:Request)=>{
     try {
       if(isEisGeneratedNinSlip) {
         resultData.filename="EIS-"+config.code+"-NIN-verification-slip.pdf";
+        resultData.pdf_base64=generateEisNinSlipPdf(resultData);
+      }
+      if(config.kind==="nin_retrieval") {
+        resultData.slip_code="NIN-RETRIEVAL";
+        resultData.filename="EIS-NIN-Retrieval-Information.pdf";
         resultData.pdf_base64=generateEisNinSlipPdf(resultData);
       }
       stored=await saveResultFiles(user.id,requestId,resultData,token,serviceKey,config.kind);
