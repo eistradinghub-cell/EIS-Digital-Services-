@@ -32,11 +32,9 @@ begin
 
   -- Schema-driven services retain the existing generic validation.
   -- Kegow and Parkway intentionally use the legacy form and have no schema.
-  if case
-       when jsonb_typeof(v_schema) = 'array' then jsonb_array_length(v_schema) > 0
-       else false
-     end then
-    for v_field in
+  if v_schema is not null and jsonb_typeof(v_schema) = 'array' then
+    if jsonb_array_length(v_schema) > 0 then
+      for v_field in
       select value from jsonb_array_elements(v_schema)
     loop
       v_key := coalesce(v_field->>'name', v_field->>'key');
@@ -62,7 +60,8 @@ begin
          and v_value !~* '^[A-Z0-9.!#$%&''*+/=?^`{|}~-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)+$' then
         raise exception 'Please enter a valid email address for: %', coalesce(v_field->>'label', v_key);
       end if;
-    end loop;
+      end loop;
+    end if;
   elsif not v_is_legacy_bvn_user then
     return;
   end if;
