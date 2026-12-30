@@ -1272,7 +1272,7 @@ function selectService(service) {
   $("verification-result").hidden = true;
   $("check-status-button").hidden = true;
   hideMessage();
-  restoreSessionResult();
+  // Never restore a previous result when starting a new verification session.
   $("request-panel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function verificationFailureMessage(result) {
@@ -1332,25 +1332,27 @@ async function checkStatus(automatic = false) {
   try {
     const result = await invoke("status", {}, activeIdempotencyKey);
     if (result.status === "succeeded" || result.verified === true) {
-      const savedKey = "eis_arewa_result_" + currentUser.id + "_" + selectedService.id;
-      let saved = null;
-      try { saved = JSON.parse(sessionStorage.getItem(savedKey) || "null"); } catch {}
-      activeVerificationRequestId = String(result.request_id || result.data?.request_id || activeVerificationRequestId || "");
+      const responseRequestId = String(result.request_id || result.data?.request_id || "");
+      if (activeVerificationRequestId && responseRequestId && activeVerificationRequestId !== responseRequestId) {
+        throw new Error("The returned result does not match the current verification request. Please check the request history.");
+      }
+      activeVerificationRequestId = responseRequestId || activeVerificationRequestId;
+      const responseData = result.data && typeof result.data === "object" ? result.data : {};
       const finalData = {
-        ...(result.data && typeof result.data === "object" ? result.data : saved?.data || {}),
+        ...responseData,
         request_id: activeVerificationRequestId,
-        provider_result:result.data&&typeof result.data==="object"?result.data:(saved?.data?.provider_result||{}),
+        provider_result: responseData,
         provider_result_verified:result.provider_result_verified===true,
-        provider_name:result.provider_name||"Arewa Smart",
-        provider_pdf_storage_path:result.provider_pdf_storage_path||result.data?.provider_pdf_storage_path||null,
-        result_storage_path: result.result_storage_path || result.data?.result_storage_path || saved?.data?.result_storage_path || null,
-        result_data_path: result.result_data_path || result.data?.result_data_path || null,
-        result_filename: result.result_filename || result.data?.result_filename || saved?.data?.result_filename || null,
-        result_mime_type: result.result_mime_type || result.data?.result_mime_type || saved?.data?.result_mime_type || null
+        provider_name:result.provider_name||null,
+        provider_pdf_storage_path:result.provider_pdf_storage_path||responseData.provider_pdf_storage_path||null,
+        result_storage_path: result.result_storage_path || responseData.result_storage_path || null,
+        result_data_path: result.result_data_path || responseData.result_data_path || null,
+        result_filename: result.result_filename || responseData.result_filename || null,
+        result_mime_type: result.result_mime_type || responseData.result_mime_type || null
       };
       const hasSavedResult = Boolean(
-        result.data || result.result_data_path || result.result_storage_path ||
-        finalData.result_storage_path || finalData.result_data_path
+        Object.keys(responseData).length ||
+        finalData.result_data_path || finalData.result_storage_path
       );
       if (!hasSavedResult) {
         message("Your verification is complete. We are still preparing the result document. This page will update automatically.", "info");
@@ -1358,10 +1360,14 @@ async function checkStatus(automatic = false) {
         return;
       }
       renderResult(finalData);
-      sessionStorage.setItem(savedKey, JSON.stringify({
-        fingerprint: activeFingerprint || saved?.fingerprint || "restored",
-        data: finalData
-      }));
+      const savedKey = "eis_arewa_result_" + currentUser.id + "_" + selectedService.id;
+      if (activeFingerprint) {
+        sessionStorage.setItem(savedKey, JSON.stringify({
+          fingerprint: activeFingerprint,
+          request_id: activeVerificationRequestId,
+          data: finalData
+        }));
+      }
       message(finalData.result_storage_path
         ? "Verification successful. Your PDF is ready to download below."
         : "Your verification has completed successfully. Your result is available below.",
