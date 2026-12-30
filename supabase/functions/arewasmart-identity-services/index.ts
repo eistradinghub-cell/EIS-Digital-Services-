@@ -630,7 +630,7 @@ Deno.serve(async(req:Request)=>{
     const isTin=config.kind==="tin" || config.kind==="tin_corporate";
     const value=isCac?rawValue.toUpperCase().replace(/[\s-]/g,""):rawValue;
     const isVnin=config.code==="S704";
-    const isEisGeneratedNinSlip=false; // NIN slip products continue to use the provider-issued PDF.
+    const isEisGeneratedNinSlip=config.kind==="nin_slip" && ["S701","S702","S703"].includes(String(config.code||"").toUpperCase()); // EIS creates its own clearly labelled information PDF for S701-S703; S704 remains provider-backed until its template is configured.
     // Arewa's documented /nin/phone/v2 retrieval response contains identity data,
     // not a PDF. EIS creates a clearly labelled information-copy PDF from that
     // verified response rather than leaving a successful lookup unresolved.
@@ -646,7 +646,12 @@ Deno.serve(async(req:Request)=>{
       catch { return reply({error:"Arewa Smart could not confirm the live identity verification price. No wallet debit was made."},409,origin); }
     }
     let providerCost:number;
-    try{providerCost=await getProviderPrice(config,token,providerRoute!.providerId);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin); }
+    if(isEisGeneratedNinSlip) {
+      // No paid Arewa Smart slip-download request is made for S701-S703.
+      providerCost=0;
+    } else {
+      try{providerCost=await getProviderPrice(config,token,providerRoute!.providerId);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin); }
+    }
     const totalEstimatedCost=providerCost+verificationCost;
     if(totalEstimatedCost>retail) return reply({error:"This service is temporarily unavailable because its EIS price does not cover the current provider charges. No wallet debit was made."},409,origin);
     const reqHash=await hmac(token,user.id+"|"+serviceId+"|"+config.kind+"|"+value+"|"+reference);
