@@ -123,6 +123,15 @@ export function renderGenericServiceForm(service, formData = {}, includeSensitiv
             input = documentRef.createElement("input");
             input.type = ["text","email","tel","number","date"].includes(field.type) ? field.type : "text";
         }
+        const normalizedIdentityKey = fieldKey.toLowerCase();
+        if (["bvn", "nin", "phone_no"].includes(normalizedIdentityKey)) {
+            input.type = "tel";
+            input.inputMode = "numeric";
+            input.pattern = "[0-9]{11}";
+            input.minLength = 11;
+            input.maxLength = 11;
+            input.title = "Enter exactly 11 digits.";
+        }
         input.id = id;
         input.name = fieldKey;
         input.required = Boolean(field.required);
