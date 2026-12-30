@@ -8,7 +8,7 @@ import { resolveVerificationServiceModule } from "../_shared/verification-servic
 import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
-import { formatNinSlipDate, getNinSlipLayout, parseNinSlipImageDimensions } from "../_shared/nin-slip-template.ts";
+import { formatNinSlipDate, getNinSlipLayout, parseNinSlipImageDimensions } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
