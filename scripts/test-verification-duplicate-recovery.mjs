@@ -49,8 +49,10 @@ assert.match(repeatRecovery, /evidence\.request_id=candidate\.id/,
   "The historical-success exception must be scoped to the exact unresolved request.");
 
 
-assert.match(extended, /function success\(p:any\) \{ return classifyArewaStatus\(p\)\.outcome==="success"; \}/,
-  "All Arewa identity endpoints must accept the documented normalized success envelope.");
+assert.match(extended, /nestedOutcome===\"failed\"\) return false/ ,
+  "A nested explicit provider failure must override a top-level API success envelope.");
+assert.match(extended, /p\?\.status===\"success\" \|\| p\?\.status===true \|\| p\?\.success===true/,
+  "An accepted asynchronous provider envelope must remain accepted while its nested job status is pending.");
 assert.match(extended, /function failed\(p:any\) \{ return classifyArewaStatus\(p\)\.outcome==="failed"/,
   "All Arewa identity endpoints must classify nested and top-level provider failures consistently.");
 assert.match(legacy, /classifyArewaStatus\(payload\)\.outcome === "success"/,
