@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const migration = read("supabase/migrations/20261230093022_link_duplicate_verification_request_status.sql");
 const extended = read("supabase/functions/arewasmart-identity-services/index.ts");
+const edge = extended;
 const legacy = read("supabase/functions/arewasmart-verification/index.ts");
 const page = read("verification.html");
 
@@ -29,7 +30,7 @@ assert.match(page, /if \(isTerminalVerificationRequest\(previous\)\)/,
   "The browser must rotate its key after any terminal request.");
 assert.doesNotMatch(page, /This slip request needs EIS review/,
   "Manual reconciliation copy must not incorrectly label NIN Retrieval as a slip.");
-assert.match(edge.result.content, /previous NIN Retrieval request received an uncertain provider response/,
+assert.match(edge, /previous NIN Retrieval request received an uncertain provider response/,
   "An unresolved NIN Retrieval duplicate must explain why it is held.");
 assert.match(migration, /status in \('processing','unknown'\)/,
   "Only unresolved requests should block a new paid submission.");
