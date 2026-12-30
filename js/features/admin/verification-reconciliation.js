@@ -168,13 +168,6 @@ function renderPagination(total) {
   const summary = byId("verification-reconciliation-page-summary");
   const previous = byId("verification-reconciliation-prev");
   const next = byId("verification-reconciliation-next");
-  const evidenceForm=byId("verification-evidence-form");
-  const evidenceCancel=byId("verification-evidence-cancel");
-  if(evidenceForm&&evidenceForm.dataset.ready!=="true"){evidenceForm.dataset.ready="true";evidenceForm.addEventListener("submit",saveVerificationEvidence);}
-  if(evidenceCancel&&evidenceCancel.dataset.ready!=="true"){evidenceCancel.dataset.ready="true";evidenceCancel.addEventListener("click",()=>{
-    const panel=byId("verification-evidence-panel");if(panel)panel.hidden=true;
-    selectedEvidenceRequestId="";if(byId("verification-evidence-request-id"))byId("verification-evidence-request-id").value="";
-  });}
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   if (pagination) pagination.hidden = total <= PAGE_SIZE;
   if (summary) summary.textContent = total
@@ -284,6 +277,13 @@ export async function loadVerificationReconciliation() {
 }
 
 export function setupVerificationReconciliation() {
+  const evidenceForm=byId("verification-evidence-form");
+  const evidenceCancel=byId("verification-evidence-cancel");
+  if(evidenceForm&&evidenceForm.dataset.ready!=="true"){evidenceForm.dataset.ready="true";evidenceForm.addEventListener("submit",saveVerificationEvidence);}
+  if(evidenceCancel&&evidenceCancel.dataset.ready!=="true"){evidenceCancel.dataset.ready="true";evidenceCancel.addEventListener("click",()=>{
+    const panel=byId("verification-evidence-panel");if(panel)panel.hidden=true;
+    selectedEvidenceRequestId="";if(byId("verification-evidence-request-id"))byId("verification-evidence-request-id").value="";
+  });}
   const refresh = byId("verification-reconciliation-refresh");
   const apply = byId("verification-reconciliation-apply");
   const search = byId("verification-reconciliation-search");
