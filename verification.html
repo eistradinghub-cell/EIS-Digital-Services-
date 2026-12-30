@@ -1378,11 +1378,16 @@ async function checkStatus(automatic = false) {
       $("check-status-button").hidden = true;
       clearRequestKey();
       await loadBalance();
-    } else if (result.reconciliation_required === true) {
+    } else if (result.reconciliation_required === true || (
+      result.status === "unknown" && /(?:NIN|BVN).*Slip|Slip/i.test(String(selectedService?.name || ""))
+    )) {
+      // Slip prerequisites (NIN V2 / BVN V2) do not expose a documented
+      // status endpoint. An unconfirmed response must never look like a job
+      // that will complete through automatic polling.
       verificationNeedsManualReview = true;
       stopVerificationStatusPolling();
       $("check-status-button").hidden = true;
-      message(result.message || "Your request needs EIS review. It is safely held; please contact EIS Support and do not submit it again.", "info");
+      message(result.message || "This slip request needs EIS review. It is safely held; please contact EIS Support and quote your EIS reference. Do not submit it again.", "info");
     } else {
       $("check-status-button").hidden = false;
       if (!automatic) message("Your request is still being processed. This page will check again automatically. Do not submit it again.", "info");
@@ -1487,8 +1492,12 @@ $("verification-form").addEventListener("submit", async event => {
     } else if (result.pending || result.status === "unknown" || result.existing) {
       adoptExistingRequestKey(result);
       activeVerificationRequestId = String(result.request_id || activeVerificationRequestId || "");
-      message(result.message || "Your request is being processed. This page will update automatically when the result is ready. Do not submit it again.", "info");
-      verificationNeedsManualReview = result.reconciliation_required === true;
+      const slipNeedsReview = result.status === "unknown" &&
+        /(?:NIN|BVN).*Slip|Slip/i.test(String(selectedService?.name || ""));
+      verificationNeedsManualReview = result.reconciliation_required === true || slipNeedsReview;
+      message(verificationNeedsManualReview
+        ? (result.message || "This slip request needs EIS review. It is safely held; please contact EIS Support and quote your EIS reference. Do not submit it again.")
+        : (result.message || "Your request is being processed. This page will update automatically when the result is ready. Do not submit it again."), "info");
       $("check-status-button").hidden = verificationNeedsManualReview;
       if (verificationNeedsManualReview) stopVerificationStatusPolling();
       else scheduleVerificationStatusPolling();
