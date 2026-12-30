@@ -61,6 +61,8 @@ begin
         raise exception 'Please enter a valid email address for: %', coalesce(v_field->>'label', v_key);
       end if;
       end loop;
+    elsif not v_is_legacy_bvn_user then
+      return;
     end if;
   elsif not v_is_legacy_bvn_user then
     return;
