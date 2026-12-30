@@ -1,7 +1,7 @@
 import { resolveVerificationProviderCredentials } from "../_shared/verification-provider-config.ts";
 import { executeVerificationWalletRpc } from "../_shared/verification-wallet-rpc.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { AREWASMART_IDENTITY_SERVICES, AREWASMART_SLIP_PREREQUISITES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
+import { AREWASMART_IDENTITY_SERVICES, AREWASMART_VERIFICATION_SERVICES, AREWASMART_SLIP_PREREQUISITES, type IdentityServiceDefinition } from "../_shared/identity-service-registry.ts";
 import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
 import { resolveIdentityProviderRoute } from "../_shared/verification-provider-registry.ts";
 import { resolveVerificationServiceModule } from "../_shared/verification-service-modules.ts";
@@ -360,6 +360,53 @@ Deno.serve(async(req:Request)=>{
     const user=auth.user;
     let body:any; try{body=await req.json();}catch{return reply({error:"Invalid request body."},400,origin);}
     const action=String(body.action||"submit");
+    if(action==="preflight") {
+      // Read-only service readiness check. This action never reserves wallet
+      // funds and never submits a verification or requests a slip.
+      const serviceId=String(body.service_id||"");
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(serviceId)) {
+        return reply({success:false,ready:false,error:"Select a valid service.",wallet_debit:false,provider_submission:false},400,origin);
+      }
+      const lookup=await rest("services?id=eq."+encodeURIComponent(serviceId)+"&select=id,name,price,is_enabled",serviceKey);
+      const rows=await readJson(lookup);
+      const service=Array.isArray(rows)?rows[0]:null;
+      if(!lookup.ok||!service) return reply({success:false,ready:false,error:"This service could not be confirmed.",wallet_debit:false,provider_submission:false},404,origin);
+      if(service.is_enabled!==true) return reply({success:false,ready:false,error:"Temporarily unavailable from EIS.",wallet_debit:false,provider_submission:false},403,origin);
+      const moduleResolution=resolveVerificationServiceModule(service.id);
+      const providerRoute=moduleResolution?resolveIdentityProviderRoute(service.id):null;
+      const config=providerRoute?.service||null;
+      if(!moduleResolution||!providerRoute||!config||providerRoute.catalogId!==service.id) {
+        return reply({success:false,ready:false,error:"This service is not fully configured.",wallet_debit:false,provider_submission:false},409,origin);
+      }
+      if(!config.endpoint.startsWith("/")||config.endpoint.startsWith("//")||config.endpoint.includes("..")||
+        (config.async&&(!config.statusEndpoint||!config.statusQuery))) {
+        return reply({success:false,ready:false,error:"This service route is incomplete.",wallet_debit:false,provider_submission:false},409,origin);
+      }
+      let prerequisiteCost=0;
+      try {
+        if(config.slip) {
+          const prerequisite=config.kind==="nin_slip"?AREWASMART_SLIP_PREREQUISITES.nin:
+            config.kind==="bvn_slip"?AREWASMART_SLIP_PREREQUISITES.bvn:null;
+          if(!prerequisite) throw new Error("SLIP_PREREQUISITE_NOT_CONFIGURED");
+          prerequisiteCost=await getProviderPrice(prerequisite,token,providerRoute.providerId);
+        }
+        const providerCost=await getProviderPrice(config,token,providerRoute.providerId);
+        const retail=Number(service.price);
+        const estimatedCost=providerCost+prerequisiteCost;
+        if(!Number.isFinite(retail)||retail<=0||estimatedCost>retail) {
+          return reply({success:false,ready:false,error:"The EIS price does not cover the current provider cost.",wallet_debit:false,provider_submission:false},409,origin);
+        }
+        return reply({
+          success:true,ready:true,service_id:service.id,service_name:service.name,
+          wallet_debit:false,provider_submission:false,estimated_provider_cost:estimatedCost,
+          retail_price:retail,checks:{service_enabled:true,module_registered:true,provider_route:true,
+            provider_price:true,prerequisite_price:config.slip?true:null,
+            async_status_route:config.async?true:null}
+        },200,origin);
+      } catch {
+        return reply({success:false,ready:false,error:"The service configuration or live provider price could not be confirmed. No wallet debit was made.",wallet_debit:false,provider_submission:false},409,origin);
+      }
+    }
     if(action==="catalog") {
       // The identity-price and slip catalogs are independent. A temporary /slips
       // outage must not disable ordinary NIN/BVN/TIN verification services.
@@ -392,7 +439,7 @@ Deno.serve(async(req:Request)=>{
       });
       const activePriceCodes=new Set(priceRows.filter(providerRowIsActive).map(x=>String(x?.code??x?.field_code??"").trim().toUpperCase()).filter(Boolean));
       const activeSlipCodes=new Set(slipRows.filter(providerRowIsActive).map(x=>String(x?.field_code??x?.code??"").trim().toUpperCase()).filter(Boolean));
-      const serviceResponse=await rest("services?select=name,price",serviceKey);
+      const serviceResponse=await rest("services?select=id,name,price,is_enabled",serviceKey);
       if(!serviceResponse.ok) return reply({success:false,error:"EIS service pricing could not be confirmed. Please try again shortly."},503,origin);
       const serviceRows=await readJson(serviceResponse);
       if(!Array.isArray(serviceRows)||serviceRows.length===0) return reply({success:false,error:"EIS service pricing could not be confirmed. Please try again shortly."},503,origin);
