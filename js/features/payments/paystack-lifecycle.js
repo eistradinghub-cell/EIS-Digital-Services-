@@ -45,7 +45,7 @@ export async function resumePaystackCheckout({
     try { result = await response.json(); }
     catch { throw new Error("The checkout recovery service returned an unreadable response."); }
 
-    if (!response.ok || !result.success) {
+    if (!response.ok || (!result.success && result.checkout_available !== false)) {
         const error = new Error(result.error || "Unable to resume checkout.");
         error.httpStatus = response.status;
         throw error;
