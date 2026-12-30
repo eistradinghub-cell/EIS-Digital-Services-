@@ -682,8 +682,9 @@ Deno.serve(async(req:Request)=>{
     let verificationPayload:any=null;
     if(config.slip && ["nin_slip","bvn_slip"].includes(config.kind)) {
       const isNinIdentitySlip=config.kind==="nin_slip";
+      const verificationConfig=isNinIdentitySlip?AREWASMART_SLIP_PREREQUISITES.nin:AREWASMART_SLIP_PREREQUISITES.bvn;
       const verifyPath=verificationConfig.endpoint;
-      const identityField=isNinIdentitySlip?"nin":"bvn";
+      const identityField=verificationConfig.input;
       const identityLabel=isNinIdentitySlip?"NIN":"BVN";
       let verified:any;
       const verificationBody:any={[identityField]:value};
