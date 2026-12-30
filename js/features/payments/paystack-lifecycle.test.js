@@ -5,6 +5,7 @@ import {
     verifyPaystackPayment,
     findServiceForPayment,
     isPaymentRecoverable,
+    resumePaystackCheckout,
     PAYSTACK_REFERENCE_PATTERN
 } from "./paystack-lifecycle.js";
 
