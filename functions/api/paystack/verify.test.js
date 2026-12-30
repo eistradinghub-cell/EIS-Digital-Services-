@@ -95,7 +95,7 @@ test("returns verified payment after the pending-only update succeeds", async ()
     amount: 50
   });
   assert.equal(result.calls.filter(call => call.method === "PATCH").length, 1);
-  assert.equal(result.calls.filter(call => call.url.includes("/rest/v1/payments?")).length, 2);
+  assert.equal(result.calls.filter(call => call.url.includes("/rest/v1/payments?") && call.method !== "PATCH").length, 1);
 });
 
 test("treats a webhook-winning concurrent confirmation as successful", async () => {
@@ -114,7 +114,7 @@ test("treats a webhook-winning concurrent confirmation as successful", async () 
     amount: 50
   });
   assert.equal(result.calls.filter(call => call.method === "PATCH").length, 1);
-  assert.equal(result.calls.filter(call => call.url.includes("/rest/v1/payments?")).length, 3);
+  assert.equal(result.calls.filter(call => call.url.includes("/rest/v1/payments?") && call.method !== "PATCH").length, 2);
 });
 
 test("does not restore a payment that another request has already consumed", async () => {
