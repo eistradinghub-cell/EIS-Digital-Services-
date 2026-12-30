@@ -38,6 +38,14 @@ assert.match(migration, /status in \('processing','unknown'\)/,
   "Only unresolved requests should block a new paid submission.");
 
 assert.match(identityRegistry, /"NIN Retrieval": \{[^\n]*code:"V105", endpoint:"\/nin\/phone\/v2", input:"phone_number", providerInput:"number", priceGroup:"verifications"/,
+assert.match(extended, /const returnedNin=String\(d\.nin\|\|d\.NIN\|\|"\)\.replace\(\/\\D\/g,""\)/,
+  "NIN Retrieval must validate the returned NIN digits before marking the lookup successful.");
+assert.match(extended, /const phoneMismatch=Boolean\(returnedPhone\)[\s\S]*normalizePhone\(returnedPhone\)!==normalizePhone\(value\)/,
+  "A returned phone number that differs from the submitted phone must never be released as a successful result.");
+assert.match(extended, /verification_confirmed:config\.kind==="nin_retrieval" \? true : Boolean\(verificationPayload\)/,
+  "A confirmed NIN phone V2 lookup must be recorded as verified, not false because it has no separate prerequisite call.");
+
+
   "NIN Retrieval must use the active documented V2 phone endpoint and its live V105 price code.");
 assert.match(page, /This does not necessarily mean the number has no NIN record[\s\S]*If the provider has asked you to wait 24 hours/,
   "NIN phone lookup failures must not falsely claim the identity record is absent.");
