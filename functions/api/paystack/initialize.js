@@ -100,7 +100,8 @@ export async function onRequestPost({ request, env }) {
     try { result = await paystackResponse.json(); } catch { /* ambiguous provider response */ }
     const outcome = classifyPaystackInitializationResponse({
       httpStatus: paystackResponse.status,
-      payload: result
+      payload: result,
+      expectedReference: paymentReference
     });
 
     if (outcome !== "initialized") {
