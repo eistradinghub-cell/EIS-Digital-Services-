@@ -1236,6 +1236,21 @@ function clearRequestKey() {
   activeIdempotencyKey = null;
   activeFingerprint = null;
 }
+function adoptExistingRequestKey(result) {
+  const key = String(result?.idempotency_key || "");
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(key)) return;
+  activeIdempotencyKey = key;
+  if (!selectedService || !currentUser || !activeFingerprint) return;
+  try {
+    const storageKey = "eis_arewa_verification_" + currentUser.id + "_" + selectedService.id;
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) || "{}");
+    const requests = saved && typeof saved.requests === "object" && saved.requests ? saved.requests : {};
+    requests[activeFingerprint] = key;
+    sessionStorage.setItem(storageKey, JSON.stringify({ requests }));
+  } catch (error) {
+    console.warn("The original verification reference could not be saved in this browser session:", error);
+  }
+}
 function restoreSessionResult() {
   if (!selectedService || !currentUser) return false;
   try {
@@ -1453,6 +1468,7 @@ $("verification-form").addEventListener("submit", async event => {
       message("EIS could not complete this request. Your EIS wallet charge has been reversed. Please do not retry this service until it is available again.", "error");
       await loadBalance();
     } else if (result.pending || result.status === "unknown" || result.existing) {
+      adoptExistingRequestKey(result);
       activeVerificationRequestId = String(result.request_id || activeVerificationRequestId || "");
       message(result.message || "Your request is being processed. This page will update automatically when the result is ready. Do not submit it again.", "info");
       $("check-status-button").hidden = false;
