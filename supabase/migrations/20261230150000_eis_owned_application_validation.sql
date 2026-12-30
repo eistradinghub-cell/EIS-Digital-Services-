@@ -32,9 +32,10 @@ begin
 
   -- Schema-driven services retain the existing generic validation.
   -- Kegow and Parkway intentionally use the legacy form and have no schema.
-  if v_schema is not null
-     and jsonb_typeof(v_schema) = 'array'
-     and jsonb_array_length(v_schema) > 0 then
+  if case
+       when jsonb_typeof(v_schema) = 'array' then jsonb_array_length(v_schema) > 0
+       else false
+     end then
     for v_field in
       select value from jsonb_array_elements(v_schema)
     loop
@@ -58,7 +59,7 @@ begin
       end if;
 
       if v_value is not null and coalesce(v_field->>'type', 'text') = 'email'
-         and v_value !~* '^[A-Z0-9.!#$%&''*+/=?^`{|}~-]+@[A-Z0-9-]+(\\.[A-Z0-9-]+)+$' then
+         and v_value !~* '^[A-Z0-9.!#$%&''*+/=?^`{|}~-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)+$' then
         raise exception 'Please enter a valid email address for: %', coalesce(v_field->>'label', v_key);
       end if;
     end loop;
@@ -125,7 +126,7 @@ begin
       end if;
     end loop;
     foreach v_key in array array['email', 'alternative_email'] loop
-      if btrim(p_form_data->>v_key) !~* '^[A-Z0-9.!#$%&''*+/=?^`{|}~-]+@[A-Z0-9-]+(\\.[A-Z0-9-]+)+$' then
+      if btrim(p_form_data->>v_key) !~* '^[A-Z0-9.!#$%&''*+/=?^`{|}~-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)+$' then
         raise exception 'Please enter a valid % address.', replace(v_key, '_', ' ');
       end if;
     end loop;
