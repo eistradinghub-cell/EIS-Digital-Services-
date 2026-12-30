@@ -118,7 +118,9 @@ export async function verifyPaystackPayment({
     const result = await response.json();
 
     if (!response.ok || !result.success || result.verified !== true) {
-        throw new Error(result.error || "Payment verification was unsuccessful.");
+        const error = new Error(result.error || "Payment verification was unsuccessful.");
+        error.httpStatus = response.status;
+        throw error;
     }
     if (
         result.reference !== reference ||
