@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const migration = read("supabase/migrations/20261230093022_link_duplicate_verification_request_status.sql");
+const repeatRecovery = read("supabase/migrations/20261230132000_allow_repeat_after_confirmed_success.sql");
 const extended = read("supabase/functions/arewasmart-identity-services/index.ts");
 const edge = extended;
 const legacy = read("supabase/functions/arewasmart-verification/index.ts");
@@ -34,5 +35,16 @@ assert.match(edge, /previous NIN Retrieval request received an uncertain provide
   "An unresolved NIN Retrieval duplicate must explain why it is held.");
 assert.match(migration, /status in \('processing','unknown'\)/,
   "Only unresolved requests should block a new paid submission.");
+
+assert.match(extended, /rpc\("wallet_reserve_verification"/,
+  "The extended Arewa Smart handler must use the shared duplicate-safe wallet reservation.");
+assert.match(legacy, /rpc\("wallet_reserve_verification"/,
+  "The legacy Arewa Smart handler must use the same duplicate-safe wallet reservation.");
+assert.match(repeatRecovery, /candidate\.status in \('processing','unknown'\)/,
+  "Active processing and uncertain requests must continue to block duplicate paid submissions.");
+assert.match(repeatRecovery, /not exists \([\s\S]*wallet_verification_request_events[\s\S]*evidence\.old_status='succeeded'[\s\S]*evidence\.new_status='unknown'/,
+  "Historical requests with an audited prior success must no longer block a fresh request.");
+assert.match(repeatRecovery, /evidence\.request_id=candidate\.id/,
+  "The historical-success exception must be scoped to the exact unresolved request.");
 
 console.log("Duplicate verification recovery and repeat-identity checks passed.");
