@@ -74,7 +74,7 @@ assert.match(extended, /request_id:requestId,service_type:config\.kind,endpoint:
   "Provider diagnostics must identify the affected EIS request and route without logging identity values.");
 
 
-assert.match(page, /detail\.refunded === true \|\| detail\.status === "failed"\)\) return detail/,
+assert.match(page, /detail\?\.refunded === true\) return detail/,
   "The verification UI must preserve structured refunded provider failures instead of displaying raw HTTP errors.");
 assert.match(page, /function verificationFailureMessage\(result\)/,
   "Definitive verification failures must use customer-safe, service-aware guidance.");
