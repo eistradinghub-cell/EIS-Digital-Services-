@@ -6,6 +6,7 @@ let currentStatus = "all";
 let currentSearch = "";
 let loading = false;
 let requestSequence = 0;
+let totalCount = 0;
 
 const byId = id => document.getElementById(id);
 const currency = value => new Intl.NumberFormat("en-NG", {
@@ -196,7 +197,10 @@ export async function loadVerificationReconciliation() {
     root.replaceChildren(element("div", "verification-recon-error", "Could not load reconciliation records. Check your Admin access and try again."));
     setFeedback(error?.message || "Reconciliation records could not be loaded.", true);
   } finally {
-    if (sequence === requestSequence) setLoadingState(false);
+    if (sequence === requestSequence) {
+      setLoadingState(false);
+      renderPagination(totalCount);
+    }
   }
 }
 
