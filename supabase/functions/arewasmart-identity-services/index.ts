@@ -390,7 +390,8 @@ Deno.serve(async(req:Request)=>{
           if(!prerequisite) throw new Error("SLIP_PREREQUISITE_NOT_CONFIGURED");
           prerequisiteCost=await getProviderPrice(prerequisite,token,providerRoute.providerId);
         }
-        const providerCost=await getProviderPrice(config,token,providerRoute.providerId);
+        const localNinSlip=config.kind==="nin_slip"&&["S701","S702","S703"].includes(String(config.code||"").toUpperCase());
+        const providerCost=localNinSlip?0:await getProviderPrice(config,token,providerRoute.providerId);
         const retail=Number(service.price);
         const estimatedCost=providerCost+prerequisiteCost;
         if(!Number.isFinite(retail)||retail<=0||estimatedCost>retail) {
@@ -460,10 +461,9 @@ Deno.serve(async(req:Request)=>{
         const code=String(config.code??"").trim().toUpperCase();
         let providerCost:number|null=null;
         if(["S701","S702","S703"].includes(code)) {
-          // These slips submit NIN V2 verification before requesting the PDF.
-          // Availability must use the same V606 prerequisite as submission.
-          const verification=priceFor("V606"),slip=slipPriceFor(code);
-          providerCost=verification===null||slip===null?null:verification+slip;
+          // EIS generates these information PDFs after the paid V606 identity check;
+          // no Arewa Smart slip-download code or charge is required.
+          providerCost=priceFor("V606");
         } else if(code==="S704") {
           const verification=priceFor("V606"),slip=slipPriceFor(code);
           providerCost=verification===null||slip===null?null:verification+slip;
@@ -474,7 +474,7 @@ Deno.serve(async(req:Request)=>{
         const retail=retailPrices.get(name);
         const serviceEnabled=enabledServiceIds.has(config.catalogId);
         const providerListed=["S701","S702","S703"].includes(code)
-          ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
+          ? activePriceCodes.has("V606")
           : code==="S704" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
           : config.kind==="bvn_slip" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has(AREWASMART_SLIP_PREREQUISITES.bvn.code)
           : activePriceCodes.has(code);
@@ -554,7 +554,7 @@ Deno.serve(async(req:Request)=>{
         const savedData=await loadStoredResult(String(row.result_data_path),serviceKey);
         if(savedData?.eis_generated_slip===true) {
           try {
-            const providerCost=await getProviderPrice({code:"610"},token,providerRoute!.providerId);
+            const providerCost=await getProviderPrice(AREWASMART_SLIP_PREREQUISITES.nin,token,providerRoute!.providerId);
     const settled=await rpc("wallet_complete_arewasmart_verification",{
               p_request_id:row.id,
               p_provider_reference:String(row.provider_reference),
