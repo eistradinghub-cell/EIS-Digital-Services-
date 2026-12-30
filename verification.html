@@ -125,7 +125,7 @@ footer{padding:20px;text-align:center;color:#859197;font-size:11px}
 .request-status{flex:0 0 auto;padding:5px 9px;border-radius:30px;background:#eef3f3;color:#52636a;font-size:11px;font-weight:750}
 .request-status[data-status=succeeded]{background:#eaf7ef;color:#28784f}
 .request-status[data-status=failed]{background:#fff0ef;color:#b42318}
-.request-status[data-status=processing],.request-status[data-status=unknown]{background:#fff7e8;color:#946200}
+.request-status[data-status=processing],.request-status[data-status=unknown],.request-status[data-status=attention]{background:#fff7e8;color:#946200}
 .request-progress{margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
 .request-meta{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:9px;color:#78868b;font-size:10px}
 .request-actions{display:flex;gap:8px;margin-top:12px}
@@ -1235,6 +1235,7 @@ function clearRequestKey() {
   }
   activeIdempotencyKey = null;
   activeFingerprint = null;
+  verificationNeedsManualReview = false;
 }
 function adoptExistingRequestKey(result) {
   const key = String(result?.idempotency_key || "");
@@ -1265,6 +1266,7 @@ function restoreSessionResult() {
 }
 function selectService(service) {
   selectedService = service;
+  verificationNeedsManualReview = false;
   stopVerificationStatusPolling();
   activeIdempotencyKey = null;
   activeFingerprint = null;
@@ -1306,6 +1308,7 @@ async function invoke(action, body, key) {
   return data;
 }
 let verificationStatusTimer = null;
+let verificationNeedsManualReview = false;
 
 function stopVerificationStatusPolling() {
   if (verificationStatusTimer !== null) {
@@ -1316,7 +1319,7 @@ function stopVerificationStatusPolling() {
 
 function scheduleVerificationStatusPolling() {
   stopVerificationStatusPolling();
-  if (!activeIdempotencyKey || !selectedService) return;
+  if (!activeIdempotencyKey || !selectedService || verificationNeedsManualReview) return;
   verificationStatusTimer = window.setTimeout(() => {
     verificationStatusTimer = null;
     checkStatus(true);
@@ -1375,6 +1378,11 @@ async function checkStatus(automatic = false) {
       $("check-status-button").hidden = true;
       clearRequestKey();
       await loadBalance();
+    } else if (result.reconciliation_required === true) {
+      verificationNeedsManualReview = true;
+      stopVerificationStatusPolling();
+      $("check-status-button").hidden = true;
+      message(result.message || "Your request needs EIS review. It is safely held; please contact EIS Support and do not submit it again.", "info");
     } else {
       $("check-status-button").hidden = false;
       if (!automatic) message("Your request is still being processed. This page will check again automatically. Do not submit it again.", "info");
@@ -1384,7 +1392,7 @@ async function checkStatus(automatic = false) {
   } finally {
     busy = false;
     $("check-status-button").disabled = false;
-    if (activeIdempotencyKey) scheduleVerificationStatusPolling();
+    if (activeIdempotencyKey && !verificationNeedsManualReview) scheduleVerificationStatusPolling();
   }
 }
 $("check-status-button").addEventListener("click", checkStatus);
@@ -1480,8 +1488,10 @@ $("verification-form").addEventListener("submit", async event => {
       adoptExistingRequestKey(result);
       activeVerificationRequestId = String(result.request_id || activeVerificationRequestId || "");
       message(result.message || "Your request is being processed. This page will update automatically when the result is ready. Do not submit it again.", "info");
-      $("check-status-button").hidden = false;
-      scheduleVerificationStatusPolling();
+      verificationNeedsManualReview = result.reconciliation_required === true;
+      $("check-status-button").hidden = verificationNeedsManualReview;
+      if (verificationNeedsManualReview) stopVerificationStatusPolling();
+      else scheduleVerificationStatusPolling();
       await loadBalance();
     } else {
       throw new Error(result.error || "The verification could not be completed.");
@@ -1502,6 +1512,7 @@ $("verification-form").addEventListener("submit", async event => {
 const REQUEST_STATUS_LABELS = {
   processing: "Processing",
   unknown: "Awaiting update",
+  attention: "Needs attention",
   succeeded: "Completed",
   failed: "Not completed"
 };
@@ -1512,11 +1523,13 @@ function requestDisplayStatus(row) {
   const missingNinDocumentPdf = ["nin_retrieval","nin_personalisation"].includes(row?.service_type) && !row?.result_storage_path;
   const missingIpeResult = row?.service_type === "nin_ipe" && !row?.result_data_path;
   const missingNinVerificationResult = row?.service_type === "nin" && !row?.result_data_path;
+  if (status === "unknown" && ["nin_slip","bvn_slip"].includes(row?.service_type)) return "attention";
+  if (status === "succeeded" && missingSlipPdf) return "attention";
   if (status === "succeeded" && (
     (needsAttachedResult && !(row?.result_data_path || row?.result_storage_path)) ||
-    missingSlipPdf || missingNinDocumentPdf || missingIpeResult || missingNinVerificationResult
+    missingNinDocumentPdf || missingIpeResult || missingNinVerificationResult
   )) return "unknown";
-  return ["processing","unknown","succeeded","failed"].includes(status) ? status : "unknown";
+  return ["processing","unknown","attention","succeeded","failed"].includes(status) ? status : "unknown";
 }
 function requestDate(value) {
   if (!value) return "Date unavailable";
@@ -1556,13 +1569,15 @@ function renderRequestHistory(rows) {
     progress.className = "request-progress";
     const missingSavedNinResult = viewStatus === "unknown" && row.status === "succeeded" &&
       ["nin","nin_ipe","nin_retrieval","nin_slip","bvn_slip"].includes(String(row.service_type || ""));
-    progress.textContent = customerSafeText(row.service_type === "nin_ipe" && viewStatus === "succeeded"
+    progress.textContent = customerSafeText(viewStatus === "attention"
+      ? "This request needs EIS review. Do not submit it again. Please contact EIS Support and quote your EIS reference."
+      : (row.service_type === "nin_ipe" && viewStatus === "succeeded"
       ? "Your IPE Clearance is completed. Your EIS clearance PDF is ready to prepare and download."
       : (missingSavedNinResult
         ? "This completed request is missing its saved result or PDF. Do not submit it again; contact EIS Support for reconciliation."
         : (viewStatus === "unknown" && row.status === "succeeded"
           ? "EIS received a completion update. The result document is still being attached securely."
-          : (row.progress_message || (viewStatus === "succeeded" ? "Your verification is completed." : "Your request is being processed.")))));
+          : (row.progress_message || (viewStatus === "succeeded" ? "Your verification is completed." : "Your request is being processed."))))));
     const meta = document.createElement("div");
     meta.className = "request-meta";
     const ref = document.createElement("span");
