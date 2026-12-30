@@ -23,7 +23,16 @@ function reply(data:Record<string,unknown>, status=200, origin="") {
   return new Response(JSON.stringify(data),{status,headers});
 }
 async function readJson(r:Response) { try { return await r.json(); } catch { return null; } }
-function success(p:any) { return classifyArewaStatus(p).outcome==="success"; }
+function success(p:any) {
+  const nestedOutcome=p?.data&&typeof p.data==="object"
+    ? classifyArewaStatus(p.data).outcome
+    : "unknown";
+  // A top-level success can mean the API accepted an asynchronous request,
+  // while data.status is still pending. Do not mistake that for failure.
+  if(nestedOutcome==="failed") return false;
+  return p?.status==="success" || p?.status===true || p?.success===true ||
+    classifyArewaStatus(p).outcome==="success";
+}
 function failed(p:any) { return classifyArewaStatus(p).outcome==="failed" || Boolean(p?.error); }
 async function rest(path:string,key:string,method="GET",body?:unknown) {
   const url=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"");
