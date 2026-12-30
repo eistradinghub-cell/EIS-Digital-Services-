@@ -60,9 +60,14 @@ export async function initializePaystackPayment({
         body: JSON.stringify({ service_id: serviceId })
     });
 
-    const result = await response.json();
+    let result;
+    try { result = await response.json(); }
+    catch { throw new Error("The payment service returned an unreadable response. Check Payment History before trying again."); }
     if (!response.ok || !result.success) {
-        throw new Error(result.error || "Unable to initialize payment.");
+        const error = new Error(result.error || "Unable to initialize payment.");
+        error.paymentPending = result.pending === true;
+        error.reference = typeof result.reference === "string" ? result.reference : null;
+        throw error;
     }
     if (
         typeof result.authorization_url !== "string" ||
