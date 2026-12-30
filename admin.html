@@ -12,7 +12,7 @@
         (() => {
             try {
                 const allowed = new Set([
-                    "overview", "marketplace", "applications", "payments", "reports",
+                    "overview", "marketplace", "applications", "payments", "verification-reconciliation", "reports",
                     "customers", "customer-care", "prices", "broadcast",
                     "account-security", "partnership", "site-settings", "staff-management", "audit-log", "verification-templates", "category-images", "service-names", "service-availability", "super-admin-wallet"
                 ]);
@@ -41,7 +41,7 @@
         html[data-admin-restore-section="overview"] .admin-page #section-overview,
         html[data-admin-restore-section="marketplace"] .admin-page #section-marketplace,
         html[data-admin-restore-section="applications"] .admin-page #section-applications,
-        html[data-admin-restore-section="payments"] .admin-page #section-payments,
+        html[data-admin-restore-section="payments"] .admin-page #section-payments,\n        html[data-admin-restore-section="verification-reconciliation"] .admin-page #section-verification-reconciliation,
         html[data-admin-restore-section="reports"] .admin-page #section-reports,
         html[data-admin-restore-section="customers"] .admin-page #section-customers,
         html[data-admin-restore-section="customer-care"] .admin-page #section-customer-care,
@@ -69,7 +69,7 @@
     </style>
     <title>Administration | EIS Digital Services</title>
     <link rel="stylesheet" href="css/styles.css?v=28">
-    <link rel="stylesheet" href="css/admin.css?v=119">
+    <link rel="stylesheet" href="css/admin.css?v=119">\n    <link rel="stylesheet" href="css/admin-verification-reconciliation.css?v=1">
     <link rel="stylesheet" href="css/shared-navigation.css?v=8">
     <link rel="stylesheet" href="css/admin-sidebar-light.css?v=23">
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
@@ -704,6 +704,11 @@ body.admin-page .global-admin-notice-item time {
                 <span>Payments</span>
             </button>
 
+            <button type="button" class="sidebar-link" data-section="verification-reconciliation">
+                <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v14H4zM8 9h8M8 13h4M15 16l2 2 4-4"/></svg></span>
+                <span>Verification Reconciliation</span>
+            </button>
+
             <button type="button" class="sidebar-link" data-section="reports">
                 <span class="sidebar-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span>Reports &amp; Analytics</span>
             </button>
@@ -1089,6 +1094,63 @@ body.admin-page .global-admin-notice-item time {
     </div>
 </section>
 
+
+<section class="admin-section" id="section-verification-reconciliation">
+    <button type="button" class="admin-section-back customer-category-back" data-admin-back aria-label="Go back"><svg class="admin-section-back-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
+    <div class="admin-page-heading">
+        <div>
+            <h1>Verification Reconciliation</h1>
+            <p>Compare verification request outcomes with actual wallet debits and refunds.</p>
+        </div>
+        <div class="admin-heading-actions">
+            <span class="admin-result-count" id="verification-reconciliation-count">0 requests</span>
+            <button type="button" class="admin-primary-button" id="verification-reconciliation-refresh">↻ Refresh</button>
+        </div>
+    </div>
+
+    <div class="verification-recon-notice">
+        <strong>Read-only reconciliation</strong>
+        <span>This workspace does not submit provider requests, change request statuses or move customer funds. Confirm the provider outcome before any manual settlement.</span>
+    </div>
+
+    <div class="verification-recon-summary" id="verification-reconciliation-summary" aria-live="polite">
+        <article class="verification-recon-stat"><span>Unresolved requests</span><strong>—</strong></article>
+        <article class="verification-recon-stat"><span>Outstanding wallet debit</span><strong>—</strong></article>
+        <article class="verification-recon-stat"><span>Ledger debit mismatches</span><strong>—</strong></article>
+        <article class="verification-recon-stat"><span>Refunds recorded</span><strong>—</strong></article>
+    </div>
+    <div class="verification-recon-secondary-summary">Fully refunded failed requests: <strong id="verification-reconciliation-refunded">—</strong></div>
+
+    <div class="admin-panel verification-recon-panel">
+        <div class="admin-panel-header">
+            <div><h3>Verification and wallet records</h3><p>Search request IDs, provider references, service names or customer details.</p></div>
+        </div>
+        <div class="verification-recon-toolbar">
+            <label><span>Search records</span><input type="search" id="verification-reconciliation-search" class="admin-form-input" placeholder="Request ID, reference, customer…" autocomplete="off"></label>
+            <label><span>Request status</span>
+                <select id="verification-reconciliation-status" class="admin-form-input">
+                    <option value="all">All statuses</option>
+                    <option value="unknown">Unknown</option>
+                    <option value="processing">Processing</option>
+                    <option value="succeeded">Succeeded</option>
+                    <option value="failed">Failed</option>
+                </select>
+            </label>
+            <button type="button" class="admin-primary-button" id="verification-reconciliation-apply">Apply filters</button>
+        </div>
+        <div id="verification-reconciliation-feedback" class="verification-recon-feedback" role="status" aria-live="polite" hidden></div>
+        <div id="verification-reconciliation-list" class="verification-recon-list">
+            <div class="admin-loading">Open this section to load reconciliation records.</div>
+        </div>
+        <div id="verification-reconciliation-pagination" class="admin-payment-pagination" hidden>
+            <span id="verification-reconciliation-page-summary"></span>
+            <div class="admin-application-page-actions">
+                <button type="button" class="admin-secondary-button" id="verification-reconciliation-prev" disabled>Previous</button>
+                <button type="button" class="admin-secondary-button" id="verification-reconciliation-next" disabled>Next</button>
+            </div>
+        </div>
+    </div>
+</section>
 
 <section class="admin-section" id="section-reports">
 
