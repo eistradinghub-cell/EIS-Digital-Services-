@@ -1,9 +1,11 @@
-export function classifyPaystackInitializationResponse({ httpStatus, payload }) {
+export function classifyPaystackInitializationResponse({ httpStatus, payload, expectedReference }) {
   if (
     httpStatus >= 200 && httpStatus < 300 &&
     payload?.status === true &&
     typeof payload?.data?.authorization_url === "string" &&
-    payload.data.authorization_url.startsWith("https://")
+    payload.data.authorization_url.startsWith("https://") &&
+    typeof expectedReference === "string" &&
+    payload.data.reference === expectedReference
   ) return "initialized";
 
   const message = String(payload?.message || "").trim().toLowerCase();
