@@ -42,7 +42,8 @@ export async function initializePaystackPayment({
     fetchImpl = fetch,
     endpoint,
     accessToken,
-    serviceId
+    serviceId,
+    requestId = crypto.randomUUID().replace(/-/g, "")
 }) {
     if (typeof fetchImpl !== "function") {
         throw new TypeError("A fetch implementation is required.");
@@ -51,20 +52,38 @@ export async function initializePaystackPayment({
         throw new TypeError("Payment initialization requires endpoint, access token, and service ID.");
     }
 
-    const response = await fetchImpl(endpoint, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`
-        },
-        body: JSON.stringify({ service_id: serviceId })
-    });
+    if (typeof requestId !== "string" || !/^[a-f0-9]{32}$/i.test(requestId)) {
+        throw new TypeError("Payment initialization requires a valid request ID.");
+    }
+    const reference = `EIS-${requestId.toLowerCase()}`;
+    let response;
+    try {
+        response = await fetchImpl(endpoint, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${accessToken}`
+            },
+            body: JSON.stringify({ service_id: serviceId, request_id: requestId })
+        });
+    } catch {
+        const error = new Error("We could not confirm whether checkout was created. Check Payment History before trying another payment.");
+        error.paymentPending = true;
+        error.reference = reference;
+        throw error;
+    }
 
-    const result = await response.json();
+    let result;
+    try { result = await response.json(); }
+    catch { throw new Error("The payment service returned an unreadable response. Check Payment History before trying again."); }
     if (!response.ok || !result.success) {
-        throw new Error(result.error || "Unable to initialize payment.");
+        const error = new Error(result.error || "Unable to initialize payment.");
+        error.paymentPending = result.pending === true;
+        error.reference = typeof result.reference === "string" ? result.reference : null;
+        throw error;
     }
     if (
+        result.reference !== reference ||
         typeof result.authorization_url !== "string" ||
         !result.authorization_url.startsWith("https://")
     ) {
@@ -100,7 +119,9 @@ export async function verifyPaystackPayment({
     const result = await response.json();
 
     if (!response.ok || !result.success || result.verified !== true) {
-        throw new Error(result.error || "Payment verification was unsuccessful.");
+        const error = new Error(result.error || "Payment verification was unsuccessful.");
+        error.httpStatus = response.status;
+        throw error;
     }
     if (
         result.reference !== reference ||

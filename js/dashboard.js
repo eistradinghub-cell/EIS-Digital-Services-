@@ -1301,11 +1301,14 @@ async function initializePayment() {
             throw new Error("Your session has expired. Please sign in again.");
         }
 
+        const requestId = crypto.randomUUID().replace(/-/g, "");
+        savePaymentReference("EIS-" + requestId);
         const result = await initializePaystackPayment({
             fetchImpl: fetch,
             endpoint: PAYSTACK_INITIALIZE_URL,
             accessToken,
-            serviceId: selectedService.id
+            serviceId: selectedService.id,
+            requestId
         });
 
         window.location.assign(result.authorization_url);
@@ -1314,17 +1317,28 @@ async function initializePayment() {
         console.error("Payment initialization error:", error);
 
         const checkoutError = $("eis-checkout-error");
+        const paymentNeedsRecovery = error.paymentPending === true && typeof error.reference === "string";
+        const message = paymentNeedsRecovery
+            ? "We could not confirm whether checkout was created. Your payment request is saved. Do not start another payment yet. Open Payment History and select Check payment. Reference: " + error.reference
+            : (error.message || "We could not start the payment. Check your connection and try again.");
+        if (paymentNeedsRecovery) savePaymentReference(error.reference);
+        else clearPaymentReference();
         if (checkoutError) {
-            checkoutError.textContent = error.message || "We could not start the payment. Check your connection and try again.";
+            checkoutError.textContent = message;
             checkoutError.hidden = false;
         } else {
-            showMessage(error.message || "We could not start the payment. Check your connection and try again.", "err");
+            showMessage(message, "err");
         }
 
         if (button) {
-            button.disabled = false;
             button.removeAttribute("aria-busy");
-            if (button.id === "btn-pay" || button.id === "eis-checkout-continue") button.textContent = "Try again";
+            if (paymentNeedsRecovery) {
+                button.disabled = true;
+                if (button.id === "btn-pay" || button.id === "eis-checkout-continue") button.textContent = "Payment check required";
+            } else {
+                button.disabled = false;
+                if (button.id === "btn-pay" || button.id === "eis-checkout-continue") button.textContent = "Try again";
+            }
         }
 
     } finally {
@@ -1839,6 +1853,29 @@ async function restoreVerifiedPayment(reference) {
         return true;
     } catch (error) {
         console.error("Payment verification or form loading error:", error);
+        // A 404 from our own payment lookup means the request never created
+        // an EIS payment row, so there is no provider transaction to charge.
+        // Release the locally reserved reference and allow a fresh checkout.
+        if (error.httpStatus === 404 && /payment record not found/i.test(error.message || "")) {
+            clearPaymentReference();
+            document.body.classList.remove("eis-payment-verification-pending", "eis-paid-submission-loading");
+            const checkoutButton = $("eis-checkout-continue") || $("btn-pay") || $("start-service-application");
+            if (checkoutButton) {
+                checkoutButton.disabled = false;
+                checkoutButton.removeAttribute("aria-busy");
+                if (checkoutButton.textContent.trim() === "Payment check required") checkoutButton.textContent = "Try again";
+            }
+            const section = $("pay-section");
+            if (section) { section.hidden = true; section.style.display = "none"; section.replaceChildren(); }
+            const checkoutError = $("eis-checkout-error");
+            if (checkoutError) {
+                checkoutError.textContent = "No payment request was recorded. You can safely start the payment again.";
+                checkoutError.hidden = false;
+            } else {
+                showMessage("No payment request was recorded. You can safely start the payment again.", "ok", "form-msg");
+            }
+            return false;
+        }
         // Keep the transaction reference and draft intact. A temporary network
         // or verification failure must not send a paid customer back to Services.
         if ($("app-form")) $("app-form").style.display = "none";
