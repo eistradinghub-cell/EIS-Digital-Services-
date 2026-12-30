@@ -653,7 +653,15 @@ Deno.serve(async(req:Request)=>{
     const requestId=String(reservation?.request_id||""); if(!requestId)return reply({error:"Wallet reservation could not be confirmed."},500,origin);
     if(reservation.existing) {
       if(reservation.status==="failed")return reply({success:false,refunded:true,status:"failed",message:"This request previously failed and its wallet charge was reversed. Start a new request to try again."},200,origin);
-      return reply({success:true,verified:reservation.status==="succeeded",pending:reservation.status!=="succeeded",existing:true,status:reservation.status,service_type:config.kind,reconciliation_required:reservation.status==="unknown"&&!config.async,request_id:requestId,idempotency_key:String(reservation.idempotency_key||idem),charged_amount:Number(reservation.charged_amount),wallet_charged:reservation.wallet_charged!==false},200,origin);
+      const reconciliationRequired=reservation.status==="unknown"&&!config.async;
+      const message=reservation.status==="succeeded"
+        ? "This request was already completed. You can start a new request."
+        : config.kind==="nin_retrieval"&&reconciliationRequired
+          ? "A previous NIN Retrieval request received an uncertain provider response. EIS is reconciling it to prevent a duplicate charge. Please contact EIS Support and quote EIS-"+requestId+"."
+          : reservation.status==="unknown"
+            ? "A previous request is still being reconciled. Do not submit it again until its final status is confirmed."
+            : "A previous request is still processing. Do not submit it again.";
+      return reply({success:true,verified:reservation.status==="succeeded",pending:reservation.status!=="succeeded",existing:true,status:reservation.status,service_type:config.kind,reconciliation_required:reconciliationRequired,request_id:requestId,eis_reference:"EIS-"+requestId,idempotency_key:String(reservation.idempotency_key||idem),charged_amount:Number(reservation.charged_amount),wallet_charged:reservation.wallet_charged!==false,message},200,origin);
     }
     // For tracking-ID based asynchronous services, persist the customer's tracking ID
     // before contacting Arewa Smart. This means a timeout cannot leave an accepted job
