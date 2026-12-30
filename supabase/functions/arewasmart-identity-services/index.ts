@@ -631,7 +631,7 @@ Deno.serve(async(req:Request)=>{
     const value=isCac?rawValue.toUpperCase().replace(/[\s-]/g,""):rawValue;
     const isVnin=config.code==="S704";
     const isEisGeneratedNinSlip=false; // NIN slip products continue to use the provider-issued PDF.
-    // Arewa's documented /nin/phone retrieval response contains identity data,
+    // Arewa's documented /nin/phone/v2 retrieval response contains identity data,
     // not a PDF. EIS creates a clearly labelled information-copy PDF from that
     // verified response rather than leaving a successful lookup unresolved.
     const validCac=/^(?:[A-Z]{2,3}[0-9]{5,12}|[0-9]{5,12})$/.test(value);
@@ -954,6 +954,35 @@ Deno.serve(async(req:Request)=>{
     const d=providerData.data&&typeof providerData.data==="object"
       ? {...providerData,...providerData.data}
       : providerData;
+    if(config.kind==="nin_retrieval") {
+      const returnedNin=String(d.nin||d.NIN||"").replace(/\D/g,"");
+      const returnedPhone=String(d.phone||d.phoneNumber||d.telephoneno||d.phone_number||"").replace(/\D/g,"");
+      const normalizePhone=(phone:string)=>{
+        const digits=String(phone||"").replace(/\D/g,"");
+        return digits.startsWith("234")&&digits.length===13?"0"+digits.slice(3):digits;
+      };
+      const hasIdentity= /^\d{11}$/.test(returnedNin) &&
+        Boolean(d.firstname||d.firstName||d.first_name) &&
+        Boolean(d.surname||d.lastName||d.last_name);
+      const phoneMismatch=Boolean(returnedPhone) &&
+        normalizePhone(returnedPhone)!==normalizePhone(value);
+      if(!hasIdentity||phoneMismatch) {
+        console.warn("Arewa Smart NIN phone V2 success response was not sufficient to confirm the submitted identity",{
+          request_id:requestId,
+          returned_nin_present:Boolean(returnedNin),
+          returned_phone_present:Boolean(returnedPhone),
+          phone_mismatch:phoneMismatch,
+          data_keys:Object.keys(d||{})
+        });
+        await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+          last_provider_status:"nin_phone_identity_response_unconfirmed",
+          progress_message:"The provider response did not contain enough matching identity details for EIS to release a result. The request is held for review; do not submit again.",
+          updated_at:new Date().toISOString()
+        }).catch(()=>null);
+        await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+        return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"The provider returned an incomplete or mismatched phone lookup result. EIS has held the request for review; do not submit again."},202,origin);
+      }
+    }
     const normalizedSubmissionStatus=classifyArewaStatus(p);
     if(!config.async && normalizedSubmissionStatus.outcome==="pending") {
       await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
@@ -1099,7 +1128,7 @@ Deno.serve(async(req:Request)=>{
       p_provider_cost:actual,
       p_safe_result:{
         provider:"Arewa Smart",service_name:service.name,service_type:config.kind,
-        verification_confirmed:Boolean(verificationPayload),
+        verification_confirmed:config.kind==="nin_retrieval" ? true : Boolean(verificationPayload),
          result_saved:true,
         slip_generated_by:isEisGeneratedNinSlip?"EIS":"provider",
         result_data_path:stored.dataPath,

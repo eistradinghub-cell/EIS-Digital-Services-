@@ -9,6 +9,7 @@ const extended = read("supabase/functions/arewasmart-identity-services/index.ts"
 const edge = extended;
 const legacy = read("supabase/functions/arewasmart-verification/index.ts");
 const statusHelper = read("supabase/functions/_shared/arewasmart-status.ts");
+const identityRegistry = read("supabase/functions/_shared/identity-service-registry.ts");
 const page = read("verification.html");
 
 assert.equal((migration.match(/'idempotency_key',v_request\.idempotency_key/g) || []).length, 3,
@@ -35,6 +36,18 @@ assert.match(edge, /previous NIN Retrieval request received an uncertain provide
   "An unresolved NIN Retrieval duplicate must explain why it is held.");
 assert.match(migration, /status in \('processing','unknown'\)/,
   "Only unresolved requests should block a new paid submission.");
+
+assert.match(identityRegistry, /"NIN Retrieval": \{[^\n]*code:"V105", endpoint:"\/nin\/phone\/v2", input:"phone_number", providerInput:"number", priceGroup:"verifications"/,
+  "NIN Retrieval must use the active documented V2 phone endpoint and its live V105 price code.");
+assert.match(extended, /const returnedNin=String\(d\.nin\|\|d\.NIN\|\|""\)\.replace\(\/\\D\/g,""\)/,
+  "NIN Retrieval must validate the returned NIN digits before marking the lookup successful.");
+assert.match(extended, /const phoneMismatch=Boolean\(returnedPhone\)[\s\S]*normalizePhone\(returnedPhone\)!==normalizePhone\(value\)/,
+  "A returned phone number that differs from the submitted phone must never be released as a successful result.");
+assert.match(extended, /verification_confirmed:config\.kind==="nin_retrieval" \? true : Boolean\(verificationPayload\)/,
+  "A confirmed NIN phone V2 lookup must be recorded as verified, not false because it has no separate prerequisite call.");
+
+assert.match(page, /This does not necessarily mean the number has no NIN record[\s\S]*If the provider has asked you to wait 24 hours/,
+  "NIN phone lookup failures must not falsely claim the identity record is absent.");
 
 assert.match(extended, /rpc\("wallet_reserve_verification"/,
   "The extended Arewa Smart handler must use the shared duplicate-safe wallet reservation.");
@@ -78,8 +91,8 @@ assert.match(page, /detail\?\.refunded === true\) return detail/,
   "The verification UI must preserve structured refunded provider failures instead of displaying raw HTTP errors.");
 assert.match(page, /function verificationFailureMessage\(result\)/,
   "Definitive verification failures must use customer-safe, service-aware guidance.");
-assert.match(page, /No NIN record was found for the phone number entered[\s\S]*wait 24 hours before trying again/,
-  "NIN phone lookup misses must explain the linked-phone requirement, refund, and provider retry window.");
+assert.match(page, /This does not necessarily mean the number has no NIN record[\s\S]*If the provider has asked you to wait 24 hours/,
+  "NIN phone lookup failures must not falsely claim the identity record is absent.");
 assert.match(page, /message\(verificationFailureMessage\(result\), "error"\)/,
   "Both immediate and polled failed requests must show the safe failure guidance.");
 
