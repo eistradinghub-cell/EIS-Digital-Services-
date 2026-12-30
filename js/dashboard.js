@@ -470,29 +470,30 @@ async function loadWalletBalance() {
     }
 }
 
+async function reconcileWalletTopups() {
+    if (!currentUser) return;
+    try {
+        const token = await getWalletAccessToken();
+        const response = await fetch("/api/wallet/topup/reconcile", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+            body: "{}",
+            cache: "no-store"
+        });
+        if (!response.ok) {
+            console.warn("Wallet top-up reconciliation was deferred.", response.status);
+        }
+    } catch (error) {
+        console.warn("Wallet top-up reconciliation was deferred.", error);
+    }
+}
+
 async function loadWalletTransactions() {
     const list = $("eis-wallet-transactions-list");
     if (!list || !currentUser) return;
     if (!walletTransactionsLoaded) list.textContent = "Loading transactions…";
     try {
         const token = await getWalletAccessToken();
-        // Reconcile this customer's old pending top-ups against Paystack before
-        // rendering wallet history. Provider-verified paid transactions are
-        // credited idempotently; abandoned/failed ones are closed; ongoing
-        // transfers remain pending. Reconciliation errors never block history.
-        try {
-            const reconciliation = await fetch("/api/wallet/topup/reconcile", {
-                method: "POST",
-                headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-                body: "{}",
-                cache: "no-store"
-            });
-            if (!reconciliation.ok) {
-                console.warn("Wallet top-up reconciliation was deferred.", reconciliation.status);
-            }
-        } catch (reconciliationError) {
-            console.warn("Wallet top-up reconciliation was deferred.", reconciliationError);
-        }
         const response = await fetch("/api/wallet/transactions", {
             headers: { Authorization: "Bearer " + token },
             cache: "no-store"
@@ -626,6 +627,9 @@ function setupWallet() {
     });
 
     loadWalletBalance();
+    // Run reconciliation on every authenticated dashboard visit, not only
+    // when the customer opens wallet history.
+    reconcileWalletTopups();
 }
 
 async function handleWalletTopupReturn() {
