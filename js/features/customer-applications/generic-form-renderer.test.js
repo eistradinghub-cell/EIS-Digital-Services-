@@ -142,3 +142,28 @@ test("preserves identity modification guidance and processing note", () => {
   assert.ok(fixture.form.querySelector(".application-processing-note"));
   assert.ok(fixture.grid.children.some(item => item.classList.contains("bvn-old-record-heading")));
 });
+
+
+test("applies numeric 11-digit constraints to BVN, NIN and phone fields", () => {
+  const fixture = createFixture();
+  const service = {
+    name: "BVN Name Mod.",
+    form_schema: [
+      { name: "bvn", label: "BVN", type: "text", required: true },
+      { name: "nin", label: "NIN", type: "text", required: true },
+      { name: "phone_no", label: "Phone number", type: "tel", required: true }
+    ]
+  };
+  assert.equal(renderGenericServiceForm(service, {}, false, baseDependencies(fixture)), true);
+  const controls = fixture.grid.children
+    .filter(item => item.tagName === "div")
+    .map(item => item.children[1]);
+  for (const control of controls) {
+    assert.equal(control.type, "tel");
+    assert.equal(control.inputMode, "numeric");
+    assert.equal(control.pattern, "[0-9]{11}");
+    assert.equal(control.minLength, 11);
+    assert.equal(control.maxLength, 11);
+    assert.equal(control.required, true);
+  }
+});
