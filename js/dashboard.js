@@ -1867,7 +1867,13 @@ async function restoreVerifiedPayment(reference) {
             }
             const section = $("pay-section");
             if (section) { section.hidden = true; section.style.display = "none"; section.replaceChildren(); }
-            showMessage("No payment request was recorded. You can safely start the payment again.", "info", "eis-checkout-error");
+            const checkoutError = $("eis-checkout-error");
+            if (checkoutError) {
+                checkoutError.textContent = "No payment request was recorded. You can safely start the payment again.";
+                checkoutError.hidden = false;
+            } else {
+                showMessage("No payment request was recorded. You can safely start the payment again.", "ok", "form-msg");
+            }
             return false;
         }
         // Keep the transaction reference and draft intact. A temporary network
