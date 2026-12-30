@@ -69,7 +69,7 @@
     </style>
     <title>Administration | EIS Digital Services</title>
     <link rel="stylesheet" href="css/styles.css?v=28">
-    <link rel="stylesheet" href="css/admin.css?v=119">\n    <link rel="stylesheet" href="css/admin-verification-reconciliation.css?v=1">
+    <link rel="stylesheet" href="css/admin.css?v=119">\n    <link rel="stylesheet" href="css/admin-verification-reconciliation.css?v=2">
     <link rel="stylesheet" href="css/shared-navigation.css?v=8">
     <link rel="stylesheet" href="css/admin-sidebar-light.css?v=23">
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
@@ -1120,6 +1120,26 @@ body.admin-page .global-admin-notice-item time {
         <article class="verification-recon-stat"><span>EIS wallet refunds</span><strong>—</strong></article>
     </div>
     <div class="verification-recon-secondary-summary">Fully refunded failed requests: <strong id="verification-reconciliation-refunded">—</strong></div>
+
+    <div class="admin-panel verification-evidence-panel" id="verification-evidence-panel" hidden>
+      <div class="admin-panel-header"><div><h3>Record provider evidence</h3><p id="verification-evidence-request">Select an unresolved request below.</p></div></div>
+      <form id="verification-evidence-form" class="verification-evidence-form">
+        <input type="hidden" id="verification-evidence-request-id" value="">
+        <label><span>Evidence source</span><select id="verification-evidence-source" class="admin-form-input" required>
+          <option value="provider_dashboard">Provider dashboard / transaction history</option><option value="provider_support">Provider support confirmation</option><option value="provider_api">Documented provider API response</option><option value="other">Other verifiable provider record</option>
+        </select></label>
+        <label><span>Provider outcome</span><select id="verification-evidence-outcome" class="admin-form-input" required>
+          <option value="pending">Still pending / no final outcome</option><option value="completed">Provider confirms completed</option><option value="failed">Provider confirms failed</option>
+        </select></label>
+        <label><span>Provider transaction / tracking reference</span><input id="verification-evidence-provider-reference" class="admin-form-input" maxlength="160" autocomplete="off" placeholder="Required for completed or failed outcomes"></label>
+        <label><span>Evidence reference (ticket ID / record ID)</span><input id="verification-evidence-reference" class="admin-form-input" maxlength="160" autocomplete="off" placeholder="Optional provider record reference"></label>
+        <label class="full-width"><span>Admin notes</span><textarea id="verification-evidence-notes" class="admin-form-input" rows="3" minlength="10" maxlength="1000" required placeholder="Describe what the provider record confirms. Do not enter NIN, BVN, dates of birth, passwords, API keys or other sensitive data."></textarea></label>
+        <div class="verification-evidence-warning full-width">Evidence capture only. It does not change request status, refund a wallet or submit another provider request. A separate verified settlement review is required.</div>
+        <div class="verification-evidence-actions full-width"><button type="button" class="admin-secondary-button" id="verification-evidence-cancel">Cancel</button><button type="submit" class="admin-primary-button" id="verification-evidence-save">Save evidence record</button></div>
+        <div id="verification-evidence-feedback" class="verification-recon-feedback full-width" role="status" aria-live="polite" hidden></div>
+      </form>
+      <div class="verification-evidence-history"><h4>Evidence history</h4><div id="verification-evidence-list"><div class="verification-recon-empty">Select a request to view evidence history.</div></div></div>
+    </div>
 
     <div class="admin-panel verification-recon-panel">
         <div class="admin-panel-header">
@@ -2379,7 +2399,7 @@ body.admin-page .global-admin-notice-item time {
 </div>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=80"></script>
+<script type="module" src="js/admin.js?v=81"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
