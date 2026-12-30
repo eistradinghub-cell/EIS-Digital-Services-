@@ -469,6 +469,7 @@ Deno.serve(async (request: Request) => {
         existing: true,
         status: reservation.status,
         request_id: requestId,
+        idempotency_key: String(reservation.idempotency_key || idempotencyKey),
         charged_amount: Number(reservation.charged_amount),
         message: reservation.status === "succeeded"
           ? "This verification was already completed."
