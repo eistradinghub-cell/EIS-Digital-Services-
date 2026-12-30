@@ -925,24 +925,27 @@ async function render() {
       ? '<div class="result-fields" data-result-panel="' + escapeHtml(row.id) + '"><div class="loading">Loading saved result…</div></div>'
       : "";
     const defaultProgress = "Your request has been received.";
-    const progress = viewStatus === "attention"
-      ? "This request needs EIS review. Do not submit it again. Please contact EIS Support and quote your EIS reference."
-      : (row.service_type === "nin_ipe" && viewStatus === "succeeded"
-      ? "Your IPE Clearance is completed. Your EIS clearance PDF is ready to prepare and download."
-      : (viewStatus === "unknown" && row.status === "succeeded" && ["nin","nin_ipe","nin_retrieval","nin_slip","bvn_slip"].includes(row.service_type))
-        ? "This completed request is missing its saved result or PDF. Do not submit it again; contact EIS Support for reconciliation."
-        : (isAsync && viewStatus === "unknown" && row.status === "succeeded")
-        ? "EIS received a completion update. The result document is still being attached securely."
-        : (isAsync && (!row.progress_message || row.progress_message === defaultProgress))
-          ? (viewStatus === "failed"
-            ? "EIS could not complete this request. Check your wallet history for the refund."
-            : !row.provider_reference
-              ? "EIS is reviewing this request. Do not submit it again."
-              : "Your request is being processed by EIS. We will show the result here as soon as it is ready.")
-          : row.progress_message || (viewStatus === "failed"
-            ? "EIS could not complete this request. Check your wallet history for the refund."
-            : viewStatus === "succeeded" ? "Your verification is complete and the saved result is ready."
-            : "Your request is being checked automatically. Do not submit it again."));
+    const progress = viewStatus === "failed"
+      ? (row.refund_confirmed
+          ? "EIS could not complete this request. Your full wallet refund has been confirmed."
+          : row.wallet_charged === false
+            ? "EIS could not complete this request. No wallet charge was made."
+            : "EIS could not complete this request. Please check your wallet history or contact EIS Support to confirm the refund status.")
+      : viewStatus === "attention"
+        ? "This request needs EIS review. Do not submit it again. Please contact EIS Support and quote your EIS reference."
+        : (row.service_type === "nin_ipe" && viewStatus === "succeeded"
+          ? "Your IPE Clearance is completed. Your EIS clearance PDF is ready to prepare and download."
+          : (viewStatus === "unknown" && row.status === "succeeded" && ["nin","nin_ipe","nin_retrieval","nin_slip","bvn_slip"].includes(row.service_type))
+            ? "This completed request is missing its saved result or PDF. Do not submit it again; contact EIS Support for reconciliation."
+            : (isAsync && viewStatus === "unknown" && row.status === "succeeded")
+              ? "EIS received a completion update. The result document is still being attached securely."
+              : (isAsync && (!row.progress_message || row.progress_message === defaultProgress))
+                ? (!row.provider_reference
+                    ? "EIS is reviewing this request. Do not submit it again."
+                    : "Your request is being processed by EIS. We will show the result here as soon as it is ready.")
+                : row.progress_message || (viewStatus === "succeeded"
+                    ? "Your verification is complete and the saved result is ready."
+                    : "Your request is being checked automatically. Do not submit it again."));
     const completedMeta = viewStatus === "succeeded" && row.completed_at
       ? '<span>Completed: ' + escapeHtml(date(row.completed_at)) + '</span>'
       : '';
@@ -952,8 +955,15 @@ async function render() {
       '<span class="status ' + statusClass(viewStatus) + '">' + statusLabel(viewStatus) + '</span></div>' +
       '<p class="progress">' + escapeHtml(customerSafeText(progress)) + '</p>' +
       
-      '<div class="request-bottom"><div class="amount">' + (row.wallet_charged === false ? "No wallet charge" : money(row.charged_amount)) +
-      '<small>' + (row.wallet_charged === false ? "Super Admin exemption" : "EIS service charge") + '</small></div>' +
+      '<div class="request-bottom"><div class="amount">' +
+      (viewStatus === "failed"
+        ? (row.refund_confirmed ? "Refunded " + money(row.charged_amount) : row.wallet_charged === false ? "No wallet charge" : money(row.charged_amount))
+        : row.wallet_charged === false ? "No wallet charge" : money(row.charged_amount)) +
+      '<small>' +
+      (viewStatus === "failed"
+        ? (row.refund_confirmed ? "Wallet refund confirmed" : row.wallet_charged === false ? "No charge was made" : "Check wallet history")
+        : row.wallet_charged === false ? "Super Admin exemption" : "EIS service charge") +
+      '</small></div>' +
       '<div class="actions">' + resultActions +
       '<button class="action" type="button" data-events="' + escapeHtml(row.id) + '">' + (isOpen ? "Hide updates" : "View updates") + '</button></div></div>' +
       resultPanel +
@@ -1028,10 +1038,30 @@ async function render() {
 }
 async function loadRequests() {
   const {data,error} = await supabase.from("wallet_verification_requests")
-    .select("id,service_id,service_type,status,charged_amount,wallet_charged,provider_reference,provider_transaction_ref,provider_name,last_provider_status,last_provider_check_at,created_at,updated_at,completed_at,progress_message,safe_result,result_storage_path,provider_pdf_storage_path,result_data_path,result_filename,result_mime_type")
+    .select("id,service_id,service_type,status,failure_code,charged_amount,wallet_charged,provider_reference,provider_transaction_ref,provider_name,last_provider_status,last_provider_check_at,created_at,updated_at,completed_at,progress_message,safe_result,result_storage_path,provider_pdf_storage_path,result_data_path,result_filename,result_mime_type")
     .order("created_at",{ascending:false}).limit(100);
   if (error) throw error;
   requests = Array.isArray(data) ? data : [];
+  // A failed request can retain its original charge audit fields after a refund.
+  // Confirm refunds from the customer's own ledger before describing the outcome.
+  const refundReferences = requests.map(row => "verification-refund:" + row.id);
+  let confirmedRefunds = new Set();
+  if (refundReferences.length) {
+    const {data:refundRows,error:refundError} = await supabase
+      .from("wallet_ledger")
+      .select("reference,entry_type,direction")
+      .in("reference",refundReferences)
+      .eq("entry_type","verification_refund")
+      .eq("direction","credit");
+    if (refundError) {
+      console.warn("Verification refund status could not be confirmed from wallet history:",refundError.message);
+    } else {
+      confirmedRefunds = new Set((refundRows || []).map(item => item.reference));
+    }
+  }
+  requests.forEach(row => {
+    row.refund_confirmed = confirmedRefunds.has("verification-refund:" + row.id);
+  });
   const categoryRequests = selectedCategory
     ? requests.filter(row => typeForRequest(row) === selectedCategory)
     : requests;
