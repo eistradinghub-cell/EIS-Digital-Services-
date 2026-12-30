@@ -2,6 +2,7 @@ import { resolveVerificationProviderCredentials } from "../_shared/verification-
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
 import { IDENTITY_PROVIDER_ROUTES } from "../_shared/verification-provider-registry.ts";
+import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const SUPABASE_URL = "https://mbihyrbfeatcynspzune.supabase.co";
@@ -51,12 +52,7 @@ async function rpc(name: string, args: Record<string, unknown>, serviceKey: stri
 }
 
 function providerSuccess(payload: any) {
-  const nested = payload?.data && typeof payload.data === "object" && !Array.isArray(payload.data)
-    ? payload.data
-    : null;
-  const statuses = [payload?.status, nested?.status].map(value => String(value ?? "").toLowerCase());
-  return statuses.some(status => ["success", "completed", "successful", "approved", "resolved", "true"].includes(status)) ||
-    payload?.status === true || nested?.status === true || payload?.success === true;
+  return classifyArewaStatus(payload).outcome === "success";
 }
 
 function flattenRows(value: any): any[] {
