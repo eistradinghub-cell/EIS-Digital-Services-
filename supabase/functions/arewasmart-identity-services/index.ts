@@ -6,6 +6,7 @@ import { createVerificationProviderDispatcher, type VerificationProviderId } fro
 import { resolveIdentityProviderRoute } from "../_shared/verification-provider-registry.ts";
 import { resolveVerificationServiceModule } from "../_shared/verification-service-modules.ts";
 import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
+import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 
 const providerDispatcher = createVerificationProviderDispatcher();
@@ -312,31 +313,20 @@ function flattenRows(value:any):any[] {
   const current=hasCode&&hasPrice?[value]:[];
   return current.concat(Object.values(value).flatMap(flattenRows));
 }
-function providerRowIsActive(row:any):boolean {
-  const active=row?.is_active ?? row?.active;
-  if(active===true || active===1 || String(active??"").trim().toLowerCase()==="true" || String(active??"").trim()==="1") return true;
-  if(active===false || active===0 || String(active??"").trim().toLowerCase()==="false" || String(active??"").trim()==="0") return false;
-  const status=String(row?.status??row?.availability??"").trim().toLowerCase();
-  return ["active","available","enabled","true","1"].includes(status);
-}
 async function getProviderPrice(config:any,token:string,providerId:VerificationProviderId) {
   if(config.slip) {
     const {response,payload}=await providerFetch("/slips",token,providerId);
     if(!response.ok||!success(payload)) throw new Error("SLIP_PRICE_UNAVAILABLE");
     const rows=flattenRows(payload?.data ?? payload);
-    const wantedCode=String(config.code??"").trim().toUpperCase();
-    const row=rows.find(x=>String(x?.field_code??x?.code??"").trim().toUpperCase()===wantedCode && providerRowIsActive(x));
-    const price=Number(row?.price);
-    if(!row||!Number.isFinite(price)||price<0) throw new Error("SLIP_PRICE_UNAVAILABLE");
+    const price=resolveProviderPrice(rows,config.code);
+    if(price===null) throw new Error("SLIP_PRICE_UNAVAILABLE");
     return price;
   }
   const {response,payload}=await providerFetch("/prices",token,providerId);
   if(!response.ok||!success(payload)) throw new Error("PROVIDER_PRICE_UNAVAILABLE");
   const rows=flattenRows(payload?.data ?? payload);
-  const wantedCode=String(config.code??"").trim().toUpperCase();
-  const row=rows.find(x=>String(x?.code??x?.field_code??"").trim().toUpperCase()===wantedCode && providerRowIsActive(x));
-  const price=Number(row?.price);
-  if(!row||!Number.isFinite(price)||price<0) throw new Error("PROVIDER_PRICE_UNAVAILABLE");
+  const price=resolveProviderPrice(rows,config.code);
+  if(price===null) throw new Error("PROVIDER_PRICE_UNAVAILABLE");
   return price;
 }
 async function userFromRequest(req:Request) {
@@ -437,7 +427,7 @@ Deno.serve(async(req:Request)=>{
         slips_row_count:slipRows.length,
         slip_prices:slipRows.filter(x=>diagnosticSlipCodes.has(String(x?.field_code??x?.code??"").trim().toUpperCase())).map(x=>({code:String(x?.field_code??x?.code??"").trim().toUpperCase(),price:x?.price,is_active:x?.is_active??x?.active??null,status:x?.status??null}))
       });
-      const activePriceCodes=new Set(priceRows.filter(providerRowIsActive).map(x=>String(x?.code??x?.field_code??"").trim().toUpperCase()).filter(Boolean));
+      const activePriceCodes=activeProviderPriceCodes(priceRows);
       const activeSlipCodes=new Set(slipRows.filter(providerRowIsActive).map(x=>String(x?.field_code??x?.code??"").trim().toUpperCase()).filter(Boolean));
       const serviceResponse=await rest("services?select=id,name,price,is_enabled",serviceKey);
       if(!serviceResponse.ok) return reply({success:false,error:"EIS service pricing could not be confirmed. Please try again shortly."},503,origin);
@@ -449,11 +439,7 @@ Deno.serve(async(req:Request)=>{
         retailPrices.set(String(row.name),Number(row.price));
         if(row.is_enabled===true) enabledServiceIds.add(String(row.id));
       }
-      const priceFor=(code:string)=>{
-        const row=priceRows.find(x=>String(x?.code??x?.field_code??"").trim().toUpperCase()===code&&providerRowIsActive(x));
-        const value=Number(row?.price);
-        return row&&Number.isFinite(value)&&value>=0?value:null;
-      };
+      const priceFor=(code:string)=>resolveProviderPrice(priceRows,code);
       const slipPriceFor=(code:string)=>{
         const row=slipRows.find(x=>String(x?.field_code??x?.code??"").trim().toUpperCase()===code&&providerRowIsActive(x));
         const value=Number(row?.price);
