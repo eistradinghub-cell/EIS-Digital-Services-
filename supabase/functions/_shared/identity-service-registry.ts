@@ -39,7 +39,7 @@ export interface BasicVerificationServiceDefinition {
  * or replace database IDs as part of a provider configuration change.
  */
 export const AREWASMART_IDENTITY_SERVICES = {
-  "NIN Retrieval": { catalogId:"44b772c9-8d98-445b-a04f-1fc2608570db", kind:"nin_retrieval", code:"605", endpoint:"/nin/phone", input:"phone_number", providerInput:"number", priceGroup:"verifications", async:false },
+  "NIN Retrieval": { catalogId:"44b772c9-8d98-445b-a04f-1fc2608570db", kind:"nin_retrieval", code:"V105", endpoint:"/nin/phone/v2", input:"phone_number", providerInput:"number", priceGroup:"verifications", async:false },
   "CAC Corporate Verification": { catalogId:"c014a6f2-3612-40fd-86eb-b0ddf6dfe6c9", kind:"cac", code:"801", endpoint:"/tin/verify", input:"cac_number", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
   "TIN Individual Verification": { catalogId:"aa06c2fd-eb8b-4b4a-81e3-4d8de8c90653", kind:"tin", code:"800", endpoint:"/tin/verify", input:"tin", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
   "TIN Corporate Verification": { catalogId:"43c54975-3287-46a6-923b-8bd6813a946b", kind:"tin_corporate", code:"801", endpoint:"/tin/verify", input:"tin", providerInput:"tin", priceGroup:"verifications", async:false, plainBody:true },
