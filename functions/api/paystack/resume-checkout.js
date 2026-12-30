@@ -13,7 +13,7 @@ function json(data, status = 200) {
 
 export async function onRequestPost({ request, env }) {
   try {
-    const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
+    const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Authentication required." }, 401);
     const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
     if (!serviceRoleKey) return json({ error: "Server payment configuration is incomplete." }, 500);
