@@ -615,6 +615,7 @@ body.admin-page .global-admin-notice-item time {
 }
 </style>
 
+<link rel="stylesheet" href="css/admin-nin-slip-template-library.css?v=1">
 </head>
 
 <body class="admin-page">
@@ -2353,7 +2354,15 @@ body.admin-page .global-admin-notice-item time {
 <!-- VERIFICATION TEMPLATE EDITOR: Super Admin only -->
 <section class="admin-section" id="section-verification-templates">
  <button type="button" class="admin-section-back customer-category-back" data-admin-back><span>←</span><span>Back</span></button>
- <div class="admin-page-heading"><div><h1>Verification Template</h1><p>Design a separate layout for each service. Drag and resize every item directly on your uploaded artwork.</p></div></div>
+ <div class="admin-page-heading"><div><h1>NIN Slip Template Library</h1><p>Securely upload and manage the reference template for each NIN slip. Only the Super Admin can view or change these files.</p></div></div>
+ <div class="admin-panel" style="padding:18px;margin:0 0 18px">
+  <div class="ntl-intro"><div><h3>Four NIN slip templates</h3><p>Upload the original PDF or a clean background image for each service. Files are kept in a private Supabase Storage bucket and are not exposed through public file links. Replacing one template does not affect the other three.</p></div><button type="button" class="admin-secondary-button" id="nin-template-refresh">Refresh</button></div>
+  <div id="nin-template-library-root" class="ntl-grid" aria-live="polite"><p>Loading secure template library…</p></div>
+  <p id="nin-template-library-status" role="status" aria-live="polite">Preparing template library…</p>
+ </div>
+ <div class="admin-panel" style="padding:18px;margin:0 0 16px">
+  <h3>Template layout editor</h3><p style="margin:5px 0 0;color:#687b77;font-size:12px;line-height:1.6">Optional image-based layout editor. The secure library above stores the original PDF/image references separately for inspection and future PDF rendering integration.</p>
+ </div>
  <div class="admin-panel" style="padding:20px;margin-bottom:16px">
   <h3>Choose service</h3><select id="vt-service" class="admin-form-input" style="width:100%;max-width:520px;padding:12px">
    <optgroup label="NIN"><option value="NIN-S701">Regular NIN Slip (S701)</option><option value="NIN-S702">Standard NIN Slip (S702)</option><option value="NIN-S703">Premium NIN Slip (S703)</option><option value="NIN-S704">VNIN Slip (S704)</option><option value="NIN-BASIC">NIN Basic Verification</option><option value="NIN-ADVANCED">NIN Advanced Verification</option><option value="NIN-RETRIEVAL">NIN Retrieval</option></optgroup>
@@ -2397,6 +2406,8 @@ body.admin-page .global-admin-notice-item time {
 </footer>
 
 </div>
+
+<script type="module" src="js/features/admin/nin-slip-template-library.js?v=1"></script>
 
 <!-- Main administration functionality -->
 <script type="module" src="js/admin.js?v=81"></script>
