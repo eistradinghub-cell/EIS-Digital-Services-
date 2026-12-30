@@ -2,6 +2,7 @@ import { resolveVerificationProviderCredentials } from "../_shared/verification-
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createVerificationProviderDispatcher, type VerificationProviderId } from "../_shared/verification-provider-dispatcher.ts";
 import { IDENTITY_PROVIDER_ROUTES } from "../_shared/verification-provider-registry.ts";
+import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const SUPABASE_URL = "https://mbihyrbfeatcynspzune.supabase.co";
@@ -51,12 +52,7 @@ async function rpc(name: string, args: Record<string, unknown>, serviceKey: stri
 }
 
 function providerSuccess(payload: any) {
-  const nested = payload?.data && typeof payload.data === "object" && !Array.isArray(payload.data)
-    ? payload.data
-    : null;
-  const statuses = [payload?.status, nested?.status].map(value => String(value ?? "").toLowerCase());
-  return statuses.some(status => ["success", "completed", "successful", "approved", "resolved", "true"].includes(status)) ||
-    payload?.status === true || nested?.status === true || payload?.success === true;
+  return classifyArewaStatus(payload).outcome === "success";
 }
 
 function flattenRows(value: any): any[] {
@@ -93,6 +89,8 @@ function base64Bytes(value: string): Uint8Array {
 
 async function uploadObject(path: string, bytes: Uint8Array, mime: string, serviceKey: string) {
   const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  const body = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(body).set(bytes);
   const response = await fetch(SUPABASE_URL + "/storage/v1/object/" + BUCKET + "/" + encodedPath, {
     method: "POST",
     headers: {
@@ -101,7 +99,7 @@ async function uploadObject(path: string, bytes: Uint8Array, mime: string, servi
       "Content-Type": mime,
       "x-upsert": "true"
     },
-    body: bytes,
+    body,
     signal: AbortSignal.timeout(25000)
   });
   if (!response.ok) {
@@ -240,41 +238,29 @@ async function processRequest(row: any, token: string, serviceKey: string) {
   const resultEnvelope = payload?.data && typeof payload.data === "object"
     ? { ...payload, ...payload.data, data: payload.data }
     : payload;
-  const state = String(data?.status ?? payload?.status ?? payload?.success ?? "").toLowerCase();
+  const providerStatus = classifyArewaStatus(payload);
+  const state = providerStatus.state;
 
-  if (checked.response.ok && payload && ["pending", "processing", "queued", "in_progress", "initiated", "submitted", "awaiting"].includes(state)) {
+  if (providerStatus.outcome === "failed") {
+    await rpc("wallet_refund_verification", {
+      p_request_id: row.request_id,
+      p_failure_code: "arewasmart_async_" + state.replace(/[^a-z0-9_-]/g, "").slice(0, 40)
+    }, serviceKey);
+    return "failed";
+  }
+
+  if (providerStatus.outcome === "pending") {
     await updatePending(
       row,
-      String(data.comment || data.response || payload.message || "Arewa Smart is still processing your request. EIS will check again automatically."),
+      String(data.comment || data.response || payload?.message || "Arewa Smart is still processing your request. EIS will check again automatically."),
       state,
       serviceKey
     );
     return "pending";
   }
 
-
-  if (!checked.response.ok || !payload || !providerSuccess(payload)) {
-    if (["failed", "rejected", "error", "cancelled", "declined"].includes(state) || payload?.success === false || payload?.status === false) {
-      await rpc("wallet_refund_verification", {
-        p_request_id: row.request_id,
-        p_failure_code: "arewasmart_async_" + state.replace(/[^a-z0-9_-]/g, "").slice(0, 40)
-      }, serviceKey);
-      return "failed";
-    }
+  if (!checked.response.ok || !payload || providerStatus.outcome !== "success") {
     await updatePending(row, "Arewa Smart has not confirmed a final result yet. EIS will check again automatically.", state || "unconfirmed", serviceKey);
-    return "pending";
-  }
-
-  if (["failed", "rejected", "error", "cancelled", "declined"].includes(state)) {
-    await rpc("wallet_refund_verification", {
-      p_request_id: row.request_id,
-      p_failure_code: "arewasmart_async_" + state
-    }, serviceKey);
-    return "failed";
-  }
-
-  if (!["completed", "success", "successful", "approved", "resolved", "true"].includes(state)) {
-    await updatePending(row, "The provider returned a non-final status. EIS will continue checking; do not submit again.", state || "non_final", serviceKey);
     return "pending";
   }
 
@@ -292,7 +278,7 @@ async function processRequest(row: any, token: string, serviceKey: string) {
     return "pending";
   }
 
-  let stored: { jsonPath: string; pdfPath: string | null; filename: string };
+  let stored: { jsonPath: string; pdfPath: string | null; providerPdfPath: string | null; filename: string };
   try {
     stored = await saveProviderResult(row, resultEnvelope, token, serviceKey);
   } catch {
