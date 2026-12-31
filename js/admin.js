@@ -820,6 +820,7 @@ async function loadVerificationTemplateEditor(){
  }
  try{
   if(vtActiveNinCode()){await vtLoadActiveNinProfile();return;}
+  $("vt-el-field").innerHTML=VT_FIELDS.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("");
   $("vt-image-file").hidden=false;$("vt-add-photo").hidden=false;$("vt-add-qr").hidden=false;$("vt-add-text").hidden=false;
   const {data,error}=await supabase.from("site_settings").select("setting_value").eq("setting_key","verification_templates").maybeSingle();if(error)throw error;
   let value=data?.setting_value;if(typeof value==="string"){try{value=JSON.parse(value)}catch{}}
