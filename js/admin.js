@@ -649,8 +649,130 @@ const VT_FIELDS = [
  ["reference","EIS reference"],["providerReference","Provider reference"],["status","Verification status"],
  ["issueDate","Issue date"],["trackingId","Tracking / document ID"],["custom","Other provider field"]
 ];
-let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null;
+let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null, vtActiveNinLoadedTemplatePath="", vtActiveNinLoadedOrientation="", vtActiveNinLoadSequence=0;
 const vtDefaultStyle={x:8,y:12,width:32,height:5,fontSize:10,color:"#14274e",align:"left",visible:true,bold:false};
+
+function vtActiveNinCode(){
+ const match=/^NIN-(S701|S702|S703)$/.exec(vtKey());
+ return match?match[1]:"";
+}
+function vtParseSetting(value){
+ if(typeof value==="string"){try{return JSON.parse(value)}catch{return {};}}
+ return value&&typeof value==="object"&&!Array.isArray(value)?value:{};
+}
+function vtRendererFieldToEditor(field){
+ return ({surname:"lastName",firstName:"firstName",middleName:"middleName",nin:"nin",gender:"gender",sex:"gender",address:"residentialAddress",trackingId:"trackingId",dateOfBirth:"birthDate",issueDate:"issueDate"})[field]||"";
+}
+function vtEditorFieldToRenderer(field,code){
+ return ({lastName:"surname",firstName:"firstName",middleName:"middleName",nin:"nin",gender:code==="S703"?"sex":"gender",residentialAddress:"address",trackingId:"trackingId",birthDate:"dateOfBirth",issueDate:"issueDate"})[field]||"";
+}
+function vtRgbToHex(value){
+ if(typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value))return value;
+ const rgb=Array.isArray(value)?value:[20,20,20];
+ return "#"+rgb.slice(0,3).map(v=>Math.round(Math.max(0,Math.min(255,Number(v)||0))).toString(16).padStart(2,"0")).join("");
+}
+function vtHexToRgb(value){
+ const hex=String(value||"#141414").replace("#","");
+ if(!/^[0-9a-f]{6}$/i.test(hex))return [20,20,20];
+ return [0,2,4].map(i=>parseInt(hex.slice(i,i+2),16));
+}
+async function vtLoadActiveNinProfile(){
+ const code=vtActiveNinCode();
+ if(!code)return false;
+ const loadSequence=++vtActiveNinLoadSequence;
+ $("vt-image-file").hidden=true;$("vt-add-photo").hidden=true;$("vt-add-qr").hidden=true;$("vt-add-text").hidden=true;
+ const preview=$("vt-preview-image"),emptyPreview=$("vt-preview-empty");preview.removeAttribute("src");preview.style.display="none";emptyPreview.style.display="block";
+ vtElements=[];vtSelectedId=null;vtActiveNinLoadedTemplatePath="";vtActiveNinLoadedOrientation="";vtLoadElementControls();vtRenderElements();
+ const [{data:libraryRow,error:libraryError},{data:profileRow,error:profileError}]=await Promise.all([
+  supabase.from("site_settings").select("setting_value").eq("setting_key","nin_slip_template_library").maybeSingle(),
+  supabase.from("site_settings").select("setting_value").eq("setting_key","nin_slip_render_profiles").maybeSingle()
+ ]);
+ if(libraryError)throw libraryError;
+ if(profileError)throw profileError;
+ if(loadSequence!==vtActiveNinLoadSequence||code!==vtActiveNinCode())return false;
+ const library=vtParseSetting(libraryRow?.setting_value),profiles=vtParseSetting(profileRow?.setting_value);
+ const saved=library[code],profile=profiles[code];
+ if(!saved?.path)throw new Error("Upload the "+code+" artwork in the secure Template Library first.");
+ if(!profile||profile.units!=="normalized_percent"||!profile.fields||typeof profile.fields!=="object")throw new Error("The active renderer profile for "+code+" is missing or incomplete.");
+ const templateChanged=profile.template!==saved.path;
+ if(!["image/jpeg","image/png"].includes(String(saved.mimeType||"").toLowerCase()))throw new Error("The active renderer currently accepts JPG or PNG templates only.");
+ const {data:signed,error:signedError}=await supabase.storage.from("verification-templates").createSignedUrl(saved.path,600);
+ if(signedError||!signed?.signedUrl)throw signedError||new Error("The private template preview could not be opened.");
+ if(loadSequence!==vtActiveNinLoadSequence||code!==vtActiveNinCode())return false;
+ const fieldOptions=VT_FIELDS.filter(([key])=>["firstName","middleName","lastName","nin","birthDate","gender","residentialAddress","issueDate","trackingId"].includes(key));
+ $("vt-el-field").innerHTML=fieldOptions.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("");
+ $("vt-image-file").hidden=true;
+ $("vt-add-photo").hidden=true;
+ $("vt-add-qr").hidden=true;
+ $("vt-add-text").hidden=true;
+ $("vt-add-field").hidden=false;
+ const img=$("vt-preview-image"),empty=$("vt-preview-empty");
+ img.style.display="block";empty.style.display="none";
+ await new Promise((resolve,reject)=>{img.onload=()=>resolve();img.onerror=()=>reject(new Error("The approved template image could not be previewed."));img.src=signed.signedUrl;if(img.complete&&img.naturalWidth>0)resolve();});
+ if(loadSequence!==vtActiveNinLoadSequence||code!==vtActiveNinCode())return false;
+ if(!img.naturalWidth||!img.naturalHeight)throw new Error("The approved template image has invalid dimensions.");
+ vtActiveNinLoadedOrientation=img.naturalWidth>=img.naturalHeight?"landscape":"portrait";
+ const orientationChanged=Boolean(profile.orientation&&profile.orientation!==vtActiveNinLoadedOrientation);
+ vtDraftImage=null;vtDraftPath=saved.path;vtDraftMime=saved.mimeType;vtDraftName=saved.filename||code;vtActiveNinLoadedTemplatePath=saved.path;
+ vtElements=Object.entries(profile.fields).map(([rendererField,layout])=>{
+  const field=vtRendererFieldToEditor(rendererField);
+  if(!field||!layout||typeof layout!=="object")return null;
+  const fontSize=Math.max(4,Math.min(24,Number(layout.fontSize)||7));
+  return {id:vtId(),kind:"field",field,rendererField,label:rendererField.replace(/([A-Z])/g," $1"),x:Number(layout.x)||0,y:Number(layout.y)||0,width:Number(layout.width)||20,height:5,fontSize,color:vtRgbToHex(layout.color),align:["left","center","right"].includes(layout.align)?layout.align:"left",bold:String(layout.fontStyle||"normal")==="bold",visible:layout.visible!==false,minFontSize:Number(layout.minFontSize)||fontSize,maxLines:Number(layout.maxLines)||1};
+ }).filter(Boolean);
+ vtSelectedId=vtElements[0]?.id||null;
+ vtLoadElementControls();vtRenderElements();
+ vtFeedback(templateChanged||orientationChanged?code+" artwork or orientation needs review. Carefully recalibrate every field, then save to reactivate PDF generation.":code+" artwork loaded from the secure library. Changes here update the active PDF renderer profile.");
+ return true;
+}
+async function vtSaveActiveNinProfile(){
+ const code=vtActiveNinCode(),button=$("vt-save-button");
+ if(!code)return false;
+ if(!vtActiveNinLoadedTemplatePath||!vtActiveNinLoadedOrientation){vtFeedback("Wait for the approved template to finish loading before saving.",true);return false;}
+ if(!vtElements.length){vtFeedback("Add at least one verified data field before saving this layout.",true);return false;}
+ const serviceSelect=$("vt-service"),wasServiceDisabled=serviceSelect.disabled;
+ serviceSelect.disabled=true;
+ button.disabled=true;button.textContent="Saving renderer layout…";
+ let persisted=false;
+ try{
+  const [{data:libraryRow,error:libraryError},{data:profileRow,error:profileError}]=await Promise.all([
+   supabase.from("site_settings").select("setting_value").eq("setting_key","nin_slip_template_library").maybeSingle(),
+   supabase.from("site_settings").select("setting_value").eq("setting_key","nin_slip_render_profiles").maybeSingle()
+  ]);
+  if(libraryError)throw libraryError;if(profileError)throw profileError;
+  const library=vtParseSetting(libraryRow?.setting_value),profiles=vtParseSetting(profileRow?.setting_value);
+  const saved=library[code],current=profiles[code];
+  if(!saved?.path||!current)throw new Error("The uploaded template or active renderer profile is missing.");
+  if(saved.path!==vtActiveNinLoadedTemplatePath)throw new Error("The uploaded artwork changed while the editor was open. Reload it before saving.");
+  const fields={};
+  for(const element of vtElements){
+   const rendererField=vtEditorFieldToRenderer(element.field,code);
+   if(element.kind!=="field"||!rendererField)throw new Error("This element is not supported by the active NIN slip PDF renderer.");
+   const x=Number(element.x),y=Number(element.y),width=Number(element.width),fontSize=Math.max(4,Math.min(24,Number(element.fontSize)||7));
+   if(![x,y,width,fontSize].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<=0||width>100||x+width>100)throw new Error("A field position or size is outside the allowed template area.");
+   if(fields[rendererField])throw new Error("A data field can only be placed once on this template: "+rendererField+".");
+   fields[rendererField]={x,y,width,fontSize,minFontSize:Math.max(4,Math.min(fontSize,Number(element.minFontSize)||Math.min(6,fontSize))),maxLines:Math.max(1,Math.min(5,Number(element.maxLines)||1)),color:vtHexToRgb(element.color),align:["left","center","right"].includes(element.align)?element.align:"left",fontStyle:element.bold?"bold":"normal",fontFamily:"helvetica",visible:element.visible!==false};
+  }
+  const nextProfiles={...profiles,[code]:{...current,template:saved.path,orientation:vtActiveNinLoadedOrientation,units:"normalized_percent",fields,version:Math.max(1,Number(current.version)||1)+1}};
+  const {error:saveError}=await supabase.from("site_settings").upsert({setting_key:"nin_slip_render_profiles",setting_value:nextProfiles,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
+  if(saveError)throw saveError;
+  persisted=true;
+  await vtLoadActiveNinProfile();
+  vtFeedback(code+" layout saved and verified against the active PDF renderer.");
+  showNotice(code+" renderer layout saved successfully.");
+  return true;
+ }catch(error){
+  if(persisted){
+   vtFeedback("Layout saved, but the preview could not be refreshed. Refresh this Admin section to confirm it.",true);
+   showNotice("NIN layout was saved, but the preview refresh needs another check.","error");
+   return true;
+  }
+  vtFeedback("Could not save active renderer layout: "+(error?.message||"Unknown error"),true);
+  showNotice("Could not save NIN renderer layout: "+(error?.message||"Unknown error"),"error");
+  return false;
+ }finally{serviceSelect.disabled=wasServiceDisabled;button.disabled=false;button.textContent="Save and activate template";}
+}
+
 function vtKey(){return $("vt-service")?.value||"NIN-S701";}
 function vtFeedback(t,e=false){const n=$("vt-image-status");if(n){n.textContent=t;n.style.color=e?"#b42318":"#60716d";}}
 function vtId(){return "el-"+crypto.randomUUID();}
@@ -715,6 +837,9 @@ async function loadVerificationTemplateEditor(){
   $("vt-save-button").addEventListener("click",vtSaveTemplate);
  }
  try{
+  if(vtActiveNinCode()){await vtLoadActiveNinProfile();return;}
+  $("vt-el-field").innerHTML=VT_FIELDS.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("");
+  $("vt-image-file").hidden=false;$("vt-add-photo").hidden=false;$("vt-add-qr").hidden=false;$("vt-add-text").hidden=false;
   const {data,error}=await supabase.from("site_settings").select("setting_value").eq("setting_key","verification_templates").maybeSingle();if(error)throw error;
   let value=data?.setting_value;if(typeof value==="string"){try{value=JSON.parse(value)}catch{}}
   verificationTemplates=value&&typeof value==="object"?value:{};
@@ -736,6 +861,7 @@ async function vtChooseImage(event){
  await new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;});vtFeedback(file.name+" · not saved yet");vtRenderElements();
 }
 async function vtSaveTemplate(){
+ if(vtActiveNinCode()){await vtSaveActiveNinProfile();return;}
  const button=$("vt-save-button");if(!vtDraftImage&&!vtDraftPath){vtFeedback("Upload a template image before saving.",true);return;}
  button.disabled=true;button.textContent="Saving...";let uploadedPath=vtDraftPath;
  try{

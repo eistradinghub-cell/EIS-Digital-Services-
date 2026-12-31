@@ -77,6 +77,9 @@ async function render() {
   if (!root) return;
   const cards = await Promise.all(SERVICES.map(async service => {
     const saved = templates[service.key];
+    const accept = ["S701", "S702", "S703"].includes(service.code)
+      ? ".png,.jpg,.jpeg,image/png,image/jpeg"
+      : ".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp";
     let previewUrl = "";
     if (saved?.path) {
       const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(saved.path, 600);
@@ -99,7 +102,7 @@ async function render() {
         </div>
         <div class="ntl-card-actions">
           <label class="ntl-upload-button" for="ntl-file-${service.code}">${saved?.path ? "Replace template" : "Choose template"}</label>
-          <input id="ntl-file-${service.code}" data-upload-code="${service.code}" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" hidden>
+          <input id="ntl-file-${service.code}" data-upload-code="${service.code}" type="file" accept="${accept}" hidden>
           ${previewUrl ? '<a class="ntl-view-link" href="' + escapeHtml(previewUrl) + '" target="_blank" rel="noopener noreferrer">View file</a>' : ""}
           ${saved?.path ? '<button type="button" class="ntl-remove-button" data-remove-code="' + service.code + '">Remove</button>' : ""}
         </div>
@@ -131,6 +134,9 @@ async function uploadTemplate(code, file) {
   if (!service) return;
   busy = true;
   try {
+    if (["S701", "S702", "S703"].includes(code) && !["image/png", "image/jpeg"].includes(file.type)) {
+      throw new Error("S701, S702 and S703 require a JPG or PNG image so the active PDF renderer can use the artwork.");
+    }
     await validateFile(file);
     status("Uploading " + service.name + "…");
     const extension = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : file.type === "image/jpeg" ? "jpg" : "webp";
