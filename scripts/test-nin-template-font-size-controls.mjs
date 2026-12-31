@@ -33,3 +33,10 @@ assert.match(admin, /function vtApplyFontToAll\(\)/, "the editor must support a 
 assert.match(renderer, /resolveNinSlipPdfFontFamily\(layout\.pdfFontFamily,isGroupedNinField\?"courier":"helvetica"\)/, "the PDF renderer must honor the saved font and preserve the readable Courier default for grouped NIN numbers");
 assert.match(renderer, /resolveNinSlipPdfFontFamily\(layout\.pdfFontFamily\)/, "custom text elements must use the selected PDF font");
 console.log("NIN PDF font-family selection contract passed.");
+
+assert.match(html, /<option value="ocrb">OCR-B/, "the Admin editor must offer OCR-B");
+assert.match(admin, /new Set\(\["helvetica","times","courier","ocrb"\]\)/, "the editor must validate OCR-B selection");
+assert.match(renderer, /addFileToVFS\("OCR-B.ttf",OCR_B_TTF_BASE64\)/, "the generated PDF must embed the OCR-B font");
+assert.match(renderer, /addFont\("OCR-B.ttf","OCR-B","normal"\)/, "the PDF renderer must register OCR-B");
+assert.match(renderer, /renderFontFace=renderFontFamily==="ocrb"\?"OCR-B"/, "regular and premium customer fields must render with OCR-B");
+console.log("NIN OCR-B embedded-font contract passed.");
