@@ -651,7 +651,15 @@ const VT_FIELDS = [
  ["issueDate","Issue date"],["trackingId","Tracking / document ID"],["custom","Other provider field"]
 ];
 let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null, vtActiveNinLoadedTemplatePath="", vtActiveNinLoadedOrientation="", vtActiveNinLoadSequence=0;
-const vtDefaultStyle={x:8,y:12,width:32,height:5,fontSize:10,color:"#14274e",align:"left",visible:true,bold:false};
+const VT_PDF_FONT_FAMILIES = new Set(["helvetica","times","courier"]);
+function vtPdfFontFamily(value,fallback="helvetica"){
+ const family=String(value||"").toLowerCase();
+ return VT_PDF_FONT_FAMILIES.has(family)?family:fallback;
+}
+function vtPdfFontCss(value){
+ return ({helvetica:'Arial, Helvetica, sans-serif',times:'"Times New Roman", Times, serif',courier:'"Courier New", Courier, monospace'})[vtPdfFontFamily(value)]||'Arial, Helvetica, sans-serif';
+}
+const vtDefaultStyle={x:8,y:12,width:32,height:5,fontSize:10,color:"#14274e",align:"left",visible:true,bold:false,fontFamily:"helvetica"};
 
 function vtActiveNinCode(){
  const match=/^NIN-(S701|S702|S703)$/.exec(vtKey());
@@ -721,7 +729,7 @@ async function vtLoadActiveNinProfile(){
   const field=kind==="photo"?(layout.sourceField?"custom":"photo"):layout.sourceField?"custom":vtRendererFieldToEditor(rendererField);
   if(kind==="field"&&!field)return null;
   const fontSize=Math.max(4,Math.min(VT_MAX_TEMPLATE_FONT_SIZE,Number(layout.fontSize)||7));
-  return {id:vtId(),kind,field,customField:layout.sourceField||"",rendererField,label:layout.label||rendererField.replace(/([A-Z])/g," $1"),text:layout.text||"",qrContent:layout.qrContent||"",x:Number(layout.x)||0,y:Number(layout.y)||0,width:Number(layout.width)||20,height:Number(layout.height)||5,fontSize,color:vtRgbToHex(layout.color),align:["left","center","right"].includes(layout.align)?layout.align:"left",bold:String(layout.fontStyle||"normal")==="bold",visible:layout.visible!==false,minFontSize:Number(layout.minFontSize)||fontSize,maxLines:Number(layout.maxLines)||1};
+  return {id:vtId(),kind,field,customField:layout.sourceField||"",rendererField,label:layout.label||rendererField.replace(/([A-Z])/g," $1"),text:layout.text||"",qrContent:layout.qrContent||"",x:Number(layout.x)||0,y:Number(layout.y)||0,width:Number(layout.width)||20,height:Number(layout.height)||5,fontSize,color:vtRgbToHex(layout.color),fontFamily:vtPdfFontFamily(layout.pdfFontFamily,kind==="field"&&field==="nin"&&["S701","S703"].includes(code)?"courier":"helvetica"),align:["left","center","right"].includes(layout.align)?layout.align:"left",bold:String(layout.fontStyle||"normal")==="bold",visible:layout.visible!==false,minFontSize:Number(layout.minFontSize)||fontSize,maxLines:Number(layout.maxLines)||1};
  }).filter(Boolean);
  vtSelectedId=vtElements[0]?.id||null;
  vtLoadElementControls();vtRenderElements();
@@ -758,7 +766,7 @@ async function vtSaveActiveNinProfile(){
    if(element.kind==="field"&&element.field==="custom"&&!String(element.customField||"").trim())throw new Error("Enter the exact verified provider response key for this custom field.");
    if(element.kind==="qr"&&!String(element.qrContent||"").trim())throw new Error("Enter the content or reference token for the QR code.");
    if(element.kind==="text"&&!String(element.text||"").trim())throw new Error("Enter the custom text before saving.");
-   fields[rendererField]={kind:element.kind,x,y,width,height,fontSize,minFontSize:Math.max(4,Math.min(fontSize,Number(element.minFontSize)||Math.min(6,fontSize))),maxLines:Math.max(1,Math.min(5,Number(element.maxLines)||1)),color:vtHexToRgb(element.color),align:["left","center","right"].includes(element.align)?element.align:"left",fontStyle:element.bold?"bold":"normal",fontFamily:"helvetica",visible:element.visible!==false,label:String(element.label||"").slice(0,80),sourceField:element.field==="custom"?String(element.customField||"").trim():element.kind==="photo"&&element.field==="custom"?String(element.customField||"").trim():"",text:String(element.text||"").slice(0,300),qrContent:String(element.qrContent||"").slice(0,500)};
+   fields[rendererField]={kind:element.kind,x,y,width,height,fontSize,minFontSize:Math.max(4,Math.min(fontSize,Number(element.minFontSize)||Math.min(6,fontSize))),maxLines:Math.max(1,Math.min(5,Number(element.maxLines)||1)),color:vtHexToRgb(element.color),align:["left","center","right"].includes(element.align)?element.align:"left",fontStyle:element.bold?"bold":"normal",pdfFontFamily:vtPdfFontFamily(element.fontFamily,element.kind==="field"&&element.field==="nin"&&["S701","S703"].includes(code)?"courier":"helvetica"),visible:element.visible!==false,label:String(element.label||"").slice(0,80),sourceField:element.field==="custom"?String(element.customField||"").trim():element.kind==="photo"&&element.field==="custom"?String(element.customField||"").trim():"",text:String(element.text||"").slice(0,300),qrContent:String(element.qrContent||"").slice(0,500)};
   }
   const nextProfiles={...profiles,[code]:{...current,template:saved.path,orientation:vtActiveNinLoadedOrientation,units:"normalized_percent",fields,version:Math.max(1,Number(current.version)||1)+1}};
   const {error:saveError}=await supabase.from("site_settings").upsert({setting_key:"nin_slip_render_profiles",setting_value:nextProfiles,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
@@ -805,6 +813,9 @@ function vtLoadElementControls(){
  $("vt-el-qr").value=e.qrContent||"";
  ["x","y","width","height","fontSize"].forEach(k=>$("vt-el-"+k).value=e[k]??0);
  $("vt-el-color").value=e.color||"#14274e";$("vt-el-align").value=e.align||"left";
+ $("vt-el-fontFamily").value=vtPdfFontFamily(e.fontFamily,e.kind==="field"&&e.field==="nin"&&["S701","S703"].includes(vtActiveNinCode())?"courier":"helvetica");
+ $("vt-el-fontFamily-wrap").hidden=!vtActiveNinCode()||!["field","text"].includes(e.kind);
+ $("vt-apply-font-all").hidden=!vtActiveNinCode()||!["field","text"].includes(e.kind);
  $("vt-el-bold").checked=!!e.bold;$("vt-el-visible").checked=e.visible!==false;
 }
 function vtUpdateElement(){
@@ -813,7 +824,15 @@ function vtUpdateElement(){
  $("vt-el-custom-field-wrap").hidden=!["field","photo"].includes(e.kind)||e.field!=="custom";
  ["x","y","width","height","fontSize"].forEach(k=>{const n=Number($("vt-el-"+k).value);e[k]=Math.max(k==="fontSize"?5:0,Math.min(k==="fontSize"?VT_MAX_TEMPLATE_FONT_SIZE:100,Number.isFinite(n)?n:0));});
  e.color=$("vt-el-color").value;e.align=$("vt-el-align").value;e.bold=$("vt-el-bold").checked;e.visible=$("vt-el-visible").checked;
+ e.fontFamily=vtPdfFontFamily($("vt-el-fontFamily").value);
  vtRenderElements();
+}
+function vtApplyFontToAll(){
+ const selected=vtCurrent();if(!selected||!["field","text"].includes(selected.kind))return;
+ const family=vtPdfFontFamily($("vt-el-fontFamily").value);
+ vtElements.forEach(element=>{if(["field","text"].includes(element.kind))element.fontFamily=family;});
+ vtRenderElements();vtLoadElementControls();
+ vtFeedback("The "+family+" font has been applied to all text and data fields. Save to activate it in customer PDFs.");
 }
 function vtSample(e){
  if(e.kind==="field"&&e.field==="nin"&&["S701","S703"].includes(vtActiveNinCode()))return "0000 000 0000";
@@ -830,7 +849,8 @@ function vtRenderElements(){
   const previewScale=previewImage?.naturalWidth>0&&previewStage?.clientWidth>0?previewStage.clientWidth/previewImage.naturalWidth:1;
   const previewFontSize=Math.max(.5,Number(e.fontSize||7)*previewScale);
   const groupedNinFont=e.kind==="field"&&e.field==="nin"&&["S701","S703"].includes(vtActiveNinCode());
-  Object.assign(node.style,{left:e.x+"%",top:e.y+"%",width:e.width+"%",height:e.height+"%",color:e.color,fontSize:previewFontSize+"px",fontFamily:groupedNinFont?"ui-monospace, SFMono-Regular, Consolas, monospace":"Arial, Helvetica, sans-serif",lineHeight:"1.15",padding:"0",textAlign:e.align,justifyContent:e.align==="center"?"center":e.align==="right"?"flex-end":"flex-start",fontWeight:groupedNinFont||e.bold?"700":"400",display:e.visible===false?"none":"flex"});
+  const previewFamily=e.fontFamily||(groupedNinFont?"courier":"helvetica");
+  Object.assign(node.style,{left:e.x+"%",top:e.y+"%",width:e.width+"%",height:e.height+"%",color:e.color,fontSize:previewFontSize+"px",fontFamily:vtPdfFontCss(previewFamily),lineHeight:"1.15",padding:"0",textAlign:e.align,justifyContent:e.align==="center"?"center":e.align==="right"?"flex-end":"flex-start",fontWeight:groupedNinFont||e.bold?"700":"400",display:e.visible===false?"none":"flex"});
   node.textContent=vtSample(e);node.dataset.id=e.id;node.title="Drag to move · select to edit";
   node.addEventListener("pointerdown",ev=>{if(ev.target.classList.contains("vt-resize"))return;ev.preventDefault();vtSelectedId=e.id;vtLoadElementControls();layer.querySelectorAll(".vt-canvas-element").forEach(item=>item.classList.toggle("selected",item===node));const rect=$("vt-preview-stage").getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,ox=e.x,oy=e.y;node.setPointerCapture(ev.pointerId);node.onpointermove=mv=>{e.x=Math.max(0,Math.min(100-e.width,ox+(mv.clientX-sx)/rect.width*100));e.y=Math.max(0,Math.min(100-e.height,oy+(mv.clientY-sy)/rect.height*100));$("vt-el-x").value=e.x.toFixed(1);$("vt-el-y").value=e.y.toFixed(1);node.style.left=e.x+"%";node.style.top=e.y+"%";};const finish=()=>{node.onpointermove=null;node.onpointerup=null;node.onpointercancel=null;};node.onpointerup=finish;node.onpointercancel=finish;});
   const handle=document.createElement("span");handle.className="vt-resize";handle.addEventListener("pointerdown",ev=>{ev.preventDefault();ev.stopPropagation();vtSelectedId=e.id;vtLoadElementControls();const rect=$("vt-preview-stage").getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,ow=e.width,oh=e.height;handle.setPointerCapture(ev.pointerId);handle.onpointermove=mv=>{e.width=Math.max(2,Math.min(100-e.x,ow+(mv.clientX-sx)/rect.width*100));e.height=Math.max(2,Math.min(100-e.y,oh+(mv.clientY-sy)/rect.height*100));$("vt-el-width").value=e.width.toFixed(1);$("vt-el-height").value=e.height.toFixed(1);node.style.width=e.width+"%";node.style.height=e.height+"%";};const finish=()=>{handle.onpointermove=null;handle.onpointerup=null;handle.onpointercancel=null;};handle.onpointerup=finish;handle.onpointercancel=finish;});
@@ -845,7 +865,8 @@ async function loadVerificationTemplateEditor(){
   $("vt-add-field").addEventListener("click",()=>vtNew("field"));$("vt-add-text").addEventListener("click",()=>vtNew("text"));
   $("vt-add-photo").addEventListener("click",()=>vtNew("photo"));$("vt-add-qr").addEventListener("click",()=>vtNew("qr"));
   $("vt-delete-element").addEventListener("click",()=>{vtElements=vtElements.filter(e=>e.id!==vtSelectedId);vtSelectedId=null;vtLoadElementControls();vtRenderElements();});
-  ["label","field","custom-field","text","qr","x","y","width","height","fontSize","color","align","bold","visible"].forEach(k=>$( "vt-el-"+k)?.addEventListener("input",vtUpdateElement));
+  ["label","field","custom-field","text","qr","x","y","width","height","fontSize","color","align","bold","visible","fontFamily"].forEach(k=>$( "vt-el-"+k)?.addEventListener("input",vtUpdateElement));
+  $("vt-apply-font-all").addEventListener("click",vtApplyFontToAll);
   $("vt-save-button").addEventListener("click",vtSaveTemplate);
  }
  try{
