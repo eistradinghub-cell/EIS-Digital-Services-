@@ -121,3 +121,12 @@ Deno.test("Biometric photo fields take priority over generic image fields", () =
     throw new Error("A generic image must not override the provider's explicit photo field");
   }
 });
+
+Deno.test("Blank date aliases do not hide later populated identity fields", () => {
+  const payload={data:{birthdate:"",birth_date:"1992-06-06",issue_date:"",issued_date:"2024-11-18"}};
+  const dob=findNestedNinSlipValue(payload,["birthdate","birth_date","date_of_birth","dob"]);
+  const issue=findNestedNinSlipValue(payload,["issue_date","date_of_issue","issued_date","date_issued"]);
+  if(formatNinSlipDate(dob)!=="06/06/1992")throw new Error("Blank DOB alias hid the populated DOB");
+  if(formatNinSlipDate(issue)!=="18/11/2024")throw new Error("Blank issue-date alias hid the populated issue date");
+  if(formatNinSlipDate("2024-11-18 14:30:00")!=="18/11/2024")throw new Error("Timestamped ISO date was not normalized");
+});
