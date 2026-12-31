@@ -649,7 +649,7 @@ const VT_FIELDS = [
  ["reference","EIS reference"],["providerReference","Provider reference"],["status","Verification status"],
  ["issueDate","Issue date"],["trackingId","Tracking / document ID"],["custom","Other provider field"]
 ];
-let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null, vtActiveNinLoadedTemplatePath="", vtActiveNinLoadedOrientation="";
+let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null, vtActiveNinLoadedTemplatePath="", vtActiveNinLoadedOrientation="", vtActiveNinLoadSequence=0;
 const vtDefaultStyle={x:8,y:12,width:32,height:5,fontSize:10,color:"#14274e",align:"left",visible:true,bold:false};
 
 function vtActiveNinCode(){
@@ -679,6 +679,7 @@ function vtHexToRgb(value){
 async function vtLoadActiveNinProfile(){
  const code=vtActiveNinCode();
  if(!code)return false;
+ const loadSequence=++vtActiveNinLoadSequence;
  $("vt-image-file").hidden=true;$("vt-add-photo").hidden=true;$("vt-add-qr").hidden=true;$("vt-add-text").hidden=true;
  const preview=$("vt-preview-image"),emptyPreview=$("vt-preview-empty");preview.removeAttribute("src");preview.style.display="none";emptyPreview.style.display="block";
  vtElements=[];vtSelectedId=null;vtActiveNinLoadedTemplatePath="";vtActiveNinLoadedOrientation="";vtLoadElementControls();vtRenderElements();
@@ -688,6 +689,7 @@ async function vtLoadActiveNinProfile(){
  ]);
  if(libraryError)throw libraryError;
  if(profileError)throw profileError;
+ if(loadSequence!==vtActiveNinLoadSequence||code!==vtActiveNinCode())return false;
  const library=vtParseSetting(libraryRow?.setting_value),profiles=vtParseSetting(profileRow?.setting_value);
  const saved=library[code],profile=profiles[code];
  if(!saved?.path)throw new Error("Upload the "+code+" artwork in the secure Template Library first.");
@@ -706,6 +708,7 @@ async function vtLoadActiveNinProfile(){
  const img=$("vt-preview-image"),empty=$("vt-preview-empty");
  img.style.display="block";empty.style.display="none";
  await new Promise((resolve,reject)=>{img.onload=()=>resolve();img.onerror=()=>reject(new Error("The approved template image could not be previewed."));img.src=signed.signedUrl;if(img.complete&&img.naturalWidth>0)resolve();});
+ if(loadSequence!==vtActiveNinLoadSequence||code!==vtActiveNinCode())return false;
  if(!img.naturalWidth||!img.naturalHeight)throw new Error("The approved template image has invalid dimensions.");
  vtActiveNinLoadedOrientation=img.naturalWidth>=img.naturalHeight?"landscape":"portrait";
  const orientationChanged=Boolean(profile.orientation&&profile.orientation!==vtActiveNinLoadedOrientation);
@@ -726,6 +729,8 @@ async function vtSaveActiveNinProfile(){
  if(!code)return false;
  if(!vtActiveNinLoadedTemplatePath||!vtActiveNinLoadedOrientation){vtFeedback("Wait for the approved template to finish loading before saving.",true);return false;}
  if(!vtElements.length){vtFeedback("Add at least one verified data field before saving this layout.",true);return false;}
+ const serviceSelect=$("vt-service"),wasServiceDisabled=serviceSelect.disabled;
+ serviceSelect.disabled=true;
  button.disabled=true;button.textContent="Saving renderer layout…";
  try{
   const [{data:libraryRow,error:libraryError},{data:profileRow,error:profileError}]=await Promise.all([
@@ -757,7 +762,7 @@ async function vtSaveActiveNinProfile(){
   vtFeedback("Could not save active renderer layout: "+(error?.message||"Unknown error"),true);
   showNotice("Could not save NIN renderer layout: "+(error?.message||"Unknown error"),"error");
   return false;
- }finally{button.disabled=false;button.textContent="Save and activate template";}
+ }finally{serviceSelect.disabled=wasServiceDisabled;button.disabled=false;button.textContent="Save and activate template";}
 }
 
 function vtKey(){return $("vt-service")?.value||"NIN-S701";}
