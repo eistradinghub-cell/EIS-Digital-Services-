@@ -40,8 +40,9 @@ Deno.test("Arewa adapter preserves binary PDF fallback and provider response hea
     }) as typeof fetch
   });
 
-  const result = await adapter.requestSlip("/slips/download", { code: "S701", nin: "00000000000" });
+  const result = await adapter.requestSlip("/slips/download", { field_code: "S703", reference: "provider-verification-ref", nin: "00000000000" });
   assert(requestBody.format === "base64", "Slip request did not request the base64 response format.");
+  assert(requestBody.field_code === "S703" && requestBody.reference === "provider-verification-ref", "Slip request did not preserve the official field code and verification reference.");
   assert(result.payload?.status === "success", "Binary PDF was not normalized as a successful slip response.");
   assert(result.payload?.charge === 50, "Provider charge header was not preserved.");
   assert(result.payload?.transaction_ref === "provider-ref", "Provider transaction reference was not preserved.");
