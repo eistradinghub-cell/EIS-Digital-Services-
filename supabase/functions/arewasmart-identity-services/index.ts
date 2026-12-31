@@ -447,8 +447,11 @@ function flattenRows(value:any):any[] {
   const current=hasCode&&hasPrice?[value]:[];
   return current.concat(Object.values(value).flatMap(flattenRows));
 }
+function isEisGeneratedNinSlip(config:any):boolean {
+  return config?.kind==="nin_slip"&&["S701","S702","S703"].includes(String(config.code||"").toUpperCase());
+}
 async function getProviderPrice(config:any,token:string,providerId:VerificationProviderId) {
-  if(config.slip) {
+  if(config.slip&&!isEisGeneratedNinSlip(config)) {
     const {response,payload}=await providerFetch("/slips",token,providerId);
     if(!response.ok||!success(payload)) throw new Error("SLIP_PRICE_UNAVAILABLE");
     const rows=flattenRows(payload?.data ?? payload);
@@ -515,7 +518,7 @@ Deno.serve(async(req:Request)=>{
           if(!prerequisite) throw new Error("SLIP_PREREQUISITE_NOT_CONFIGURED");
           prerequisiteCost=await getProviderPrice(prerequisite,token,providerRoute.providerId);
         }
-        const providerCost=await getProviderPrice(config,token,providerRoute.providerId);
+        const providerCost=isEisGeneratedNinSlip(config)?0:await getProviderPrice(config,token,providerRoute.providerId);
         const retail=Number(service.price);
         const estimatedCost=providerCost+prerequisiteCost;
         if(!Number.isFinite(retail)||retail<=0||estimatedCost>retail) {
@@ -584,7 +587,11 @@ Deno.serve(async(req:Request)=>{
       for(const [name,config] of Object.entries(SERVICES)) {
         const code=String(config.code??"").trim().toUpperCase();
         let providerCost:number|null=null;
-        if(config.kind==="nin_slip") {
+        if(isEisGeneratedNinSlip(config)) {
+          // EIS creates the customer PDF locally; Arewa Smart is used only for
+          // the identity lookup prerequisite, never the paid slip endpoint.
+          providerCost=priceFor(AREWASMART_SLIP_PREREQUISITES.nin.code);
+        } else if(config.kind==="nin_slip") {
           const verification=priceFor(AREWASMART_SLIP_PREREQUISITES.nin.code),slip=slipPriceFor(code);
           providerCost=verification===null||slip===null?null:verification+slip;
         } else if(config.kind==="bvn_slip") {
@@ -593,18 +600,20 @@ Deno.serve(async(req:Request)=>{
         } else providerCost=priceFor(code);
         const retail=retailPrices.get(name);
         const serviceEnabled=enabledServiceIds.has(config.catalogId);
-        const providerListed=config.slip
-          ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has(config.kind==="nin_slip"?AREWASMART_SLIP_PREREQUISITES.nin.code:AREWASMART_SLIP_PREREQUISITES.bvn.code)
-          : activePriceCodes.has(code);
+        const providerListed=isEisGeneratedNinSlip(config)
+          ? activePriceCodes.has(AREWASMART_SLIP_PREREQUISITES.nin.code)
+          : config.slip
+            ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has(config.kind==="nin_slip"?AREWASMART_SLIP_PREREQUISITES.nin.code:AREWASMART_SLIP_PREREQUISITES.bvn.code)
+            : activePriceCodes.has(code);
         const priceCovered=providerCost!==null&&typeof retail==="number"&&Number.isFinite(retail)&&retail>=providerCost;
         availability[name]=serviceEnabled&&providerListed&&priceCovered;
         if(!serviceEnabled) availabilityReasons[name]="Temporarily unavailable from EIS.";
         else if(!providerListed) {
-          if(config.slip&&!slipsAvailable) availabilityReasons[name]="Arewa Smart slip catalog is temporarily unavailable";
+          if(config.slip&&!isEisGeneratedNinSlip(config)&&!slipsAvailable) availabilityReasons[name]="Arewa Smart slip catalog is temporarily unavailable";
           else if(config.kind==="bvn_slip"&&!activePriceCodes.has(AREWASMART_SLIP_PREREQUISITES.bvn.code)) availabilityReasons[name]="Temporarily unavailable";
           else if(code==="S704"&&!activePriceCodes.has("V606")) availabilityReasons[name]="Arewa Smart NIN V2 verification prerequisite (code V606) is missing from the live price catalog";
           else if(["S701","S702","S703"].includes(code)&&!activePriceCodes.has("V606")) availabilityReasons[name]="Arewa Smart NIN V2 verification prerequisite (code V606) is missing from the live price catalog";
-          else if(config.slip&&!activeSlipCodes.has(code)) availabilityReasons[name]="This slip code is not active in the Arewa Smart slip catalog";
+          else if(config.slip&&!isEisGeneratedNinSlip(config)&&!activeSlipCodes.has(code)) availabilityReasons[name]="This slip code is not active in the Arewa Smart slip catalog";
           else availabilityReasons[name]="Temporarily unavailable from the provider";
         } else if(!priceCovered) availabilityReasons[name]="Price review required before this service can be ordered";
       }
@@ -645,9 +654,10 @@ Deno.serve(async(req:Request)=>{
       const expectedDataPath=root+"/result.json";
       const expectedPdfPath=root+"/result.pdf";
       const expectedProviderPath=root+"/provider-original.pdf";
-      const recoveryAllowed=row.status==="unknown"&&
-        row.last_provider_status==="identity_verified_result_saved_waiting_for_slip"&&
-        row.provider_pdf_storage_path===expectedProviderPath;
+      const recoveryAllowed=row.status==="unknown"&&(
+        (row.last_provider_status==="identity_verified_result_saved_waiting_for_slip"&&row.provider_pdf_storage_path===expectedProviderPath)||
+        (row.last_provider_status==="identity_verified_eis_pdf_pending"&&!row.provider_pdf_storage_path)
+      );
       if((row.status!=="succeeded"&&!recoveryAllowed)||row.service_type!=="nin_slip"||!row.result_data_path) {
         return reply({success:false,error:"This request does not have a saved completed NIN slip result that can be regenerated."},409,origin);
       }
@@ -873,7 +883,7 @@ Deno.serve(async(req:Request)=>{
       catch { return reply({error:"Arewa Smart could not confirm the live identity verification price. No wallet debit was made."},409,origin); }
     }
     let providerCost:number;
-    try{providerCost=await getProviderPrice(config,token,providerRoute!.providerId);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin); }
+    try{providerCost=isEisGeneratedNinSlip(config)?0:await getProviderPrice(config,token,providerRoute!.providerId);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin); }
     const totalEstimatedCost=providerCost+verificationCost;
     if(totalEstimatedCost>retail) return reply({error:"This service is temporarily unavailable because its EIS price does not cover the current provider charges. No wallet debit was made."},409,origin);
     const reqHash=await hmac(token,user.id+"|"+serviceId+"|"+config.kind+"|"+value+"|"+reference);
@@ -1111,6 +1121,60 @@ Deno.serve(async(req:Request)=>{
         }).catch(()=>null);
         await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
         return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Your identity verification was confirmed, but EIS could not securely save the result yet. Your request is held safely; do not submit again."},202,origin);
+      }
+      if(isEisGeneratedNinSlip(config)) {
+        // Arewa Smart is charged only for the V606 identity lookup above.
+        // Never call /slips/download or request a paid provider PDF.
+        try {
+          const eisPdfBase64=config.code==="S703"
+            ? generateEisNinSlipPdf({...verificationPayload,identity_data:vd,slip_code:config.code,nin:value})
+            : await generateEisTemplateNinSlipPdf({...verificationPayload,identity_data:vd,nin:value},config.code,serviceKey);
+          const pdfBytes=base64Bytes(eisPdfBase64);
+          if(pdfBytes.length<1000||pdfBytes.length>14*1024*1024||
+            pdfBytes[0]!==0x25||pdfBytes[1]!==0x50||pdfBytes[2]!==0x44||pdfBytes[3]!==0x46||pdfBytes[4]!==0x2d) {
+            throw new Error("EIS-generated NIN PDF failed document validation.");
+          }
+          const pdfPath=String(user.id)+"/"+requestId+"/result.pdf";
+          const filename="EIS-NIN-"+config.code+"-Slip.pdf";
+          await uploadVerificationObject(pdfPath,pdfBytes,"application/pdf",serviceKey);
+          const attached=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+            result_storage_path:pdfPath,result_filename:filename,result_mime_type:"application/pdf",
+            provider_pdf_storage_path:null,last_provider_status:"identity_verified_eis_pdf_saved",
+            progress_message:"Your NIN verification is complete. EIS has generated and securely saved your PDF.",
+            updated_at:new Date().toISOString()
+          });
+          if(!attached.ok) throw new Error("EIS PDF could not be attached to the verification request.");
+          const settled=await rpc("wallet_complete_arewasmart_verification",{
+            p_request_id:requestId,p_provider_reference:reference,p_provider_cost:verificationCost,
+            p_safe_result:{
+              provider:"Arewa Smart",service_name:service.name,status:"completed",result_saved:true,
+              result_data_path:String(user.id)+"/"+requestId+"/result.json",result_storage_path:pdfPath,
+              pdf_generated_by:"EIS",provider_slip_requested:false,provider_pdf_charge:0
+            }
+          },serviceKey);
+          if(!settled) return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Your identity result and EIS PDF are saved. Wallet reconciliation is still processing; do not submit again."},202,origin);
+          return reply({
+            success:true,verified:true,status:"succeeded",
+            data:{...verificationPayload,identity_data:vd,result_storage_path:pdfPath,result_filename:filename,result_mime_type:"application/pdf"},
+            provider_name:"Arewa Smart",result_data_path:String(user.id)+"/"+requestId+"/result.json",
+            result_storage_path:pdfPath,result_filename:filename,result_mime_type:"application/pdf",
+            pdf_generated_by:"EIS",provider_slip_requested:false,provider_pdf_charge:0,
+            completed_at:new Date().toISOString()
+          },200,origin);
+        } catch(error) {
+          console.error("EIS NIN PDF generation failed after verified identity result was saved",{
+            request_id:requestId,service_code:config.code,
+            error_name:error instanceof Error?error.name:"unexpected_error",
+            error_message:error instanceof Error?error.message.slice(0,180):"unknown_error"
+          });
+          await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+            last_provider_status:"identity_verified_eis_pdf_pending",
+            progress_message:"Your NIN verification is confirmed. EIS is preparing your own PDF; do not submit again.",
+            updated_at:new Date().toISOString()
+          }).catch(()=>null);
+          await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+          return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Your NIN verification is confirmed. EIS is preparing your PDF; do not submit again."},202,origin);
+        }
       }
       providerBody={field_code:config.code,reference,[config.providerInput]:value};
     }
