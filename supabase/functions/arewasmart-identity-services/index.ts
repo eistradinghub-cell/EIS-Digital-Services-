@@ -287,7 +287,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     sex:formatNinSlipGender(get(["sex","gender"])),
     address:get(["residential_address","residentialAddress","address"]),
     trackingId:get(["tracking_id","trackingId","reference","transaction_ref","transaction_reference"]),
-    dateOfBirth:formatNinSlipDate(findNestedNinSlipDateValue(roots,["birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth","date_of_birth_value","dob_value","birth_date_value"])),
+    dateOfBirth:normalizeNinSlipApiDate(findNestedNinSlipDateValue(roots,["birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth","date_of_birth_value","dob_value","birth_date_value","birth_date_formatted","birthDateFormatted","date_of_birth_formatted","dateOfBirthFormatted","dob_formatted","dobFormatted","birth_date_text","birthDateText","date_of_birth_text","dateOfBirthText"])),
     // Use the original verification request timestamp for the existing date slot.
     // Re-downloads and regenerations therefore retain the same date.
     issueDate:formatNinSlipVerificationDate(verificationCreatedAt),
