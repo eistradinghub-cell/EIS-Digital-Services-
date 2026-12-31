@@ -110,10 +110,16 @@ export function parseNinSlipImageDimensions(
   throw new Error("Could not read the saved NIN template image dimensions.");
 }
 
-export function editorPixelsToPdfPoints(value: unknown, legacyPoints = false): number {
+export function editorPixelsToPdfPoints(value: unknown, imageWidth: number, pageWidth: number, legacyPoints = false): number {
   const parsed = Number(value);
   const safe = Number.isFinite(parsed) && parsed > 0 ? parsed : 7;
-  return Math.max(4, Math.min(18, safe * (legacyPoints ? 1 : 0.75)));
+  if (legacyPoints) return Math.max(4, Math.min(18, safe));
+  if (!Number.isFinite(imageWidth) || imageWidth <= 0 || !Number.isFinite(pageWidth) || pageWidth <= 0) {
+    throw new Error("Template dimensions are required to scale font sizes accurately.");
+  }
+  // Admin font sizes are measured in source-template pixels. Scale that
+  // physical pixel height by the template's actual PDF page width.
+  return Math.max(0.5, Math.min(72, safe * pageWidth / imageWidth * 72 / 25.4));
 }
 
 export function fitImageContain(imageWidth: number, imageHeight: number, x: number, y: number, width: number, height: number): { x: number; y: number; width: number; height: number } {
@@ -170,29 +176,64 @@ export function findNestedNinSlipValue(source: unknown, aliases: string[]): stri
   return "";
 }
 
-export function findNestedNinSlipPhoto(source: unknown): string {
-  const value = findNestedNinSlipNode(source, [
-    "photo", "photograph", "passport_photo", "passportPhoto", "passport_image",
-    "photo_url", "photoUrl", "photograph_url", "image_url", "imageUrl",
-    "photo_base64", "photoBase64", "image_base64", "imageBase64",
-    "face_image", "faceImage", "picture", "portrait", "passport"
-  ]);
-  const unwrap = (item: unknown, depth: number): string => {
-    if (depth > 5 || item === null || item === undefined) return "";
-    if (typeof item === "string" || typeof item === "number") return String(item).trim();
-    if (Array.isArray(item)) {
-      for (const child of item) { const found = unwrap(child, depth + 1); if (found) return found; }
-      return "";
+const NIN_PHOTO_KEYS = new Set([
+  "photo","photograph","passportphoto","passportimage","photourl","photographurl",
+  "imageurl","photobase64","imagebase64","faceimage","facephoto","picture",
+  "portrait","customerimage","biometricphoto","image"
+].map(normalizeNinSlipKey));
+
+function unwrapNinPhotoCandidate(value: unknown, depth = 0): string[] {
+  if (depth > 6 || value === null || value === undefined) return [];
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (!text || /^(n\/?a|none|null|undefined|not available|not provided|no photo)$/i.test(text)) return [];
+    if (/^https:\/\//i.test(text) || /^data:image\/(png|jpeg|jpg);base64,/i.test(text)) return [text];
+    const compact = text.replace(/\s+/g, "");
+    return compact.length >= 32 && /^[a-z0-9+/]+={0,2}$/i.test(compact) ? [compact] : [];
+  }
+  if (Array.isArray(value)) return value.flatMap(item => unwrapNinPhotoCandidate(item, depth + 1));
+  if (typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const out: string[] = [];
+    for (const key of ["url","uri","src","base64","data","content","value","image","photo","photograph"]) {
+      if (record[key] !== undefined) out.push(...unwrapNinPhotoCandidate(record[key], depth + 1));
     }
-    if (typeof item === "object") {
-      const record = item as Record<string, unknown>;
-      for (const key of ["url", "uri", "src", "base64", "data", "content", "value", "image", "photo"]) {
-        if (record[key] !== undefined) { const found = unwrap(record[key], depth + 1); if (found) return found; }
-      }
+    return out;
+  }
+  return [];
+}
+
+export function findNestedNinSlipPhotoCandidates(source: unknown): string[] {
+  const found: string[] = [];
+  const seen = new Set<object>();
+  const add = (value: unknown) => {
+    for (const candidate of unwrapNinPhotoCandidate(value)) {
+      if (!found.includes(candidate)) found.push(candidate);
+      if (found.length >= 12) return;
     }
-    return "";
   };
-  return unwrap(value, 0);
+  const visit = (value: unknown, depth: number): void => {
+    if (depth > 10 || !value || typeof value !== "object" || seen.has(value as object) || found.length >= 12) return;
+    seen.add(value as object);
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, depth + 1);
+      return;
+    }
+    const entries = Object.entries(value as Record<string, unknown>);
+    // Collect every matching image field, not just the first "photo" key.
+    for (const [key, child] of entries) if (NIN_PHOTO_KEYS.has(normalizeNinSlipKey(key))) add(child);
+    for (const [key, child] of entries) {
+      if (/pdf|document|signature|token|credential|secret/i.test(key)) continue;
+      if (child && typeof child === "object") visit(child, depth + 1);
+    }
+  };
+  const roots = Array.isArray(source) ? source : [source];
+  for (const root of roots) visit(root, 0);
+  return found;
+}
+
+export function findNestedNinSlipPhoto(source: unknown): string {
+  return findNestedNinSlipPhotoCandidates(source)[0] || "";
 }
 
 export function formatNinSlipDate(value: unknown): string {
