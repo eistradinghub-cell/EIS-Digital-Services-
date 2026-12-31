@@ -917,6 +917,10 @@ async function render() {
     const isOpen = expanded.has(row.id);
     const viewStatus = displayStatus(row);
     const isAsync = ASYNC_TYPES.has(row.service_type);
+    const canRecoverNinSlip = row.service_type === "nin_slip" &&
+      row.status === "unknown" &&
+      row.last_provider_status === "identity_verified_result_saved_waiting_for_slip" &&
+      Boolean(row.result_data_path && row.provider_pdf_storage_path);
     const resultActions = viewStatus === "succeeded"
       ? (isTemplateNinSlip(row)
           ? '<button class="action primary" type="button" data-nin-slip-pdf="' + escapeHtml(row.id) + '">Download updated NIN Slip PDF</button>'
@@ -926,7 +930,11 @@ async function render() {
               ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "EIS-verification-result.pdf")) + '" href="#">View / Download PDF</a>'
               : '') +
         (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
-      : "";
+      : row.result_storage_path
+        ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "EIS-verification-result.pdf")) + '" href="#">View / Download PDF</a>'
+        : canRecoverNinSlip
+          ? '<button class="action primary" type="button" data-nin-slip-pdf="' + escapeHtml(row.id) + '">Prepare EIS NIN Slip PDF</button>'
+          : "";
     const resultPanel = expandedResults.has(row.id)
       ? '<div class="result-fields" data-result-panel="' + escapeHtml(row.id) + '"><div class="loading">Loading saved result…</div></div>'
       : "";
