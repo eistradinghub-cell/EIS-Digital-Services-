@@ -727,7 +727,7 @@ function escapeHtml(value) {
 }
 const ASYNC_TYPES = new Set(["nin_ipe","nin_personalisation","bvn_retrieval"]);
 function isTemplateNinSlip(row) {
-  return row?.service_type === "nin_slip" && /\\bS70[123]\\b/i.test(String(serviceNames[row.service_id] || ""));
+  return row?.service_type === "nin_slip" && /\bS70[123]\b/i.test(String(serviceNames[row.service_id] || ""));
 }
 function displayStatus(row) {
   // S701-S703 can rebuild their customer PDF from the saved verified result.
