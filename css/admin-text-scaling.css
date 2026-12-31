@@ -1,0 +1,6 @@
+/* EIS Admin — prevent Android browser text autosizing from inflating the interface.
+   Scoped to Admin only. Browser zoom remains enabled; this does not lock viewport scaling. */
+body.admin-page {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
