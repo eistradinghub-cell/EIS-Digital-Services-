@@ -717,7 +717,7 @@ async function vtLoadActiveNinProfile(){
  vtElements=Object.entries(profile.fields).map(([rendererField,layout])=>{
   if(!layout||typeof layout!=="object")return null;
   const kind=["photo","qr","text"].includes(layout.kind)?layout.kind:"field";
-  const field=kind==="photo"?"photo":layout.sourceField?"custom":vtRendererFieldToEditor(rendererField);
+  const field=kind==="photo"?(layout.sourceField?"custom":"photo"):layout.sourceField?"custom":vtRendererFieldToEditor(rendererField);
   if(kind==="field"&&!field)return null;
   const fontSize=Math.max(4,Math.min(24,Number(layout.fontSize)||7));
   return {id:vtId(),kind,field,customField:layout.sourceField||"",rendererField,label:layout.label||rendererField.replace(/([A-Z])/g," $1"),text:layout.text||"",qrContent:layout.qrContent||"",x:Number(layout.x)||0,y:Number(layout.y)||0,width:Number(layout.width)||20,height:Number(layout.height)||5,fontSize,color:vtRgbToHex(layout.color),align:["left","center","right"].includes(layout.align)?layout.align:"left",bold:String(layout.fontStyle||"normal")==="bold",visible:layout.visible!==false,minFontSize:Number(layout.minFontSize)||fontSize,maxLines:Number(layout.maxLines)||1};
