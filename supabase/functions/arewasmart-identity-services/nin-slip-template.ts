@@ -254,9 +254,9 @@ const NIN_SLIP_DATE_TOKEN = "(?:\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{4}|\\d{4}[\\/.
 
 function normalizeExtractedNinSlipDate(value: string): string {
   const text = String(value || "").trim().replace(/,/g, "");
-  const iso = /^(\\d{4})[\\/.-](\\d{1,2})[\\/.-](\\d{1,2})$/.exec(text);
+  const iso = /^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/.exec(text);
   if (iso) return iso[3].padStart(2,"0") + "/" + iso[2].padStart(2,"0") + "/" + iso[1];
-  const numeric = /^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/.exec(text);
+  const numeric = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(text);
   if (numeric) return numeric[1].padStart(2,"0") + "/" + numeric[2].padStart(2,"0") + "/" + numeric[3];
   const months: Record<string,string> = {
     jan:"01",january:"01",feb:"02",february:"02",mar:"03",march:"03",
@@ -264,11 +264,11 @@ function normalizeExtractedNinSlipDate(value: string): string {
     aug:"08",august:"08",sep:"09",sept:"09",september:"09",oct:"10",
     october:"10",nov:"11",november:"11",dec:"12",december:"12"
   };
-  const dayMonth = /^(\\d{1,2})\\s+([A-Za-z]{3,9})\\s+(\\d{4})$/.exec(text);
+  const dayMonth = /^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})$/.exec(text);
   if (dayMonth && months[dayMonth[2].toLowerCase()]) {
     return dayMonth[1].padStart(2,"0") + "/" + months[dayMonth[2].toLowerCase()] + "/" + dayMonth[3];
   }
-  const monthDay = /^([A-Za-z]{3,9})\\s+(\\d{1,2})\\s+(\\d{4})$/.exec(text);
+  const monthDay = /^([A-Za-z]{3,9})\s+(\d{1,2})\s+(\d{4})$/.exec(text);
   if (monthDay && months[monthDay[1].toLowerCase()]) {
     return monthDay[2].padStart(2,"0") + "/" + months[monthDay[1].toLowerCase()] + "/" + monthDay[3];
   }
@@ -280,10 +280,10 @@ function normalizeExtractedNinSlipDate(value: string): string {
  * text. Submission and verification dates are deliberately not issue dates.
  */
 export function extractNinSlipDatesFromPdfText(source: unknown): { dateOfBirth: string; issueDate: string } {
-  const text = String(source ?? "").replace(/\\u00a0/g," ").replace(/\\s+/g," ").trim();
+  const text = String(source ?? "").replace(/\u00a0/g," ").replace(/\s+/g," ").trim();
   if (!text) return {dateOfBirth:"",issueDate:""};
   const find = (labels: string[]): string => {
-    const expression = new RegExp("(?:^|\\\\b)(?:"+labels.join("|")+")\\\\b\\\\s*[:：-]?\\\\s*("+NIN_SLIP_DATE_TOKEN+")","i");
+    const expression = new RegExp("(?:^|\\b)(?:"+labels.join("|")+")\\b\\s*[:：-]?\\s*("+NIN_SLIP_DATE_TOKEN+")","i");
     const match = expression.exec(text);
     return match ? normalizeExtractedNinSlipDate(match[1]) : "";
   };
