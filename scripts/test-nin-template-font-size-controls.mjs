@@ -17,7 +17,7 @@ assert.match(admin, /previewStage\.clientWidth\/previewImage\.naturalWidth/,
   "the preview must continue scaling text against the original artwork width");
 assert.match(html, /id="vt-el-fontSize"[^>]*max="70"/,
   "the Admin font-size input must expose the expanded range");
-assert.match(html, /js\/admin\.js\?v=83/,
+assert.match(html, /js\/admin\.js\?v=84/,
   "the browser must load the updated template editor script");
 assert.match(renderer, /editorPixelsToPdfPoints\(layout\.fontSize,imageWidth,pageWidth,legacyFontUnits\)/,
   "the PDF renderer must convert the saved template-pixel font using the real artwork and page dimensions");
