@@ -649,7 +649,7 @@ const VT_FIELDS = [
  ["reference","EIS reference"],["providerReference","Provider reference"],["status","Verification status"],
  ["issueDate","Issue date"],["trackingId","Tracking / document ID"],["custom","Other provider field"]
 ];
-let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null, vtActiveNinLoadedTemplatePath="";
+let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null, vtActiveNinLoadedTemplatePath="", vtActiveNinLoadedOrientation="";
 const vtDefaultStyle={x:8,y:12,width:32,height:5,fontSize:10,color:"#14274e",align:"left",visible:true,bold:false};
 
 function vtActiveNinCode(){
@@ -681,7 +681,7 @@ async function vtLoadActiveNinProfile(){
  if(!code)return false;
  $("vt-image-file").hidden=true;$("vt-add-photo").hidden=true;$("vt-add-qr").hidden=true;$("vt-add-text").hidden=true;
  const preview=$("vt-preview-image"),emptyPreview=$("vt-preview-empty");preview.removeAttribute("src");preview.style.display="none";emptyPreview.style.display="block";
- vtElements=[];vtSelectedId=null;vtActiveNinLoadedTemplatePath="";vtLoadElementControls();vtRenderElements();
+ vtElements=[];vtSelectedId=null;vtActiveNinLoadedTemplatePath="";vtActiveNinLoadedOrientation="";vtLoadElementControls();vtRenderElements();
  const [{data:libraryRow,error:libraryError},{data:profileRow,error:profileError}]=await Promise.all([
   supabase.from("site_settings").select("setting_value").eq("setting_key","nin_slip_template_library").maybeSingle(),
   supabase.from("site_settings").select("setting_value").eq("setting_key","nin_slip_render_profiles").maybeSingle()
@@ -704,7 +704,11 @@ async function vtLoadActiveNinProfile(){
  $("vt-add-text").hidden=true;
  $("vt-add-field").hidden=false;
  const img=$("vt-preview-image"),empty=$("vt-preview-empty");
- img.src=signed.signedUrl;img.style.display="block";empty.style.display="none";
+ img.style.display="block";empty.style.display="none";
+ await new Promise((resolve,reject)=>{img.onload=()=>resolve();img.onerror=()=>reject(new Error("The approved template image could not be previewed."));img.src=signed.signedUrl;if(img.complete&&img.naturalWidth>0)resolve();});
+ if(!img.naturalWidth||!img.naturalHeight)throw new Error("The approved template image has invalid dimensions.");
+ vtActiveNinLoadedOrientation=img.naturalWidth>=img.naturalHeight?"landscape":"portrait";
+ const orientationChanged=Boolean(profile.orientation&&profile.orientation!==vtActiveNinLoadedOrientation);
  vtDraftImage=null;vtDraftPath=saved.path;vtDraftMime=saved.mimeType;vtDraftName=saved.filename||code;vtActiveNinLoadedTemplatePath=saved.path;
  vtElements=Object.entries(profile.fields).map(([rendererField,layout])=>{
   const field=vtRendererFieldToEditor(rendererField);
@@ -714,7 +718,7 @@ async function vtLoadActiveNinProfile(){
  }).filter(Boolean);
  vtSelectedId=vtElements[0]?.id||null;
  vtLoadElementControls();vtRenderElements();
- vtFeedback(templateChanged?code+" artwork has changed. Carefully recalibrate every field, then save to reactivate PDF generation.":code+" artwork loaded from the secure library. Changes here update the active PDF renderer profile.");
+ vtFeedback(templateChanged||orientationChanged?code+" artwork or orientation needs review. Carefully recalibrate every field, then save to reactivate PDF generation.":code+" artwork loaded from the secure library. Changes here update the active PDF renderer profile.");
  return true;
 }
 async function vtSaveActiveNinProfile(){
@@ -741,7 +745,7 @@ async function vtSaveActiveNinProfile(){
    if(fields[rendererField])throw new Error("A data field can only be placed once on this template: "+rendererField+".");
    fields[rendererField]={x,y,width,fontSize,minFontSize:Math.max(4,Math.min(fontSize,Number(element.minFontSize)||Math.min(6,fontSize))),maxLines:Math.max(1,Math.min(5,Number(element.maxLines)||1)),color:vtHexToRgb(element.color),align:["left","center","right"].includes(element.align)?element.align:"left",fontStyle:element.bold?"bold":"normal",fontFamily:"helvetica",visible:element.visible!==false};
   }
-  const nextProfiles={...profiles,[code]:{...current,template:saved.path,units:"normalized_percent",fields,version:Math.max(1,Number(current.version)||1)+1}};
+  const nextProfiles={...profiles,[code]:{...current,template:saved.path,orientation:vtActiveNinLoadedOrientation,units:"normalized_percent",fields,version:Math.max(1,Number(current.version)||1)+1}};
   const {error:saveError}=await supabase.from("site_settings").upsert({setting_key:"nin_slip_render_profiles",setting_value:nextProfiles,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
   if(saveError)throw saveError;
   await vtLoadActiveNinProfile();
