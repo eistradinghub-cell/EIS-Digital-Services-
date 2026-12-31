@@ -236,7 +236,7 @@ export function findNestedNinSlipPhotoCandidates(source: unknown): string[] {
   };
   const roots = Array.isArray(source) ? source : [source];
   for (const root of roots) visit(root, 0);
-  return (strong.length ? strong : generic).slice(0, 12);
+  return [...strong, ...generic].slice(0, 12);
 }
 
 export function findNestedNinSlipPhoto(source: unknown): string {
