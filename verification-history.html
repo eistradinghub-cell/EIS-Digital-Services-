@@ -1068,17 +1068,17 @@ async function loadRequests() {
   requests.forEach(row => {
     row.refund_confirmed = confirmedRefunds.has("verification-refund:" + row.id);
   });
+  const ids = [...new Set(requests.map(r => r.service_id).filter(Boolean))];
+  if (ids.length) {
+    const {data:services,error:serviceError} = await supabase.from("services").select("id,name").in("id",ids);
+    if (!serviceError) serviceNames = Object.fromEntries((services || []).map(s => [s.id,s.name]));
+  }
   const categoryRequests = selectedCategory
     ? requests.filter(row => typeForRequest(row) === selectedCategory)
     : requests;
   $("count-progress").textContent = categoryRequests.filter(r => ["processing","unknown"].includes(displayStatus(r))).length;
   $("count-completed").textContent = categoryRequests.filter(r => displayStatus(r) === "succeeded").length;
   $("count-attention").textContent = categoryRequests.filter(r => ["failed","attention"].includes(displayStatus(r))).length;
-  const ids = [...new Set(requests.map(r => r.service_id).filter(Boolean))];
-  if (ids.length) {
-    const {data:services,error:serviceError} = await supabase.from("services").select("id,name").in("id",ids);
-    if (!serviceError) serviceNames = Object.fromEntries((services || []).map(s => [s.id,s.name]));
-  }
   await render();
 }
 $("refresh").addEventListener("click", async () => {
