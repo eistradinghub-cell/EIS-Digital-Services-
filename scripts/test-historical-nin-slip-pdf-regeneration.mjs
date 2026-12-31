@@ -15,7 +15,8 @@ assert.match(action, /row\.status!=="succeeded"/, "only completed requests may b
 assert.match(action, /row\.service_type!=="nin_slip"/, "only NIN slip requests may be regenerated");
 assert.match(action, /expectedDataPath=root\+"\/result\.json"/, "only the request's saved result JSON may be used");
 assert.match(action, /\["S701","S702","S703"\]\.includes\(code\)/, "only S701-S703 templates may be regenerated");
-assert.match(action, /generateEisTemplateNinSlipPdf\(savedData,code,serviceKey\)/, "regeneration must use the active EIS renderer");
+assert.match(action, /code==="S703"[\s\S]*?generateEisNinSlipPdf\(\{\.\.\.savedData,slip_code:code\}\)/, "S703 regeneration must use the clearly EIS-branded report renderer");
+assert.match(action, /generateEisTemplateNinSlipPdf\(savedData,code,serviceKey\)/, "S701-S702 regeneration must keep their calibrated EIS template renderer");
 assert.match(action, /provider-original\.pdf/, "legacy PDF must be preserved separately before replacement");
 assert.match(action, /wallet_debit:false,provider_submission:false/, "response must explicitly confirm no wallet debit or provider submission");
 assert.doesNotMatch(action, /providerFetch\(|wallet_reserve|wallet_complete|wallet_refund|rpc\(/, "regeneration must not call provider or wallet operations");
@@ -27,4 +28,10 @@ assert.match(history, /canRebuildNinSlip = isTemplateNinSlip\(row\) && Boolean\(
 assert.match(history, /downloadPrivatePdf\(data\.result_storage_path,data\.result_filename/, "customer must download the newly generated stored PDF");
 
 assert.match(dashboard, /ipe_pdf_template=20261231-1/, "history iframe route currently has a stable version token");
+const creationStart = edge.indexOf('resultData.pdf_base64=String(config.code).toUpperCase()==="S703"');
+const creationEnd = edge.indexOf('resultData.slip_generated_by="EIS";', creationStart);
+assert.ok(creationStart >= 0 && creationEnd > creationStart, "new NIN slip PDF generation path must exist");
+const creation = edge.slice(creationStart, creationEnd);
+assert.ok(creation.includes('resultData.pdf_base64=String(config.code).toUpperCase()==="S703"\n          ?generateEisNinSlipPdf({...resultData,slip_code:String(config.code)})'), "new S703 requests must use the EIS-branded report renderer");
+assert.match(creation, /generateEisTemplateNinSlipPdf\(resultData,String\(config\.code\),serviceKey\)/, "S701-S702 requests must retain their calibrated EIS template renderer");
 console.log("Historical S701-S703 PDF regeneration safety contract passed.");
