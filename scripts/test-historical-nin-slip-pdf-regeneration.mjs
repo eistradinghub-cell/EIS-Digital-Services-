@@ -26,5 +26,5 @@ assert.match(history, /action:"regenerate_nin_slip_pdf",request_id:row\.id/, "hi
 assert.match(history, /canRebuildNinSlip = isTemplateNinSlip\(row\) && Boolean\(row\?\.result_data_path\)/, "historical verified requests with saved result data remain completed even if their old PDF is missing");
 assert.match(history, /downloadPrivatePdf\(data\.result_storage_path,data\.result_filename/, "customer must download the newly generated stored PDF");
 
-assert.match(dashboard, /ipe_pdf_template=20261225-7/, "history iframe route currently has a stable version token");
+assert.match(dashboard, /ipe_pdf_template=20261231-1/, "history iframe route currently has a stable version token");
 console.log("Historical S701-S703 PDF regeneration safety contract passed.");
