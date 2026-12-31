@@ -816,7 +816,7 @@ function vtUpdateElement(){
  vtRenderElements();
 }
 function vtSample(e){
- if(e.kind==="field"&&e.field==="nin")return "0000 000 0000";
+ if(e.kind==="field"&&e.field==="nin"&&["S701","S703"].includes(vtActiveNinCode()))return "0000 000 0000";
  if(e.kind==="field")return (VT_FIELDS.find(x=>x[0]===e.field)?.[1]||e.field)+" · sample";
  if(e.kind==="photo")return "CUSTOMER PHOTO";
  if(e.kind==="qr")return "EIS QR CODE";
