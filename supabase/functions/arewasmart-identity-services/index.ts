@@ -310,7 +310,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const source=String(layout.sourceField?getPath(layout.sourceField):layout.source||values.photo||"").trim();
       if(!source) continue;
       let photoBytes:Uint8Array|null=null;
-      if(/^https?:\\/\\//i.test(source)){
+      if(/^https?:\/\//i.test(source)){
         try{
           const photoUrl=new URL(source);
           const allowedPhotoHosts=new Set(["api.arewasmart.com.ng","arewasmart.com.ng","staff.arewasmart.com.ng","staff.arewasmart.com","storage.arewasmart.com"]);
@@ -326,7 +326,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
           console.warn("EIS NIN slip photo could not be loaded from the approved image source.",{reason:error instanceof Error?error.message:"Photo fetch failed."});
         }
       }else{
-        const match=/^data:image\\/(png|jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(source);
+        const match=/^data:image\/(png|jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(source);
         const encoded=match?match[2]:source.replace(/^data:[^,]+;base64,/i,"");
         if(/^[a-z0-9+/]+={0,2}$/i.test(encoded)){
           try{const raw=atob(encoded);const decoded=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)decoded[i]=raw.charCodeAt(i);if(decoded.length<=5*1024*1024)photoBytes=decoded;}catch{}
