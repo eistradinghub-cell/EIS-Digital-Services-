@@ -919,8 +919,9 @@ async function render() {
     const isAsync = ASYNC_TYPES.has(row.service_type);
     const canRecoverNinSlip = row.service_type === "nin_slip" &&
       row.status === "unknown" &&
-      row.last_provider_status === "identity_verified_result_saved_waiting_for_slip" &&
-      Boolean(row.result_data_path && row.provider_pdf_storage_path);
+      ["identity_verified_result_saved_waiting_for_slip","identity_verified_eis_pdf_pending"].includes(row.last_provider_status) &&
+      Boolean(row.result_data_path) &&
+      (row.last_provider_status === "identity_verified_eis_pdf_pending" || Boolean(row.provider_pdf_storage_path));
     const resultActions = viewStatus === "succeeded"
       ? (isTemplateNinSlip(row)
           ? '<button class="action primary" type="button" data-nin-slip-pdf="' + escapeHtml(row.id) + '">Download updated NIN Slip PDF</button>'
