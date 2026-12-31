@@ -1076,13 +1076,11 @@ Deno.serve(async(req:Request)=>{
       Object.assign(resultData,safeResult);
     }
     catch {
-        try {
-          await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"eis_nin_slip_pdf_generation_or_storage_failed"},serviceKey);
-          return reply({success:false,refunded:true,status:"failed",error:"EIS could not create or securely save the NIN slip PDF. Your EIS wallet charge has been reversed."},422,origin);
-        } catch {
-          await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
-          return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"The NIN verification succeeded, but PDF storage and wallet reconciliation need EIS support. Do not submit again."},202,origin);
-      await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{provider_reference:ref||reference||null,provider_name:"Arewa Smart",progress_message:"Arewa Smart completed the request. EIS is saving the result securely before releasing it."}).catch(()=>null);
+      await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
+        provider_reference:ref||reference||null,
+        provider_name:"Arewa Smart",
+        progress_message:"Arewa Smart completed the request. EIS is saving the original PDF securely before releasing it."
+      }).catch(()=>null);
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
       return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:Number(reservation.charged_amount),message:"Your provider result is ready. EIS is saving it securely; do not submit again."},202,origin);
     }
