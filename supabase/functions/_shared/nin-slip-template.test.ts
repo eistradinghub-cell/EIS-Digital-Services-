@@ -112,3 +112,12 @@ Deno.test("Photo extraction accepts the documented NIN V2 data.photo base64 form
   const payload={status:"success",data:{nin:"12345678901",firstName:"Test",photo:validBase64}};
   if(findNestedNinSlipPhotoCandidates(payload)[0]!==validBase64)throw new Error("NIN V2 data.photo was not extracted");
 });
+
+Deno.test("Biometric photo fields take priority over generic image fields", () => {
+  const genericImage="B".repeat(128)+"==";
+  const biometricPhoto="C".repeat(128)+"==";
+  const payload={data:{image:genericImage,photo:biometricPhoto}};
+  if(findNestedNinSlipPhotoCandidates(payload)[0]!==biometricPhoto) {
+    throw new Error("A generic image must not override the provider's explicit photo field");
+  }
+});
