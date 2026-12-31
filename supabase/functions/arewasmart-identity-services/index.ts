@@ -10,7 +10,7 @@ import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } f
 import { jsPDF } from "npm:jspdf@2.5.2";
 import { OCR_B_TTF_BASE64 } from "./ocr-b-font.ts";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipGender, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipGender, formatNinSlipQrFullName, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -303,7 +303,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     status:get(["verification_status","status"]),
     photo:photoCandidates[0]||findNestedNinSlipPhoto(roots)
   };
-  values.fullName=[values.surname,values.firstName,values.middleName].filter(Boolean).join(" ").toUpperCase();
+  values.fullName=[values.firstName,values.middleName,values.surname].filter(Boolean).join(" ").toUpperCase();
   if(!values.issueDate) throw new Error("The verification request date is missing; EIS will not generate a slip with an invented date.");
   if(!/^\d{11}$/.test(values.nin)) throw new Error("The verified NIN is missing or invalid; EIS will not generate a slip with incomplete identity data.");
   if(!values.surname&&!values.firstName) throw new Error("The verified name is missing; EIS will not generate a slip with incomplete identity data.");
@@ -403,7 +403,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const normalizedIssueDate=qrValue(values.issueDate).replace(/-/g,"/");
       const normalizedDob=qrValue(values.dateOfBirth).replace(/-/g,"/")||"NOT AVAILABLE";
       const content=[
-        "NAME: "+qrValue(values.fullName),
+        "FULL NAME: "+formatNinSlipQrFullName(values.firstName,values.middleName,values.surname),
         "NIN: "+qrValue(values.nin),
         "DATE OF BIRTH: "+normalizedDob,
         "GENDER: "+normalizedGender,
