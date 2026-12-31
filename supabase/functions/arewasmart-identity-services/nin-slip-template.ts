@@ -252,6 +252,15 @@ export function findNestedNinSlipPhoto(source: unknown): string {
   return findNestedNinSlipPhotoCandidates(source)[0] || "";
 }
 
+/** Normalize gender labels for compact NIN slip fields (M/F), without changing source records. */
+export function formatNinSlipGender(value: unknown): string {
+  const gender = String(value ?? "").trim().toLowerCase().replace(/[._-]+/g, " ").replace(/\s+/g, " ");
+  if (!gender) return "";
+  if (["m", "male", "man"].includes(gender)) return "M";
+  if (["f", "female", "woman"].includes(gender)) return "F";
+  return gender.toUpperCase();
+}
+
 export function formatNinSlipDate(value: unknown): string {
   const text = String(value ?? "").trim();
   if (!text) return "";
