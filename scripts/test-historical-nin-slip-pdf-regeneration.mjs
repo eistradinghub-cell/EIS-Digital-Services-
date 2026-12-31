@@ -45,7 +45,7 @@ assert.match(photoRender, /doc\.restoreGraphicsState\(\)/, "photo clipping must 
 assert.doesNotMatch(photoRender, /doc\.setFillColor\(255,255,255\)|fitImageContain/, "photo rendering must not create white letterbox areas or contain-fit gaps");
 assert.ok(edge.includes('return day&&month&&year?day+" "+month+" "+year:"";'), "the date must use DD MON YYYY formatting with uppercase month");
 const dateParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "2-digit", month: "short", year: "numeric" }).formatToParts(new Date("2026-08-26T11:00:00Z"));
-const formattedDate = ["day", "month", "year"].map((part) => dateParts.find((item) => item.type === part)?.value).join(" ").replace(/ [a-z]{3} /, (month) => month.toUpperCase());
+const formattedDate = ["day", "month", "year"].map((part) => dateParts.find((item) => item.type === part)?.value).join(" ").toUpperCase();
 assert.equal(formattedDate, "26 AUG 2026", "verification date formatting example must be DD MON YYYY");
 const dobBlockStart = edge.indexOf("const apiDateOfBirth=findNestedNinSlipDateValue([vd,vpData,vpRaw]");
 const dobBlockEnd = edge.indexOf("const apiIssueDate=", dobBlockStart);
