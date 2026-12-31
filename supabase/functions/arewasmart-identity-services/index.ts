@@ -8,6 +8,7 @@ import { resolveVerificationServiceModule } from "../_shared/verification-servic
 import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
+import QRCode from "npm:qrcode@1.5.4";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -258,23 +259,57 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     address:get(["residential_address","residentialAddress","address"]),
     trackingId:get(["tracking_id","trackingId","reference","transaction_ref","transaction_reference"]),
     dateOfBirth:get(["birthdate","birthDate","date_of_birth","dateOfBirth","dob"]),
-    issueDate:get(["issue_date","issueDate","date_of_issue","dateOfIssue"])
+    issueDate:get(["issue_date","issueDate","date_of_issue","dateOfIssue"]),
+    photo:get(["photo","photograph","image","picture","passport_photo","passportPhoto"])
   };
   if(!/^\d{11}$/.test(values.nin)) throw new Error("The verified NIN is missing or invalid; EIS will not generate a slip with incomplete identity data.");
   if(!values.surname&&!values.firstName) throw new Error("The verified name is missing; EIS will not generate a slip with incomplete identity data.");
   for(const [fieldName,layout] of Object.entries(profile.fields as Record<string,any>)){
     if(!layout||layout.visible===false) continue;
+    const x=Number(layout.x),y=Number(layout.y),width=Number(layout.width),height=Number(layout.height)||5;
+    if(![x,y,width,height].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<=0||width>100||height<=0||height>100||x+width>100||y+height>100) throw new Error("The saved EIS template element layout is invalid: "+fieldName);
+    const px=pageWidth*x/100,py=pageHeight*y/100,pw=pageWidth*width/100,ph=pageHeight*height/100;
+    const color=Array.isArray(layout.color)&&layout.color.length===3?layout.color.map((v:number)=>Math.max(0,Math.min(255,Number(v)||0))):[20,20,20];
+    const fontStyle=String(layout.fontStyle||"normal")==="bold"?"bold":"normal";
+    const kind=String(layout.kind||"field");
+    if(kind==="photo"){
+      const source=String(layout.source||values.photo||"").trim();
+      if(!source) continue;
+      if(/^https?:\\/\\//i.test(source)) throw new Error("The customer photo must be supplied as verified image data, not a remote URL.");
+      const match=/^data:image\\/(png|jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(source);
+      const encoded=match?match[2]:source.replace(/^data:[^,]+;base64,/i,"");
+      if(!/^[a-z0-9+/]+={0,2}$/i.test(encoded)) throw new Error("The verified customer photo data is invalid.");
+      const raw=atob(encoded),photoBytes=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++)photoBytes[i]=raw.charCodeAt(i);
+      const isPng=photoBytes[0]===137&&photoBytes[1]===80&&photoBytes[2]===78&&photoBytes[3]===71;
+      const isJpeg=photoBytes[0]===255&&photoBytes[1]===216;
+      if(!isPng&&!isJpeg) throw new Error("Only verified PNG or JPEG customer photos can be placed on this template.");
+      if(photoBytes.length>5*1024*1024) throw new Error("The verified customer photo is too large to render.");
+      doc.addImage("data:image/"+(isPng?"png":"jpeg")+";base64,"+bytesToBase64(photoBytes),isPng?"PNG":"JPEG",px,py,pw,ph,undefined,"FAST");
+      continue;
+    }
+    if(kind==="qr"){
+      let content=String(layout.qrContent||"{reference}").trim();
+      const tokens:Record<string,string>={nin:values.nin,reference:String(data.reference||data.transaction_ref||values.trackingId||""),trackingId:values.trackingId,dateOfBirth:values.dateOfBirth};
+      content=content.replace(/\\{(nin|reference|trackingId|dateOfBirth)\\}/g,(_match:string,key:string)=>tokens[key]||"");
+      if(!content) throw new Error("The EIS QR code content is empty.");
+      const qrData=await QRCode.toDataURL(content,{errorCorrectionLevel:"M",margin:0,width:512,type:"image/png"});
+      doc.addImage(qrData,"PNG",px,py,Math.min(pw,ph),Math.min(pw,ph),undefined,"FAST");
+      continue;
+    }
+    if(kind==="text"){
+      const text=String(layout.text||"").trim();
+      if(!text) continue;
+      doc.setTextColor(color[0],color[1],color[2]);doc.setFont("helvetica",fontStyle);doc.setFontSize(Math.max(4,Math.min(24,Number(layout.fontSize)||7)));
+      doc.text(doc.splitTextToSize(text,pw).slice(0,Math.max(1,Math.min(5,Number(layout.maxLines)||1))),px,py,{align:["left","center","right"].includes(String(layout.align))?layout.align:"left",maxWidth:pw});
+      continue;
+    }
     const value=values[fieldName];
     if(!value) continue;
-    const x=Number(layout.x),y=Number(layout.y),width=Number(layout.width);
-    if(![x,y,width].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<=0||width>100) throw new Error("The saved EIS template field layout is invalid: "+fieldName);
-    const maxWidth=pageWidth*width/100;
+    const maxWidth=pw;
     const configuredSize=Math.max(4,Math.min(24,Number(layout.fontSize)||7));
     const minimumSize=Math.max(4,Math.min(configuredSize,Number(layout.minFontSize)||configuredSize));
     const maxLines=Math.max(1,Math.min(5,Number(layout.maxLines)||1));
-    const color=Array.isArray(layout.color)&&layout.color.length===3?layout.color.map((v:number)=>Math.max(0,Math.min(255,Number(v)||0))):[20,20,20];
-    const align=["left","center","right"].includes(String(layout.align))?layout.align:"left";
-    const fontStyle=String(layout.fontStyle||"normal")==="bold"?"bold":"normal";
     let fontSize=configuredSize;
     let lines:string[]=[];
     do{
@@ -295,7 +330,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     doc.setTextColor(color[0],color[1],color[2]);
     doc.setFont("helvetica",fontStyle);
     doc.setFontSize(fontSize);
-    doc.text(lines,pageWidth*x/100,pageHeight*y/100,{align,maxWidth});
+    doc.text(lines,px,py,{align:["left","center","right"].includes(String(layout.align))?layout.align:"left",maxWidth});
   }
   // Clearly distinguish the EIS-produced document from a document issued by NIMC.
   doc.setTextColor(135,45,40);
