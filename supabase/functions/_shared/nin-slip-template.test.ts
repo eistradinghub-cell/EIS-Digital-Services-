@@ -138,7 +138,7 @@ Deno.test("NIN template DOB and issue-date keys resolve across naming styles", (
   for (const key of ["dateOfBirth", "date_of_birth", "Date of Birth", "DOB", "birthdate"]) {
     if (resolveNinSlipTemplateDateValue(key, values) !== values.dateOfBirth) throw new Error("DOB template key failed: " + key);
   }
-  for (const key of ["issueDate", "issue_date", "Issue Date", "date_of_issue", "dateIssued"]) {
+  for (const key of ["issueDate", "issue_date", "Issue Date", "date_of_issue", "dateIssued", "Date of Issuance"]) {
     if (resolveNinSlipTemplateDateValue(key, values) !== values.issueDate) throw new Error("Issue-date template key failed: " + key);
   }
   if (resolveNinSlipTemplateDateValue("surname", values) !== "") throw new Error("Unrelated fields must not resolve as dates");
