@@ -275,8 +275,8 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     if(kind==="photo"){
       const source=String(layout.source||values.photo||"").trim();
       if(!source) continue;
-      if(/^https?:\\/\\//i.test(source)) throw new Error("The customer photo must be supplied as verified image data, not a remote URL.");
-      const match=/^data:image\\/(png|jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(source);
+      if(source.toLowerCase().startsWith("http://")||source.toLowerCase().startsWith("https://")) throw new Error("The customer photo must be supplied as verified image data, not a remote URL.");
+      const match=/^data:image\/(png|jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(source);
       const encoded=match?match[2]:source.replace(/^data:[^,]+;base64,/i,"");
       if(!/^[a-z0-9+/]+={0,2}$/i.test(encoded)) throw new Error("The verified customer photo data is invalid.");
       const raw=atob(encoded),photoBytes=new Uint8Array(raw.length);
@@ -291,7 +291,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     if(kind==="qr"){
       let content=String(layout.qrContent||"{reference}").trim();
       const tokens:Record<string,string>={nin:values.nin,reference:String(data.reference||data.transaction_ref||values.trackingId||""),trackingId:values.trackingId,dateOfBirth:values.dateOfBirth};
-      content=content.replace(/\\{(nin|reference|trackingId|dateOfBirth)\\}/g,(_match:string,key:string)=>tokens[key]||"");
+      content=content.split("{nin}").join(tokens.nin).split("{reference}").join(tokens.reference).split("{trackingId}").join(tokens.trackingId).split("{dateOfBirth}").join(tokens.dateOfBirth);
       if(!content) throw new Error("The EIS QR code content is empty.");
       const qrData=await QRCode.toDataURL(content,{errorCorrectionLevel:"M",margin:0,width:512,type:"image/png"});
       doc.addImage(qrData,"PNG",px,py,Math.min(pw,ph),Math.min(pw,ph),undefined,"FAST");
