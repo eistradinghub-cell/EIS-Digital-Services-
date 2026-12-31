@@ -9,7 +9,7 @@ import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, fitImageContain, findNestedNinSlipValue, findNestedNinSlipPhoto, formatNinSlipDate } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, fitImageContain, findNestedNinSlipValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -245,16 +245,18 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
   // are not silently omitted from the customer's EIS information copy.
   const roots:any[]=[data?.verification_data,data?.identity_data,data?.data,data?.result,data];
   const get=(keys:string[])=>findNestedNinSlipValue(roots,keys);
-  const getPath=(path:string)=>{
+  const getPathValue=(path:string):unknown=>{
     const parts=String(path||"").split(".").filter(Boolean).slice(0,6);
     if(!parts.length||parts.some(part=>["__proto__","prototype","constructor"].includes(part)))return "";
     for(const root of roots){
       let value:any=root;
       for(const part of parts){if(!value||typeof value!=="object"||!Object.prototype.hasOwnProperty.call(value,part)){value=null;break;}value=value[part];}
-      if(value!==undefined&&value!==null&&typeof value!=="object"&&String(value).trim())return String(value).trim();
+      if(value!==undefined&&value!==null)return value;
     }
-    return "";
+    return undefined;
   };
+  const getPath=(path:string)=>{const value=getPathValue(path);return value!==undefined&&value!==null&&typeof value!=="object"?String(value).trim():"";};
+  const photoCandidates=findNestedNinSlipPhotoCandidates(roots);
   const values:Record<string,string>={
     nin:get(["nin","NIN","nin_number","ninNumber"]),
     surname:get(["surname","last_name","lastName","family_name"]),
@@ -276,7 +278,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     reference:get(["reference","transaction_ref","transaction_reference","eis_reference"]),
     providerReference:get(["provider_reference","providerReference","provider_ref"]),
     status:get(["verification_status","status"]),
-    photo:findNestedNinSlipPhoto(roots)
+    photo:photoCandidates[0]||findNestedNinSlipPhoto(roots)
   };
   values.fullName=[values.surname,values.firstName,values.middleName].filter(Boolean).join(" ").toUpperCase();
   if(!/^\d{11}$/.test(values.nin)) throw new Error("The verified NIN is missing or invalid; EIS will not generate a slip with incomplete identity data.");
@@ -290,43 +292,54 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     const fontStyle=String(layout.fontStyle||"normal")==="bold"?"bold":"normal";
     const kind=String(layout.kind||"field");
     if(kind==="photo"){
-      const source=String(layout.sourceField?getPath(layout.sourceField):layout.source||values.photo||"").trim();
-      if(!source) continue;
-      let photoBytes:Uint8Array|null=null;
-      if(/^https?:\/\//i.test(source)){
+      const customPhotoValue=layout.sourceField?getPathValue(layout.sourceField):undefined;
+      const candidates=[
+        ...(customPhotoValue!==undefined?findNestedNinSlipPhotoCandidates(customPhotoValue):[]),
+        ...(layout.source?[String(layout.source)]:[]),
+        ...photoCandidates
+      ].filter((value,index,array)=>Boolean(value)&&array.indexOf(value)===index);
+      let photoRendered=false;
+      let lastPhotoIssue="no_photo_candidate";
+      for(const candidate of candidates){
         try{
-          const photoUrl=new URL(source);
-          const allowedPhotoHosts=new Set(["api.arewasmart.com.ng","arewasmart.com.ng","staff.arewasmart.com.ng","staff.arewasmart.com","storage.arewasmart.com"]);
-          if(photoUrl.protocol!=="https:"||photoUrl.username||photoUrl.password||photoUrl.port||!allowedPhotoHosts.has(photoUrl.hostname.toLowerCase()))throw new Error("Photo host is not approved.");
-          const response=await fetch(photoUrl,{headers:{Accept:"image/jpeg,image/png"},redirect:"error",signal:AbortSignal.timeout(10000)});
-          if(!response.ok)throw new Error("Photo source is not available.");
-          const responseMime=String(response.headers.get("content-type")||"").split(";")[0].toLowerCase();
-          const declaredLength=Number(response.headers.get("content-length")||0);
-          if(!["image/jpeg","image/png"].includes(responseMime)||declaredLength>5*1024*1024)throw new Error("Photo format or size is unsupported.");
-          photoBytes=new Uint8Array(await response.arrayBuffer());
-          if(photoBytes.length>5*1024*1024)throw new Error("Photo exceeds the size limit.");
-        }catch(error){
-          console.warn("EIS NIN slip photo could not be loaded from the approved image source.",{reason:error instanceof Error?error.message:"Photo fetch failed."});
-        }
-      }else{
-        const match=/^data:image\/(png|jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(source);
-        const encoded=match?match[2]:source.replace(/^data:[^,]+;base64,/i,"");
-        if(/^[a-z0-9+/]+={0,2}$/i.test(encoded)){
-          try{const raw=atob(encoded);const decoded=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)decoded[i]=raw.charCodeAt(i);if(decoded.length<=5*1024*1024)photoBytes=decoded;}catch{}
-        }
-      }
-      if(photoBytes){
-        const isPng=photoBytes[0]===137&&photoBytes[1]===80&&photoBytes[2]===78&&photoBytes[3]===71;
-        const isJpeg=photoBytes[0]===255&&photoBytes[1]===216&&photoBytes[2]===255;
-        if(isPng||isJpeg){
+          let photoBytes:Uint8Array|null=null;
+          if(/^https?:\/\//i.test(candidate)){
+            const photoUrl=new URL(candidate);
+            const host=photoUrl.hostname.toLowerCase();
+            const approvedHost=host==="arewasmart.com.ng"||host.endsWith(".arewasmart.com.ng")||host==="arewasmart.com"||host.endsWith(".arewasmart.com");
+            if(photoUrl.protocol!=="https:"||photoUrl.username||photoUrl.password||photoUrl.port||!approvedHost)throw new Error("Photo host is not approved.");
+            const response=await fetch(photoUrl,{headers:{Accept:"image/jpeg,image/png"},redirect:"error",signal:AbortSignal.timeout(10000)});
+            if(!response.ok)throw new Error("Photo source is not available.");
+            const responseMime=String(response.headers.get("content-type")||"").split(";")[0].toLowerCase();
+            const declaredLength=Number(response.headers.get("content-length")||0);
+            if(!["image/jpeg","image/png"].includes(responseMime)||declaredLength>5*1024*1024)throw new Error("Photo format or size is unsupported.");
+            if(!response.body)throw new Error("Photo response body is empty.");
+            const reader=response.body.getReader(),chunks:Uint8Array[]=[];let total=0;
+            while(true){const part=await reader.read();if(part.done)break;total+=part.value.length;if(total>5*1024*1024){await reader.cancel();throw new Error("Photo exceeds the size limit.");}chunks.push(part.value);}
+            photoBytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){photoBytes.set(chunk,offset);offset+=chunk.length;}
+          }else{
+            const match=/^data:image\/(png|jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(candidate);
+            const encoded=(match?match[2]:candidate.replace(/^data:[^,]+;base64,/i,"")).replace(/\s+/g,"");
+            if(!/^[a-z0-9+/]+={0,2}$/i.test(encoded)||encoded.length<32||encoded.length>7*1024*1024)throw new Error("Photo data is not valid base64.");
+            const raw=atob(encoded);const decoded=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)decoded[i]=raw.charCodeAt(i);
+            if(decoded.length>5*1024*1024)throw new Error("Photo exceeds the size limit.");
+            photoBytes=decoded;
+          }
+          if(!photoBytes)throw new Error("Photo data is empty.");
+          const isPng=photoBytes[0]===137&&photoBytes[1]===80&&photoBytes[2]===78&&photoBytes[3]===71;
+          const isJpeg=photoBytes[0]===255&&photoBytes[1]===216&&photoBytes[2]===255;
+          if(!isPng&&!isJpeg)throw new Error("Photo image signature is unsupported.");
           const photoData="data:image/"+(isPng?"png":"jpeg")+";base64,"+bytesToBase64(photoBytes);
           const photoInfo=doc.getImageProperties(photoData);
           const fit=fitImageContain(Number(photoInfo.width),Number(photoInfo.height),px,py,pw,ph);
           doc.setFillColor(255,255,255);doc.rect(px,py,pw,ph,"F");
           doc.addImage(photoData,isPng?"PNG":"JPEG",fit.x,fit.y,fit.width,fit.height,undefined,"FAST");
           doc.setDrawColor(210,218,216);doc.setLineWidth(.2);doc.rect(px,py,pw,ph,"S");
-        }else{console.warn("EIS NIN slip photo was skipped because its image signature was unsupported.");}
+          photoRendered=true;break;
+        }catch(error){lastPhotoIssue=error instanceof Error?error.message:"Photo candidate could not be rendered.";}
       }
+      if(!photoRendered)console.warn("EIS NIN slip photo rendering did not find a usable image.",{candidate_count:candidates.length,reason:lastPhotoIssue,service_code:code});
+      if(!photoRendered&&code==="S703")throw new Error("The verified identity response did not contain a usable customer photo. EIS did not publish an incomplete S703 PDF.");
       continue;
     }
     if(kind==="qr"){
@@ -360,7 +373,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const text=String(layout.text||"").trim();
       if(!text) continue;
       const legacyFontUnits=Number(profile.version)<2;
-      let size=editorPixelsToPdfPoints(layout.fontSize,legacyFontUnits);
+      let size=editorPixelsToPdfPoints(layout.fontSize,imageWidth,pageWidth,legacyFontUnits);
       const minLines=Math.max(1,Math.min(5,Number(layout.maxLines)||1));
       let lines:string[]=[];
       do{
@@ -382,8 +395,8 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     if(!value) continue;
     const maxWidth=pw;
     const legacyFontUnits=Number(profile.version)<2;
-    const configuredSize=editorPixelsToPdfPoints(layout.fontSize,legacyFontUnits);
-    const minimumSize=Math.max(4,Math.min(configuredSize,editorPixelsToPdfPoints(layout.minFontSize||layout.fontSize,legacyFontUnits)));
+    const configuredSize=editorPixelsToPdfPoints(layout.fontSize,imageWidth,pageWidth,legacyFontUnits);
+    const minimumSize=Math.max(4,Math.min(configuredSize,editorPixelsToPdfPoints(layout.minFontSize||layout.fontSize,imageWidth,pageWidth,legacyFontUnits)));
     const maxLines=Math.max(1,Math.min(5,Number(layout.maxLines)||1));
     let fontSize=configuredSize;
     let lines:string[]=[];

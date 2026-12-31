@@ -5,7 +5,8 @@ import {
   getNinSlipLayout,
   parseNinSlipImageDimensions,
   findNestedNinSlipValue,
-  findNestedNinSlipPhoto
+  findNestedNinSlipPhoto,
+  findNestedNinSlipPhotoCandidates
 } from "../arewasmart-identity-services/nin-slip-template.ts";
 
 Deno.test("NIN slip layouts are restricted to the three approved template codes", () => {
@@ -64,10 +65,14 @@ Deno.test("ISO dates are normalized without altering other provider date strings
   if (formatNinSlipDate("06-06-1992") !== "06-06-1992") throw new Error("Provider date should be preserved");
 });
 
-Deno.test("Template Studio pixel font sizes render at matching PDF point sizes", () => {
-  if(editorPixelsToPdfPoints(20)!==15)throw new Error("20 CSS px must become 15 PDF pt");
-  if(editorPixelsToPdfPoints(14)!==10.5)throw new Error("14 CSS px must become 10.5 PDF pt");
-  if(editorPixelsToPdfPoints(7,true)!==7)throw new Error("Legacy point profiles must remain unchanged");
+Deno.test("Template font sizes scale against the real template-to-PDF width", () => {
+  const twentyPx=editorPixelsToPdfPoints(20,1200,210);
+  const fourteenPx=editorPixelsToPdfPoints(14,1200,210);
+  if(Math.abs(twentyPx-9.9212598)>.0001)throw new Error("20 template px must scale proportionally to a 1200px template on a 210mm page");
+  if(Math.abs(fourteenPx-6.9448819)>.0001)throw new Error("14 template px must use the same physical scale");
+  if(editorPixelsToPdfPoints(7,1200,210,true)!==7)throw new Error("Legacy point profiles must remain unchanged");
+  let rejected=false;try{editorPixelsToPdfPoints(12,0,210);}catch{rejected=true;}
+  if(!rejected)throw new Error("Missing template dimensions must be rejected");
 });
 Deno.test("Customer photos preserve aspect ratio and remain centered in the configured frame", () => {
   const fit=fitImageContain(400,600,10,20,80,40);
@@ -91,6 +96,37 @@ Deno.test("Nested provider photo objects resolve approved image URL or base64 va
   if (findNestedNinSlipPhoto(payload) !== "https://api.arewasmart.com.ng/photo/123.jpg") {
     throw new Error("Nested photo URL was not resolved");
   }
-  const base64Payload = { data: { photo: { base64: "aGVsbG8=" } } };
-  if (findNestedNinSlipPhoto(base64Payload) !== "aGVsbG8=") throw new Error("Nested photo base64 was not resolved");
+  const validPhotoBase64 = "A".repeat(128) + "==";
+  const base64Payload = { data: { photo: { base64: validPhotoBase64 } } };
+  if (findNestedNinSlipPhoto(base64Payload) !== validPhotoBase64) throw new Error("Nested photo base64 was not resolved");
+});
+
+Deno.test("Photo extraction skips blank placeholders and finds later provider photo candidates", () => {
+  const validBase64="A".repeat(128)+"==";
+  const payload={data:{photo:"",identity:{photo:"N/A",photograph:validBase64}}};
+  const candidates=findNestedNinSlipPhotoCandidates(payload);
+  if(!candidates.includes(validBase64))throw new Error("A valid later photo candidate must not be hidden by blank or placeholder fields");
+});
+Deno.test("Photo extraction accepts the documented NIN V2 data.photo base64 format", () => {
+  const validBase64="A".repeat(128)+"==";
+  const payload={status:"success",data:{nin:"12345678901",firstName:"Test",photo:validBase64}};
+  if(findNestedNinSlipPhotoCandidates(payload)[0]!==validBase64)throw new Error("NIN V2 data.photo was not extracted");
+});
+
+Deno.test("Biometric photo fields take priority over generic image fields", () => {
+  const genericImage="B".repeat(128)+"==";
+  const biometricPhoto="C".repeat(128)+"==";
+  const payload={data:{image:genericImage,photo:biometricPhoto}};
+  if(findNestedNinSlipPhotoCandidates(payload)[0]!==biometricPhoto) {
+    throw new Error("A generic image must not override the provider's explicit photo field");
+  }
+});
+
+Deno.test("Blank date aliases do not hide later populated identity fields", () => {
+  const payload={data:{birthdate:"",birth_date:"1992-06-06",issue_date:"",issued_date:"2024-11-18"}};
+  const dob=findNestedNinSlipValue(payload,["birthdate","birth_date","date_of_birth","dob"]);
+  const issue=findNestedNinSlipValue(payload,["issue_date","date_of_issue","issued_date","date_issued"]);
+  if(formatNinSlipDate(dob)!=="06/06/1992")throw new Error("Blank DOB alias hid the populated DOB");
+  if(formatNinSlipDate(issue)!=="18/11/2024")throw new Error("Blank issue-date alias hid the populated issue date");
+  if(formatNinSlipDate("2024-11-18 14:30:00")!=="18/11/2024")throw new Error("Timestamped ISO date was not normalized");
 });
