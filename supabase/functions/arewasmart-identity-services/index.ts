@@ -9,7 +9,7 @@ import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, fitImageContain, findNestedNinSlipValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, resolveNinSlipTemplateDateValue } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, fitImageContain, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, resolveNinSlipTemplateDateValue } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -266,8 +266,8 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     sex:get(["sex","gender"]),
     address:get(["residential_address","residentialAddress","address"]),
     trackingId:get(["tracking_id","trackingId","reference","transaction_ref","transaction_reference"]),
-    dateOfBirth:formatNinSlipDate(get(["birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth"])),
-    issueDate:formatNinSlipDate(get(["issue_date","issueDate","date_of_issue","dateOfIssue","issued_date","date_issued","dateIssued","issuedate","issued_on","issuedOn","issue_date_time","document_issue_date"])),
+    dateOfBirth:formatNinSlipDate(findNestedNinSlipDateValue(roots,["birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth","date_of_birth_value","dob_value","birth_date_value"])),
+    issueDate:formatNinSlipDate(findNestedNinSlipDateValue(roots,["issue_date","issueDate","date_of_issue","dateOfIssue","issued_date","date_issued","dateIssued","issuedate","issued_on","issuedOn","issue_date_time","document_issue_date","date_of_issuance","dateOfIssuance","issuance_date","card_issue_date","cardIssueDate","issueDateTime","issued_at"])),
     phoneNumber:get(["telephoneno","phone_number","phoneNumber","phone"]),
     email:get(["email","email_address","emailAddress"]),
     stateOfOrigin:get(["state_of_origin","stateOfOrigin","origin_state"]),
