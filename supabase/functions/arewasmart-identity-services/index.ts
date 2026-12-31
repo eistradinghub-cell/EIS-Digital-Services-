@@ -10,7 +10,7 @@ import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } f
 import { jsPDF } from "npm:jspdf@2.5.2";
 import { OCR_B_TTF_BASE64 } from "./ocr-b-font.ts";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, normalizeNinSlipApiDate, findNinSlipDobKeyPaths, formatNinSlipGender, formatNinSlipQrFullName, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, normalizeNinSlipApiDate, findNinSlipDobKeyPaths, formatNinSlipGender, formatNinSlipQrFullName, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText , enrichNinSlipIdentityWithPdfDates } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -1367,14 +1367,13 @@ Deno.serve(async(req:Request)=>{
       // complete authenticated API envelope as well as the unwrapped identity
       // object: provider gateways can add another data wrapper or place
       // normalized demographic fields alongside data.
-      const apiDobRaw=findNestedNinSlipDateValue([vd,vpData,vpRaw],[
+      const apiDateOfBirth=findNestedNinSlipDateValue([vd,vpData,vpRaw],[
         "birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth",
         "birth_date_value","date_of_birth_value","dob_value","birthdate_value","birthDateValue","dateOfBirthValue",
         "birth_date_formatted","birthDateFormatted","date_of_birth_formatted","dateOfBirthFormatted",
         "dob_formatted","dobFormatted","birth_date_text","birthDateText","date_of_birth_text",
         "dateOfBirthText","date_of_birth_date","birth_date_of_birth"
       ]);
-      const apiDateOfBirth=normalizeNinSlipApiDate(apiDobRaw);
       const apiIssueDate=findNestedNinSlipDateValue(vd,[
         "issue_date","issueDate","date_of_issue","dateOfIssue","issued_date","date_issued",
         "dateIssued","issuedate","issued_on","issuedOn","document_issue_date",
@@ -1383,9 +1382,9 @@ Deno.serve(async(req:Request)=>{
       const normalizedIdentityData={
         ...vd,
         ...(apiDateOfBirth?{
-          birthDate:apiDateOfBirth,
-          dateOfBirth:apiDateOfBirth,
-          dob:apiDateOfBirth
+          birthDate:normalizeNinSlipApiDate(apiDateOfBirth),
+          dateOfBirth:normalizeNinSlipApiDate(apiDateOfBirth),
+          dob:normalizeNinSlipApiDate(apiDateOfBirth)
         }:{}),
         ...(apiIssueDate?{issueDate:apiIssueDate}:{})
       };
@@ -1395,14 +1394,14 @@ Deno.serve(async(req:Request)=>{
         ...vpRaw,
         data:normalizedIdentityData,
         identity_data:normalizedIdentityData,
-        ...(apiDateOfBirth?{dateOfBirth:apiDateOfBirth}:{})
+        ...(normalizeNinSlipApiDate(apiDateOfBirth)?{dateOfBirth:normalizeNinSlipApiDate(apiDateOfBirth)}:{})
       };
       console.info("Arewa Smart NIN DOB normalization",{
         endpoint:verifyPath,
         http_status:verified.response.status,
-        dob_returned:Boolean(apiDateOfBirth),
+        dob_returned:Boolean(normalizeNinSlipApiDate(apiDateOfBirth)),
         dob_source_key_paths:findNinSlipDobKeyPaths([vd,vpData,vpRaw]),
-        dob_format_valid:Boolean(apiDateOfBirth)
+        dob_format_valid:Boolean(normalizeNinSlipApiDate(apiDateOfBirth))
         // Key names only: never log NIN, name, photo, DOB values or raw response.
       });
       // Save the verified identity data before making the separate paid slip
@@ -1676,16 +1675,32 @@ Deno.serve(async(req:Request)=>{
         providerOriginalSnapshot.provider_original_pdf_base64=providerPdf.encoded;
         const originalStored=await saveResultFiles(user.id,requestId,providerOriginalSnapshot,token,serviceKey,config.kind);
         if(!originalStored.providerPdfPath) throw new Error("The provider original slip PDF could not be retained privately.");
-        // DOB must come from the authenticated Arewa Smart identity API.
-        // Never substitute a date extracted from a separately supplied PDF.
+        // The provider identity endpoint may omit DOB even though its original
+        // slip PDF contains it. Recover only an explicitly labelled DOB from
+        // that internally retained PDF; never substitute a transaction date.
         const identitySnapshot=resultData.identity_data&&typeof resultData.identity_data==="object"
           ?resultData.identity_data:{};
-        const apiDob=normalizeNinSlipApiDate(findNestedNinSlipDateValue(identitySnapshot,[
+        const apiDob=findNestedNinSlipDateValue(identitySnapshot,[
           "birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob",
-          "birth_date_value","date_of_birth_value","dob_value","birthdate_value",
-          "birth_date_formatted","birthDateFormatted","date_of_birth_formatted","dateOfBirthFormatted"
-        ]));
-        if(!apiDob) throw new Error("Arewa Smart NIN verification API did not return a valid date of birth. EIS will not infer DOB from a PDF or transaction date.");
+          "birth_date_value","date_of_birth_value","dob_value","birthdate_value"
+        ]);
+        if(!apiDob){
+          try{
+            const providerDates=await extractDatesFromStoredProviderPdf(originalStored.providerPdfPath,serviceKey);
+            const enrichedIdentity=enrichNinSlipIdentityWithPdfDates(identitySnapshot,providerDates);
+            resultData.identity_data=enrichedIdentity;
+            resultData.verification_data=enrichedIdentity;
+            console.info("EIS premium NIN DOB recovery",{
+              code:String(config.code).toUpperCase(),
+              dob_recovered_from_provider_pdf:Boolean(providerDates.dateOfBirth)
+            });
+          }catch(error){
+            console.warn("EIS premium NIN DOB recovery from provider PDF was unavailable",{
+              code:String(config.code).toUpperCase(),
+              error_name:error instanceof Error?error.name:"unexpected_error"
+            });
+          }
+        }
         resultData.pdf_base64=await generateEisTemplateNinSlipPdf(resultData,String(config.code),serviceKey,verificationCreatedAt);
         resultData.filename="EIS-NIN-"+String(config.code).toUpperCase()+"-Slip.pdf";
         resultData.slip_generated_by="EIS";
