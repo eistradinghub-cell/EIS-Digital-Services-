@@ -2361,16 +2361,16 @@ body.admin-page .global-admin-notice-item time {
   <p id="nin-template-library-status" role="status" aria-live="polite">Preparing template library…</p>
  </div>
  <div class="admin-panel" style="padding:18px;margin:0 0 16px">
-  <h3>Template layout editor</h3><p style="margin:5px 0 0;color:#687b77;font-size:12px;line-height:1.6">Calibrate the saved S701–S703 artwork here. Changes are saved directly to the active EIS PDF renderer; replace artwork in the secure library above. Photo and QR placement are unavailable unless the approved artwork and renderer support them.</p>
+  <h3>Premium slip template studio</h3><p style="margin:5px 0 0;color:#687b77;font-size:12px;line-height:1.6">Upload the blank artwork in the secure library, then position verified customer fields, customer photo, EIS QR code and custom text on the canvas. Drag to move, use the corner handle to resize, and save to update the EIS-generated PDF renderer. Every generated document remains clearly marked as an EIS-generated information copy, not an official NIMC-issued document.</p>
  </div>
  <div class="admin-panel" style="padding:20px;margin-bottom:16px">
   <h3>Choose service</h3><select id="vt-service" class="admin-form-input" style="width:100%;max-width:520px;padding:12px">
-   <optgroup label="NIN"><option value="NIN-S701">Regular NIN Slip (S701)</option><option value="NIN-S702">Standard NIN Slip (S702)</option><option value="NIN-S703">Premium NIN Slip (S703)</option><option value="NIN-S704">VNIN Slip (S704)</option><option value="NIN-BASIC">NIN Basic Verification</option><option value="NIN-ADVANCED">NIN Advanced Verification</option><option value="NIN-RETRIEVAL">NIN Retrieval</option></optgroup>
+   <optgroup label="NIN"><option value="NIN-S701">Regular NIN Slip (S701)</option><option value="NIN-S702">Standard NIN Slip (S702)</option><option value="NIN-S703" selected>Premium NIN Slip (S703)</option><option value="NIN-S704">VNIN Slip (S704)</option><option value="NIN-BASIC">NIN Basic Verification</option><option value="NIN-ADVANCED">NIN Advanced Verification</option><option value="NIN-RETRIEVAL">NIN Retrieval</option></optgroup>
    <optgroup label="BVN"><option value="BVN-S705">BVN Plastic ID (S705)</option><option value="BVN-S706">BVN Standard Slip (S706)</option><option value="BVN-S707">BVN Premium Slip (S707)</option><option value="BVN-S708">BVN VIP Slip (S708)</option><option value="BVN-BASIC">BVN Basic Verification</option><option value="BVN-ADVANCED">BVN Advanced Verification</option><option value="BVN-RETRIEVAL">BVN Retrieval</option></optgroup>
   </select>
  </div>
  <div class="admin-panel" style="padding:20px">
-  <h3>Template artwork and field positioning</h3><p>For S701–S703, the approved artwork loads automatically from the secure library above. Drag and resize the supported identity fields, then save to update the active PDF renderer. Other services retain the legacy layout editor.</p>
+  <h3>Template artwork and field positioning</h3><p>For S701–S703, the approved artwork loads automatically from the private template library. Add and position identity fields, customer photo, QR code or custom text. The QR code supports {reference}, {trackingId}, {nin}, {fullName} and {dateOfBirth}; use only the minimum information required. Preview and verify the layout before activation.</p>
   <input id="vt-image-file" type="file" accept="image/png,image/jpeg,image/webp" style="margin:12px 0">
   <div id="vt-image-status" role="status" style="font-size:12px;margin-bottom:12px">No template loaded.</div>
   <div class="vt-editor-grid">
