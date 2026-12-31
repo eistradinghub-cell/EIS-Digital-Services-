@@ -640,7 +640,7 @@ async function runArewaSmartCheck(action) {
 }
 
 
-const VT_MAX_TEMPLATE_FONT_SIZE = 48;
+const VT_MAX_TEMPLATE_FONT_SIZE = 70;
 const VT_FIELDS = [
  ["firstName","First name"],["middleName","Middle name"],["lastName","Last name"],["fullName","Full name"],
  ["nin","NIN number"],["bvn","BVN number"],["birthDate","Date of birth"],["gender","Gender"],
