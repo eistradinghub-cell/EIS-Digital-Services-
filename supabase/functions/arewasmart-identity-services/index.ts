@@ -1382,9 +1382,9 @@ Deno.serve(async(req:Request)=>{
       const normalizedIdentityData={
         ...vd,
         ...(apiDateOfBirth?{
-          birthDate:normalizeNinSlipApiDate(apiDateOfBirth),
-          dateOfBirth:normalizeNinSlipApiDate(apiDateOfBirth),
-          dob:normalizeNinSlipApiDate(apiDateOfBirth)
+          birthDate:apiDateOfBirth,
+          dateOfBirth:apiDateOfBirth,
+          dob:apiDateOfBirth
         }:{}),
         ...(apiIssueDate?{issueDate:apiIssueDate}:{})
       };
@@ -1394,12 +1394,12 @@ Deno.serve(async(req:Request)=>{
         ...vpRaw,
         data:normalizedIdentityData,
         identity_data:normalizedIdentityData,
-        ...(normalizeNinSlipApiDate(apiDateOfBirth)?{dateOfBirth:normalizeNinSlipApiDate(apiDateOfBirth)}:{})
+        ...(apiDateOfBirth?{dateOfBirth:apiDateOfBirth}:{})
       };
       console.info("Arewa Smart NIN DOB normalization",{
         endpoint:verifyPath,
         http_status:verified.response.status,
-        dob_returned:Boolean(normalizeNinSlipApiDate(apiDateOfBirth)),
+        dob_returned:Boolean(apiDateOfBirth),
         dob_source_key_paths:findNinSlipDobKeyPaths([vd,vpData,vpRaw]),
         dob_format_valid:Boolean(normalizeNinSlipApiDate(apiDateOfBirth))
         // Key names only: never log NIN, name, photo, DOB values or raw response.
