@@ -1,4 +1,6 @@
 import {
+  editorPixelsToPdfPoints,
+  fitImageContain,
   formatNinSlipDate,
   getNinSlipLayout,
   parseNinSlipImageDimensions
@@ -58,4 +60,15 @@ Deno.test("PNG dimensions are read from the IHDR header", () => {
 Deno.test("ISO dates are normalized without altering other provider date strings", () => {
   if (formatNinSlipDate("1992-06-06") !== "06/06/1992") throw new Error("ISO date normalization failed");
   if (formatNinSlipDate("06-06-1992") !== "06-06-1992") throw new Error("Provider date should be preserved");
+});
+
+Deno.test("Template Studio pixel font sizes render at matching PDF point sizes", () => {
+  if(editorPixelsToPdfPoints(20)!==15)throw new Error("20 CSS px must become 15 PDF pt");
+  if(editorPixelsToPdfPoints(14)!==10.5)throw new Error("14 CSS px must become 10.5 PDF pt");
+  if(editorPixelsToPdfPoints(7,true)!==7)throw new Error("Legacy point profiles must remain unchanged");
+});
+Deno.test("Customer photos preserve aspect ratio and remain centered in the configured frame", () => {
+  const fit=fitImageContain(400,600,10,20,80,40);
+  if(Math.abs(fit.width-26.6666667)>.001||Math.abs(fit.height-40)>.001)throw new Error("Portrait photo must fit without distortion");
+  if(Math.abs(fit.x-36.6666667)>.001||fit.y!==20)throw new Error("Photo must be centered in its frame");
 });
