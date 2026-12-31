@@ -669,7 +669,7 @@ function vtEditorFieldToRenderer(field,code){
 function vtRgbToHex(value){
  if(typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value))return value;
  const rgb=Array.isArray(value)?value:[20,20,20];
- return "#"+rgb.slice(0,3).map(v=>Math.max(0,Math.min(255,Number(v)||0)).toString(16).padStart(2,"0")).join("");
+ return "#"+rgb.slice(0,3).map(v=>Math.round(Math.max(0,Math.min(255,Number(v)||0))).toString(16).padStart(2,"0")).join("");
 }
 function vtHexToRgb(value){
  const hex=String(value||"#141414").replace("#","");
@@ -724,6 +724,7 @@ async function vtLoadActiveNinProfile(){
 async function vtSaveActiveNinProfile(){
  const code=vtActiveNinCode(),button=$("vt-save-button");
  if(!code)return false;
+ if(!vtActiveNinLoadedTemplatePath||!vtActiveNinLoadedOrientation){vtFeedback("Wait for the approved template to finish loading before saving.",true);return false;}
  if(!vtElements.length){vtFeedback("Add at least one verified data field before saving this layout.",true);return false;}
  button.disabled=true;button.textContent="Saving renderer layout…";
  try{
@@ -741,7 +742,7 @@ async function vtSaveActiveNinProfile(){
    const rendererField=vtEditorFieldToRenderer(element.field,code);
    if(element.kind!=="field"||!rendererField)throw new Error("This element is not supported by the active NIN slip PDF renderer.");
    const x=Number(element.x),y=Number(element.y),width=Number(element.width),fontSize=Math.max(4,Math.min(24,Number(element.fontSize)||7));
-   if(![x,y,width,fontSize].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<=0||width>100)throw new Error("A field position or size is outside the allowed range.");
+   if(![x,y,width,fontSize].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<=0||width>100||x+width>100)throw new Error("A field position or size is outside the allowed template area.");
    if(fields[rendererField])throw new Error("A data field can only be placed once on this template: "+rendererField+".");
    fields[rendererField]={x,y,width,fontSize,minFontSize:Math.max(4,Math.min(fontSize,Number(element.minFontSize)||Math.min(6,fontSize))),maxLines:Math.max(1,Math.min(5,Number(element.maxLines)||1)),color:vtHexToRgb(element.color),align:["left","center","right"].includes(element.align)?element.align:"left",fontStyle:element.bold?"bold":"normal",fontFamily:"helvetica",visible:element.visible!==false};
   }
