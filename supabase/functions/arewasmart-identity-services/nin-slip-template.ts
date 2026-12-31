@@ -277,6 +277,70 @@ export function formatNinSlipDate(value: unknown): string {
   return iso ? iso[3] + "/" + iso[2] + "/" + iso[1] : text;
 }
 
+/** Normalize a DOB returned by the identity API; reject impossible dates. */
+export function normalizeNinSlipApiDate(value: unknown): string {
+  const text = String(value ?? "").trim();
+  if (!text || /^(?:n\/?a|none|null|undefined|not available|not provided)$/i.test(text)) return "";
+  let year = 0, month = 0, day = 0;
+  const iso = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:$|[T\s])/.exec(text);
+  const dayFirst = /^(\d{1,2})[/.\\-](\d{1,2})[/.\\-](\d{4})$/.exec(text);
+  if (iso) {
+    year = Number(iso[1]); month = Number(iso[2]); day = Number(iso[3]);
+  } else if (dayFirst) {
+    day = Number(dayFirst[1]); month = Number(dayFirst[2]); year = Number(dayFirst[3]);
+  } else {
+    const months: Record<string, number> = {
+      jan:1,january:1,feb:2,february:2,mar:3,march:3,apr:4,april:4,may:5,
+      jun:6,june:6,jul:7,july:7,aug:8,august:8,sep:9,sept:9,september:9,
+      oct:10,october:10,nov:11,november:11,dec:12,december:12
+    };
+    const named = /^(\d{1,2})\s+([A-Za-z]{3,9}),?\s+(\d{4})$/.exec(text) ||
+      /^([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{4})$/.exec(text);
+    if (!named) return "";
+    if (/^\d/.test(named[1])) {
+      day = Number(named[1]); month = months[named[2].toLowerCase()] || 0; year = Number(named[3]);
+    } else {
+      month = months[named[1].toLowerCase()] || 0; day = Number(named[2]); year = Number(named[3]);
+    }
+  }
+  if (!Number.isInteger(year) || year < 1900 || year > new Date().getUTCFullYear() ||
+      !Number.isInteger(month) || month < 1 || month > 12 ||
+      !Number.isInteger(day) || day < 1 || day > 31) return "";
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return "";
+  return String(day).padStart(2, "0") + "/" + String(month).padStart(2, "0") + "/" + String(year);
+}
+
+/** Return DOB-like JSON key paths only; never expose identity values in logs. */
+export function findNinSlipDobKeyPaths(source: unknown): string[] {
+  const aliases = new Set([
+    "birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth",
+    "birth_date_value","date_of_birth_value","dob_value","birthdate_value","birthDateValue",
+    "dateOfBirthValue","birth_date_formatted","birthDateFormatted","date_of_birth_formatted",
+    "dateOfBirthFormatted","dob_formatted","dobFormatted","birth_date_text","birthDateText",
+    "date_of_birth_text","dateOfBirthText","date_of_birth_date","birth_date_of_birth"
+  ].map(normalizeNinSlipKey));
+  const paths: string[] = [];
+  const seen = new Set<object>();
+  const visit = (value: unknown, path: string, depth: number): void => {
+    if (!value || typeof value !== "object" || depth > 10 || seen.has(value as object) || paths.length >= 20) return;
+    seen.add(value as object);
+    if (Array.isArray(value)) {
+      value.forEach((child, index) => visit(child, path + "[" + index + "]", depth + 1));
+      return;
+    }
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (/pdf|document|signature|token|credential|secret/i.test(key)) continue;
+      const next = path ? path + "." + key : key;
+      if (aliases.has(normalizeNinSlipKey(key)) && !paths.includes(next)) paths.push(next);
+      if (child && typeof child === "object") visit(child, next, depth + 1);
+    }
+  };
+  const roots = Array.isArray(source) ? source : [source];
+  roots.forEach((root, index) => visit(root, Array.isArray(source) ? "[" + index + "]" : "", 0));
+  return paths;
+}
+
 const NIN_SLIP_DATE_TOKEN = "(?:\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{4}|\\d{4}[\\/.-]\\d{1,2}[\\/.-]\\d{1,2}|\\d{1,2}\\s+[A-Za-z]{3,9}\\s*,?\\s*\\d{4}|[A-Za-z]{3,9}\\s+\\d{1,2},?\\s+\\d{4})";
 
 function normalizeExtractedNinSlipDate(value: string): string {
