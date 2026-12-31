@@ -38,3 +38,8 @@ assert.match(renderer, /addFileToVFS\("OCR-B.ttf",OCR_B_TTF_BASE64\)/, "the gene
 assert.match(renderer, /addFont\("OCR-B.ttf","OCR-B","normal"\)/, "the PDF renderer must register OCR-B");
 assert.match(renderer, /renderFontFace=renderFontFamily==="ocrb"\?"OCR-B"/, "regular and premium customer fields must render with OCR-B");
 console.log("NIN OCR-B embedded-font contract passed.");
+
+assert.match(renderer, /drawTemplateText\(lines,anchorX,baselineY,[\s\S]*?renderFontFamily,renderFontStyle\)/, "the PDF renderer must apply the Bold setting to selected fonts");
+assert.match(renderer, /fontFamily==="ocrb"&&fontStyle==="bold"/, "OCR-B bold must use the documented synthetic-weight rendering");
+assert.match(admin, /textShadow:\(e\.bold&&previewFamily==="ocrb"\)/, "the canvas preview must visibly reflect OCR-B bold selection");
+assert.match(admin, /addEventListener\("change",vtUpdateElement\)/, "font, alignment and bold controls must also commit on change events");
