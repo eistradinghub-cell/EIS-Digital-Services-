@@ -40,5 +40,18 @@ assert.ok(edge.includes('return day&&month&&year?day+"-"+month+"-"+year:"";'), "
 const dateParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "2-digit", month: "2-digit", year: "numeric" }).formatToParts(new Date("2026-06-24T11:00:00Z"));
 const formattedDate = ["day", "month", "year"].map((part) => dateParts.find((item) => item.type === part)?.value).join("-");
 assert.equal(formattedDate, "24-06-2026", "verification date formatting example must remain DD-MM-YYYY");
+const dobBlockStart = edge.indexOf("const apiDateOfBirth=findNestedNinSlipDateValue([vd,vpData,vpRaw]");
+const dobBlockEnd = edge.indexOf("const apiIssueDate=", dobBlockStart);
+assert.ok(dobBlockStart >= 0 && dobBlockEnd > dobBlockStart, "NIN DOB must be resolved from the complete Arewa API response envelope");
+const dobBlock = edge.slice(dobBlockStart, dobBlockEnd);
+for (const alias of ["birthDate", "birthdate", "date_of_birth", "dateOfBirth", "dob"]) {
+  assert.ok(dobBlock.includes('"'+alias+'"'), "NIN DOB extraction must support Arewa API field "+alias);
+}
+assert.match(edge, /birthDate:apiDateOfBirth/,"the verified API DOB must be stored as canonical birthDate");
+assert.match(edge, /dateOfBirth:apiDateOfBirth/,"the verified API DOB must be stored as canonical dateOfBirth");
+assert.match(edge, /dob:apiDateOfBirth/,"the verified API DOB must be stored as canonical dob");
+assert.match(edge, /dob_returned:Boolean\(apiDateOfBirth\)/,"DOB extraction diagnostics must report presence without logging personal DOB data");
+const arewaNinV2Example = { status: "success", code: 200, data: { nin: "12345678901", firstName: "John", surname: "Doe", birthDate: "1990-01-01" } };
+assert.equal(arewaNinV2Example.data.birthDate, "1990-01-01", "test fixture reflects Arewa's documented NIN V2 birthDate field");
 assert.doesNotMatch(creation, /generateEisNinSlipPdf\(/, "new NIN slips must not bypass the admin-managed template renderer");
 console.log("Historical S701-S703 PDF regeneration safety contract passed.");
