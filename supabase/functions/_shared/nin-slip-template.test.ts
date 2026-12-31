@@ -12,7 +12,8 @@ import {
   findNestedNinSlipPhoto,
   findNestedNinSlipPhotoCandidates,
   resolveNinSlipTemplateDateValue,
-  extractNinSlipDatesFromPdfText
+  extractNinSlipDatesFromPdfText,
+  enrichNinSlipIdentityWithPdfDates
 } from "../arewasmart-identity-services/nin-slip-template.ts";
 
 Deno.test("NIN slip layouts are restricted to the three approved template codes", () => {
@@ -268,4 +269,19 @@ Deno.test("NIN QR full name uses given name first, then middle and family names"
   if (actual !== "ADA LOVELACE BYRON") throw new Error("QR name must use given-name-first order");
   if (formatNinSlipQrFullName("Ada", "", "Byron") !== "ADA BYRON") throw new Error("Missing middle name must not add an empty segment");
   if (formatNinSlipQrFullName("", "", "Byron") !== "BYRON") throw new Error("Single available name must be preserved");
+});
+
+Deno.test("Premium slip DOB is recovered from provider PDF only when the verified API omitted it", () => {
+  const recovered = enrichNinSlipIdentityWithPdfDates(
+    { firstName: "Test", surname: "Customer" },
+    { dateOfBirth: "06/06/1992", issueDate: "18/11/2024" }
+  );
+  if (recovered.birthDate !== "06/06/1992" || recovered.dateOfBirth !== "06/06/1992" || recovered.dob !== "06/06/1992") {
+    throw new Error("Provider PDF DOB fallback must populate canonical identity date aliases");
+  }
+  const preferred = enrichNinSlipIdentityWithPdfDates(
+    { firstName: "Test", birthDate: "1990-01-01" },
+    { dateOfBirth: "06/06/1992" }
+  );
+  if (preferred.birthDate !== "1990-01-01") throw new Error("Verified API DOB must take precedence over PDF fallback");
 });

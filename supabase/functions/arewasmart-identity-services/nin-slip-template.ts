@@ -409,6 +409,31 @@ export function resolveNinSlipTemplateDateValue(fieldName: string, values: Recor
   return mapped ? String(values[mapped] || "") : "";
 }
 
+/** Prefer the verified API DOB; recover it from the provider-original PDF only when the API omitted it. */
+export function enrichNinSlipIdentityWithPdfDates(identity: unknown, dates: { dateOfBirth?: string; issueDate?: string }): Record<string, unknown> {
+  const source = identity && typeof identity === "object" && !Array.isArray(identity)
+    ? identity as Record<string, unknown>
+    : {};
+  const existingDob = findNestedNinSlipDateValue(source, [
+    "birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob",
+    "birth_date_value","date_of_birth_value","dob_value"
+  ]);
+  const existingIssue = findNestedNinSlipDateValue(source, [
+    "issue_date","issueDate","date_of_issue","dateOfIssue","issued_date","date_issued",
+    "dateIssued","issuedate","issued_on","issuedOn","document_issue_date",
+    "date_of_issuance","dateOfIssuance","issuance_date","card_issue_date","cardIssueDate"
+  ]);
+  return {
+    ...source,
+    ...(existingDob || !dates.dateOfBirth ? {} : {
+      birthDate: dates.dateOfBirth,
+      dateOfBirth: dates.dateOfBirth,
+      dob: dates.dateOfBirth
+    }),
+    ...(existingIssue || !dates.issueDate ? {} : { issueDate: dates.issueDate })
+  };
+}
+
 /** Restrict PDF text rendering to the three built-in jsPDF font families. */
 export type NinSlipPdfFontFamily = "helvetica" | "times" | "courier" | "ocrb";
 export function resolveNinSlipPdfFontFamily(value: unknown, fallback: NinSlipPdfFontFamily = "helvetica"): NinSlipPdfFontFamily {
