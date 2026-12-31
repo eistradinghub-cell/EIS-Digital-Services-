@@ -768,7 +768,7 @@ async function vtSaveActiveNinProfile(){
    if(element.kind==="text"&&!String(element.text||"").trim())throw new Error("Enter the custom text before saving.");
    fields[rendererField]={kind:element.kind,x,y,width,height,fontSize,minFontSize:Math.max(4,Math.min(fontSize,Number(element.minFontSize)||Math.min(6,fontSize))),maxLines:Math.max(1,Math.min(5,Number(element.maxLines)||1)),color:vtHexToRgb(element.color),align:["left","center","right"].includes(element.align)?element.align:"left",fontStyle:element.bold?"bold":"normal",pdfFontFamily:vtPdfFontFamily(element.fontFamily,["S701","S703"].includes(code)&&["field","text"].includes(element.kind)?"ocrb":"helvetica"),visible:element.visible!==false,label:String(element.label||"").slice(0,80),sourceField:element.field==="custom"?String(element.customField||"").trim():element.kind==="photo"&&element.field==="custom"?String(element.customField||"").trim():"",text:String(element.text||"").slice(0,300),qrContent:String(element.qrContent||"").slice(0,500)};
   }
-  const nextProfiles={...profiles,[code]:{...current,template:saved.path,orientation:vtActiveNinLoadedOrientation,units:"normalized_percent",fields,version:Math.max(1,Number(current.version)||1)+1}};
+  const nextProfiles={...profiles,[code]:{...current,template:saved.path,orientation:vtActiveNinLoadedOrientation,units:"normalized_percent",fields,version:Math.max(1,Number(current.version)||1)+1,fontFamilyVersion:1}};
   const {error:saveError}=await supabase.from("site_settings").upsert({setting_key:"nin_slip_render_profiles",setting_value:nextProfiles,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
   if(saveError)throw saveError;
   persisted=true;
