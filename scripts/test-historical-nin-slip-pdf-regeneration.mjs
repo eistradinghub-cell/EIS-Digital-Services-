@@ -28,8 +28,8 @@ assert.match(history, /canRebuildNinSlip = isTemplateNinSlip\(row\) && Boolean\(
 assert.match(history, /downloadPrivatePdf\(data\.result_storage_path,data\.result_filename/, "customer must download the newly generated stored PDF");
 
 assert.match(dashboard, /ipe_pdf_template=20261231-1/, "history iframe route currently has a stable version token");
-const creationStart = edge.indexOf('if(config.kind==="nin_slip")');
-const creationEnd = edge.indexOf('if(config.kind==="nin_retrieval")', creationStart);
+const creationStart = edge.indexOf('resultData.pdf_base64=String(config.code).toUpperCase()==="S703"');
+const creationEnd = edge.indexOf('resultData.slip_generated_by="EIS";', creationStart);
 assert.ok(creationStart >= 0 && creationEnd > creationStart, "new NIN slip PDF generation path must exist");
 const creation = edge.slice(creationStart, creationEnd);
 assert.ok(creation.includes('resultData.pdf_base64=String(config.code).toUpperCase()==="S703"\n          ?generateEisNinSlipPdf({...resultData,slip_code:String(config.code)})'), "new S703 requests must use the EIS-branded report renderer");
