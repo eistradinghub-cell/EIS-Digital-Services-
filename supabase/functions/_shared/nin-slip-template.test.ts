@@ -242,6 +242,7 @@ Deno.test("NIN slip PDF font family accepts only supported jsPDF standard fonts"
   if (resolveNinSlipPdfFontFamily("helvetica") !== "helvetica") throw new Error("Helvetica selection failed");
   if (resolveNinSlipPdfFontFamily("times") !== "times") throw new Error("Times selection failed");
   if (resolveNinSlipPdfFontFamily("courier") !== "courier") throw new Error("Courier selection failed");
+  if (resolveNinSlipPdfFontFamily("ocrb") !== "ocrb") throw new Error("OCR-B selection failed");
   if (resolveNinSlipPdfFontFamily("TIMES") !== "times") throw new Error("Font selection should be case-insensitive");
   if (resolveNinSlipPdfFontFamily("unsupported", "courier") !== "courier") throw new Error("Unsupported font must use a safe service-specific fallback");
   if (resolveNinSlipPdfFontFamily("helvetica;alert(1)" as unknown) !== "helvetica") throw new Error("Untrusted font input must not reach jsPDF");

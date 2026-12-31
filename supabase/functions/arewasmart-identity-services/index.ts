@@ -8,6 +8,7 @@ import { resolveVerificationServiceModule } from "../_shared/verification-servic
 import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
+import { OCR_B_TTF_BASE64 } from "./ocr-b-font.ts";
 import QRCode from "npm:qrcode@1.5.4";
 import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, fitImageContain, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
 
@@ -249,6 +250,10 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
   if(!Number.isFinite(pageHeight)||pageHeight<30||pageHeight>600) throw new Error("The approved NIN template dimensions are invalid.");
   if(profile.orientation&&String(profile.orientation)!==actualOrientation) throw new Error("The saved NIN template orientation does not match the uploaded artwork. Layout review is required.");
   const doc=new jsPDF({orientation:actualOrientation,unit:"mm",format:[pageWidth,pageHeight],compress:true});
+  // Embed OCR-B in every generated PDF so customer devices never need the font installed.
+  doc.addFileToVFS("OCR-B.ttf",OCR_B_TTF_BASE64);
+  doc.addFont("OCR-B.ttf","OCR-B","normal");
+  doc.addFont("OCR-B.ttf","OCR-B","bold");
   doc.addImage(imageData,format,0,0,pageWidth,pageHeight,undefined,"FAST");
   // Provider identity payloads are not consistent: some return the identity
   // fields directly, others wrap them several levels deep in data/result/identity.
@@ -390,8 +395,10 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       let size=editorPixelsToPdfPoints(layout.fontSize,imageWidth,pageWidth,legacyFontUnits);
       const minLines=Math.max(1,Math.min(5,Number(layout.maxLines)||1));
       let lines:string[]=[];
+      const textFontFamily=resolveNinSlipPdfFontFamily(profile.fontFamilyVersion>=1?layout.pdfFontFamily:undefined,["S701","S703"].includes(code)?"ocrb":"helvetica");
+      const textFontFace=textFontFamily==="ocrb"?"OCR-B":textFontFamily;
       do{
-        doc.setFont(resolveNinSlipPdfFontFamily(layout.pdfFontFamily),fontStyle);doc.setFontSize(size);
+        doc.setFont(textFontFace,fontStyle);doc.setFontSize(size);
         lines=doc.splitTextToSize(text,Math.max(1,pw-1)).map((line:string)=>String(line));
         if((lines.length<=minLines&&lines.length*size*.352778*1.15<=ph)||size<=4)break;
         size=Math.max(4,size-.5);
@@ -401,7 +408,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const align=["left","center","right"].includes(String(layout.align))?layout.align:"left";
       const anchorX=align==="center"?px+pw/2:align==="right"?px+pw:px;
       const baselineY=py+Math.max(0,(ph-lines.length*lineHeight)/2)+size*.352778;
-      doc.setTextColor(color[0],color[1],color[2]);doc.setFont(resolveNinSlipPdfFontFamily(layout.pdfFontFamily),fontStyle);doc.setFontSize(size);
+      doc.setTextColor(color[0],color[1],color[2]);doc.setFont(textFontFace,fontStyle);doc.setFontSize(size);
       doc.text(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,pw-1),lineHeightFactor:1.15});
       continue;
     }
@@ -409,7 +416,8 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     const isGroupedNinField=String(fieldName||"").toLowerCase().replace(/[^a-z0-9]/g,"")==="nin"&&["S701","S703"].includes(code);
     const value=isGroupedNinField?formatNinSlipNumber(rawValue):rawValue;
     if(!value) continue;
-    const renderFontFamily=resolveNinSlipPdfFontFamily(layout.pdfFontFamily,isGroupedNinField?"courier":"helvetica");
+    const renderFontFamily=resolveNinSlipPdfFontFamily(profile.fontFamilyVersion>=1?layout.pdfFontFamily:undefined,["S701","S703"].includes(code)?"ocrb":"helvetica");
+    const renderFontFace=renderFontFamily==="ocrb"?"OCR-B":renderFontFamily;
     const renderFontStyle=isGroupedNinField?"bold":fontStyle;
     const maxWidth=pw;
     const legacyFontUnits=Number(profile.version)<2;
@@ -419,7 +427,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     let fontSize=configuredSize;
     let lines:string[]=[];
     do{
-      doc.setFont(renderFontFamily,renderFontStyle);doc.setFontSize(fontSize);
+      doc.setFont(renderFontFace,renderFontStyle);doc.setFontSize(fontSize);
       lines=doc.splitTextToSize(value,Math.max(1,maxWidth-1)).map((line:string)=>String(line));
       const textHeight=lines.length*fontSize*.352778*1.15;
       if((lines.length<=maxLines&&textHeight<=ph)||fontSize<=minimumSize)break;
@@ -436,7 +444,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     const align=["left","center","right"].includes(String(layout.align))?layout.align:"left";
     const anchorX=align==="center"?px+pw/2:align==="right"?px+pw:px;
     const baselineY=py+Math.max(0,(ph-lines.length*lineHeight)/2)+fontSize*.352778;
-    doc.setTextColor(color[0],color[1],color[2]);doc.setFont(renderFontFamily,renderFontStyle);doc.setFontSize(fontSize);
+    doc.setTextColor(color[0],color[1],color[2]);doc.setFont(renderFontFace,renderFontStyle);doc.setFontSize(fontSize);
     doc.text(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,maxWidth-1),lineHeightFactor:1.15});
   }
   // A visible EIS-only footer prevents the uploaded background from being mistaken for an official NIMC-issued slip.
