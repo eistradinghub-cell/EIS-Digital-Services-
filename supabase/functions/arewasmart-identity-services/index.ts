@@ -9,6 +9,7 @@ import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 import QRCode from "npm:qrcode@1.5.4";
+import { editorPixelsToPdfPoints, fitImageContain } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -280,8 +281,20 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     reference:get(["reference","transaction_ref","transaction_reference","eis_reference"]),
     providerReference:get(["provider_reference","providerReference","provider_ref"]),
     status:get(["verification_status","status"]),
-    photo:get(["photo","photograph","image","picture","passport_photo","passportPhoto"])
+    photo:get(["photo","photograph","image","picture","passport_photo","passportPhoto","photo_url","photoUrl","image_url","imageUrl"])
   };
+  const findPhotoSource=(root:any,depth=0,seen=new Set<any>()):string=>{
+    if(!root||typeof root!=="object"||depth>5||seen.has(root))return "";
+    seen.add(root);
+    const photoKeys=["photo","photograph","image","picture","passport_photo","passportPhoto","photo_url","photoUrl","image_url","imageUrl"];
+    for(const key of photoKeys){const value=root[key];if(typeof value==="string"&&value.trim())return value.trim();}
+    for(const [key,value] of Object.entries(root)){
+      if(/pdf|document|file|signature|token/i.test(key))continue;
+      if(value&&typeof value==="object"){const found=findPhotoSource(value,depth+1,seen);if(found)return found;}
+    }
+    return "";
+  };
+  if(!values.photo)values.photo=findPhotoSource(data);
   values.fullName=[values.surname,values.firstName,values.middleName].filter(Boolean).join(" ").toUpperCase();
   if(!/^\d{11}$/.test(values.nin)) throw new Error("The verified NIN is missing or invalid; EIS will not generate a slip with incomplete identity data.");
   if(!values.surname&&!values.firstName) throw new Error("The verified name is missing; EIS will not generate a slip with incomplete identity data.");
@@ -296,33 +309,41 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     if(kind==="photo"){
       const source=String(layout.sourceField?getPath(layout.sourceField):layout.source||values.photo||"").trim();
       if(!source) continue;
-      // Provider photo values can be remote URLs or non-image placeholders.
-      // Never fetch an arbitrary URL from an identity payload; omit unsupported
-      // photo data without failing the entire customer's PDF regeneration.
-      if(source.toLowerCase().startsWith("http://")||source.toLowerCase().startsWith("https://")) {
-        console.warn("Skipping remote customer photo in EIS NIN template; verified image bytes were not supplied.");
-        continue;
+      let photoBytes:Uint8Array|null=null;
+      if(/^https?:\/\//i.test(source)){
+        try{
+          const photoUrl=new URL(source);
+          const allowedPhotoHosts=new Set(["api.arewasmart.com.ng","arewasmart.com.ng","staff.arewasmart.com.ng","staff.arewasmart.com","storage.arewasmart.com"]);
+          if(photoUrl.protocol!=="https:"||photoUrl.username||photoUrl.password||photoUrl.port||!allowedPhotoHosts.has(photoUrl.hostname.toLowerCase()))throw new Error("Photo host is not approved.");
+          const response=await fetch(photoUrl,{headers:{Accept:"image/jpeg,image/png"},redirect:"error",signal:AbortSignal.timeout(10000)});
+          if(!response.ok)throw new Error("Photo source is not available.");
+          const responseMime=String(response.headers.get("content-type")||"").split(";")[0].toLowerCase();
+          const declaredLength=Number(response.headers.get("content-length")||0);
+          if(!["image/jpeg","image/png"].includes(responseMime)||declaredLength>5*1024*1024)throw new Error("Photo format or size is unsupported.");
+          photoBytes=new Uint8Array(await response.arrayBuffer());
+          if(photoBytes.length>5*1024*1024)throw new Error("Photo exceeds the size limit.");
+        }catch(error){
+          console.warn("EIS NIN slip photo could not be loaded from the approved image source.",{reason:error instanceof Error?error.message:"Photo fetch failed."});
+        }
+      }else{
+        const match=/^data:image\/(png|jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(source);
+        const encoded=match?match[2]:source.replace(/^data:[^,]+;base64,/i,"");
+        if(/^[a-z0-9+/]+={0,2}$/i.test(encoded)){
+          try{const raw=atob(encoded);const decoded=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)decoded[i]=raw.charCodeAt(i);if(decoded.length<=5*1024*1024)photoBytes=decoded;}catch{}
+        }
       }
-      const match=/^data:image\/(png|jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(source);
-      const encoded=match?match[2]:source.replace(/^data:[^,]+;base64,/i,"");
-      if(!/^[a-z0-9+/]+={0,2}$/i.test(encoded)) {
-        console.warn("Skipping customer photo in EIS NIN template; image data was not valid base64.");
-        continue;
+      if(photoBytes){
+        const isPng=photoBytes[0]===137&&photoBytes[1]===80&&photoBytes[2]===78&&photoBytes[3]===71;
+        const isJpeg=photoBytes[0]===255&&photoBytes[1]===216&&photoBytes[2]===255;
+        if(isPng||isJpeg){
+          const photoData="data:image/"+(isPng?"png":"jpeg")+";base64,"+bytesToBase64(photoBytes);
+          const photoInfo=doc.getImageProperties(photoData);
+          const fit=fitImageContain(Number(photoInfo.width),Number(photoInfo.height),px,py,pw,ph);
+          doc.setFillColor(255,255,255);doc.rect(px,py,pw,ph,"F");
+          doc.addImage(photoData,isPng?"PNG":"JPEG",fit.x,fit.y,fit.width,fit.height,undefined,"FAST");
+          doc.setDrawColor(210,218,216);doc.setLineWidth(.2);doc.rect(px,py,pw,ph,"S");
+        }else{console.warn("EIS NIN slip photo was skipped because its image signature was unsupported.");}
       }
-      let raw:string;
-      try { raw=atob(encoded); } catch {
-        console.warn("Skipping customer photo in EIS NIN template; image data could not be decoded.");
-        continue;
-      }
-      const photoBytes=new Uint8Array(raw.length);
-      for(let i=0;i<raw.length;i++)photoBytes[i]=raw.charCodeAt(i);
-      const isPng=photoBytes[0]===137&&photoBytes[1]===80&&photoBytes[2]===78&&photoBytes[3]===71;
-      const isJpeg=photoBytes[0]===255&&photoBytes[1]===216;
-      if((!isPng&&!isJpeg)||photoBytes.length>5*1024*1024) {
-        console.warn("Skipping customer photo in EIS NIN template; image format or size was unsupported.");
-        continue;
-      }
-      doc.addImage("data:image/"+(isPng?"png":"jpeg")+";base64,"+bytesToBase64(photoBytes),isPng?"PNG":"JPEG",px,py,pw,ph,undefined,"FAST");
       continue;
     }
     if(kind==="qr"){
@@ -335,15 +356,18 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const qr=QRCode.create(content,{errorCorrectionLevel:"M"});
       const moduleCount=Number(qr.modules.size);
       if(!Number.isInteger(moduleCount)||moduleCount<21||moduleCount>177) throw new Error("The EIS QR code matrix is invalid.");
+      const quietZone=4;
+      const qrCellCount=moduleCount+quietZone*2;
       const qrSize=Math.min(pw,ph);
-      const cellSize=qrSize/moduleCount;
+      const cellSize=qrSize/qrCellCount;
       const qrX=px+(pw-qrSize)/2;
       const qrY=py+(ph-qrSize)/2;
+      doc.setFillColor(255,255,255);doc.rect(qrX,qrY,qrSize,qrSize,"F");
       doc.setFillColor(0,0,0);
       for(let row=0;row<moduleCount;row++) {
         for(let col=0;col<moduleCount;col++) {
           if(qr.modules.get(row,col)) {
-            doc.rect(qrX+col*cellSize,qrY+row*cellSize,cellSize+0.01,cellSize+0.01,"F");
+            doc.rect(qrX+(col+quietZone)*cellSize,qrY+(row+quietZone)*cellSize,cellSize+0.01,cellSize+0.01,"F");
           }
         }
       }
@@ -352,37 +376,54 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     if(kind==="text"){
       const text=String(layout.text||"").trim();
       if(!text) continue;
-      doc.setTextColor(color[0],color[1],color[2]);doc.setFont("helvetica",fontStyle);doc.setFontSize(Math.max(4,Math.min(24,Number(layout.fontSize)||7)));
-      doc.text(doc.splitTextToSize(text,pw).slice(0,Math.max(1,Math.min(5,Number(layout.maxLines)||1))),px,py,{align:["left","center","right"].includes(String(layout.align))?layout.align:"left",maxWidth:pw});
+      const legacyFontUnits=Number(profile.version)<2;
+      let size=editorPixelsToPdfPoints(layout.fontSize,legacyFontUnits);
+      const minLines=Math.max(1,Math.min(5,Number(layout.maxLines)||1));
+      let lines:string[]=[];
+      do{
+        doc.setFont("helvetica",fontStyle);doc.setFontSize(size);
+        lines=doc.splitTextToSize(text,Math.max(1,pw-1)).map((line:string)=>String(line));
+        if((lines.length<=minLines&&lines.length*size*.352778*1.15<=ph)||size<=4)break;
+        size=Math.max(4,size-.5);
+      }while(size>=4);
+      const lineHeight=size*.352778*1.15;
+      lines=lines.slice(0,Math.max(1,Math.min(minLines,Math.floor(ph/Math.max(.1,lineHeight))||1)));
+      const align=["left","center","right"].includes(String(layout.align))?layout.align:"left";
+      const anchorX=align==="center"?px+pw/2:align==="right"?px+pw:px;
+      const baselineY=py+Math.max(0,(ph-lines.length*lineHeight)/2)+size*.352778;
+      doc.setTextColor(color[0],color[1],color[2]);doc.setFontSize(size);
+      doc.text(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,pw-1),lineHeightFactor:1.15});
       continue;
     }
     const value=layout.sourceField?getPath(layout.sourceField):values[fieldName];
     if(!value) continue;
     const maxWidth=pw;
-    const configuredSize=Math.max(4,Math.min(24,Number(layout.fontSize)||7));
-    const minimumSize=Math.max(4,Math.min(configuredSize,Number(layout.minFontSize)||configuredSize));
+    const legacyFontUnits=Number(profile.version)<2;
+    const configuredSize=editorPixelsToPdfPoints(layout.fontSize,legacyFontUnits);
+    const minimumSize=Math.max(4,Math.min(configuredSize,editorPixelsToPdfPoints(layout.minFontSize||layout.fontSize,legacyFontUnits)));
     const maxLines=Math.max(1,Math.min(5,Number(layout.maxLines)||1));
     let fontSize=configuredSize;
     let lines:string[]=[];
     do{
-      doc.setFont("helvetica",fontStyle);
-      doc.setFontSize(fontSize);
-      lines=doc.splitTextToSize(value,maxWidth).map((line:string)=>String(line));
-      if(lines.length<=maxLines||fontSize<=minimumSize) break;
-      fontSize=Math.max(minimumSize,fontSize-0.5);
+      doc.setFont("helvetica",fontStyle);doc.setFontSize(fontSize);
+      lines=doc.splitTextToSize(value,Math.max(1,maxWidth-1)).map((line:string)=>String(line));
+      const textHeight=lines.length*fontSize*.352778*1.15;
+      if((lines.length<=maxLines&&textHeight<=ph)||fontSize<=minimumSize)break;
+      fontSize=Math.max(minimumSize,fontSize-.5);
     }while(fontSize>=minimumSize);
-    if(lines.length>maxLines){
-      lines=lines.slice(0,maxLines);
-      const last=lines.length-1;
-      let clipped=lines[last];
-      doc.setFontSize(fontSize);
-      while(clipped.length>1&&doc.getTextWidth(clipped+"…")>maxWidth) clipped=clipped.slice(0,-1);
+    const lineHeight=fontSize*.352778*1.15;
+    const allowedLines=Math.max(1,Math.min(maxLines,Math.floor(ph/Math.max(.1,lineHeight))||1));
+    if(lines.length>allowedLines){
+      lines=lines.slice(0,allowedLines);
+      const last=lines.length-1;let clipped=lines[last];doc.setFontSize(fontSize);
+      while(clipped.length>1&&doc.getTextWidth(clipped+"…")>maxWidth-1)clipped=clipped.slice(0,-1);
       lines[last]=clipped+"…";
     }
-    doc.setTextColor(color[0],color[1],color[2]);
-    doc.setFont("helvetica",fontStyle);
-    doc.setFontSize(fontSize);
-    doc.text(lines,px,py,{align:["left","center","right"].includes(String(layout.align))?layout.align:"left",maxWidth});
+    const align=["left","center","right"].includes(String(layout.align))?layout.align:"left";
+    const anchorX=align==="center"?px+pw/2:align==="right"?px+pw:px;
+    const baselineY=py+Math.max(0,(ph-lines.length*lineHeight)/2)+fontSize*.352778;
+    doc.setTextColor(color[0],color[1],color[2]);doc.setFont("helvetica",fontStyle);doc.setFontSize(fontSize);
+    doc.text(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,maxWidth-1),lineHeightFactor:1.15});
   }
   // A visible EIS-only footer prevents the uploaded background from being mistaken for an official NIMC-issued slip.
   doc.setFillColor(255,255,255);
