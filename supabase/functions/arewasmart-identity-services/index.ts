@@ -137,7 +137,7 @@ function generateEisNinSlipPdf(data:any):string {
     doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text("FULL NAME",48,46);
     doc.setTextColor(...navy);doc.setFontSize(13);doc.text(doc.splitTextToSize(fullName,143).slice(0,2),48,54);
     doc.setTextColor(...muted);doc.setFontSize(6.5);doc.text("NATIONAL IDENTIFICATION NUMBER",48,66);
-    doc.setTextColor(...navy);doc.setFontSize(16);doc.text(code==="S703"?formatNinSlipNumber(nin):nin,48,73);
+    doc.setTextColor(...navy);doc.setFont("courier","bold");doc.setFontSize(16);doc.text(code==="S703"?formatNinSlipNumber(nin):nin,48,73);
     doc.setFillColor(255,255,255);doc.setDrawColor(...line);doc.roundedRect(15,40,25,31,1.5,1.5,"FD");
     if(photoData){try{doc.addImage(photoData,photoData.startsWith("data:image/png")?"PNG":"JPEG",16,41,23,29,undefined,"FAST");}catch(_){}}
     else{doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(5.5);doc.text("PHOTO NOT",27.5,55,{align:"center"});doc.text("PROVIDED",27.5,60,{align:"center"});}
@@ -174,7 +174,7 @@ function generateEisNinSlipPdf(data:any):string {
   doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(7);doc.text("FULL NAME",21,55);
   doc.setTextColor(...navy);doc.setFontSize(11.5);doc.text(doc.splitTextToSize(fullName,128).slice(0,2),21,63);
   doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text("NATIONAL IDENTIFICATION NUMBER",21,74);
-  doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text(nin,21,81);
+  doc.setTextColor(...navy);doc.setFont("courier","bold");doc.setFontSize(12);doc.text(nin,21,81);
   if(photoData){try{doc.addImage(photoData,photoData.startsWith("data:image/png")?"PNG":"JPEG",158,49,29,31,undefined,"FAST");doc.setDrawColor(...line);doc.rect(158,49,29,31);}catch(_){}}
   doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("PERSONAL INFORMATION",20,97);
   doc.setDrawColor(...teal);doc.setLineWidth(.7);doc.line(20,100,190,100);
@@ -183,7 +183,7 @@ function generateEisNinSlipPdf(data:any):string {
     const col=i%2,row=Math.floor(i/2),x=20+col*86,y=gridY+row*cellH;
     if(y>226)return;
     doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6);doc.text(label,x,y);
-    doc.setTextColor(...ink);doc.setFont("helvetica","normal");doc.setFontSize(8);
+    doc.setTextColor(...ink);doc.setFont(label==="NATIONAL IDENTIFICATION NUMBER"&&["S701","S703"].includes(code)?"courier":"helvetica",label==="NATIONAL IDENTIFICATION NUMBER"&&["S701","S703"].includes(code)?"bold":"normal");doc.setFontSize(8);
     doc.text(doc.splitTextToSize(String(value),cellW).slice(0,2),x,y+6);
   });
   doc.setFillColor(...pale);doc.roundedRect(18,244,174,15,1.5,1.5,"F");
@@ -406,8 +406,11 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       continue;
     }
     const rawValue=(layout.sourceField?getPath(layout.sourceField):"")||resolveNinSlipTemplateDateValue(fieldName,values)||values[fieldName];
-    const value=String(fieldName||"").toLowerCase().replace(/[^a-z0-9]/g,"")==="nin"&&["S701","S703"].includes(code)?formatNinSlipNumber(rawValue):rawValue;
+    const isGroupedNinField=String(fieldName||"").toLowerCase().replace(/[^a-z0-9]/g,"")==="nin"&&["S701","S703"].includes(code);
+    const value=isGroupedNinField?formatNinSlipNumber(rawValue):rawValue;
     if(!value) continue;
+    const renderFontFamily=isGroupedNinField?"courier":"helvetica";
+    const renderFontStyle=isGroupedNinField?"bold":fontStyle;
     const maxWidth=pw;
     const legacyFontUnits=Number(profile.version)<2;
     const configuredSize=editorPixelsToPdfPoints(layout.fontSize,imageWidth,pageWidth,legacyFontUnits);
@@ -416,7 +419,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     let fontSize=configuredSize;
     let lines:string[]=[];
     do{
-      doc.setFont("helvetica",fontStyle);doc.setFontSize(fontSize);
+      doc.setFont(renderFontFamily,renderFontStyle);doc.setFontSize(fontSize);
       lines=doc.splitTextToSize(value,Math.max(1,maxWidth-1)).map((line:string)=>String(line));
       const textHeight=lines.length*fontSize*.352778*1.15;
       if((lines.length<=maxLines&&textHeight<=ph)||fontSize<=minimumSize)break;
@@ -433,7 +436,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     const align=["left","center","right"].includes(String(layout.align))?layout.align:"left";
     const anchorX=align==="center"?px+pw/2:align==="right"?px+pw:px;
     const baselineY=py+Math.max(0,(ph-lines.length*lineHeight)/2)+fontSize*.352778;
-    doc.setTextColor(color[0],color[1],color[2]);doc.setFont("helvetica",fontStyle);doc.setFontSize(fontSize);
+    doc.setTextColor(color[0],color[1],color[2]);doc.setFont(renderFontFamily,renderFontStyle);doc.setFontSize(fontSize);
     doc.text(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,maxWidth-1),lineHeightFactor:1.15});
   }
   // A visible EIS-only footer prevents the uploaded background from being mistaken for an official NIMC-issued slip.
