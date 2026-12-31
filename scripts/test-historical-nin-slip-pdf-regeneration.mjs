@@ -36,7 +36,7 @@ const creation = edge.slice(creationStart, creationEnd);
 assert.match(creation, /generateEisTemplateNinSlipPdf\(resultData,String\(config\.code\),serviceKey,verificationCreatedAt\)/, "new S701-S703 requests must use the active admin-managed template renderer and original verification timestamp");
 assert.match(edge, /issueDate:formatNinSlipVerificationDate\(verificationCreatedAt\)/, "the existing PDF date field must use the verification request timestamp, not provider issue-date data");
 assert.ok(edge.includes('timeZone:"Africa/Lagos"'), "verification dates must be rendered in the Nigeria timezone");
-const photoRenderStart = edge.indexOf("const coverScale=Math.max(pw/sourceWidth,ph/sourceHeight);");
+const photoRenderStart = edge.indexOf("const sourceWidth=Number(photoInfo.width);");
 const photoRenderEnd = edge.indexOf("photoRendered=true;break;", photoRenderStart);
 assert.ok(photoRenderStart >= 0 && photoRenderEnd > photoRenderStart, "customer photo must use a frame-filling background layer");
 const photoRender = edge.slice(photoRenderStart, photoRenderEnd);
