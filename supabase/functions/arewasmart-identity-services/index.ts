@@ -211,7 +211,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
   if(profile.template!==template.path) throw new Error("The approved EIS template changed after its layout was calibrated. Ask an administrator to review the layout before generating PDFs.");
   if(profile.units!=="normalized_percent"||!profile.fields||typeof profile.fields!=="object") throw new Error("The approved EIS template layout is incomplete.");
   const encodedPath=String(template.path).split("/").map((part:string)=>encodeURIComponent(part)).join("/");
-  const storageUrl=String(Deno.env.get("SUPABASE_URL")||"").replace(/\\/+$/,"")+"/storage/v1/object/verification-templates/"+encodedPath;
+  const storageUrl=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"")+"/storage/v1/object/verification-templates/"+encodedPath;
   const templateResponse=await fetch(storageUrl,{
     headers:{apikey:key,Authorization:"Bearer "+key,Accept:"image/jpeg,image/png"},
     signal:AbortSignal.timeout(15000)
@@ -228,10 +228,12 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
   const format=mime==="image/png"?"PNG":"JPEG";
   const probe=new jsPDF({unit:"mm",format:"a4"});
   const imageInfo=probe.getImageProperties(imageData);
-  const pageWidth=Number(imageInfo.width)*25.4/96;
-  const pageHeight=Number(imageInfo.height)*25.4/96;
-  if(!Number.isFinite(pageWidth)||!Number.isFinite(pageHeight)||pageWidth<30||pageHeight<30||pageWidth>1000||pageHeight>1000) throw new Error("The approved NIN template dimensions are invalid.");
-  const actualOrientation=pageWidth>=pageHeight?"landscape":"portrait";
+  const imageWidth=Number(imageInfo.width),imageHeight=Number(imageInfo.height);
+  if(!Number.isFinite(imageWidth)||!Number.isFinite(imageHeight)||imageWidth<1||imageHeight<1) throw new Error("The approved NIN template dimensions are invalid.");
+  const actualOrientation=imageWidth>=imageHeight?"landscape":"portrait";
+  const pageWidth=actualOrientation==="landscape"?297:210;
+  const pageHeight=pageWidth*imageHeight/imageWidth;
+  if(!Number.isFinite(pageHeight)||pageHeight<30||pageHeight>600) throw new Error("The approved NIN template dimensions are invalid.");
   if(profile.orientation&&String(profile.orientation)!==actualOrientation) throw new Error("The saved NIN template orientation does not match the uploaded artwork. Layout review is required.");
   const doc=new jsPDF({orientation:actualOrientation,unit:"mm",format:[pageWidth,pageHeight],compress:true});
   doc.addImage(imageData,format,0,0,pageWidth,pageHeight,undefined,"FAST");
@@ -258,7 +260,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     dateOfBirth:get(["birthdate","birthDate","date_of_birth","dateOfBirth","dob"]),
     issueDate:get(["issue_date","issueDate","date_of_issue","dateOfIssue"])
   };
-  if(!/^\\d{11}$/.test(values.nin)) throw new Error("The verified NIN is missing or invalid; EIS will not generate a slip with incomplete identity data.");
+  if(!/^\d{11}$/.test(values.nin)) throw new Error("The verified NIN is missing or invalid; EIS will not generate a slip with incomplete identity data.");
   if(!values.surname&&!values.firstName) throw new Error("The verified name is missing; EIS will not generate a slip with incomplete identity data.");
   for(const [fieldName,layout] of Object.entries(profile.fields as Record<string,any>)){
     if(!layout||layout.visible===false) continue;
