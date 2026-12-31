@@ -1269,7 +1269,23 @@ Deno.serve(async(req:Request)=>{
         await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
         return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart confirmed the identity, but EIS could not save the provider reference safely. The request is held for support reconciliation; do not submit again."},202,origin);
       }
-      verificationPayload={...vpRaw,data:vd,identity_data:vd};
+      // Keep the complete raw provider response, but also normalize date fields
+      // directly from the verified API data before saving or rendering the EIS PDF.
+      // No date is inferred from submission/transaction timestamps.
+      const apiDateOfBirth=findNestedNinSlipDateValue(vd,[
+        "birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth"
+      ]);
+      const apiIssueDate=findNestedNinSlipDateValue(vd,[
+        "issue_date","issueDate","date_of_issue","dateOfIssue","issued_date","date_issued",
+        "dateIssued","issuedate","issued_on","issuedOn","document_issue_date",
+        "date_of_issuance","dateOfIssuance","issuance_date","card_issue_date","cardIssueDate"
+      ]);
+      const normalizedIdentityData={
+        ...vd,
+        ...(apiDateOfBirth?{birthDate:apiDateOfBirth}:{}),
+        ...(apiIssueDate?{issueDate:apiIssueDate}:{})
+      };
+      verificationPayload={...vpRaw,data:normalizedIdentityData,identity_data:normalizedIdentityData};
       // Save the verified identity data before making the separate paid slip
       // request. If the slip endpoint times out or returns an uncertain response,
       // EIS still retains the verified data for safe manual reconciliation.
@@ -1300,7 +1316,7 @@ Deno.serve(async(req:Request)=>{
         // Arewa Smart is charged only for the V606 identity lookup above.
         // Never call /slips/download or request a paid provider PDF.
         try {
-          const eisPdfBase64=await generateEisTemplateNinSlipPdf({...verificationPayload,identity_data:vd,nin:value},config.code,serviceKey);
+          const eisPdfBase64=await generateEisTemplateNinSlipPdf({...verificationPayload,identity_data:normalizedIdentityData,nin:value},config.code,serviceKey);
           const pdfBytes=base64Bytes(eisPdfBase64);
           if(pdfBytes.length<1000||pdfBytes.length>14*1024*1024||
             pdfBytes[0]!==0x25||pdfBytes[1]!==0x50||pdfBytes[2]!==0x44||pdfBytes[3]!==0x46||pdfBytes[4]!==0x2d) {
@@ -1327,7 +1343,7 @@ Deno.serve(async(req:Request)=>{
           if(!settled) return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Your identity result and EIS PDF are saved. Wallet reconciliation is still processing; do not submit again."},202,origin);
           return reply({
             success:true,verified:true,status:"succeeded",
-            data:{...verificationPayload,identity_data:vd,result_storage_path:pdfPath,result_filename:filename,result_mime_type:"application/pdf"},
+            data:{...verificationPayload,identity_data:normalizedIdentityData,result_storage_path:pdfPath,result_filename:filename,result_mime_type:"application/pdf"},
             provider_name:"Arewa Smart",result_data_path:String(user.id)+"/"+requestId+"/result.json",
             result_storage_path:pdfPath,result_filename:filename,result_mime_type:"application/pdf",
             pdf_generated_by:"EIS",provider_slip_requested:false,provider_pdf_charge:0,
