@@ -3,7 +3,7 @@
    Scoped to the admin page; no customer-facing pages are affected. */
 
 body.admin-page {
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-family: var(--eis-admin-body-font, "Inter"), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
     font-size: 14px;
     line-height: 1.55;
     font-weight: 400;
@@ -32,6 +32,7 @@ body.admin-page h3,
 body.admin-page h4,
 body.admin-page h5,
 body.admin-page h6 {
+    font-family: var(--eis-admin-heading-font, "Manrope"), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
     color: #142d4e;
     letter-spacing: -0.025em;
     line-height: 1.3;
