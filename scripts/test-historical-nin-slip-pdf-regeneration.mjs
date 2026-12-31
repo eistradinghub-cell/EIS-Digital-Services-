@@ -32,6 +32,6 @@ const creationStart = edge.indexOf('if(config.kind==="nin_slip")');
 const creationEnd = edge.indexOf('if(config.kind==="nin_retrieval")', creationStart);
 assert.ok(creationStart >= 0 && creationEnd > creationStart, "new NIN slip PDF generation path must exist");
 const creation = edge.slice(creationStart, creationEnd);
-assert.match(creation, /String\(config\.code\)\.toUpperCase\(\)==="S703"[\s\S]*?generateEisNinSlipPdf\(\{\.\.\.resultData,slip_code:String\(config\.code\)\}\)/, "new S703 requests must use the EIS-branded report renderer");
+assert.ok(creation.includes('resultData.pdf_base64=String(config.code).toUpperCase()==="S703"\n          ?generateEisNinSlipPdf({...resultData,slip_code:String(config.code)})'), "new S703 requests must use the EIS-branded report renderer");
 assert.match(creation, /generateEisTemplateNinSlipPdf\(resultData,String\(config\.code\),serviceKey\)/, "S701-S702 requests must retain their calibrated EIS template renderer");
 console.log("Historical S701-S703 PDF regeneration safety contract passed.");
