@@ -9,7 +9,7 @@ import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, fitImageContain, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, fitImageContain, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -391,7 +391,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const minLines=Math.max(1,Math.min(5,Number(layout.maxLines)||1));
       let lines:string[]=[];
       do{
-        doc.setFont("helvetica",fontStyle);doc.setFontSize(size);
+        doc.setFont(resolveNinSlipPdfFontFamily(layout.pdfFontFamily),fontStyle);doc.setFontSize(size);
         lines=doc.splitTextToSize(text,Math.max(1,pw-1)).map((line:string)=>String(line));
         if((lines.length<=minLines&&lines.length*size*.352778*1.15<=ph)||size<=4)break;
         size=Math.max(4,size-.5);
@@ -401,7 +401,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const align=["left","center","right"].includes(String(layout.align))?layout.align:"left";
       const anchorX=align==="center"?px+pw/2:align==="right"?px+pw:px;
       const baselineY=py+Math.max(0,(ph-lines.length*lineHeight)/2)+size*.352778;
-      doc.setTextColor(color[0],color[1],color[2]);doc.setFontSize(size);
+      doc.setTextColor(color[0],color[1],color[2]);doc.setFont(resolveNinSlipPdfFontFamily(layout.pdfFontFamily),fontStyle);doc.setFontSize(size);
       doc.text(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,pw-1),lineHeightFactor:1.15});
       continue;
     }
@@ -409,7 +409,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     const isGroupedNinField=String(fieldName||"").toLowerCase().replace(/[^a-z0-9]/g,"")==="nin"&&["S701","S703"].includes(code);
     const value=isGroupedNinField?formatNinSlipNumber(rawValue):rawValue;
     if(!value) continue;
-    const renderFontFamily=isGroupedNinField?"courier":"helvetica";
+    const renderFontFamily=resolveNinSlipPdfFontFamily(layout.pdfFontFamily,isGroupedNinField?"courier":"helvetica");
     const renderFontStyle=isGroupedNinField?"bold":fontStyle;
     const maxWidth=pw;
     const legacyFontUnits=Number(profile.version)<2;
