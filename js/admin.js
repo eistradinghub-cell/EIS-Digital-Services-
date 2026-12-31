@@ -649,7 +649,7 @@ const VT_FIELDS = [
  ["reference","EIS reference"],["providerReference","Provider reference"],["status","Verification status"],
  ["issueDate","Issue date"],["trackingId","Tracking / document ID"],["custom","Other provider field"]
 ];
-let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null;
+let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null, vtActiveNinLoadedTemplatePath="";
 const vtDefaultStyle={x:8,y:12,width:32,height:5,fontSize:10,color:"#14274e",align:"left",visible:true,bold:false};
 
 function vtActiveNinCode(){
@@ -681,7 +681,7 @@ async function vtLoadActiveNinProfile(){
  if(!code)return false;
  $("vt-image-file").hidden=true;$("vt-add-photo").hidden=true;$("vt-add-qr").hidden=true;$("vt-add-text").hidden=true;
  const preview=$("vt-preview-image"),emptyPreview=$("vt-preview-empty");preview.removeAttribute("src");preview.style.display="none";emptyPreview.style.display="block";
- vtElements=[];vtSelectedId=null;vtLoadElementControls();vtRenderElements();
+ vtElements=[];vtSelectedId=null;vtActiveNinLoadedTemplatePath="";vtLoadElementControls();vtRenderElements();
  const [{data:libraryRow,error:libraryError},{data:profileRow,error:profileError}]=await Promise.all([
   supabase.from("site_settings").select("setting_value").eq("setting_key","nin_slip_template_library").maybeSingle(),
   supabase.from("site_settings").select("setting_value").eq("setting_key","nin_slip_render_profiles").maybeSingle()
@@ -692,7 +692,7 @@ async function vtLoadActiveNinProfile(){
  const saved=library[code],profile=profiles[code];
  if(!saved?.path)throw new Error("Upload the "+code+" artwork in the secure Template Library first.");
  if(!profile||profile.units!=="normalized_percent"||!profile.fields||typeof profile.fields!=="object")throw new Error("The active renderer profile for "+code+" is missing or incomplete.");
- if(profile.template!==saved.path)throw new Error("The uploaded artwork changed. The layout must be reviewed and saved against the current template before PDFs can be generated.");
+ const templateChanged=profile.template!==saved.path;
  if(!["image/jpeg","image/png"].includes(String(saved.mimeType||"").toLowerCase()))throw new Error("The active renderer currently accepts JPG or PNG templates only.");
  const {data:signed,error:signedError}=await supabase.storage.from("verification-templates").createSignedUrl(saved.path,600);
  if(signedError||!signed?.signedUrl)throw signedError||new Error("The private template preview could not be opened.");
@@ -705,7 +705,7 @@ async function vtLoadActiveNinProfile(){
  $("vt-add-field").hidden=false;
  const img=$("vt-preview-image"),empty=$("vt-preview-empty");
  img.src=signed.signedUrl;img.style.display="block";empty.style.display="none";
- vtDraftImage=null;vtDraftPath=saved.path;vtDraftMime=saved.mimeType;vtDraftName=saved.filename||code;
+ vtDraftImage=null;vtDraftPath=saved.path;vtDraftMime=saved.mimeType;vtDraftName=saved.filename||code;vtActiveNinLoadedTemplatePath=saved.path;
  vtElements=Object.entries(profile.fields).map(([rendererField,layout])=>{
   const field=vtRendererFieldToEditor(rendererField);
   if(!field||!layout||typeof layout!=="object")return null;
@@ -714,13 +714,13 @@ async function vtLoadActiveNinProfile(){
  }).filter(Boolean);
  vtSelectedId=vtElements[0]?.id||null;
  vtLoadElementControls();vtRenderElements();
- vtFeedback(code+" artwork loaded from the secure library. Changes here update the active PDF renderer profile.");
+ vtFeedback(templateChanged?code+" artwork has changed. Carefully recalibrate every field, then save to reactivate PDF generation.":code+" artwork loaded from the secure library. Changes here update the active PDF renderer profile.");
  return true;
 }
 async function vtSaveActiveNinProfile(){
  const code=vtActiveNinCode(),button=$("vt-save-button");
  if(!code)return false;
- if(!vtElements.length)throw new Error("Add at least one verified data field before saving this layout.");
+ if(!vtElements.length){vtFeedback("Add at least one verified data field before saving this layout.",true);return false;}
  button.disabled=true;button.textContent="Saving renderer layout…";
  try{
   const [{data:libraryRow,error:libraryError},{data:profileRow,error:profileError}]=await Promise.all([
@@ -731,13 +731,14 @@ async function vtSaveActiveNinProfile(){
   const library=vtParseSetting(libraryRow?.setting_value),profiles=vtParseSetting(profileRow?.setting_value);
   const saved=library[code],current=profiles[code];
   if(!saved?.path||!current)throw new Error("The uploaded template or active renderer profile is missing.");
-  if(current.template!==saved.path)throw new Error("The active artwork has changed. Reload the editor before saving.");
+  if(saved.path!==vtActiveNinLoadedTemplatePath)throw new Error("The uploaded artwork changed while the editor was open. Reload it before saving.");
   const fields={};
   for(const element of vtElements){
    const rendererField=vtEditorFieldToRenderer(element.field,code);
    if(element.kind!=="field"||!rendererField)throw new Error("This element is not supported by the active NIN slip PDF renderer.");
    const x=Number(element.x),y=Number(element.y),width=Number(element.width),fontSize=Math.max(4,Math.min(24,Number(element.fontSize)||7));
    if(![x,y,width,fontSize].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<=0||width>100)throw new Error("A field position or size is outside the allowed range.");
+   if(fields[rendererField])throw new Error("A data field can only be placed once on this template: "+rendererField+".");
    fields[rendererField]={x,y,width,fontSize,minFontSize:Math.max(4,Math.min(fontSize,Number(element.minFontSize)||Math.min(6,fontSize))),maxLines:Math.max(1,Math.min(5,Number(element.maxLines)||1)),color:vtHexToRgb(element.color),align:["left","center","right"].includes(element.align)?element.align:"left",fontStyle:element.bold?"bold":"normal",fontFamily:"helvetica",visible:element.visible!==false};
   }
   const nextProfiles={...profiles,[code]:{...current,template:saved.path,units:"normalized_percent",fields,version:Math.max(1,Number(current.version)||1)+1}};
