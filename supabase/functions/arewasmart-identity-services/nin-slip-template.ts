@@ -331,9 +331,9 @@ export function findNestedNinSlipDateValue(source: unknown, aliases: string[]): 
 export function resolveNinSlipTemplateDateValue(fieldName: string, values: Record<string, string>): string {
   const key = normalizeNinSlipKey(fieldName);
   const aliases: Record<string, string> = {
-    dateofbirth: "dateOfBirth", dob: "dateOfBirth", birthdate: "dateOfBirth", birth_date: "dateOfBirth",
+    dateofbirth: "dateOfBirth", dob: "dateOfBirth", birthdate: "dateOfBirth",
     issuedate: "issueDate", dateofissue: "issueDate", dateissued: "issueDate",
-    issueddate: "issueDate", issuance_date: "issueDate", dateofissuance: "issueDate"
+    issueddate: "issueDate", issuancedate: "issueDate", dateofissuance: "issueDate"
   };
   const mapped = aliases[key];
   return mapped ? String(values[mapped] || "") : "";
