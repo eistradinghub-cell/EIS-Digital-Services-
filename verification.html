@@ -1262,7 +1262,7 @@ function selectService(service) {
   const config = serviceCatalog.find(item => item.catalogId === service.id);
   $("identity-label").textContent = config?.label || (identityLabel + " number");
   $("identity-number").inputMode = config?.mode || "numeric";
-  const isStandardNinNumber = type === "nin" && config?.inputField === "nin" && config?.mode === "numeric" && config?.maxLength === 11;
+  const isStandardNinNumber = type === "nin" && ["3c351550-a268-4b52-9d35-bfc681cf8cd9", "195fa9f1-3e67-4f8c-875d-26087723e9b3"].includes(config?.catalogId);
   $("identity-number").maxLength = isStandardNinNumber ? 13 : (config?.maxLength || 11);
   $("identity-number").pattern = isStandardNinNumber ? "^\\d{4} \\d{3} \\d{4}$" : (config?.pattern || "^\\d{11}$");
   $("identity-number").placeholder = isStandardNinNumber ? "0000 000 0000" : (config?.label || ("Enter 11-digit " + identityLabel));
@@ -1408,7 +1408,7 @@ async function checkStatus(automatic = false) {
 $("check-status-button").addEventListener("click", checkStatus);
 $("identity-number").addEventListener("input", event => {
   const config = selectedService && serviceCatalog.find(item => item.catalogId === selectedService.id);
-  const isStandardNinNumber = type === "nin" && config?.inputField === "nin" && config?.mode === "numeric" && config?.maxLength === 11;
+  const isStandardNinNumber = type === "nin" && ["3c351550-a268-4b52-9d35-bfc681cf8cd9", "195fa9f1-3e67-4f8c-875d-26087723e9b3"].includes(config?.catalogId);
   if (isStandardNinNumber) {
     const input = event.target;
     const digitsBeforeCaret = input.value.slice(0, input.selectionStart ?? input.value.length).replace(/\D/g, "").length;
@@ -1445,7 +1445,7 @@ $("verification-form").addEventListener("submit", async event => {
   if (busy || !selectedService || !currentUser) return;
   const config = serviceCatalog.find(item => item.catalogId === selectedService.id);
   const rawIdentityNumber = $("identity-number").value.trim();
-  const isStandardNinNumber = type === "nin" && config?.inputField === "nin" && config?.mode === "numeric" && config?.maxLength === 11;
+  const isStandardNinNumber = type === "nin" && ["3c351550-a268-4b52-9d35-bfc681cf8cd9", "195fa9f1-3e67-4f8c-875d-26087723e9b3"].includes(config?.catalogId);
   // The customer sees grouped digits; validation, idempotency and provider payloads use digits only.
   const identityNumber = isStandardNinNumber ? rawIdentityNumber.replace(/\s+/g, "") : rawIdentityNumber;
   const inputPattern = new RegExp(config?.pattern || "^\\d{11}$");
