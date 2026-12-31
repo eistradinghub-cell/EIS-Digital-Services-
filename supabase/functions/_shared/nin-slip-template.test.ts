@@ -6,7 +6,8 @@ import {
   parseNinSlipImageDimensions,
   findNestedNinSlipValue,
   findNestedNinSlipPhoto,
-  findNestedNinSlipPhotoCandidates
+  findNestedNinSlipPhotoCandidates,
+  resolveNinSlipTemplateDateValue
 } from "../arewasmart-identity-services/nin-slip-template.ts";
 
 Deno.test("NIN slip layouts are restricted to the three approved template codes", () => {
@@ -129,4 +130,15 @@ Deno.test("Blank date aliases do not hide later populated identity fields", () =
   if(formatNinSlipDate(dob)!=="06/06/1992")throw new Error("Blank DOB alias hid the populated DOB");
   if(formatNinSlipDate(issue)!=="18/11/2024")throw new Error("Blank issue-date alias hid the populated issue date");
   if(formatNinSlipDate("2024-11-18 14:30:00")!=="18/11/2024")throw new Error("Timestamped ISO date was not normalized");
+});
+
+Deno.test("NIN template DOB and issue-date keys resolve across naming styles", () => {
+  const values = { dateOfBirth: "06/06/1992", issueDate: "18/11/2024" };
+  for (const key of ["dateOfBirth", "date_of_birth", "Date of Birth", "DOB", "birthdate"]) {
+    if (resolveNinSlipTemplateDateValue(key, values) !== values.dateOfBirth) throw new Error("DOB template key failed: " + key);
+  }
+  for (const key of ["issueDate", "issue_date", "Issue Date", "date_of_issue", "dateIssued"]) {
+    if (resolveNinSlipTemplateDateValue(key, values) !== values.issueDate) throw new Error("Issue-date template key failed: " + key);
+  }
+  if (resolveNinSlipTemplateDateValue("surname", values) !== "") throw new Error("Unrelated fields must not resolve as dates");
 });
