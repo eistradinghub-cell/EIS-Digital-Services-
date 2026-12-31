@@ -1177,15 +1177,20 @@ Deno.serve(async(req:Request)=>{
           slip_name:String(p.slip_name||d.slip_name||service.name),
           transaction_ref:ref
         }:d;
-    if(config.kind==="nin_slip"&&["S701","S702","S703"].includes(String(config.code).toUpperCase())) {
-      if(!providerPdf?.encoded) throw new Error("The original provider slip PDF was not returned for secure internal retention.");
-      resultData.provider_original_pdf_base64=providerPdf.encoded;
-      resultData.pdf_base64=await generateEisTemplateNinSlipPdf(resultData,String(config.code),serviceKey);
-      resultData.filename="EIS-NIN-"+String(config.code).toUpperCase()+"-Slip.pdf";
-      resultData.slip_generated_by="EIS";
-    }
     let stored:any;
     try {
+      if(config.kind==="nin_slip"&&["S701","S702","S703"].includes(String(config.code).toUpperCase())) {
+        if(!providerPdf?.encoded) throw new Error("The original provider slip PDF was not returned for secure internal retention.");
+        const providerOriginalSnapshot={...resultData};
+        delete providerOriginalSnapshot.pdf_base64;
+        delete providerOriginalSnapshot.file_url;
+        providerOriginalSnapshot.provider_original_pdf_base64=providerPdf.encoded;
+        const originalStored=await saveResultFiles(user.id,requestId,providerOriginalSnapshot,token,serviceKey,config.kind);
+        if(!originalStored.providerPdfPath) throw new Error("The provider original slip PDF could not be retained privately.");
+        resultData.pdf_base64=await generateEisTemplateNinSlipPdf(resultData,String(config.code),serviceKey);
+        resultData.filename="EIS-NIN-"+String(config.code).toUpperCase()+"-Slip.pdf";
+        resultData.slip_generated_by="EIS";
+      }
       if(config.kind==="nin_retrieval") {
         resultData.slip_code="NIN-RETRIEVAL";
         resultData.filename="EIS-NIN-Retrieval-Information.pdf";
