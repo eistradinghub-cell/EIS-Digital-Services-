@@ -110,6 +110,19 @@ export function parseNinSlipImageDimensions(
   throw new Error("Could not read the saved NIN template image dimensions.");
 }
 
+export function editorPixelsToPdfPoints(value: unknown, legacyPoints = false): number {
+  const parsed = Number(value);
+  const safe = Number.isFinite(parsed) && parsed > 0 ? parsed : 7;
+  return Math.max(4, Math.min(18, safe * (legacyPoints ? 1 : 0.75)));
+}
+
+export function fitImageContain(imageWidth: number, imageHeight: number, x: number, y: number, width: number, height: number): { x: number; y: number; width: number; height: number } {
+  if (![imageWidth,imageHeight,x,y,width,height].every(Number.isFinite) || imageWidth<=0 || imageHeight<=0 || width<=0 || height<=0) throw new Error("Image or photo frame dimensions are invalid.");
+  const scale=Math.min(width/imageWidth,height/imageHeight);
+  const fittedWidth=imageWidth*scale,fittedHeight=imageHeight*scale;
+  return {x:x+(width-fittedWidth)/2,y:y+(height-fittedHeight)/2,width:fittedWidth,height:fittedHeight};
+}
+
 export function formatNinSlipDate(value: unknown): string {
   const text = String(value ?? "").trim();
   if (!text) return "";
