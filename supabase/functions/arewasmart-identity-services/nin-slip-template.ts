@@ -253,6 +253,15 @@ export function findNestedNinSlipPhoto(source: unknown): string {
 }
 
 /** Normalize gender labels for compact NIN slip fields (M/F), without changing source records. */
+/** Build the QR display name in given-name-first order, followed by middle and family names. */
+export function formatNinSlipQrFullName(firstName: unknown, middleName: unknown, lastName: unknown): string {
+  return [firstName, middleName, lastName]
+    .map(value => String(value ?? "").replace(/[\\r\\n\\t\\u0000-\\u001f\\u007f]+/g, " ").replace(/\\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" ")
+    .toUpperCase();
+}
+
 export function formatNinSlipGender(value: unknown): string {
   const gender = String(value ?? "").trim().toLowerCase().replace(/[._-]+/g, " ").replace(/\s+/g, " ");
   if (!gender) return "";
