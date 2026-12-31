@@ -355,20 +355,32 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
           if(!isPng&&!isJpeg)throw new Error("Photo image signature is unsupported.");
           const photoData="data:image/"+(isPng?"png":"jpeg")+";base64,"+bytesToBase64(photoBytes);
           const photoInfo=doc.getImageProperties(photoData);
-          // Fill the entire customer-photo frame without stretching the face.
-          // The clipping path crops only the overflow, so no white letterbox
-          // strips can appear when the source photo has a different aspect ratio.
-          const coverScale=Math.max(pw/Number(photoInfo.width),ph/Number(photoInfo.height));
-          const coverWidth=Number(photoInfo.width)*coverScale;
-          const coverHeight=Number(photoInfo.height)*coverScale;
+          // Premium full-photo treatment: use a softly muted, frame-filling
+          // image layer behind the complete, uncropped source photograph.
+          // The background prevents empty/white bars; the foreground preserves
+          // every edge of the customer's original photo without distortion.
+          const sourceWidth=Number(photoInfo.width);
+          const sourceHeight=Number(photoInfo.height);
+          if(!(sourceWidth>0&&sourceHeight>0))throw new Error("Customer photo dimensions are invalid.");
+          const coverScale=Math.max(pw/sourceWidth,ph/sourceHeight);
+          const coverWidth=sourceWidth*coverScale;
+          const coverHeight=sourceHeight*coverScale;
           const coverX=px+(pw-coverWidth)/2;
           const coverY=py+(ph-coverHeight)/2;
+          const containScale=Math.min(pw/sourceWidth,ph/sourceHeight);
+          const containWidth=sourceWidth*containScale;
+          const containHeight=sourceHeight*containScale;
+          const containX=px+(pw-containWidth)/2;
+          const containY=py+(ph-containHeight)/2;
           doc.saveGraphicsState();
           try{
             doc.rect(px,py,pw,ph,null);
             doc.clip();
             doc.discardPath();
+            // The background is intentionally edge-cropped only as a fill layer.
             doc.addImage(photoData,isPng?"PNG":"JPEG",coverX,coverY,coverWidth,coverHeight,undefined,"FAST");
+            // The foreground is the complete original image: no crop, no stretch.
+            doc.addImage(photoData,isPng?"PNG":"JPEG",containX,containY,containWidth,containHeight,undefined,"FAST");
           }finally{
             doc.restoreGraphicsState();
           }
