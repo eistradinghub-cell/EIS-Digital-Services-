@@ -395,9 +395,10 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       let size=editorPixelsToPdfPoints(layout.fontSize,imageWidth,pageWidth,legacyFontUnits);
       const minLines=Math.max(1,Math.min(5,Number(layout.maxLines)||1));
       let lines:string[]=[];
+      const textFontFamily=resolveNinSlipPdfFontFamily(profile.fontFamilyVersion>=1?layout.pdfFontFamily:undefined,["S701","S703"].includes(code)?"ocrb":"helvetica");
+      const textFontFace=textFontFamily==="ocrb"?"OCR-B":textFontFamily;
       do{
-        const textFontFamily=resolveNinSlipPdfFontFamily(layout.pdfFontFamily,["S701","S703"].includes(code)?"ocrb":"helvetica");
-        doc.setFont(textFontFamily==="ocrb"?"OCR-B":textFontFamily,fontStyle);doc.setFontSize(size);
+        doc.setFont(textFontFace,fontStyle);doc.setFontSize(size);
         lines=doc.splitTextToSize(text,Math.max(1,pw-1)).map((line:string)=>String(line));
         if((lines.length<=minLines&&lines.length*size*.352778*1.15<=ph)||size<=4)break;
         size=Math.max(4,size-.5);
@@ -407,7 +408,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const align=["left","center","right"].includes(String(layout.align))?layout.align:"left";
       const anchorX=align==="center"?px+pw/2:align==="right"?px+pw:px;
       const baselineY=py+Math.max(0,(ph-lines.length*lineHeight)/2)+size*.352778;
-      doc.setTextColor(color[0],color[1],color[2]);doc.setFont(textFontFamily==="ocrb"?"OCR-B":textFontFamily,fontStyle);doc.setFontSize(size);
+      doc.setTextColor(color[0],color[1],color[2]);doc.setFont(textFontFace,fontStyle);doc.setFontSize(size);
       doc.text(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,pw-1),lineHeightFactor:1.15});
       continue;
     }
@@ -415,7 +416,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     const isGroupedNinField=String(fieldName||"").toLowerCase().replace(/[^a-z0-9]/g,"")==="nin"&&["S701","S703"].includes(code);
     const value=isGroupedNinField?formatNinSlipNumber(rawValue):rawValue;
     if(!value) continue;
-    const renderFontFamily=resolveNinSlipPdfFontFamily(layout.pdfFontFamily,["S701","S703"].includes(code)?"ocrb":"helvetica");
+    const renderFontFamily=resolveNinSlipPdfFontFamily(profile.fontFamilyVersion>=1?layout.pdfFontFamily:undefined,["S701","S703"].includes(code)?"ocrb":"helvetica");
     const renderFontFace=renderFontFamily==="ocrb"?"OCR-B":renderFontFamily;
     const renderFontStyle=isGroupedNinField?"bold":fontStyle;
     const maxWidth=pw;
