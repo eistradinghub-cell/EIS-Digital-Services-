@@ -747,7 +747,7 @@ async function vtSaveActiveNinProfile(){
  }catch(error){
   vtFeedback("Could not save active renderer layout: "+(error?.message||"Unknown error"),true);
   showNotice("Could not save NIN renderer layout: "+(error?.message||"Unknown error"),"error");
-  throw error;
+  return false;
  }finally{button.disabled=false;button.textContent="Save and activate template";}
 }
 
@@ -816,6 +816,7 @@ async function loadVerificationTemplateEditor(){
  }
  try{
   if(vtActiveNinCode()){await vtLoadActiveNinProfile();return;}
+  $("vt-image-file").hidden=false;$("vt-add-photo").hidden=false;$("vt-add-qr").hidden=false;$("vt-add-text").hidden=false;
   const {data,error}=await supabase.from("site_settings").select("setting_value").eq("setting_key","verification_templates").maybeSingle();if(error)throw error;
   let value=data?.setting_value;if(typeof value==="string"){try{value=JSON.parse(value)}catch{}}
   verificationTemplates=value&&typeof value==="object"?value:{};
