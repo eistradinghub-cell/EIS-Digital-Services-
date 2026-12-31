@@ -197,7 +197,18 @@ function generateEisNinSlipPdf(data:any):string {
 }
 
 
-async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:string):Promise<string> {
+function formatNinSlipVerificationDate(value:unknown):string {
+  const timestamp=typeof value==="string"||typeof value==="number"?new Date(value):new Date(NaN);
+  if(!Number.isFinite(timestamp.getTime())) return "";
+  const parts=new Intl.DateTimeFormat("en-GB",{
+    timeZone:"Africa/Lagos",day:"2-digit",month:"2-digit",year:"numeric"
+  }).formatToParts(timestamp);
+  const part=(type:string)=>parts.find(item=>item.type===type)?.value||"";
+  const day=part("day"),month=part("month"),year=part("year");
+  return day&&month&&year?day+"-"+month+"-"+year:"";
+}
+
+async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:string,verificationCreatedAt?:string):Promise<string> {
   const code=String(codeValue||"").toUpperCase();
   if(!["S701","S702","S703"].includes(code)) throw new Error("Unsupported EIS NIN template code.");
   const [profileResponse,libraryResponse]=await Promise.all([
@@ -267,7 +278,9 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     address:get(["residential_address","residentialAddress","address"]),
     trackingId:get(["tracking_id","trackingId","reference","transaction_ref","transaction_reference"]),
     dateOfBirth:formatNinSlipDate(findNestedNinSlipDateValue(roots,["birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth","date_of_birth_value","dob_value","birth_date_value"])),
-    issueDate:formatNinSlipDate(findNestedNinSlipDateValue(roots,["issue_date","issueDate","date_of_issue","dateOfIssue","issued_date","date_issued","dateIssued","issuedate","issued_on","issuedOn","issue_date_time","document_issue_date","date_of_issuance","dateOfIssuance","issuance_date","card_issue_date","cardIssueDate","issueDateTime","issued_at"])),
+    // Use the original verification request timestamp for the existing date slot.
+    // Re-downloads and regenerations therefore retain the same date.
+    issueDate:formatNinSlipVerificationDate(verificationCreatedAt),
     phoneNumber:get(["telephoneno","phone_number","phoneNumber","phone"]),
     email:get(["email","email_address","emailAddress"]),
     stateOfOrigin:get(["state_of_origin","stateOfOrigin","origin_state"]),
@@ -281,6 +294,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     photo:photoCandidates[0]||findNestedNinSlipPhoto(roots)
   };
   values.fullName=[values.surname,values.firstName,values.middleName].filter(Boolean).join(" ").toUpperCase();
+  if(!values.issueDate) throw new Error("The verification request date is missing; EIS will not generate a slip with an invented date.");
   if(!/^\d{11}$/.test(values.nin)) throw new Error("The verified NIN is missing or invalid; EIS will not generate a slip with incomplete identity data.");
   if(!values.surname&&!values.firstName) throw new Error("The verified name is missing; EIS will not generate a slip with incomplete identity data.");
   for(const [fieldName,layout] of Object.entries(profile.fields as Record<string,any>)){
@@ -796,7 +810,7 @@ Deno.serve(async(req:Request)=>{
       const requestLookup=await rest(
         "wallet_verification_requests?id=eq."+encodeURIComponent(requestId)+
         "&user_id=eq."+encodeURIComponent(String(user.id))+
-        "&select=id,user_id,service_id,service_type,status,last_provider_status,result_data_path,result_storage_path,provider_pdf_storage_path,result_filename",
+        "&select=id,user_id,service_id,service_type,status,last_provider_status,result_data_path,result_storage_path,provider_pdf_storage_path,result_filename,created_at",
         serviceKey
       );
       const requestRows=await readJson(requestLookup);
@@ -880,7 +894,7 @@ Deno.serve(async(req:Request)=>{
       }
       let encodedPdf="";
       try {
-        encodedPdf=await generateEisTemplateNinSlipPdf(savedData,code,serviceKey);
+        encodedPdf=await generateEisTemplateNinSlipPdf(savedData,code,serviceKey,String(row.created_at||""));
       } catch(error) {
         console.error("EIS NIN slip template generation failed",{
           code,
@@ -1085,6 +1099,19 @@ Deno.serve(async(req:Request)=>{
             ? "A previous request is still being reconciled. Do not submit it again until its final status is confirmed."
             : "A previous request is still processing. Do not submit it again.";
       return reply({success:true,verified:reservation.status==="succeeded",pending:reservation.status!=="succeeded",existing:true,status:reservation.status,service_type:config.kind,reconciliation_required:reconciliationRequired,request_id:requestId,eis_reference:"EIS-"+requestId,idempotency_key:String(reservation.idempotency_key||idem),charged_amount:Number(reservation.charged_amount),wallet_charged:reservation.wallet_charged!==false,message},200,origin);
+    }
+    let verificationCreatedAt="";
+    if(config.kind==="nin_slip"&&["S701","S702","S703"].includes(String(config.code).toUpperCase())) {
+      const createdAtLookup=await rest(
+        "wallet_verification_requests?id=eq."+encodeURIComponent(requestId)+"&user_id=eq."+encodeURIComponent(String(user.id))+"&select=created_at",
+        serviceKey
+      );
+      const createdAtRows=await readJson(createdAtLookup);
+      verificationCreatedAt=String(Array.isArray(createdAtRows)?createdAtRows[0]?.created_at||"":"");
+      if(!createdAtLookup.ok||!formatNinSlipVerificationDate(verificationCreatedAt)) {
+        await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"nin_slip_verification_date_unavailable"},serviceKey).catch(()=>null);
+        return reply({success:false,refunded:true,status:"failed",error:"EIS could not confirm the original verification date. Your wallet charge was reversed; please try again later."},503,origin);
+      }
     }
     // For tracking-ID based asynchronous services, persist the customer's tracking ID
     // before contacting Arewa Smart. This means a timeout cannot leave an accepted job
@@ -1316,7 +1343,7 @@ Deno.serve(async(req:Request)=>{
         // Arewa Smart is charged only for the V606 identity lookup above.
         // Never call /slips/download or request a paid provider PDF.
         try {
-          const eisPdfBase64=await generateEisTemplateNinSlipPdf({...verificationPayload,identity_data:normalizedIdentityData,nin:value},config.code,serviceKey);
+          const eisPdfBase64=await generateEisTemplateNinSlipPdf({...verificationPayload,identity_data:normalizedIdentityData,nin:value},config.code,serviceKey,verificationCreatedAt);
           const pdfBytes=base64Bytes(eisPdfBase64);
           if(pdfBytes.length<1000||pdfBytes.length>14*1024*1024||
             pdfBytes[0]!==0x25||pdfBytes[1]!==0x50||pdfBytes[2]!==0x44||pdfBytes[3]!==0x46||pdfBytes[4]!==0x2d) {
@@ -1557,7 +1584,7 @@ Deno.serve(async(req:Request)=>{
         providerOriginalSnapshot.provider_original_pdf_base64=providerPdf.encoded;
         const originalStored=await saveResultFiles(user.id,requestId,providerOriginalSnapshot,token,serviceKey,config.kind);
         if(!originalStored.providerPdfPath) throw new Error("The provider original slip PDF could not be retained privately.");
-        resultData.pdf_base64=await generateEisTemplateNinSlipPdf(resultData,String(config.code),serviceKey);
+        resultData.pdf_base64=await generateEisTemplateNinSlipPdf(resultData,String(config.code),serviceKey,verificationCreatedAt);
         resultData.filename="EIS-NIN-"+String(config.code).toUpperCase()+"-Slip.pdf";
         resultData.slip_generated_by="EIS";
       }
