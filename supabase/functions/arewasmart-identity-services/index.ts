@@ -828,7 +828,7 @@ Deno.serve(async(req:Request)=>{
       if(!service||config?.kind!=="nin_slip"||!["S701","S702","S703"].includes(code)||providerRoute?.catalogId!==service.id) {
         return reply({success:false,error:"This completed request is not linked to a supported EIS NIN slip template."},409,origin);
       }
-      const savedData=await loadStoredResult(expectedDataPath,serviceKey);
+      let savedData=await loadStoredResult(expectedDataPath,serviceKey);
       if(!savedData||typeof savedData!=="object"||Array.isArray(savedData)) {
         return reply({success:false,error:"The saved verification result could not be read. The existing PDF has not been changed."},409,origin);
       }
@@ -858,7 +858,6 @@ Deno.serve(async(req:Request)=>{
         });
         if(!archiveAttached.ok) return reply({success:false,error:"The previous PDF was archived but its internal record could not be updated. Retry safely or contact EIS Support."},409,origin);
       }
-      let renderData:any=savedData;
       if(preservedProviderPath===expectedProviderPath) {
         try {
           const providerDates=await extractDatesFromStoredProviderPdf(expectedProviderPath,serviceKey);
@@ -869,7 +868,7 @@ Deno.serve(async(req:Request)=>{
             ...(providerDates.dateOfBirth&&!findNestedNinSlipDateValue(savedData,["birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob"])?{birthDate:providerDates.dateOfBirth}:{}),
             ...(providerDates.issueDate?{issueDate:providerDates.issueDate}:{})
           };
-          renderData={...savedData,identity_data:enrichedIdentity};
+          savedData={...savedData,identity_data:enrichedIdentity};
           console.info("EIS NIN stored provider PDF date extraction completed",{
             code,has_date_of_birth:Boolean(providerDates.dateOfBirth),has_issue_date:Boolean(providerDates.issueDate)
           });
@@ -881,7 +880,7 @@ Deno.serve(async(req:Request)=>{
       }
       let encodedPdf="";
       try {
-        encodedPdf=await generateEisTemplateNinSlipPdf(renderData,code,serviceKey);
+        encodedPdf=await generateEisTemplateNinSlipPdf(savedData,code,serviceKey);
       } catch(error) {
         console.error("EIS NIN slip template generation failed",{
           code,
