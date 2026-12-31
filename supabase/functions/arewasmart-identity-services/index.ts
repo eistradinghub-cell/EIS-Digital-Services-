@@ -1109,8 +1109,13 @@ Deno.serve(async(req:Request)=>{
       const createdAtRows=await readJson(createdAtLookup);
       verificationCreatedAt=String(Array.isArray(createdAtRows)?createdAtRows[0]?.created_at||"":"");
       if(!createdAtLookup.ok||!formatNinSlipVerificationDate(verificationCreatedAt)) {
-        await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"nin_slip_verification_date_unavailable"},serviceKey).catch(()=>null);
-        return reply({success:false,refunded:true,status:"failed",error:"EIS could not confirm the original verification date. Your wallet charge was reversed; please try again later."},503,origin);
+        try {
+          await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"nin_slip_verification_date_unavailable"},serviceKey);
+          return reply({success:false,refunded:true,status:"failed",error:"EIS could not confirm the original verification date. Your wallet charge was reversed; please try again later."},503,origin);
+        } catch {
+          await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
+          return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"EIS could not confirm the original verification date. Your request is held safely for reconciliation; do not submit it again."},202,origin);
+        }
       }
     }
     // For tracking-ID based asynchronous services, persist the customer's tracking ID
