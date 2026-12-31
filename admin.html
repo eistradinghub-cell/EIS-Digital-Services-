@@ -2441,7 +2441,7 @@ body.admin-page .global-admin-notice-item time {
      <div class="vt-two-col"><label>Left (%)<input id="vt-el-x" type="number" min="0" max="100" step=".1"></label><label>Top (%)<input id="vt-el-y" type="number" min="0" max="100" step=".1"></label><label>Width (%)<input id="vt-el-width" type="number" min="1" max="100" step=".1"></label><label>Height (%)<input id="vt-el-height" type="number" min="1" max="100" step=".1"></label></div>
      <label>Font size (template px)<input id="vt-el-fontSize" type="number" min="5" max="70" step="1"></label>
      <label id="vt-el-fontFamily-wrap">PDF font family<select id="vt-el-fontFamily"><option value="ocrb">OCR-B — reference-matched typeface</option><option value="helvetica">Helvetica — clean and modern</option><option value="times">Times — classic and formal</option><option value="courier">Courier — precise and monospaced</option></select></label>
-     <button type="button" id="vt-apply-font-all" class="admin-secondary-button" style="width:100%;margin:0 0 10px">Apply font to all text fields</button><p style="margin:-4px 0 10px;color:#687b77;font-size:11px;line-height:1.5">Font size is measured against the uploaded artwork (up to 70 px). The PDF renderer converts it to the same physical scale when generating the customer document.</p>
+     <button type="button" id="vt-apply-font-all" class="admin-secondary-button" style="width:100%;margin:0 0 10px">Apply font to all text fields</button><p style="margin:-4px 0 10px;color:#687b77;font-size:11px;line-height:1.5">Font size is measured against the uploaded artwork (up to 70 px). The PDF renderer converts it to the same physical scale when generating the customer document. OCR-B is a single-weight typeface; Bold uses a controlled heavier PDF rendering. The canvas preview is approximate, while the generated PDF uses the embedded font.</p>
      <label>Text colour<input id="vt-el-color" type="color"></label>
      <label>Alignment<select id="vt-el-align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
      <label class="vt-check"><input id="vt-el-bold" type="checkbox"> Bold text</label><label class="vt-check"><input id="vt-el-visible" type="checkbox"> Visible in PDF</label>
@@ -2464,7 +2464,7 @@ body.admin-page .global-admin-notice-item time {
 <script type="module" src="js/features/admin/nin-slip-template-library.js?v=3"></script>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=86"></script>
+<script type="module" src="js/admin.js?v=87"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
