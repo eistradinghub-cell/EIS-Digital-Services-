@@ -10,7 +10,7 @@ import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } f
 import { jsPDF } from "npm:jspdf@2.5.2";
 import { OCR_B_TTF_BASE64 } from "./ocr-b-font.ts";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipGender, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -283,8 +283,8 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     surname:get(["surname","last_name","lastName","family_name"]),
     firstName:get(["firstname","first_name","firstName","given_name","givenName"]),
     middleName:get(["middlename","middle_name","middleName"]),
-    gender:get(["gender","sex"]),
-    sex:get(["sex","gender"]),
+    gender:formatNinSlipGender(get(["gender","sex"])),
+    sex:formatNinSlipGender(get(["sex","gender"])),
     address:get(["residential_address","residentialAddress","address"]),
     trackingId:get(["tracking_id","trackingId","reference","transaction_ref","transaction_reference"]),
     dateOfBirth:formatNinSlipDate(findNestedNinSlipDateValue(roots,["birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth","date_of_birth_value","dob_value","birth_date_value"])),
