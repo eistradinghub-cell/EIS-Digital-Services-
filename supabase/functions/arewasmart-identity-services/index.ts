@@ -9,7 +9,7 @@ import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, fitImageContain, findNestedNinSlipValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, fitImageContain, findNestedNinSlipValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, resolveNinSlipTemplateDateValue } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -391,7 +391,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       doc.text(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,pw-1),lineHeightFactor:1.15});
       continue;
     }
-    const value=layout.sourceField?getPath(layout.sourceField):values[fieldName];
+    const value=(layout.sourceField?getPath(layout.sourceField):"")||resolveNinSlipTemplateDateValue(fieldName,values)||values[fieldName];
     if(!value) continue;
     const maxWidth=pw;
     const legacyFontUnits=Number(profile.version)<2;
