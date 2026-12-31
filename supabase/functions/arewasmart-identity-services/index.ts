@@ -260,8 +260,13 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     trackingId:get(["tracking_id","trackingId","reference","transaction_ref","transaction_reference"]),
     dateOfBirth:get(["birthdate","birthDate","date_of_birth","dateOfBirth","dob"]),
     issueDate:get(["issue_date","issueDate","date_of_issue","dateOfIssue"]),
+    phoneNumber:get(["telephoneno","phone_number","phoneNumber","phone"]),
+    stateOfOrigin:get(["state_of_origin","stateOfOrigin","state"]),
+    lgaOfOrigin:get(["lga_of_origin","lgaOfOrigin"]),
+    nationality:get(["nationality"]),
     photo:get(["photo","photograph","image","picture","passport_photo","passportPhoto"])
   };
+  values.fullName=[values.surname,values.firstName,values.middleName].filter(Boolean).join(" ").toUpperCase();
   if(!/^\d{11}$/.test(values.nin)) throw new Error("The verified NIN is missing or invalid; EIS will not generate a slip with incomplete identity data.");
   if(!values.surname&&!values.firstName) throw new Error("The verified name is missing; EIS will not generate a slip with incomplete identity data.");
   for(const [fieldName,layout] of Object.entries(profile.fields as Record<string,any>)){
@@ -290,8 +295,8 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     }
     if(kind==="qr"){
       let content=String(layout.qrContent||"{reference}").trim();
-      const tokens:Record<string,string>={nin:values.nin,reference:String(data.reference||data.transaction_ref||values.trackingId||""),trackingId:values.trackingId,dateOfBirth:values.dateOfBirth};
-      content=content.split("{nin}").join(tokens.nin).split("{reference}").join(tokens.reference).split("{trackingId}").join(tokens.trackingId).split("{dateOfBirth}").join(tokens.dateOfBirth);
+      const tokens:Record<string,string>={nin:values.nin,fullName:values.fullName,reference:String(data.reference||data.transaction_ref||values.trackingId||""),trackingId:values.trackingId,dateOfBirth:values.dateOfBirth};
+      content=content.split("{nin}").join(tokens.nin).split("{fullName}").join(tokens.fullName).split("{reference}").join(tokens.reference).split("{trackingId}").join(tokens.trackingId).split("{dateOfBirth}").join(tokens.dateOfBirth);
       if(!content) throw new Error("The EIS QR code content is empty.");
       const qrData=await QRCode.toDataURL(content,{errorCorrectionLevel:"M",margin:0,width:512,type:"image/png"});
       doc.addImage(qrData,"PNG",px,py,Math.min(pw,ph),Math.min(pw,ph),undefined,"FAST");
