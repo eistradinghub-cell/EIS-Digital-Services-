@@ -635,19 +635,22 @@ Deno.serve(async(req:Request)=>{
       const requestLookup=await rest(
         "wallet_verification_requests?id=eq."+encodeURIComponent(requestId)+
         "&user_id=eq."+encodeURIComponent(String(user.id))+
-        "&select=id,user_id,service_id,service_type,status,result_data_path,result_storage_path,provider_pdf_storage_path,result_filename",
+        "&select=id,user_id,service_id,service_type,status,last_provider_status,result_data_path,result_storage_path,provider_pdf_storage_path,result_filename",
         serviceKey
       );
       const requestRows=await readJson(requestLookup);
       const row=Array.isArray(requestRows)?requestRows[0]:null;
       if(!requestLookup.ok||!row) return reply({success:false,error:"Completed verification request not found."},404,origin);
-      if(row.status!=="succeeded"||row.service_type!=="nin_slip"||!row.result_data_path) {
-        return reply({success:false,error:"This request does not have a saved completed NIN slip result that can be regenerated."},409,origin);
-      }
       const root=String(user.id)+"/"+String(row.id);
       const expectedDataPath=root+"/result.json";
       const expectedPdfPath=root+"/result.pdf";
       const expectedProviderPath=root+"/provider-original.pdf";
+      const recoveryAllowed=row.status==="unknown"&&
+        row.last_provider_status==="identity_verified_result_saved_waiting_for_slip"&&
+        row.provider_pdf_storage_path===expectedProviderPath;
+      if((row.status!=="succeeded"&&!recoveryAllowed)||row.service_type!=="nin_slip"||!row.result_data_path) {
+        return reply({success:false,error:"This request does not have a saved completed NIN slip result that can be regenerated."},409,origin);
+      }
       if(row.result_data_path!==expectedDataPath ||
         (row.result_storage_path&&row.result_storage_path!==expectedPdfPath) ||
         (row.provider_pdf_storage_path&&row.provider_pdf_storage_path!==expectedProviderPath)) {
@@ -715,7 +718,9 @@ Deno.serve(async(req:Request)=>{
         result_filename:filename,
         result_mime_type:"application/pdf",
         provider_pdf_storage_path:preservedProviderPath||null,
-        progress_message:"Your completed NIN verification is ready. Your latest EIS PDF has been prepared.",
+        progress_message:recoveryAllowed
+          ?"Your EIS NIN PDF is ready. EIS is still reconciling the final wallet status; do not submit again."
+          :"Your completed NIN verification is ready. Your latest EIS PDF has been prepared.",
         updated_at:new Date().toISOString()
       });
       if(!attached.ok) return reply({success:false,error:"The latest EIS PDF was generated but its request record could not be updated. Please retry the download."},500,origin);
@@ -724,6 +729,7 @@ Deno.serve(async(req:Request)=>{
         result_storage_path:expectedPdfPath,result_filename:filename,
         result_mime_type:"application/pdf",slip_generated_by:"EIS",
         provider_original_preserved:Boolean(preservedProviderPath),
+        reconciliation_pending:recoveryAllowed,
         wallet_debit:false,provider_submission:false
       },200,origin);
     }
