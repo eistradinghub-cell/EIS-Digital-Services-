@@ -95,7 +95,7 @@ function bytesToBase64(bytes:Uint8Array):string {
 
 
 function generateEisNinSlipPdf(data:any):string {
-  const raw=data?.identity_data&&typeof data.identity_data==="object"?data.identity_data:{};
+  const raw=data?.identity_data&&typeof data.identity_data==="object"?data.identity_data:data?.verification_data&&typeof data.verification_data==="object"?data.verification_data:data&&typeof data==="object"?data:{};
   const pick=(...keys:string[])=>{
     for(const key of keys){const value=raw[key];if(value!==undefined&&value!==null&&String(value).trim())return String(value).trim();}
     return "";
@@ -1274,6 +1274,12 @@ Deno.serve(async(req:Request)=>{
             : {}),
           ...d,
           ...p,
+          // Keep the verified identity snapshot under the exact field consumed
+          // by both EIS NIN PDF renderers. The slip response may contain only
+          // document metadata, so never rely on its data object for identity fields.
+          identity_data:verificationPayload?.data&&typeof verificationPayload.data==="object"
+            ? verificationPayload.data
+            : {},
           verification_data:verificationPayload?.data&&typeof verificationPayload.data==="object"
             ? verificationPayload.data
             : null,
@@ -1315,7 +1321,14 @@ Deno.serve(async(req:Request)=>{
       for(const key of Object.keys(resultData)) delete resultData[key];
       Object.assign(resultData,safeResult);
     }
-    catch {
+    catch(error) {
+      console.error("EIS verification PDF generation or secure-save failed",{
+        request_id:requestId,
+        service_type:config.kind,
+        service_code:config.code||null,
+        error_name:error instanceof Error?error.name:"unexpected_error",
+        error_message:error instanceof Error?error.message.slice(0,180):"unknown_error"
+      });
       await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
         provider_reference:ref||reference||null,
         provider_name:"Arewa Smart",
