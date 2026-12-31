@@ -2356,7 +2356,7 @@ body.admin-page .global-admin-notice-item time {
  <button type="button" class="admin-section-back customer-category-back" data-admin-back><span>←</span><span>Back</span></button>
  <div class="admin-page-heading"><div><h1>NIN Slip Template Library</h1><p>Securely upload and manage the reference template for each NIN slip. Only the Super Admin can view or change these files.</p></div></div>
  <div class="admin-panel" style="padding:18px;margin:0 0 18px">
-  <div class="ntl-intro"><div><h3>Four NIN slip templates</h3><p>Upload the original PDF or a clean background image for each service. Files are kept in a private Supabase Storage bucket and are not exposed through public file links. Replacing one template does not affect the other three.</p></div><button type="button" class="admin-secondary-button" id="nin-template-refresh">Refresh</button></div>
+  <div class="ntl-intro"><div><h3>Four NIN slip templates</h3><p>Upload JPG or PNG artwork for S701–S703 so the active PDF renderer can use it. Other reference formats may be stored for services that support them. Files remain in private storage; replacing artwork requires layout review before PDFs are re-enabled.</p></div><button type="button" class="admin-secondary-button" id="nin-template-refresh">Refresh</button></div>
   <div id="nin-template-library-root" class="ntl-grid" aria-live="polite"><p>Loading secure template library…</p></div>
   <p id="nin-template-library-status" role="status" aria-live="polite">Preparing template library…</p>
  </div>
@@ -2407,7 +2407,7 @@ body.admin-page .global-admin-notice-item time {
 
 </div>
 
-<script type="module" src="js/features/admin/nin-slip-template-library.js?v=1"></script>
+<script type="module" src="js/features/admin/nin-slip-template-library.js?v=2"></script>
 
 <!-- Main administration functionality -->
 <script type="module" src="js/admin.js?v=82"></script>
