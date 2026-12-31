@@ -15,7 +15,8 @@ assert.match(action, /row\.status!=="succeeded"/, "only completed requests may b
 assert.match(action, /row\.service_type!=="nin_slip"/, "only NIN slip requests may be regenerated");
 assert.match(action, /expectedDataPath=root\+"\/result\.json"/, "only the request's saved result JSON may be used");
 assert.match(action, /\["S701","S702","S703"\]\.includes\(code\)/, "only S701-S703 templates may be regenerated");
-assert.match(action, /encodedPdf=await generateEisTemplateNinSlipPdf\(savedData,code,serviceKey\)/, "S701-S703 regeneration must use the admin-managed EIS template renderer");
+assert.match(action, /encodedPdf=await generateEisTemplateNinSlipPdf\(savedData,code,serviceKey,String\(row\.created_at\|\|""\)\)/, "S701-S703 regeneration must use the admin-managed EIS template renderer and the original verification timestamp");
+assert.match(action, /created_at/, "historical regeneration must load the original verification request timestamp");
 assert.doesNotMatch(action, /generateEisNinSlipPdf\(/, "historical slip regeneration must not bypass the admin-managed template renderer");
 assert.match(action, /provider-original\.pdf/, "legacy PDF must be preserved separately before replacement");
 assert.match(action, /wallet_debit:false,provider_submission:false/, "response must explicitly confirm no wallet debit or provider submission");
@@ -32,6 +33,12 @@ const creationStart = edge.indexOf('resultData.pdf_base64=await generateEisTempl
 const creationEnd = edge.indexOf('resultData.slip_generated_by="EIS";', creationStart);
 assert.ok(creationStart >= 0 && creationEnd > creationStart, "new NIN slip PDF generation path must exist");
 const creation = edge.slice(creationStart, creationEnd);
-assert.match(creation, /generateEisTemplateNinSlipPdf\(resultData,String\(config\.code\),serviceKey\)/, "new S701-S703 requests must use the active admin-managed template renderer");
+assert.match(creation, /generateEisTemplateNinSlipPdf\(resultData,String\(config\.code\),serviceKey,verificationCreatedAt\)/, "new S701-S703 requests must use the active admin-managed template renderer and original verification timestamp");
+assert.match(edge, /issueDate:formatNinSlipVerificationDate\(verificationCreatedAt\)/, "the existing PDF date field must use the verification request timestamp, not provider issue-date data");
+assert.ok(edge.includes('timeZone:"Africa/Lagos"'), "verification dates must be rendered in the Nigeria timezone");
+assert.ok(edge.includes('return day&&month&&year?day+"-"+month+"-"+year:"";'), "the date must use DD-MM-YYYY formatting");
+const dateParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "2-digit", month: "2-digit", year: "numeric" }).formatToParts(new Date("2026-06-24T11:00:00Z"));
+const formattedDate = ["day", "month", "year"].map((part) => dateParts.find((item) => item.type === part)?.value).join("-");
+assert.equal(formattedDate, "24-06-2026", "verification date formatting example must remain DD-MM-YYYY");
 assert.doesNotMatch(creation, /generateEisNinSlipPdf\(/, "new NIN slips must not bypass the admin-managed template renderer");
 console.log("Historical S701-S703 PDF regeneration safety contract passed.");
