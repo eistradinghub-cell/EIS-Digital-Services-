@@ -391,7 +391,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const minLines=Math.max(1,Math.min(5,Number(layout.maxLines)||1));
       let lines:string[]=[];
       do{
-        doc.setFont(renderFontFamily,renderFontStyle);doc.setFontSize(size);
+        doc.setFont("helvetica",fontStyle);doc.setFontSize(size);
         lines=doc.splitTextToSize(text,Math.max(1,pw-1)).map((line:string)=>String(line));
         if((lines.length<=minLines&&lines.length*size*.352778*1.15<=ph)||size<=4)break;
         size=Math.max(4,size-.5);
