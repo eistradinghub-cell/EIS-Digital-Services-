@@ -271,7 +271,10 @@ export function formatNinSlipGender(value: unknown): string {
 }
 
 export function formatNinSlipDate(value: unknown): string {
-  return normalizeNinSlipApiDate(value);
+  const text = String(value ?? "").trim();
+  if (!text) return "";
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(text);
+  return iso ? iso[3] + "/" + iso[2] + "/" + iso[1] : text;
 }
 
 /** Normalize a DOB returned by the identity API; reject impossible dates. */
