@@ -280,6 +280,18 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     status:get(["verification_status","status"]),
     photo:photoCandidates[0]||findNestedNinSlipPhoto(roots)
   };
+  // Admin template field IDs can be saved in snake_case, camelCase, or as labels.
+  // Resolve DOB/Issue Date by normalized field name so a valid provider value
+  // is not dropped merely because the editor's key differs from this renderer's key.
+  const getTemplateValue=(fieldName:string):string=>{
+    const key=String(fieldName||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+    const aliases:Record<string,string>={
+      dateofbirth:"dateOfBirth",dob:"dateOfBirth",birthdate:"dateOfBirth",
+      issuedate:"issueDate",dateofissue:"issueDate",dateissued:"issueDate",issueddate:"issueDate"
+    };
+    const mapped=aliases[key];
+    return mapped?String(values[mapped]||""):"";
+  };
   values.fullName=[values.surname,values.firstName,values.middleName].filter(Boolean).join(" ").toUpperCase();
   if(!/^\d{11}$/.test(values.nin)) throw new Error("The verified NIN is missing or invalid; EIS will not generate a slip with incomplete identity data.");
   if(!values.surname&&!values.firstName) throw new Error("The verified name is missing; EIS will not generate a slip with incomplete identity data.");
@@ -391,7 +403,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       doc.text(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,pw-1),lineHeightFactor:1.15});
       continue;
     }
-    const value=layout.sourceField?getPath(layout.sourceField):values[fieldName];
+    const value=(layout.sourceField?getPath(layout.sourceField):"")||getTemplateValue(fieldName)||values[fieldName];
     if(!value) continue;
     const maxWidth=pw;
     const legacyFontUnits=Number(profile.version)<2;
