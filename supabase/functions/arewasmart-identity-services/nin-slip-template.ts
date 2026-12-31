@@ -256,7 +256,7 @@ export function findNestedNinSlipPhoto(source: unknown): string {
 /** Build the QR display name in given-name-first order, followed by middle and family names. */
 export function formatNinSlipQrFullName(firstName: unknown, middleName: unknown, lastName: unknown): string {
   return [firstName, middleName, lastName]
-    .map(value => String(value ?? "").replace(/[\\r\\n\\t\\u0000-\\u001f\\u007f]+/g, " ").replace(/\\s+/g, " ").trim())
+    .map(value => String(value ?? "").replace(/[\r\n\t\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim())
     .filter(Boolean)
     .join(" ")
     .toUpperCase();
