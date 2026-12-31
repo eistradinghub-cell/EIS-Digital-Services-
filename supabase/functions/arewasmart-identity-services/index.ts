@@ -1025,10 +1025,9 @@ Deno.serve(async(req:Request)=>{
     providerPdf=extractProviderPdf(p);
     const resultData=config.kind==="nin_retrieval"
         ? {
-          // NIN Retrieval must deliver the original Arewa Smart PDF, not an
-          // EIS-rendered information sheet. Merge the full provider envelope
-          // with its identity payload so extractProviderPdf can find either
-          // an inline PDF or an approved provider download URL.
+          // NIN Retrieval is fulfilled with an EIS-generated information PDF
+          // built from the verified identity response. Preserve the provider
+          // envelope and verified identity fields for audit and reconciliation.
           ...p,
           ...d,
           identity_data:d,
@@ -1078,7 +1077,7 @@ Deno.serve(async(req:Request)=>{
       await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{
         provider_reference:ref||reference||null,
         provider_name:"Arewa Smart",
-        progress_message:"Arewa Smart completed the request. EIS is saving the original PDF securely before releasing it."
+        progress_message:"The identity result is confirmed. EIS is preparing and securely saving your EIS-generated PDF."
       }).catch(()=>null);
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
       return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:Number(reservation.charged_amount),message:"Your provider result is ready. EIS is saving it securely; do not submit again."},202,origin);
@@ -1100,7 +1099,7 @@ Deno.serve(async(req:Request)=>{
         provider:"Arewa Smart",service_name:service.name,service_type:config.kind,
         verification_confirmed:config.kind==="nin_retrieval" ? true : Boolean(verificationPayload),
          result_saved:true,
-        slip_generated_by:"provider",
+        slip_generated_by:config.kind==="nin_retrieval"?"EIS":"provider",
         result_data_path:stored.dataPath,
         has_pdf:Boolean(stored.pdfPath)
       }
