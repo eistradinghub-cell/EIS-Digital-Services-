@@ -395,7 +395,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     if(!value) continue;
     const maxWidth=pw;
     const legacyFontUnits=Number(profile.version)<2;
-    const configuredSize=editorPixelsToPdfPoints(layout.fontSize,legacyFontUnits);
+    const configuredSize=editorPixelsToPdfPoints(layout.fontSize,imageWidth,pageWidth,legacyFontUnits);
     const minimumSize=Math.max(4,Math.min(configuredSize,editorPixelsToPdfPoints(layout.minFontSize||layout.fontSize,imageWidth,pageWidth,legacyFontUnits)));
     const maxLines=Math.max(1,Math.min(5,Number(layout.maxLines)||1));
     let fontSize=configuredSize;
