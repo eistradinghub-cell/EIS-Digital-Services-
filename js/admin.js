@@ -1281,6 +1281,94 @@ async function toggleServiceAvailability(button) {
   }
 }
 
+
+const ADMIN_FONT_DEFAULTS = { bodyFont: "Inter", headingFont: "Manrope" };
+const ADMIN_FONT_FAMILIES = new Set(["Inter", "Manrope", "DM Sans", "Plus Jakarta Sans", "Nunito Sans", "Roboto", "system"]);
+
+function applyAdminFontSettings(settings = ADMIN_FONT_DEFAULTS) {
+    const bodyFont = ADMIN_FONT_FAMILIES.has(settings.bodyFont) ? settings.bodyFont : ADMIN_FONT_DEFAULTS.bodyFont;
+    const headingFont = ADMIN_FONT_FAMILIES.has(settings.headingFont) ? settings.headingFont : ADMIN_FONT_DEFAULTS.headingFont;
+    const fontStack = value => value === "system"
+        ? 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+        : '"' + value + '", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    document.body.style.setProperty("--eis-admin-body-font", fontStack(bodyFont));
+    document.body.style.setProperty("--eis-admin-heading-font", fontStack(headingFont));
+    const bodySelect = $("admin-font-body"), headingSelect = $("admin-font-heading");
+    if (bodySelect) bodySelect.value = bodyFont;
+    if (headingSelect) headingSelect.value = headingFont;
+    const preview = $("admin-font-preview");
+    if (preview) {
+        preview.style.setProperty("--preview-body-font", fontStack(bodyFont));
+        preview.style.setProperty("--preview-heading-font", fontStack(headingFont));
+    }
+    return { bodyFont, headingFont };
+}
+
+function setupAdminFontSettings() {
+    const form = $("admin-font-settings-form");
+    if (!form || form.dataset.ready === "true") return;
+    form.dataset.ready = "true";
+    const updatePreview = () => applyAdminFontSettings({
+        bodyFont: $("admin-font-body")?.value || ADMIN_FONT_DEFAULTS.bodyFont,
+        headingFont: $("admin-font-heading")?.value || ADMIN_FONT_DEFAULTS.headingFont
+    });
+    $("admin-font-body")?.addEventListener("change", updatePreview);
+    $("admin-font-heading")?.addEventListener("change", updatePreview);
+    $("admin-font-reset")?.addEventListener("click", () => {
+        applyAdminFontSettings(ADMIN_FONT_DEFAULTS);
+        form.requestSubmit();
+    });
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const button = $("admin-font-save"), feedback = $("admin-font-feedback");
+        const settings = {
+            bodyFont: $("admin-font-body")?.value || ADMIN_FONT_DEFAULTS.bodyFont,
+            headingFont: $("admin-font-heading")?.value || ADMIN_FONT_DEFAULTS.headingFont
+        };
+        if (!ADMIN_FONT_FAMILIES.has(settings.bodyFont) || !ADMIN_FONT_FAMILIES.has(settings.headingFont)) {
+            if (feedback) feedback.textContent = "Please choose a font from the available list.";
+            return;
+        }
+        button.disabled = true;
+        if (feedback) { feedback.dataset.state = "loading"; feedback.textContent = "Saving font preferences…"; }
+        try {
+            const { error } = await supabase.from("site_settings").upsert({
+                setting_key: "admin_font_preferences",
+                setting_value: settings,
+                updated_at: new Date().toISOString(),
+                updated_by: currentUser.id
+            }, { onConflict: "setting_key" });
+            if (error) throw error;
+            applyAdminFontSettings(settings);
+            if (feedback) { feedback.dataset.state = "success"; feedback.textContent = "Font preferences saved. They will remain active when you return to Admin."; }
+            showNotice("Admin font settings saved successfully.");
+        } catch (error) {
+            console.error("Admin font settings save failed:", error);
+            if (feedback) { feedback.dataset.state = "error"; feedback.textContent = "Could not save font settings: " + (error?.message || "Please try again."); }
+            showNotice("Could not save Admin font settings.", "error");
+        } finally {
+            button.disabled = false;
+        }
+    });
+}
+
+async function loadAdminFontSettings() {
+    const feedback = $("admin-font-feedback");
+    applyAdminFontSettings(ADMIN_FONT_DEFAULTS);
+    try {
+        const { data, error } = await supabase.from("site_settings")
+            .select("setting_value").eq("setting_key", "admin_font_preferences").maybeSingle();
+        if (error) throw error;
+        const saved = data?.setting_value && typeof data.setting_value === "object" ? data.setting_value : ADMIN_FONT_DEFAULTS;
+        applyAdminFontSettings(saved);
+        if (feedback) { feedback.dataset.state = "success"; feedback.textContent = data ? "Your saved font preferences are active." : "Default fonts are active. Choose your preferred fonts and save."; }
+    } catch (error) {
+        console.warn("Could not load Admin font preferences:", error);
+        if (feedback) { feedback.dataset.state = "error"; feedback.textContent = "Saved font preferences could not be loaded. The default fonts are being used."; }
+    }
+}
+
+
 async function initializeAdmin() {
 try {
 const {
@@ -1372,7 +1460,9 @@ setupSidebar();
 setupEventListeners();
 setupGoogleFormSettings();
 setupMaintenanceMode();
+setupAdminFontSettings();
 setupArewaSmartPanel();
+await loadAdminFontSettings();
 await loadAllDashboardData();
 
 // Restore the exact Admin workspace (section and nested view) after refresh.
