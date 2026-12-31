@@ -163,6 +163,36 @@ async function generateOfficialNinSlipPdf(data:any,key:string):Promise<string> {
   if(!values.surname&&!values.firstName) throw new Error("Verified name is missing from the provider result.");
 
   const template=await loadOfficialNinSlipTemplate(code,key);
+  const renderProfileResponse=await rest("site_settings?setting_key=eq.nin_slip_render_profiles&select=setting_value",key);
+  if(!renderProfileResponse.ok) throw new Error("The approved NIN slip layout settings could not be read.");
+  const renderProfileRows=await readJson(renderProfileResponse);
+  let renderProfiles=Array.isArray(renderProfileRows)?renderProfileRows[0]?.setting_value:null;
+  if(typeof renderProfiles==="string") {
+    try { renderProfiles=JSON.parse(renderProfiles); }
+    catch { throw new Error("The approved NIN slip layout settings are invalid."); }
+  }
+  const renderProfile=renderProfiles&&typeof renderProfiles==="object"?renderProfiles[code]:null;
+  if(!renderProfile||renderProfile.version!==1||!renderProfile.fields||typeof renderProfile.fields!=="object") {
+    throw new Error("The approved "+code+" layout has not been configured in the secure template library.");
+  }
+  const configuredFields=layout.fields.map(field=>{
+    const saved=renderProfile.fields[field.key];
+    if(!saved||typeof saved!=="object") throw new Error("The "+code+" layout is missing the "+field.key+" field.");
+    const x=Number(saved.x), y=Number(saved.y), width=Number(saved.width);
+    const fontSize=Number(saved.fontSize), minFontSize=Number(saved.minFontSize);
+    const maxLines=Number(saved.maxLines??field.maxLines??1);
+    if(![x,y,width,fontSize,minFontSize,maxLines].every(Number.isFinite)||
+      x<0||x>100||y<=0||y>100||width<=0||width>100||fontSize<3||fontSize>24||
+      minFontSize<3||minFontSize>fontSize||maxLines<1||maxLines>4) {
+      throw new Error("The "+code+" layout contains invalid dimensions for "+field.key+".");
+    }
+    const color=Array.isArray(saved.color)&&saved.color.length===3&&saved.color.every((v:number)=>Number.isInteger(v)&&v>=0&&v<=255)
+      ? saved.color as [number,number,number] : [20,20,20] as [number,number,number];
+    const fontFamily=["helvetica","times","courier"].includes(saved.fontFamily)?saved.fontFamily:"helvetica";
+    const fontStyle=["normal","bold","italic","bolditalic"].includes(saved.fontStyle)?saved.fontStyle:"normal";
+    const align=["left","center","right"].includes(saved.align)?saved.align:"left";
+    return {...field,x,y,width,fontSize,minFontSize,maxLines,color,fontFamily,fontStyle,align};
+  });
   const landscape=template.width>=template.height;
   const pageWidth=landscape?210:148;
   const pageHeight=pageWidth*template.height/template.width;
@@ -173,17 +203,31 @@ async function generateOfficialNinSlipPdf(data:any,key:string):Promise<string> {
     compress:true
   });
   doc.addImage(template.dataUrl,template.format,0,0,pageWidth,pageHeight,undefined,"FAST");
-  doc.setFont("helvetica","normal");
-  doc.setTextColor(20,20,20);
   doc.setLineHeightFactor(1);
-  for(const field of layout.fields) {
+  for(const field of configuredFields) {
     const value=values[field.key]||"";
     if(!value) continue;
-    doc.setFontSize(field.fontSize);
     const maxWidth=pageWidth*field.width/100;
-    const lines=doc.splitTextToSize(value,maxWidth).slice(0,field.maxLines||1);
-    if(!lines.length) continue;
-    doc.text(lines,pageWidth*field.x/100,pageHeight*field.y/100);
+    const maxLines=field.maxLines||1;
+    let fittedLines:string[]=[];
+    let fittedSize=field.fontSize;
+    for(let size=field.fontSize;size>=field.minFontSize;size-=0.25) {
+      doc.setFont(field.fontFamily,field.fontStyle);
+      doc.setFontSize(size);
+      const candidate=doc.splitTextToSize(value,maxWidth) as string[];
+      if(candidate.length<=maxLines) {
+        fittedLines=candidate;
+        fittedSize=size;
+        break;
+      }
+    }
+    if(!fittedLines.length) throw new Error("Verified "+field.key+" does not fit the approved "+code+" slip layout.");
+    doc.setFont(field.fontFamily,field.fontStyle);
+    doc.setFontSize(fittedSize);
+    doc.setTextColor(...field.color);
+    const x=pageWidth*field.x/100;
+    const y=pageHeight*field.y/100;
+    doc.text(fittedLines,x,y,{align:field.align});
   }
   doc.setProperties({
     title:"EIS "+code+" NIN Slip",

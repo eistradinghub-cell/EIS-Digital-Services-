@@ -8,7 +8,12 @@ export interface NinSlipFieldLayout {
   y: number;
   width: number;
   fontSize: number;
+  minFontSize?: number;
   maxLines?: number;
+  fontFamily?: "helvetica" | "times" | "courier";
+  fontStyle?: "normal" | "bold" | "italic" | "bolditalic";
+  color?: [number, number, number];
+  align?: "left" | "center" | "right";
 }
 
 export interface NinSlipLayout {
