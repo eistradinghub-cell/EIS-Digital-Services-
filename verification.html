@@ -1262,9 +1262,10 @@ function selectService(service) {
   const config = serviceCatalog.find(item => item.catalogId === service.id);
   $("identity-label").textContent = config?.label || (identityLabel + " number");
   $("identity-number").inputMode = config?.mode || "numeric";
-  $("identity-number").maxLength = config?.maxLength || 11;
-  $("identity-number").pattern = config?.pattern || "^\\d{11}$";
-  $("identity-number").placeholder = config?.label || ("Enter 11-digit " + identityLabel);
+  const isStandardNinNumber = type === "nin" && config?.inputField === "nin" && config?.mode === "numeric" && config?.maxLength === 11;
+  $("identity-number").maxLength = isStandardNinNumber ? 13 : (config?.maxLength || 11);
+  $("identity-number").pattern = isStandardNinNumber ? "^\\d{4} \\d{3} \\d{4}$" : (config?.pattern || "^\\d{11}$");
+  $("identity-number").placeholder = isStandardNinNumber ? "0000 000 0000" : (config?.label || ("Enter 11-digit " + identityLabel));
   $("selected-service-copy").textContent = "Fee: " + currency(service.price) + ". " + (config?.description || "Enter the requested details.") + " Confirm your authorisation to continue.";
   $("verify-button").textContent = "Continue and pay " + currency(service.price);
   $("identity-number").value = "";
@@ -1407,9 +1408,28 @@ async function checkStatus(automatic = false) {
 $("check-status-button").addEventListener("click", checkStatus);
 $("identity-number").addEventListener("input", event => {
   const config = selectedService && serviceCatalog.find(item => item.catalogId === selectedService.id);
-  event.target.value = config?.mode === "text"
-    ? event.target.value.replace(/[^a-z0-9]/gi, "").slice(0, config?.maxLength || 40)
-    : event.target.value.replace(/\D/g, "").slice(0, config?.maxLength || 11);
+  const isStandardNinNumber = type === "nin" && config?.inputField === "nin" && config?.mode === "numeric" && config?.maxLength === 11;
+  if (isStandardNinNumber) {
+    const input = event.target;
+    const digitsBeforeCaret = input.value.slice(0, input.selectionStart ?? input.value.length).replace(/\D/g, "").length;
+    const digits = input.value.replace(/\D/g, "").slice(0, 11);
+    const formatted = digits.length > 7
+      ? digits.slice(0, 4) + " " + digits.slice(4, 7) + " " + digits.slice(7)
+      : digits.length > 4
+        ? digits.slice(0, 4) + " " + digits.slice(4)
+        : digits;
+    input.value = formatted;
+    const caret = digitsBeforeCaret <= 4
+      ? digitsBeforeCaret
+      : digitsBeforeCaret <= 7
+        ? digitsBeforeCaret + 1
+        : digitsBeforeCaret + 2;
+    input.setSelectionRange(Math.min(caret, formatted.length), Math.min(caret, formatted.length));
+  } else {
+    event.target.value = config?.mode === "text"
+      ? event.target.value.replace(/[^a-z0-9]/gi, "").slice(0, config?.maxLength || 40)
+      : event.target.value.replace(/\D/g, "").slice(0, config?.maxLength || 11);
+  }
   stopVerificationStatusPolling();
   activeIdempotencyKey = null;
   activeFingerprint = null;
@@ -1423,8 +1443,11 @@ $("identity-number").addEventListener("input", event => {
 $("verification-form").addEventListener("submit", async event => {
   event.preventDefault();
   if (busy || !selectedService || !currentUser) return;
-  const identityNumber = $("identity-number").value.trim();
   const config = serviceCatalog.find(item => item.catalogId === selectedService.id);
+  const rawIdentityNumber = $("identity-number").value.trim();
+  const isStandardNinNumber = type === "nin" && config?.inputField === "nin" && config?.mode === "numeric" && config?.maxLength === 11;
+  // The customer sees grouped digits; validation, idempotency and provider payloads use digits only.
+  const identityNumber = isStandardNinNumber ? rawIdentityNumber.replace(/\s+/g, "") : rawIdentityNumber;
   const inputPattern = new RegExp(config?.pattern || "^\\d{11}$");
   if (!inputPattern.test(identityNumber)) {
     message("Please enter a valid " + (config?.label || identityLabel + " number") + ".", "error");
