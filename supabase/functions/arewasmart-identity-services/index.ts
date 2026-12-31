@@ -347,11 +347,13 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     doc.setFontSize(fontSize);
     doc.text(lines,px,py,{align:["left","center","right"].includes(String(layout.align))?layout.align:"left",maxWidth});
   }
-  // Clearly distinguish the EIS-produced document from a document issued by NIMC.
-  doc.setTextColor(135,45,40);
+  // A visible EIS-only footer prevents the uploaded background from being mistaken for an official NIMC-issued slip.
+  doc.setFillColor(255,255,255);
+  doc.rect(0,pageHeight-10,pageWidth,10,"F");
+  doc.setTextColor(135,35,35);
   doc.setFont("helvetica","bold");
-  doc.setFontSize(5);
-  doc.text("EIS-GENERATED COPY — NOT ISSUED BY NIMC",pageWidth/2,pageHeight-1.8,{align:"center"});
+  doc.setFontSize(8);
+  doc.text("EIS INFORMATION COPY — NOT AN OFFICIAL NIMC DOCUMENT",pageWidth/2,pageHeight-3.6,{align:"center"});
   doc.setProperties({title:"EIS NIN "+code+" Slip",author:"EIS Digital Services",subject:"EIS-generated NIN information slip using the administrator-approved template"});
   return bytesToBase64(new Uint8Array(doc.output("arraybuffer") as ArrayBuffer));
 }
@@ -758,9 +760,7 @@ Deno.serve(async(req:Request)=>{
       }
       let encodedPdf="";
       try {
-        encodedPdf=code==="S703"
-          ?generateEisNinSlipPdf({...savedData,slip_code:code})
-          :await generateEisTemplateNinSlipPdf(savedData,code,serviceKey);
+        encodedPdf=await generateEisTemplateNinSlipPdf(savedData,code,serviceKey);
       } catch {
         return reply({success:false,error:"The latest EIS NIN slip could not be generated from the saved verification result. The previous PDF has not been replaced."},422,origin);
       }
@@ -1176,9 +1176,7 @@ Deno.serve(async(req:Request)=>{
         // Arewa Smart is charged only for the V606 identity lookup above.
         // Never call /slips/download or request a paid provider PDF.
         try {
-          const eisPdfBase64=config.code==="S703"
-            ? generateEisNinSlipPdf({...verificationPayload,identity_data:vd,slip_code:config.code,nin:value})
-            : await generateEisTemplateNinSlipPdf({...verificationPayload,identity_data:vd,nin:value},config.code,serviceKey);
+          const eisPdfBase64=await generateEisTemplateNinSlipPdf({...verificationPayload,identity_data:vd,nin:value},config.code,serviceKey);
           const pdfBytes=base64Bytes(eisPdfBase64);
           if(pdfBytes.length<1000||pdfBytes.length>14*1024*1024||
             pdfBytes[0]!==0x25||pdfBytes[1]!==0x50||pdfBytes[2]!==0x44||pdfBytes[3]!==0x46||pdfBytes[4]!==0x2d) {
@@ -1419,9 +1417,7 @@ Deno.serve(async(req:Request)=>{
         providerOriginalSnapshot.provider_original_pdf_base64=providerPdf.encoded;
         const originalStored=await saveResultFiles(user.id,requestId,providerOriginalSnapshot,token,serviceKey,config.kind);
         if(!originalStored.providerPdfPath) throw new Error("The provider original slip PDF could not be retained privately.");
-        resultData.pdf_base64=String(config.code).toUpperCase()==="S703"
-          ?generateEisNinSlipPdf({...resultData,slip_code:String(config.code)})
-          :await generateEisTemplateNinSlipPdf(resultData,String(config.code),serviceKey);
+        resultData.pdf_base64=await generateEisTemplateNinSlipPdf(resultData,String(config.code),serviceKey);
         resultData.filename="EIS-NIN-"+String(config.code).toUpperCase()+"-Slip.pdf";
         resultData.slip_generated_by="EIS";
       }
