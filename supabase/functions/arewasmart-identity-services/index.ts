@@ -249,6 +249,16 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     }
     return "";
   };
+  const getPath=(path:string)=>{
+    const parts=String(path||"").split(".").filter(Boolean).slice(0,6);
+    if(!parts.length||parts.some(part=>["__proto__","prototype","constructor"].includes(part)))return "";
+    for(const root of roots){
+      let value:any=root;
+      for(const part of parts){if(!value||typeof value!=="object"||!Object.prototype.hasOwnProperty.call(value,part)){value=null;break;}value=value[part];}
+      if(value!==undefined&&value!==null&&typeof value!=="object"&&String(value).trim())return String(value).trim();
+    }
+    return "";
+  };
   const values:Record<string,string>={
     nin:get(["nin","NIN","nin_number","ninNumber"]),
     surname:get(["surname","last_name","lastName","family_name"]),
@@ -278,7 +288,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     const fontStyle=String(layout.fontStyle||"normal")==="bold"?"bold":"normal";
     const kind=String(layout.kind||"field");
     if(kind==="photo"){
-      const source=String(layout.source||values.photo||"").trim();
+      const source=String(layout.sourceField?getPath(layout.sourceField):layout.source||values.photo||"").trim();
       if(!source) continue;
       if(source.toLowerCase().startsWith("http://")||source.toLowerCase().startsWith("https://")) throw new Error("The customer photo must be supplied as verified image data, not a remote URL.");
       const match=/^data:image\/(png|jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(source);
@@ -309,7 +319,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       doc.text(doc.splitTextToSize(text,pw).slice(0,Math.max(1,Math.min(5,Number(layout.maxLines)||1))),px,py,{align:["left","center","right"].includes(String(layout.align))?layout.align:"left",maxWidth:pw});
       continue;
     }
-    const value=values[fieldName];
+    const value=layout.sourceField?getPath(layout.sourceField):values[fieldName];
     if(!value) continue;
     const maxWidth=pw;
     const configuredSize=Math.max(4,Math.min(24,Number(layout.fontSize)||7));
