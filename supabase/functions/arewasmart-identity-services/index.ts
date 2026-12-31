@@ -10,7 +10,7 @@ import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } f
 import { jsPDF } from "npm:jspdf@2.5.2";
 import { OCR_B_TTF_BASE64 } from "./ocr-b-font.ts";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipGender, formatNinSlipQrFullName, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipGender, formatNinSlipQrFullName, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText, enrichNinSlipIdentityWithPdfDates } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -304,6 +304,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     photo:photoCandidates[0]||findNestedNinSlipPhoto(roots)
   };
   values.fullName=[values.firstName,values.middleName,values.surname].filter(Boolean).join(" ").toUpperCase();
+  if(code==="S703"&&!values.dateOfBirth) throw new Error("The verified date of birth is missing. EIS will not generate a Premium slip without a confirmed DOB.");
   if(!values.issueDate) throw new Error("The verification request date is missing; EIS will not generate a slip with an invented date.");
   if(!/^\d{11}$/.test(values.nin)) throw new Error("The verified NIN is missing or invalid; EIS will not generate a slip with incomplete identity data.");
   if(!values.surname&&!values.firstName) throw new Error("The verified name is missing; EIS will not generate a slip with incomplete identity data.");
@@ -1667,6 +1668,32 @@ Deno.serve(async(req:Request)=>{
         providerOriginalSnapshot.provider_original_pdf_base64=providerPdf.encoded;
         const originalStored=await saveResultFiles(user.id,requestId,providerOriginalSnapshot,token,serviceKey,config.kind);
         if(!originalStored.providerPdfPath) throw new Error("The provider original slip PDF could not be retained privately.");
+        // The provider identity endpoint may omit DOB even though its original
+        // slip PDF contains it. Recover only an explicitly labelled DOB from
+        // that internally retained PDF; never substitute a transaction date.
+        const identitySnapshot=resultData.identity_data&&typeof resultData.identity_data==="object"
+          ?resultData.identity_data:{};
+        const apiDob=findNestedNinSlipDateValue(identitySnapshot,[
+          "birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob",
+          "birth_date_value","date_of_birth_value","dob_value","birthdate_value"
+        ]);
+        if(!apiDob){
+          try{
+            const providerDates=await extractDatesFromStoredProviderPdf(originalStored.providerPdfPath,serviceKey);
+            const enrichedIdentity=enrichNinSlipIdentityWithPdfDates(identitySnapshot,providerDates);
+            resultData.identity_data=enrichedIdentity;
+            resultData.verification_data=enrichedIdentity;
+            console.info("EIS premium NIN DOB recovery",{
+              code:String(config.code).toUpperCase(),
+              dob_recovered_from_provider_pdf:Boolean(providerDates.dateOfBirth)
+            });
+          }catch(error){
+            console.warn("EIS premium NIN DOB recovery from provider PDF was unavailable",{
+              code:String(config.code).toUpperCase(),
+              error_name:error instanceof Error?error.name:"unexpected_error"
+            });
+          }
+        }
         resultData.pdf_base64=await generateEisTemplateNinSlipPdf(resultData,String(config.code),serviceKey,verificationCreatedAt);
         resultData.filename="EIS-NIN-"+String(config.code).toUpperCase()+"-Slip.pdf";
         resultData.slip_generated_by="EIS";
