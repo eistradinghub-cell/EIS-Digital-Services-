@@ -810,7 +810,7 @@ function vtUpdateElement(){
  const e=vtCurrent();if(!e)return;
  e.label=$("vt-el-label").value;e.field=$("vt-el-field").value;e.customField=$("vt-el-custom-field").value.trim();e.text=$("vt-el-text").value;e.qrContent=$("vt-el-qr").value;
  $("vt-el-custom-field-wrap").hidden=!["field","photo"].includes(e.kind)||e.field!=="custom";
- ["x","y","width","height","fontSize"].forEach(k=>{const n=Number($("vt-el-"+k).value);e[k]=Math.max(k==="fontSize"?5:0,Math.min(100,Number.isFinite(n)?n:0));});
+ ["x","y","width","height","fontSize"].forEach(k=>{const n=Number($("vt-el-"+k).value);e[k]=Math.max(k==="fontSize"?5:0,Math.min(k==="fontSize"?24:100,Number.isFinite(n)?n:0));});
  e.color=$("vt-el-color").value;e.align=$("vt-el-align").value;e.bold=$("vt-el-bold").checked;e.visible=$("vt-el-visible").checked;
  vtRenderElements();
 }
