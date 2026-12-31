@@ -698,6 +698,7 @@ async function vtLoadActiveNinProfile(){
  if(!["image/jpeg","image/png"].includes(String(saved.mimeType||"").toLowerCase()))throw new Error("The active renderer currently accepts JPG or PNG templates only.");
  const {data:signed,error:signedError}=await supabase.storage.from("verification-templates").createSignedUrl(saved.path,600);
  if(signedError||!signed?.signedUrl)throw signedError||new Error("The private template preview could not be opened.");
+ if(loadSequence!==vtActiveNinLoadSequence||code!==vtActiveNinCode())return false;
  const fieldOptions=VT_FIELDS.filter(([key])=>["firstName","middleName","lastName","nin","birthDate","gender","residentialAddress","issueDate","trackingId"].includes(key));
  $("vt-el-field").innerHTML=fieldOptions.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("");
  $("vt-image-file").hidden=true;
@@ -732,6 +733,7 @@ async function vtSaveActiveNinProfile(){
  const serviceSelect=$("vt-service"),wasServiceDisabled=serviceSelect.disabled;
  serviceSelect.disabled=true;
  button.disabled=true;button.textContent="Saving renderer layout…";
+ let persisted=false;
  try{
   const [{data:libraryRow,error:libraryError},{data:profileRow,error:profileError}]=await Promise.all([
    supabase.from("site_settings").select("setting_value").eq("setting_key","nin_slip_template_library").maybeSingle(),
@@ -754,11 +756,17 @@ async function vtSaveActiveNinProfile(){
   const nextProfiles={...profiles,[code]:{...current,template:saved.path,orientation:vtActiveNinLoadedOrientation,units:"normalized_percent",fields,version:Math.max(1,Number(current.version)||1)+1}};
   const {error:saveError}=await supabase.from("site_settings").upsert({setting_key:"nin_slip_render_profiles",setting_value:nextProfiles,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
   if(saveError)throw saveError;
+  persisted=true;
   await vtLoadActiveNinProfile();
   vtFeedback(code+" layout saved and verified against the active PDF renderer.");
   showNotice(code+" renderer layout saved successfully.");
   return true;
  }catch(error){
+  if(persisted){
+   vtFeedback("Layout saved, but the preview could not be refreshed. Refresh this Admin section to confirm it.",true);
+   showNotice("NIN layout was saved, but the preview refresh needs another check.","error");
+   return true;
+  }
   vtFeedback("Could not save active renderer layout: "+(error?.message||"Unknown error"),true);
   showNotice("Could not save NIN renderer layout: "+(error?.message||"Unknown error"),"error");
   return false;
