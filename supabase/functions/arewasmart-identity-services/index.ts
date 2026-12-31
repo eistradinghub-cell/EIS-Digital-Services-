@@ -365,7 +365,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
           const coverY=py+(ph-coverHeight)/2;
           doc.saveGraphicsState();
           try{
-            doc.rect(px,py,pw,ph);
+            doc.rect(px,py,pw,ph,null);
             doc.clip();
             doc.discardPath();
             doc.addImage(photoData,isPng?"PNG":"JPEG",coverX,coverY,coverWidth,coverHeight,undefined,"FAST");
