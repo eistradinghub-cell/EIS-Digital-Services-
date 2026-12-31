@@ -9,7 +9,7 @@ import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, fitImageContain } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, fitImageContain, findNestedNinSlipValue, findNestedNinSlipPhoto, formatNinSlipDate } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -239,17 +239,12 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
   if(profile.orientation&&String(profile.orientation)!==actualOrientation) throw new Error("The saved NIN template orientation does not match the uploaded artwork. Layout review is required.");
   const doc=new jsPDF({orientation:actualOrientation,unit:"mm",format:[pageWidth,pageHeight],compress:true});
   doc.addImage(imageData,format,0,0,pageWidth,pageHeight,undefined,"FAST");
+  // Provider identity payloads are not consistent: some return the identity
+  // fields directly, others wrap them several levels deep in data/result/identity.
+  // Resolve approved field aliases recursively so valid DOB/issue-date values
+  // are not silently omitted from the customer's EIS information copy.
   const roots:any[]=[data?.verification_data,data?.identity_data,data?.data,data?.result,data];
-  const get=(keys:string[])=>{
-    for(const root of roots){
-      if(!root||typeof root!=="object") continue;
-      for(const name of keys){
-        const value=root[name];
-        if(value!==undefined&&value!==null&&typeof value!=="object"&&String(value).trim()) return String(value).trim();
-      }
-    }
-    return "";
-  };
+  const get=(keys:string[])=>findNestedNinSlipValue(roots,keys);
   const getPath=(path:string)=>{
     const parts=String(path||"").split(".").filter(Boolean).slice(0,6);
     if(!parts.length||parts.some(part=>["__proto__","prototype","constructor"].includes(part)))return "";
@@ -269,8 +264,8 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     sex:get(["sex","gender"]),
     address:get(["residential_address","residentialAddress","address"]),
     trackingId:get(["tracking_id","trackingId","reference","transaction_ref","transaction_reference"]),
-    dateOfBirth:get(["birthdate","birthDate","date_of_birth","dateOfBirth","dob"]),
-    issueDate:get(["issue_date","issueDate","date_of_issue","dateOfIssue"]),
+    dateOfBirth:formatNinSlipDate(get(["birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth"])),
+    issueDate:formatNinSlipDate(get(["issue_date","issueDate","date_of_issue","dateOfIssue","issued_date","date_issued","dateIssued","issuedate","issued_on","issuedOn","issue_date_time","document_issue_date"])),
     phoneNumber:get(["telephoneno","phone_number","phoneNumber","phone"]),
     email:get(["email","email_address","emailAddress"]),
     stateOfOrigin:get(["state_of_origin","stateOfOrigin","origin_state"]),
@@ -281,20 +276,8 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     reference:get(["reference","transaction_ref","transaction_reference","eis_reference"]),
     providerReference:get(["provider_reference","providerReference","provider_ref"]),
     status:get(["verification_status","status"]),
-    photo:get(["photo","photograph","image","picture","passport_photo","passportPhoto","photo_url","photoUrl","image_url","imageUrl"])
+    photo:findNestedNinSlipPhoto(roots)
   };
-  const findPhotoSource=(root:any,depth=0,seen=new Set<any>()):string=>{
-    if(!root||typeof root!=="object"||depth>5||seen.has(root))return "";
-    seen.add(root);
-    const photoKeys=["photo","photograph","image","picture","passport_photo","passportPhoto","photo_url","photoUrl","image_url","imageUrl"];
-    for(const key of photoKeys){const value=root[key];if(typeof value==="string"&&value.trim())return value.trim();}
-    for(const [key,value] of Object.entries(root)){
-      if(/pdf|document|file|signature|token/i.test(key))continue;
-      if(value&&typeof value==="object"){const found=findPhotoSource(value,depth+1,seen);if(found)return found;}
-    }
-    return "";
-  };
-  if(!values.photo)values.photo=findPhotoSource(data);
   values.fullName=[values.surname,values.firstName,values.middleName].filter(Boolean).join(" ").toUpperCase();
   if(!/^\d{11}$/.test(values.nin)) throw new Error("The verified NIN is missing or invalid; EIS will not generate a slip with incomplete identity data.");
   if(!values.surname&&!values.firstName) throw new Error("The verified name is missing; EIS will not generate a slip with incomplete identity data.");

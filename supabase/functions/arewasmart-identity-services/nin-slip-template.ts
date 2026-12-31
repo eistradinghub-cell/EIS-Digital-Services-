@@ -123,6 +123,78 @@ export function fitImageContain(imageWidth: number, imageHeight: number, x: numb
   return {x:x+(width-fittedWidth)/2,y:y+(height-fittedHeight)/2,width:fittedWidth,height:fittedHeight};
 }
 
+
+function normalizeNinSlipKey(value: string): string {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function findNestedNinSlipNode(source: unknown, aliases: string[]): unknown {
+  const wanted = aliases.map(normalizeNinSlipKey);
+  const roots = Array.isArray(source) ? source : [source];
+  for (const alias of wanted) {
+    const seen = new Set<object>();
+    const visit = (value: unknown, depth: number): unknown => {
+      if (!value || typeof value !== "object" || depth > 7 || seen.has(value as object)) return undefined;
+      seen.add(value as object);
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          const found = visit(item, depth + 1);
+          if (found !== undefined) return found;
+        }
+        return undefined;
+      }
+      const entries = Object.entries(value as Record<string, unknown>);
+      for (const [key, child] of entries) {
+        if (normalizeNinSlipKey(key) === alias && child !== undefined && child !== null) return child;
+      }
+      for (const [key, child] of entries) {
+        if (/pdf|document|signature|token|credential|secret/i.test(key)) continue;
+        if (child && typeof child === "object") {
+          const found = visit(child, depth + 1);
+          if (found !== undefined) return found;
+        }
+      }
+      return undefined;
+    };
+    for (const root of roots) {
+      const found = visit(root, 0);
+      if (found !== undefined) return found;
+    }
+  }
+  return undefined;
+}
+
+export function findNestedNinSlipValue(source: unknown, aliases: string[]): string {
+  const value = findNestedNinSlipNode(source, aliases);
+  if (typeof value === "string" || typeof value === "number") return String(value).trim();
+  return "";
+}
+
+export function findNestedNinSlipPhoto(source: unknown): string {
+  const value = findNestedNinSlipNode(source, [
+    "photo", "photograph", "passport_photo", "passportPhoto", "passport_image",
+    "photo_url", "photoUrl", "photograph_url", "image_url", "imageUrl",
+    "photo_base64", "photoBase64", "image_base64", "imageBase64",
+    "face_image", "faceImage", "picture", "portrait", "passport"
+  ]);
+  const unwrap = (item: unknown, depth: number): string => {
+    if (depth > 5 || item === null || item === undefined) return "";
+    if (typeof item === "string" || typeof item === "number") return String(item).trim();
+    if (Array.isArray(item)) {
+      for (const child of item) { const found = unwrap(child, depth + 1); if (found) return found; }
+      return "";
+    }
+    if (typeof item === "object") {
+      const record = item as Record<string, unknown>;
+      for (const key of ["url", "uri", "src", "base64", "data", "content", "value", "image", "photo"]) {
+        if (record[key] !== undefined) { const found = unwrap(record[key], depth + 1); if (found) return found; }
+      }
+    }
+    return "";
+  };
+  return unwrap(value, 0);
+}
+
 export function formatNinSlipDate(value: unknown): string {
   const text = String(value ?? "").trim();
   if (!text) return "";

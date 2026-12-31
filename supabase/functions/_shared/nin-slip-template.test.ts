@@ -3,7 +3,9 @@ import {
   fitImageContain,
   formatNinSlipDate,
   getNinSlipLayout,
-  parseNinSlipImageDimensions
+  parseNinSlipImageDimensions,
+  findNestedNinSlipValue,
+  findNestedNinSlipPhoto
 } from "../arewasmart-identity-services/nin-slip-template.ts";
 
 Deno.test("NIN slip layouts are restricted to the three approved template codes", () => {
@@ -71,4 +73,24 @@ Deno.test("Customer photos preserve aspect ratio and remain centered in the conf
   const fit=fitImageContain(400,600,10,20,80,40);
   if(Math.abs(fit.width-26.6666667)>.001||Math.abs(fit.height-40)>.001)throw new Error("Portrait photo must fit without distortion");
   if(Math.abs(fit.x-36.6666667)>.001||fit.y!==20)throw new Error("Photo must be centered in its frame");
+});
+
+Deno.test("Nested provider identity payloads resolve DOB and issue date aliases", () => {
+  const payload = { response: { data: { identity: {
+    birth_date: "1992-06-06",
+    issued_date: "2024-11-18"
+  } } } };
+  const dob = findNestedNinSlipValue(payload, ["birthdate", "birth_date", "date_of_birth", "dob"]);
+  const issue = findNestedNinSlipValue(payload, ["issue_date", "date_of_issue", "issued_date", "date_issued"]);
+  if (formatNinSlipDate(dob) !== "06/06/1992") throw new Error("Nested DOB was not resolved and formatted");
+  if (formatNinSlipDate(issue) !== "18/11/2024") throw new Error("Nested issue date was not resolved and formatted");
+});
+
+Deno.test("Nested provider photo objects resolve approved image URL or base64 values", () => {
+  const payload = { result: { identity: { photograph: { url: "https://api.arewasmart.com.ng/photo/123.jpg" } } } };
+  if (findNestedNinSlipPhoto(payload) !== "https://api.arewasmart.com.ng/photo/123.jpg") {
+    throw new Error("Nested photo URL was not resolved");
+  }
+  const base64Payload = { data: { photo: { base64: "aGVsbG8=" } } };
+  if (findNestedNinSlipPhoto(base64Payload) !== "aGVsbG8=") throw new Error("Nested photo base64 was not resolved");
 });
