@@ -249,3 +249,14 @@ export function formatNinSlipDate(value: unknown): string {
   const iso = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(text);
   return iso ? iso[3] + "/" + iso[2] + "/" + iso[1] : text;
 }
+
+/** Resolve DOB and issue-date values for template keys saved in different naming styles. */
+export function resolveNinSlipTemplateDateValue(fieldName: string, values: Record<string, string>): string {
+  const key = String(fieldName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const aliases: Record<string, string> = {
+    dateofbirth: "dateOfBirth", dob: "dateOfBirth", birthdate: "dateOfBirth",
+    issuedate: "issueDate", dateofissue: "issueDate", dateissued: "issueDate", issueddate: "issueDate"
+  };
+  const mapped = aliases[key];
+  return mapped ? String(values[mapped] || "") : "";
+}
