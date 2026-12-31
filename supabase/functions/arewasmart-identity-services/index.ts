@@ -347,11 +347,13 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     doc.setFontSize(fontSize);
     doc.text(lines,px,py,{align:["left","center","right"].includes(String(layout.align))?layout.align:"left",maxWidth});
   }
-  // Clearly distinguish the EIS-produced document from a document issued by NIMC.
-  doc.setTextColor(135,45,40);
+  // A visible EIS-only footer prevents the uploaded background from being mistaken for an official NIMC-issued slip.
+  doc.setFillColor(255,255,255);
+  doc.rect(0,pageHeight-10,pageWidth,10,"F");
+  doc.setTextColor(135,35,35);
   doc.setFont("helvetica","bold");
-  doc.setFontSize(5);
-  doc.text("EIS-GENERATED COPY — NOT ISSUED BY NIMC",pageWidth/2,pageHeight-1.8,{align:"center"});
+  doc.setFontSize(8);
+  doc.text("EIS INFORMATION COPY — NOT AN OFFICIAL NIMC DOCUMENT",pageWidth/2,pageHeight-3.6,{align:"center"});
   doc.setProperties({title:"EIS NIN "+code+" Slip",author:"EIS Digital Services",subject:"EIS-generated NIN information slip using the administrator-approved template"});
   return bytesToBase64(new Uint8Array(doc.output("arraybuffer") as ArrayBuffer));
 }
