@@ -246,6 +246,6 @@ export function findNestedNinSlipPhoto(source: unknown): string {
 export function formatNinSlipDate(value: unknown): string {
   const text = String(value ?? "").trim();
   if (!text) return "";
-  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\\s])/.exec(text);
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(text);
   return iso ? iso[3] + "/" + iso[2] + "/" + iso[1] : text;
 }
