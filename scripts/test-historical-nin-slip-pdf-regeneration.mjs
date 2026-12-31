@@ -41,6 +41,7 @@ const photoRenderEnd = edge.indexOf("photoRendered=true;break;", photoRenderStar
 assert.ok(photoRenderStart >= 0 && photoRenderEnd > photoRenderStart, "customer photo must use proportional cover cropping");
 const photoRender = edge.slice(photoRenderStart, photoRenderEnd);
 assert.match(photoRender, /doc\.clip\(\)/, "photo overflow must be clipped to the configured frame");
+assert.match(photoRender, /doc\.rect\(px,py,pw,ph,null\)/, "photo clipping rectangle must preserve its path before applying the clip");
 assert.match(photoRender, /doc\.restoreGraphicsState\(\)/, "photo clipping must restore PDF graphics state");
 assert.doesNotMatch(photoRender, /doc\.setFillColor\(255,255,255\)|fitImageContain/, "photo rendering must not create white letterbox areas or contain-fit gaps");
 assert.ok(edge.includes('return day&&month&&year?day+" "+month+" "+year:"";'), "the date must use DD MON YYYY formatting with uppercase month");
