@@ -8,7 +8,8 @@ import {
   findNestedNinSlipDateValue,
   findNestedNinSlipPhoto,
   findNestedNinSlipPhotoCandidates,
-  resolveNinSlipTemplateDateValue
+  resolveNinSlipTemplateDateValue,
+  extractNinSlipDatesFromPdfText
 } from "../arewasmart-identity-services/nin-slip-template.ts";
 
 Deno.test("NIN slip layouts are restricted to the three approved template codes", () => {
@@ -165,4 +166,29 @@ Deno.test("Date extraction skips empty object wrappers and continues to later al
   if (formatNinSlipDate(findNestedNinSlipDateValue(payload, ["issue_date", "issued_date"])) !== "18/11/2024") {
     throw new Error("Empty wrapped issue date hid a later populated alias");
   }
+});
+
+
+Deno.test("Stored provider PDF text yields only explicitly labelled NIN dates", () => {
+  const extracted = extractNinSlipDatesFromPdfText(
+    "NATIONAL IDENTITY NUMBER 12345678901 DATE OF BIRTH 06/06/1992 GENDER FEMALE ISSUE DATE: 18-11-2024"
+  );
+  if(extracted.dateOfBirth!=="06/06/1992") throw new Error("PDF DOB label was not extracted");
+  if(extracted.issueDate!=="18/11/2024") throw new Error("PDF issue date label was not extracted");
+});
+
+Deno.test("Stored provider PDF date extraction supports written months and ISO dates", () => {
+  const extracted = extractNinSlipDatesFromPdfText(
+    "Birth Date 6 June 1992 Date of Issuance 2024-11-18"
+  );
+  if(extracted.dateOfBirth!=="06/06/1992") throw new Error("Written DOB date was not normalized");
+  if(extracted.issueDate!=="18/11/2024") throw new Error("ISO issue date was not normalized");
+});
+
+Deno.test("Submission date is never substituted for a missing NIN issue date", () => {
+  const extracted = extractNinSlipDatesFromPdfText(
+    "NIN VERIFICATION SUBMISSION DATE 31/12/2026 DATE OF BIRTH 06/06/1992"
+  );
+  if(extracted.dateOfBirth!=="06/06/1992") throw new Error("DOB should still be extracted");
+  if(extracted.issueDate!=="") throw new Error("Submission date must not be treated as the NIN issue date");
 });

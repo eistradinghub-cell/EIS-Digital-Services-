@@ -9,7 +9,7 @@ import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, fitImageContain, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, resolveNinSlipTemplateDateValue } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, fitImageContain, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -557,6 +557,32 @@ async function loadStoredResult(path:string,key:string) {
   if(!response.ok) return null;
   try{return await response.json();}catch{return null;}
 }
+
+/**
+ * Read date fields from an already-stored provider-original PDF. This is an
+ * internal-only recovery path: it never calls Arewa Smart or incurs a charge,
+ * and the provider PDF is never returned as the customer's download.
+ */
+async function extractDatesFromStoredProviderPdf(path:string,key:string):Promise<{dateOfBirth:string;issueDate:string}> {
+  const encoded=path.split("/").map(encodeURIComponent).join("/");
+  const response=await fetch(
+    String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"")+"/storage/v1/object/verification-results/"+encoded,
+    {headers:{apikey:key,Authorization:"Bearer "+key,Accept:"application/pdf"},signal:AbortSignal.timeout(15000)}
+  );
+  if(!response.ok) throw new Error("Stored provider PDF could not be read.");
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(bytes.length<8||bytes.length>14*1024*1024||
+    bytes[0]!==0x25||bytes[1]!==0x50||bytes[2]!==0x44||bytes[3]!==0x46||bytes[4]!==0x2d) {
+    throw new Error("Stored provider PDF failed document validation.");
+  }
+  const {getDocumentProxy,extractText}=await import("npm:unpdf@0.10.1");
+  const pdf=await getDocumentProxy(bytes);
+  if(!pdf||Number(pdf.numPages)<1||Number(pdf.numPages)>5) throw new Error("Stored provider PDF page count is outside the safe limit.");
+  const extracted=await extractText(pdf,{mergePages:true});
+  const text=typeof extracted.text==="string"?extracted.text:Array.isArray(extracted.text)?extracted.text.join(" "):"";
+  if(!text||text.length>120000) throw new Error("Stored provider PDF did not contain usable searchable text.");
+  return extractNinSlipDatesFromPdfText(text);
+}
 async function providerFetch(path:string,token:string,providerId:VerificationProviderId,method="GET",body?:unknown) {
   const adapter=providerDispatcher.resolve(providerId,resolveVerificationProviderCredentials(providerId,{get:(name)=>Deno.env.get(name)}));
   return adapter.requestJson(path,{method,body,timeoutMs:18000});
@@ -802,7 +828,7 @@ Deno.serve(async(req:Request)=>{
       if(!service||config?.kind!=="nin_slip"||!["S701","S702","S703"].includes(code)||providerRoute?.catalogId!==service.id) {
         return reply({success:false,error:"This completed request is not linked to a supported EIS NIN slip template."},409,origin);
       }
-      const savedData=await loadStoredResult(expectedDataPath,serviceKey);
+      let savedData=await loadStoredResult(expectedDataPath,serviceKey);
       if(!savedData||typeof savedData!=="object"||Array.isArray(savedData)) {
         return reply({success:false,error:"The saved verification result could not be read. The existing PDF has not been changed."},409,origin);
       }
@@ -831,6 +857,26 @@ Deno.serve(async(req:Request)=>{
           updated_at:new Date().toISOString()
         });
         if(!archiveAttached.ok) return reply({success:false,error:"The previous PDF was archived but its internal record could not be updated. Retry safely or contact EIS Support."},409,origin);
+      }
+      if(preservedProviderPath===expectedProviderPath) {
+        try {
+          const providerDates=await extractDatesFromStoredProviderPdf(expectedProviderPath,serviceKey);
+          const existingIdentity=savedData.identity_data&&typeof savedData.identity_data==="object"&&!Array.isArray(savedData.identity_data)
+            ?savedData.identity_data:{};
+          const enrichedIdentity={
+            ...existingIdentity,
+            ...(providerDates.dateOfBirth&&!findNestedNinSlipDateValue(savedData,["birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob"])?{birthDate:providerDates.dateOfBirth}:{}),
+            ...(providerDates.issueDate?{issueDate:providerDates.issueDate}:{})
+          };
+          savedData={...savedData,identity_data:enrichedIdentity};
+          console.info("EIS NIN stored provider PDF date extraction completed",{
+            code,has_date_of_birth:Boolean(providerDates.dateOfBirth),has_issue_date:Boolean(providerDates.issueDate)
+          });
+        } catch(error) {
+          console.warn("EIS NIN stored provider PDF date extraction was unavailable",{
+            code,error_name:error instanceof Error?error.name:"unexpected_error"
+          });
+        }
       }
       let encodedPdf="";
       try {

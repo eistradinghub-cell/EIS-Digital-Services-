@@ -250,6 +250,49 @@ export function formatNinSlipDate(value: unknown): string {
   return iso ? iso[3] + "/" + iso[2] + "/" + iso[1] : text;
 }
 
+const NIN_SLIP_DATE_TOKEN = "(?:\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{4}|\\d{4}[\\/.-]\\d{1,2}[\\/.-]\\d{1,2}|\\d{1,2}\\s+[A-Za-z]{3,9}\\s*,?\\s*\\d{4}|[A-Za-z]{3,9}\\s+\\d{1,2},?\\s+\\d{4})";
+
+function normalizeExtractedNinSlipDate(value: string): string {
+  const text = String(value || "").trim().replace(/,/g, "");
+  const iso = /^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/.exec(text);
+  if (iso) return iso[3].padStart(2,"0") + "/" + iso[2].padStart(2,"0") + "/" + iso[1];
+  const numeric = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(text);
+  if (numeric) return numeric[1].padStart(2,"0") + "/" + numeric[2].padStart(2,"0") + "/" + numeric[3];
+  const months: Record<string,string> = {
+    jan:"01",january:"01",feb:"02",february:"02",mar:"03",march:"03",
+    apr:"04",april:"04",may:"05",jun:"06",june:"06",jul:"07",july:"07",
+    aug:"08",august:"08",sep:"09",sept:"09",september:"09",oct:"10",
+    october:"10",nov:"11",november:"11",dec:"12",december:"12"
+  };
+  const dayMonth = /^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})$/.exec(text);
+  if (dayMonth && months[dayMonth[2].toLowerCase()]) {
+    return dayMonth[1].padStart(2,"0") + "/" + months[dayMonth[2].toLowerCase()] + "/" + dayMonth[3];
+  }
+  const monthDay = /^([A-Za-z]{3,9})\s+(\d{1,2})\s+(\d{4})$/.exec(text);
+  if (monthDay && months[monthDay[1].toLowerCase()]) {
+    return monthDay[2].padStart(2,"0") + "/" + months[monthDay[1].toLowerCase()] + "/" + monthDay[3];
+  }
+  return text;
+}
+
+/**
+ * Extract only explicitly labelled DOB and NIN issue dates from searchable PDF
+ * text. Submission and verification dates are deliberately not issue dates.
+ */
+export function extractNinSlipDatesFromPdfText(source: unknown): { dateOfBirth: string; issueDate: string } {
+  const text = String(source ?? "").replace(/\u00a0/g," ").replace(/\s+/g," ").trim();
+  if (!text) return {dateOfBirth:"",issueDate:""};
+  const find = (labels: string[]): string => {
+    const expression = new RegExp("(?:^|\\b)(?:"+labels.join("|")+")\\b\\s*[:：-]?\\s*("+NIN_SLIP_DATE_TOKEN+")","i");
+    const match = expression.exec(text);
+    return match ? normalizeExtractedNinSlipDate(match[1]) : "";
+  };
+  return {
+    dateOfBirth: find(["DATE OF BIRTH","BIRTH DATE","DOB"]),
+    issueDate: find(["DATE OF ISSUE","ISSUE DATE","DATE ISSUED","ISSUED ON","DATE OF ISSUANCE","ISSUANCE DATE"])
+  };
+}
+
 /**
  * Extract a date from provider fields whose values may be plain strings,
  * numbers, or wrapper objects such as { value: "1992-06-06" }.
