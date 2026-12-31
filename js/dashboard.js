@@ -134,7 +134,7 @@ function preloadVerificationPages() {
         const frame = document.createElement("iframe");
         frame.title = type === "bvn" ? "BVN Verifications" : type === "cac" ? "CAC Verification" : type === "tin" ? "TIN Verification" : "NIN Verifications";
         frame.loading = "eager";
-        frame.src = "verification.html?type=" + type + "&embedded=1&ipe_pdf_template=20261225-7";
+        frame.src = "verification.html?type=" + type + "&embedded=1&ipe_pdf_template=20261231-1";
         frame.setAttribute("allow", "clipboard-read; clipboard-write");
         frame.addEventListener("load", () => {
             try {
@@ -238,7 +238,7 @@ function activateVerificationHistoryFrame(targetUrl) {
 
 function preloadVerificationHistoryForType(type) {
     if (!verificationHistoryFrame || !["bvn","nin","cac","tin"].includes(type)) return;
-    const targetUrl = new URL("verification-history.html?type=" + encodeURIComponent(type) + "&ipe_pdf_template=20261225-7", window.location.href).href;
+    const targetUrl = new URL("verification-history.html?type=" + encodeURIComponent(type) + "&ipe_pdf_template=20261231-1", window.location.href).href;
     if (verificationHistoryFrame.dataset.loadedUrl !== targetUrl) {
         verificationHistoryFrame.dataset.loadedUrl = targetUrl;
         verificationHistoryFrame.dataset.readyUrl = "";
