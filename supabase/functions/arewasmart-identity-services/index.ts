@@ -338,7 +338,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
           photoRendered=true;break;
         }catch(error){lastPhotoIssue=error instanceof Error?error.message:"Photo candidate could not be rendered.";}
       }
-      if(!photoRendered&&candidates.length>0)console.warn("EIS NIN slip photo candidates were rejected.",{candidate_count:candidates.length,reason:lastPhotoIssue});
+      if(!photoRendered)console.warn("EIS NIN slip photo rendering did not find a usable image.",{candidate_count:candidates.length,reason:lastPhotoIssue,service_code:code});
       if(!photoRendered&&code==="S703")throw new Error("The verified identity response did not contain a usable customer photo. EIS did not publish an incomplete S703 PDF.");
       continue;
     }
