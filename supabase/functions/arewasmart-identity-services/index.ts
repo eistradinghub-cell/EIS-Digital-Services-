@@ -1095,7 +1095,7 @@ Deno.serve(async(req:Request)=>{
         await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
         return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"Arewa Smart confirmed the identity, but EIS could not save the provider reference safely. The request is held for support reconciliation; do not submit again."},202,origin);
       }
-      verificationPayload={...vpRaw,data:vd};
+      verificationPayload={...vpRaw,data:vd,identity_data:vd};
       // Save the verified identity data before making the separate paid slip
       // request. If the slip endpoint times out or returns an uncertain response,
       // EIS still retains the verified data for safe manual reconciliation.
