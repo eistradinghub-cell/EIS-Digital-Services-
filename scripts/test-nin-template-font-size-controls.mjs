@@ -28,8 +28,8 @@ assert.match(html, /id="vt-el-fontFamily"/, "the NIN Template Studio must expose
 assert.match(html, /id="vt-apply-font-all"/, "the editor must allow applying one selected family to all text elements");
 assert.match(admin, /pdfFontFamily:vtPdfFontFamily\(element\.fontFamily/, "the selected font must be persisted in each renderer field profile");
 assert.match(admin, /function vtApplyFontToAll\(\)/, "the editor must support a consistent font across the complete slip");
-assert.match(renderer, /resolveNinSlipPdfFontFamily\(layout\.pdfFontFamily,isGroupedNinField\?"courier":"helvetica"\)/, "the PDF renderer must honor the saved font and preserve the readable Courier default for grouped NIN numbers");
-assert.match(renderer, /resolveNinSlipPdfFontFamily\(layout\.pdfFontFamily\)/, "custom text elements must use the selected PDF font");
+assert.match(renderer, /resolveNinSlipPdfFontFamily\(profile\.fontFamilyVersion>=1\?layout\.pdfFontFamily:undefined,\["S701","S703"\]\.includes\(code\)\?"ocrb":"helvetica"\)/, "the PDF renderer must honor saved font choices and default S701/S703 to embedded OCR-B");
+assert.match(renderer, /const renderFontFamily=resolveNinSlipPdfFontFamily\(profile\.fontFamilyVersion>=1\?layout\.pdfFontFamily:undefined,\["S701","S703"\]\.includes\(code\)\?"ocrb":"helvetica"\)/, "the generated NIN PDF fields must use the selected font family");
 console.log("NIN PDF font-family selection contract passed.");
 
 assert.match(html, /<option value="ocrb">OCR-B/, "the Admin editor must offer OCR-B");
