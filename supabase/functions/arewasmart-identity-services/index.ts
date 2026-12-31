@@ -296,16 +296,32 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     if(kind==="photo"){
       const source=String(layout.sourceField?getPath(layout.sourceField):layout.source||values.photo||"").trim();
       if(!source) continue;
-      if(source.toLowerCase().startsWith("http://")||source.toLowerCase().startsWith("https://")) throw new Error("The customer photo must be supplied as verified image data, not a remote URL.");
+      // Provider photo values can be remote URLs or non-image placeholders.
+      // Never fetch an arbitrary URL from an identity payload; omit unsupported
+      // photo data without failing the entire customer's PDF regeneration.
+      if(source.toLowerCase().startsWith("http://")||source.toLowerCase().startsWith("https://")) {
+        console.warn("Skipping remote customer photo in EIS NIN template; verified image bytes were not supplied.");
+        continue;
+      }
       const match=/^data:image\/(png|jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(source);
       const encoded=match?match[2]:source.replace(/^data:[^,]+;base64,/i,"");
-      if(!/^[a-z0-9+/]+={0,2}$/i.test(encoded)) throw new Error("The verified customer photo data is invalid.");
-      const raw=atob(encoded),photoBytes=new Uint8Array(raw.length);
+      if(!/^[a-z0-9+/]+={0,2}$/i.test(encoded)) {
+        console.warn("Skipping customer photo in EIS NIN template; image data was not valid base64.");
+        continue;
+      }
+      let raw:string;
+      try { raw=atob(encoded); } catch {
+        console.warn("Skipping customer photo in EIS NIN template; image data could not be decoded.");
+        continue;
+      }
+      const photoBytes=new Uint8Array(raw.length);
       for(let i=0;i<raw.length;i++)photoBytes[i]=raw.charCodeAt(i);
       const isPng=photoBytes[0]===137&&photoBytes[1]===80&&photoBytes[2]===78&&photoBytes[3]===71;
       const isJpeg=photoBytes[0]===255&&photoBytes[1]===216;
-      if(!isPng&&!isJpeg) throw new Error("Only verified PNG or JPEG customer photos can be placed on this template.");
-      if(photoBytes.length>5*1024*1024) throw new Error("The verified customer photo is too large to render.");
+      if((!isPng&&!isJpeg)||photoBytes.length>5*1024*1024) {
+        console.warn("Skipping customer photo in EIS NIN template; image format or size was unsupported.");
+        continue;
+      }
       doc.addImage("data:image/"+(isPng?"png":"jpeg")+";base64,"+bytesToBase64(photoBytes),isPng?"PNG":"JPEG",px,py,pw,ph,undefined,"FAST");
       continue;
     }
@@ -314,8 +330,23 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const tokens:Record<string,string>={nin:values.nin,fullName:values.fullName,reference:String(data.reference||data.transaction_ref||values.trackingId||""),trackingId:values.trackingId,dateOfBirth:values.dateOfBirth};
       content=content.split("{nin}").join(tokens.nin).split("{fullName}").join(tokens.fullName).split("{reference}").join(tokens.reference).split("{trackingId}").join(tokens.trackingId).split("{dateOfBirth}").join(tokens.dateOfBirth);
       if(!content) throw new Error("The EIS QR code content is empty.");
-      const qrData=await QRCode.toDataURL(content,{errorCorrectionLevel:"M",margin:0,width:512,type:"image/png"});
-      doc.addImage(qrData,"PNG",px,py,Math.min(pw,ph),Math.min(pw,ph),undefined,"FAST");
+      // Render QR modules directly as PDF vector cells. This avoids the
+      // browser/canvas dependency used by toDataURL in some Deno runtimes.
+      const qr=QRCode.create(content,{errorCorrectionLevel:"M"});
+      const moduleCount=Number(qr.modules.size);
+      if(!Number.isInteger(moduleCount)||moduleCount<21||moduleCount>177) throw new Error("The EIS QR code matrix is invalid.");
+      const qrSize=Math.min(pw,ph);
+      const cellSize=qrSize/moduleCount;
+      const qrX=px+(pw-qrSize)/2;
+      const qrY=py+(ph-qrSize)/2;
+      doc.setFillColor(0,0,0);
+      for(let row=0;row<moduleCount;row++) {
+        for(let col=0;col<moduleCount;col++) {
+          if(qr.modules.get(row,col)) {
+            doc.rect(qrX+col*cellSize,qrY+row*cellSize,cellSize+0.01,cellSize+0.01,"F");
+          }
+        }
+      }
       continue;
     }
     if(kind==="text"){
@@ -767,7 +798,11 @@ Deno.serve(async(req:Request)=>{
       let encodedPdf="";
       try {
         encodedPdf=await generateEisTemplateNinSlipPdf(savedData,code,serviceKey);
-      } catch {
+      } catch(error) {
+        console.error("EIS NIN slip template generation failed",{
+          code,
+          error:error instanceof Error?error.message:String(error)
+        });
         return reply({success:false,error:"The latest EIS NIN slip could not be generated from the saved verification result. The previous PDF has not been replaced."},422,origin);
       }
       let pdfBytes:Uint8Array;
