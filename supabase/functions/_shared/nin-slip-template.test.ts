@@ -1,5 +1,6 @@
 import {
   editorPixelsToPdfPoints,
+  formatNinSlipGender,
   resolveNinSlipPdfFontFamily,
   fitImageContain,
   formatNinSlipDate,
@@ -246,4 +247,17 @@ Deno.test("NIN slip PDF font family accepts only supported jsPDF standard fonts"
   if (resolveNinSlipPdfFontFamily("TIMES") !== "times") throw new Error("Font selection should be case-insensitive");
   if (resolveNinSlipPdfFontFamily("unsupported", "courier") !== "courier") throw new Error("Unsupported font must use a safe service-specific fallback");
   if (resolveNinSlipPdfFontFamily("helvetica;alert(1)" as unknown) !== "helvetica") throw new Error("Untrusted font input must not reach jsPDF");
+});
+
+Deno.test("NIN slip gender values render as uppercase M or F", () => {
+  const cases: [unknown, string][] = [
+    ["m", "M"], ["M", "M"], ["male", "M"], ["Male", "M"],
+    ["f", "F"], ["F", "F"], ["female", "F"], ["Female", "F"],
+    [" non-binary ", "NON BINARY"], ["", ""], [null, ""]
+  ];
+  for (const [input, expected] of cases) {
+    if (formatNinSlipGender(input) !== expected) {
+      throw new Error("Unexpected NIN gender formatting for " + String(input));
+    }
+  }
 });
