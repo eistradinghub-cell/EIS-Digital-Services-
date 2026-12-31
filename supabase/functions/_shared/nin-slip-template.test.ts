@@ -192,3 +192,47 @@ Deno.test("Submission date is never substituted for a missing NIN issue date", (
   if(extracted.dateOfBirth!=="06/06/1992") throw new Error("DOB should still be extracted");
   if(extracted.issueDate!=="") throw new Error("Submission date must not be treated as the NIN issue date");
 });
+
+
+Deno.test("Documented Arewa Smart NIN V2 API response maps DOB directly from birthDate", () => {
+  const response = {
+    status: "success",
+    data: {
+      nin: "12345678901",
+      firstName: "Test",
+      surname: "Customer",
+      gender: "m",
+      birthDate: "1990-01-01",
+      phoneNumber: "08012345678",
+      reference: "NIN12345ABCDE",
+      submission_date: "2026-03-20 12:00:00"
+    }
+  };
+  const apiData = response.data;
+  const dob = findNestedNinSlipDateValue(apiData, [
+    "birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob"
+  ]);
+  const issue = findNestedNinSlipDateValue(apiData, [
+    "issue_date","issueDate","date_of_issue","dateOfIssue","issued_date","date_issued"
+  ]);
+  if (formatNinSlipDate(dob) !== "01/01/1990") {
+    throw new Error("DOB must be sourced directly from the NIN V2 birthDate field");
+  }
+  if (issue !== "") {
+    throw new Error("NIN V2 submission_date must not be misrepresented as the NIN issue date");
+  }
+});
+
+Deno.test("NIN API date fields are found when nested inside the provider response", () => {
+  const response = {
+    status: "success",
+    data: { data: { identity: {
+      birthDate: { value: "1990-01-01" },
+      issueDate: { date: "2024-11-18" }
+    } } }
+  };
+  const dob = findNestedNinSlipDateValue(response, ["birthDate","birth_date","dob"]);
+  const issue = findNestedNinSlipDateValue(response, ["issueDate","issue_date","date_of_issue"]);
+  if (formatNinSlipDate(dob) !== "01/01/1990") throw new Error("Nested API DOB was not resolved");
+  if (formatNinSlipDate(issue) !== "18/11/2024") throw new Error("Nested API issue date was not resolved");
+});
