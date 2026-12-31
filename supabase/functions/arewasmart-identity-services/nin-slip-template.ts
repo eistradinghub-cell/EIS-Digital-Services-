@@ -178,9 +178,10 @@ export function findNestedNinSlipValue(source: unknown, aliases: string[]): stri
 
 const NIN_PHOTO_KEYS = new Set([
   "photo","photograph","passportphoto","passportimage","photourl","photographurl",
-  "imageurl","photobase64","imagebase64","faceimage","facephoto","picture",
-  "portrait","customerimage","biometricphoto","image"
+  "photobase64","imagebase64","faceimage","facephoto","customerphoto",
+  "biometricphoto","profilephoto","photoimage"
 ].map(normalizeNinSlipKey));
+const NIN_GENERIC_IMAGE_KEYS = new Set(["image","imageurl","picture","portrait"].map(normalizeNinSlipKey));
 
 function unwrapNinPhotoCandidate(value: unknown, depth = 0): string[] {
   if (depth > 6 || value === null || value === undefined) return [];
@@ -204,24 +205,30 @@ function unwrapNinPhotoCandidate(value: unknown, depth = 0): string[] {
 }
 
 export function findNestedNinSlipPhotoCandidates(source: unknown): string[] {
-  const found: string[] = [];
+  const strong: string[] = [];
+  const generic: string[] = [];
   const seen = new Set<object>();
-  const add = (value: unknown) => {
+  const add = (target: string[], value: unknown) => {
     for (const candidate of unwrapNinPhotoCandidate(value)) {
-      if (!found.includes(candidate)) found.push(candidate);
-      if (found.length >= 12) return;
+      if (!target.includes(candidate)) target.push(candidate);
+      if (strong.length + generic.length >= 12) return;
     }
   };
   const visit = (value: unknown, depth: number): void => {
-    if (depth > 10 || !value || typeof value !== "object" || seen.has(value as object) || found.length >= 12) return;
+    if (depth > 10 || !value || typeof value !== "object" || seen.has(value as object) || strong.length + generic.length >= 12) return;
     seen.add(value as object);
     if (Array.isArray(value)) {
       for (const item of value) visit(item, depth + 1);
       return;
     }
     const entries = Object.entries(value as Record<string, unknown>);
-    // Collect every matching image field, not just the first "photo" key.
-    for (const [key, child] of entries) if (NIN_PHOTO_KEYS.has(normalizeNinSlipKey(key))) add(child);
+    // Prefer explicitly named biometric/photo fields over generic image keys
+    // so an unrelated logo, QR, or document image is never selected first.
+    for (const [key, child] of entries) {
+      const normalized = normalizeNinSlipKey(key);
+      if (NIN_PHOTO_KEYS.has(normalized)) add(strong, child);
+      else if (NIN_GENERIC_IMAGE_KEYS.has(normalized)) add(generic, child);
+    }
     for (const [key, child] of entries) {
       if (/pdf|document|signature|token|credential|secret/i.test(key)) continue;
       if (child && typeof child === "object") visit(child, depth + 1);
@@ -229,7 +236,7 @@ export function findNestedNinSlipPhotoCandidates(source: unknown): string[] {
   };
   const roots = Array.isArray(source) ? source : [source];
   for (const root of roots) visit(root, 0);
-  return found;
+  return (strong.length ? strong : generic).slice(0, 12);
 }
 
 export function findNestedNinSlipPhoto(source: unknown): string {
