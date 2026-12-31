@@ -699,7 +699,7 @@ async function vtLoadActiveNinProfile(){
  const {data:signed,error:signedError}=await supabase.storage.from("verification-templates").createSignedUrl(saved.path,600);
  if(signedError||!signed?.signedUrl)throw signedError||new Error("The private template preview could not be opened.");
  if(loadSequence!==vtActiveNinLoadSequence||code!==vtActiveNinCode())return false;
- const fieldOptions=VT_FIELDS.filter(([key])=>["firstName","middleName","lastName","fullName","nin","birthDate","gender","residentialAddress","phoneNumber","stateOfOrigin","lgaOfOrigin","nationality","issueDate","trackingId","photo"].includes(key));
+ const fieldOptions=VT_FIELDS.filter(([key])=>["firstName","middleName","lastName","fullName","nin","birthDate","gender","residentialAddress","phoneNumber","stateOfOrigin","lgaOfOrigin","nationality","issueDate","trackingId","photo","custom"].includes(key));
  $("vt-el-field").innerHTML=fieldOptions.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("");
  $("vt-image-file").hidden=true;
  $("vt-add-photo").hidden=false;
@@ -717,10 +717,10 @@ async function vtLoadActiveNinProfile(){
  vtElements=Object.entries(profile.fields).map(([rendererField,layout])=>{
   if(!layout||typeof layout!=="object")return null;
   const kind=["photo","qr","text"].includes(layout.kind)?layout.kind:"field";
-  const field=kind==="photo"?"photo":vtRendererFieldToEditor(rendererField);
+  const field=kind==="photo"?"photo":layout.sourceField?"custom":vtRendererFieldToEditor(rendererField);
   if(kind==="field"&&!field)return null;
   const fontSize=Math.max(4,Math.min(24,Number(layout.fontSize)||7));
-  return {id:vtId(),kind,field,rendererField,label:layout.label||rendererField.replace(/([A-Z])/g," $1"),text:layout.text||"",qrContent:layout.qrContent||"",x:Number(layout.x)||0,y:Number(layout.y)||0,width:Number(layout.width)||20,height:Number(layout.height)||5,fontSize,color:vtRgbToHex(layout.color),align:["left","center","right"].includes(layout.align)?layout.align:"left",bold:String(layout.fontStyle||"normal")==="bold",visible:layout.visible!==false,minFontSize:Number(layout.minFontSize)||fontSize,maxLines:Number(layout.maxLines)||1};
+  return {id:vtId(),kind,field,customField:layout.sourceField||"",rendererField,label:layout.label||rendererField.replace(/([A-Z])/g," $1"),text:layout.text||"",qrContent:layout.qrContent||"",x:Number(layout.x)||0,y:Number(layout.y)||0,width:Number(layout.width)||20,height:Number(layout.height)||5,fontSize,color:vtRgbToHex(layout.color),align:["left","center","right"].includes(layout.align)?layout.align:"left",bold:String(layout.fontStyle||"normal")==="bold",visible:layout.visible!==false,minFontSize:Number(layout.minFontSize)||fontSize,maxLines:Number(layout.maxLines)||1};
  }).filter(Boolean);
  vtSelectedId=vtElements[0]?.id||null;
  vtLoadElementControls();vtRenderElements();
@@ -748,15 +748,16 @@ async function vtSaveActiveNinProfile(){
   if(saved.path!==vtActiveNinLoadedTemplatePath)throw new Error("The uploaded artwork changed while the editor was open. Reload it before saving.");
   const fields={};
   for(const element of vtElements){
-   const rendererField=element.kind==="field"?vtEditorFieldToRenderer(element.field,code):element.kind==="photo"?"__photo":element.kind==="qr"?"__qr":element.kind==="text"?"__text_"+String(element.id||"").replace(/[^a-z0-9_-]/gi,"").slice(-24):"";
+   const rendererField=element.kind==="field"?(element.field==="custom"?"__custom_"+String(element.customField||"").replace(/[^a-z0-9_-]/gi,"_").slice(0,48):vtEditorFieldToRenderer(element.field,code)):element.kind==="photo"?"__photo":element.kind==="qr"?"__qr":element.kind==="text"?"__text_"+String(element.id||"").replace(/[^a-z0-9_-]/gi,"").slice(-24):"";
    if(!rendererField)throw new Error("Unsupported template element type.");
    const x=Number(element.x),y=Number(element.y),width=Number(element.width),height=Number(element.height),fontSize=Math.max(4,Math.min(24,Number(element.fontSize)||7));
    if(![x,y,width,height,fontSize].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<=0||width>100||height<=0||height>100||x+width>100||y+height>100)throw new Error("An element position or size is outside the allowed template area.");
    if(fields[rendererField])throw new Error("This element is already placed on the template: "+rendererField+".");
    if(element.kind==="field"&&!element.field)throw new Error("Choose a verified data field before saving.");
+   if(element.kind==="field"&&element.field==="custom"&&!String(element.customField||"").trim())throw new Error("Enter the exact verified provider response key for this custom field.");
    if(element.kind==="qr"&&!String(element.qrContent||"").trim())throw new Error("Enter the content or reference token for the QR code.");
    if(element.kind==="text"&&!String(element.text||"").trim())throw new Error("Enter the custom text before saving.");
-   fields[rendererField]={kind:element.kind,x,y,width,height,fontSize,minFontSize:Math.max(4,Math.min(fontSize,Number(element.minFontSize)||Math.min(6,fontSize))),maxLines:Math.max(1,Math.min(5,Number(element.maxLines)||1)),color:vtHexToRgb(element.color),align:["left","center","right"].includes(element.align)?element.align:"left",fontStyle:element.bold?"bold":"normal",fontFamily:"helvetica",visible:element.visible!==false,label:String(element.label||"").slice(0,80),text:String(element.text||"").slice(0,300),qrContent:String(element.qrContent||"").slice(0,500)};
+   fields[rendererField]={kind:element.kind,x,y,width,height,fontSize,minFontSize:Math.max(4,Math.min(fontSize,Number(element.minFontSize)||Math.min(6,fontSize))),maxLines:Math.max(1,Math.min(5,Number(element.maxLines)||1)),color:vtHexToRgb(element.color),align:["left","center","right"].includes(element.align)?element.align:"left",fontStyle:element.bold?"bold":"normal",fontFamily:"helvetica",visible:element.visible!==false,label:String(element.label||"").slice(0,80),sourceField:element.field==="custom"?String(element.customField||"").trim():element.kind==="photo"&&element.field==="custom"?String(element.customField||"").trim():"",text:String(element.text||"").slice(0,300),qrContent:String(element.qrContent||"").slice(0,500)};
   }
   const nextProfiles={...profiles,[code]:{...current,template:saved.path,orientation:vtActiveNinLoadedOrientation,units:"normalized_percent",fields,version:Math.max(1,Number(current.version)||1)+1}};
   const {error:saveError}=await supabase.from("site_settings").upsert({setting_key:"nin_slip_render_profiles",setting_value:nextProfiles,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
