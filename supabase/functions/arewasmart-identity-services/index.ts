@@ -836,7 +836,6 @@ Deno.serve(async(req:Request)=>{
           return reply({success:true,pending:true,status:"unknown",message:identityLabel+" verification succeeded but no usable provider reference was returned. Contact support; do not submit again."},202,origin);
         }
         reference=providerReference;
-      }
       // Save the provider's actual verification reference before the separate
       // slip-download call. If that call times out, support can reconcile the
       // already-completed verification using the correct provider reference.
