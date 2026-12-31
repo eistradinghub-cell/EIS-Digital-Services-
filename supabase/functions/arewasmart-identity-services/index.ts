@@ -392,7 +392,16 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       continue;
     }
     const value=(layout.sourceField?getPath(layout.sourceField):"")||resolveNinSlipTemplateDateValue(fieldName,values)||values[fieldName];
-    if(!value) continue;
+    if(!value) {
+      const normalizedFieldName=String(fieldName||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+      if(["dateofbirth","dob","birthdate"].includes(normalizedFieldName)) {
+        throw new Error("The verified NIN result is missing the date of birth required by the approved EIS template. No incomplete PDF was published.");
+      }
+      if(["issuedate","dateofissue","dateissued","issueddate","dateofissuance","issuancedate"].includes(normalizedFieldName)) {
+        throw new Error("The verified NIN result is missing the issue date required by the approved EIS template. No incomplete PDF was published.");
+      }
+      continue;
+    }
     const maxWidth=pw;
     const legacyFontUnits=Number(profile.version)<2;
     const configuredSize=editorPixelsToPdfPoints(layout.fontSize,imageWidth,pageWidth,legacyFontUnits);
