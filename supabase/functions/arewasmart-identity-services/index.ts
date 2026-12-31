@@ -254,6 +254,11 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
   doc.addFileToVFS("OCR-B.ttf",OCR_B_TTF_BASE64);
   doc.addFont("OCR-B.ttf","OCR-B","normal");
   doc.addFont("OCR-B.ttf","OCR-B","bold");
+  // OCR-B is a single-weight typeface. Simulate a heavier weight when Bold is requested.
+  const drawTemplateText=(value:any,x:number,y:number,options:any,fontFamily:string,fontStyle:string)=>{
+    doc.text(value,x,y,options);
+    if(fontFamily==="ocrb"&&fontStyle==="bold")doc.text(value,x+0.07,y,options);
+  };
   doc.addImage(imageData,format,0,0,pageWidth,pageHeight,undefined,"FAST");
   // Provider identity payloads are not consistent: some return the identity
   // fields directly, others wrap them several levels deep in data/result/identity.
@@ -409,7 +414,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const anchorX=align==="center"?px+pw/2:align==="right"?px+pw:px;
       const baselineY=py+Math.max(0,(ph-lines.length*lineHeight)/2)+size*.352778;
       doc.setTextColor(color[0],color[1],color[2]);doc.setFont(textFontFace,fontStyle);doc.setFontSize(size);
-      doc.text(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,pw-1),lineHeightFactor:1.15});
+      drawTemplateText(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,pw-1),lineHeightFactor:1.15},textFontFamily,fontStyle);
       continue;
     }
     const rawValue=(layout.sourceField?getPath(layout.sourceField):"")||resolveNinSlipTemplateDateValue(fieldName,values)||values[fieldName];
@@ -445,7 +450,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     const anchorX=align==="center"?px+pw/2:align==="right"?px+pw:px;
     const baselineY=py+Math.max(0,(ph-lines.length*lineHeight)/2)+fontSize*.352778;
     doc.setTextColor(color[0],color[1],color[2]);doc.setFont(renderFontFace,renderFontStyle);doc.setFontSize(fontSize);
-    doc.text(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,maxWidth-1),lineHeightFactor:1.15});
+    drawTemplateText(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,maxWidth-1),lineHeightFactor:1.15},renderFontFamily,renderFontStyle);
   }
   // A visible EIS-only footer prevents the uploaded background from being mistaken for an official NIMC-issued slip.
   doc.setFillColor(255,255,255);
