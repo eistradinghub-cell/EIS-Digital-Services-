@@ -5,6 +5,7 @@ import {
   getNinSlipLayout,
   parseNinSlipImageDimensions,
   findNestedNinSlipValue,
+  findNestedNinSlipDateValue,
   findNestedNinSlipPhoto,
   findNestedNinSlipPhotoCandidates,
   resolveNinSlipTemplateDateValue
@@ -137,8 +138,31 @@ Deno.test("NIN template DOB and issue-date keys resolve across naming styles", (
   for (const key of ["dateOfBirth", "date_of_birth", "Date of Birth", "DOB", "birthdate"]) {
     if (resolveNinSlipTemplateDateValue(key, values) !== values.dateOfBirth) throw new Error("DOB template key failed: " + key);
   }
-  for (const key of ["issueDate", "issue_date", "Issue Date", "date_of_issue", "dateIssued"]) {
+  for (const key of ["issueDate", "issue_date", "Issue Date", "date_of_issue", "dateIssued", "Date of Issuance"]) {
     if (resolveNinSlipTemplateDateValue(key, values) !== values.issueDate) throw new Error("Issue-date template key failed: " + key);
   }
   if (resolveNinSlipTemplateDateValue("surname", values) !== "") throw new Error("Unrelated fields must not resolve as dates");
+});
+
+Deno.test("Date extraction unwraps nested provider date objects and date components", () => {
+  const payload = { response: { data: { identity: {
+    birthDate: { value: "1992-06-06" },
+    issue_date: { date: { formatted: "2024-11-18" } }
+  } } } };
+  const dob = findNestedNinSlipDateValue(payload, ["birth_date", "birthDate", "dob"]);
+  const issue = findNestedNinSlipDateValue(payload, ["issue_date", "date_of_issue", "issued_date"]);
+  if (formatNinSlipDate(dob) !== "06/06/1992") throw new Error("Object-wrapped DOB was not extracted");
+  if (formatNinSlipDate(issue) !== "18/11/2024") throw new Error("Object-wrapped issue date was not extracted");
+  const parts = findNestedNinSlipDateValue({ data: { dob: { day: 6, month: 6, year: 1992 } } }, ["dob"]);
+  if (parts !== "06/06/1992") throw new Error("Split date components were not composed");
+});
+
+Deno.test("Date extraction skips empty object wrappers and continues to later aliases", () => {
+  const payload = { data: { birthdate: { value: "" }, birth_date: "1992-06-06", issue_date: { date: null }, issued_date: "2024-11-18" } };
+  if (formatNinSlipDate(findNestedNinSlipDateValue(payload, ["birthdate", "birth_date"])) !== "06/06/1992") {
+    throw new Error("Empty wrapped DOB hid a later populated alias");
+  }
+  if (formatNinSlipDate(findNestedNinSlipDateValue(payload, ["issue_date", "issued_date"])) !== "18/11/2024") {
+    throw new Error("Empty wrapped issue date hid a later populated alias");
+  }
 });
