@@ -1304,8 +1304,14 @@ Deno.serve(async(req:Request)=>{
       // Keep the complete raw provider response, but also normalize date fields
       // directly from the verified API data before saving or rendering the EIS PDF.
       // No date is inferred from submission/transaction timestamps.
-      const apiDateOfBirth=findNestedNinSlipDateValue(vd,[
-        "birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth"
+      // Arewa's published NIN /nin/verify and /nin/v2 responses expose DOB
+      // as data.birthDate (some variants use data.birthdate). Search the
+      // complete authenticated API envelope as well as the unwrapped identity
+      // object: provider gateways can add another data wrapper or place
+      // normalized demographic fields alongside data.
+      const apiDateOfBirth=findNestedNinSlipDateValue([vd,vpData,vpRaw],[
+        "birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth",
+        "birth_date_value","date_of_birth_value","dob_value","birthdate_value","birthDateValue","dateOfBirthValue"
       ]);
       const apiIssueDate=findNestedNinSlipDateValue(vd,[
         "issue_date","issueDate","date_of_issue","dateOfIssue","issued_date","date_issued",
@@ -1314,10 +1320,25 @@ Deno.serve(async(req:Request)=>{
       ]);
       const normalizedIdentityData={
         ...vd,
-        ...(apiDateOfBirth?{birthDate:apiDateOfBirth}:{}),
+        ...(apiDateOfBirth?{
+          birthDate:apiDateOfBirth,
+          dateOfBirth:apiDateOfBirth,
+          dob:apiDateOfBirth
+        }:{}),
         ...(apiIssueDate?{issueDate:apiIssueDate}:{})
       };
-      verificationPayload={...vpRaw,data:normalizedIdentityData,identity_data:normalizedIdentityData};
+      // Keep a canonical DOB at both identity-data locations and the envelope
+      // so every EIS renderer/history path can resolve it without guessing.
+      verificationPayload={
+        ...vpRaw,
+        data:normalizedIdentityData,
+        identity_data:normalizedIdentityData,
+        ...(apiDateOfBirth?{dateOfBirth:apiDateOfBirth}:{})
+      };
+      console.info("Arewa Smart NIN DOB normalization",{
+        dob_returned:Boolean(apiDateOfBirth),
+        dob_source_keys:apiDateOfBirth?["birthDate/birthdate/date_of_birth/dob"]:[]
+      });
       // Save the verified identity data before making the separate paid slip
       // request. If the slip endpoint times out or returns an uncertain response,
       // EIS still retains the verified data for safe manual reconciliation.
