@@ -194,6 +194,118 @@ function generateEisNinSlipPdf(data:any):string {
   return bytesToBase64(new Uint8Array(doc.output("arraybuffer") as ArrayBuffer));
 }
 
+
+async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:string):Promise<string> {
+  const code=String(codeValue||"").toUpperCase();
+  if(!["S701","S702","S703"].includes(code)) throw new Error("Unsupported EIS NIN template code.");
+  const [profileResponse,libraryResponse]=await Promise.all([
+    rest("site_settings?setting_key=eq.nin_slip_render_profiles&select=setting_value",key),
+    rest("site_settings?setting_key=eq.nin_slip_template_library&select=setting_value",key)
+  ]);
+  if(!profileResponse.ok||!libraryResponse.ok) throw new Error("The approved EIS NIN template settings could not be loaded.");
+  const profileRows=await readJson(profileResponse);
+  const libraryRows=await readJson(libraryResponse);
+  const profile=profileRows?.[0]?.setting_value?.[code];
+  const template=libraryRows?.[0]?.setting_value?.[code];
+  if(!profile||!template?.path||!profile.template) throw new Error("The approved EIS template or its layout profile is missing.");
+  if(profile.template!==template.path) throw new Error("The approved EIS template changed after its layout was calibrated. Ask an administrator to review the layout before generating PDFs.");
+  if(profile.units!=="normalized_percent"||!profile.fields||typeof profile.fields!=="object") throw new Error("The approved EIS template layout is incomplete.");
+  const encodedPath=String(template.path).split("/").map((part:string)=>encodeURIComponent(part)).join("/");
+  const storageUrl=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"")+"/storage/v1/object/verification-templates/"+encodedPath;
+  const templateResponse=await fetch(storageUrl,{
+    headers:{apikey:key,Authorization:"Bearer "+key,Accept:"image/jpeg,image/png"},
+    signal:AbortSignal.timeout(15000)
+  });
+  if(!templateResponse.ok) throw new Error("The approved EIS template image could not be loaded from private storage.");
+  const mime=String(templateResponse.headers.get("content-type")||template.mimeType||"").split(";")[0].toLowerCase();
+  if(!["image/jpeg","image/png"].includes(mime)) throw new Error("NIN slip PDF rendering requires the approved JPG or PNG background template.");
+  const imageBytes=new Uint8Array(await templateResponse.arrayBuffer());
+  if(imageBytes.length<16||imageBytes.length>15*1024*1024) throw new Error("The approved NIN template image has an invalid size.");
+  const isJpeg=imageBytes[0]===0xff&&imageBytes[1]===0xd8&&imageBytes[2]===0xff;
+  const isPng=imageBytes[0]===0x89&&imageBytes[1]===0x50&&imageBytes[2]===0x4e&&imageBytes[3]===0x47;
+  if((mime==="image/jpeg"&&!isJpeg)||(mime==="image/png"&&!isPng)) throw new Error("The approved NIN template image failed its file-signature check.");
+  const imageData="data:"+mime+";base64,"+bytesToBase64(imageBytes);
+  const format=mime==="image/png"?"PNG":"JPEG";
+  const probe=new jsPDF({unit:"mm",format:"a4"});
+  const imageInfo=probe.getImageProperties(imageData);
+  const imageWidth=Number(imageInfo.width),imageHeight=Number(imageInfo.height);
+  if(!Number.isFinite(imageWidth)||!Number.isFinite(imageHeight)||imageWidth<1||imageHeight<1) throw new Error("The approved NIN template dimensions are invalid.");
+  const actualOrientation=imageWidth>=imageHeight?"landscape":"portrait";
+  const pageWidth=actualOrientation==="landscape"?297:210;
+  const pageHeight=pageWidth*imageHeight/imageWidth;
+  if(!Number.isFinite(pageHeight)||pageHeight<30||pageHeight>600) throw new Error("The approved NIN template dimensions are invalid.");
+  if(profile.orientation&&String(profile.orientation)!==actualOrientation) throw new Error("The saved NIN template orientation does not match the uploaded artwork. Layout review is required.");
+  const doc=new jsPDF({orientation:actualOrientation,unit:"mm",format:[pageWidth,pageHeight],compress:true});
+  doc.addImage(imageData,format,0,0,pageWidth,pageHeight,undefined,"FAST");
+  const roots:any[]=[data?.verification_data,data?.identity_data,data?.data,data?.result,data];
+  const get=(keys:string[])=>{
+    for(const root of roots){
+      if(!root||typeof root!=="object") continue;
+      for(const name of keys){
+        const value=root[name];
+        if(value!==undefined&&value!==null&&typeof value!=="object"&&String(value).trim()) return String(value).trim();
+      }
+    }
+    return "";
+  };
+  const values:Record<string,string>={
+    nin:get(["nin","NIN","nin_number","ninNumber"]),
+    surname:get(["surname","last_name","lastName","family_name"]),
+    firstName:get(["firstname","first_name","firstName","given_name","givenName"]),
+    middleName:get(["middlename","middle_name","middleName"]),
+    gender:get(["gender","sex"]),
+    sex:get(["sex","gender"]),
+    address:get(["residential_address","residentialAddress","address"]),
+    trackingId:get(["tracking_id","trackingId","reference","transaction_ref","transaction_reference"]),
+    dateOfBirth:get(["birthdate","birthDate","date_of_birth","dateOfBirth","dob"]),
+    issueDate:get(["issue_date","issueDate","date_of_issue","dateOfIssue"])
+  };
+  if(!/^\d{11}$/.test(values.nin)) throw new Error("The verified NIN is missing or invalid; EIS will not generate a slip with incomplete identity data.");
+  if(!values.surname&&!values.firstName) throw new Error("The verified name is missing; EIS will not generate a slip with incomplete identity data.");
+  for(const [fieldName,layout] of Object.entries(profile.fields as Record<string,any>)){
+    if(!layout||layout.visible===false) continue;
+    const value=values[fieldName];
+    if(!value) continue;
+    const x=Number(layout.x),y=Number(layout.y),width=Number(layout.width);
+    if(![x,y,width].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<=0||width>100) throw new Error("The saved EIS template field layout is invalid: "+fieldName);
+    const maxWidth=pageWidth*width/100;
+    const configuredSize=Math.max(4,Math.min(24,Number(layout.fontSize)||7));
+    const minimumSize=Math.max(4,Math.min(configuredSize,Number(layout.minFontSize)||configuredSize));
+    const maxLines=Math.max(1,Math.min(5,Number(layout.maxLines)||1));
+    const color=Array.isArray(layout.color)&&layout.color.length===3?layout.color.map((v:number)=>Math.max(0,Math.min(255,Number(v)||0))):[20,20,20];
+    const align=["left","center","right"].includes(String(layout.align))?layout.align:"left";
+    const fontStyle=String(layout.fontStyle||"normal")==="bold"?"bold":"normal";
+    let fontSize=configuredSize;
+    let lines:string[]=[];
+    do{
+      doc.setFont("helvetica",fontStyle);
+      doc.setFontSize(fontSize);
+      lines=doc.splitTextToSize(value,maxWidth).map((line:string)=>String(line));
+      if(lines.length<=maxLines||fontSize<=minimumSize) break;
+      fontSize=Math.max(minimumSize,fontSize-0.5);
+    }while(fontSize>=minimumSize);
+    if(lines.length>maxLines){
+      lines=lines.slice(0,maxLines);
+      const last=lines.length-1;
+      let clipped=lines[last];
+      doc.setFontSize(fontSize);
+      while(clipped.length>1&&doc.getTextWidth(clipped+"…")>maxWidth) clipped=clipped.slice(0,-1);
+      lines[last]=clipped+"…";
+    }
+    doc.setTextColor(color[0],color[1],color[2]);
+    doc.setFont("helvetica",fontStyle);
+    doc.setFontSize(fontSize);
+    doc.text(lines,pageWidth*x/100,pageHeight*y/100,{align,maxWidth});
+  }
+  // Clearly distinguish the EIS-produced document from a document issued by NIMC.
+  doc.setTextColor(135,45,40);
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(5);
+  doc.text("EIS-GENERATED COPY — NOT ISSUED BY NIMC",pageWidth/2,pageHeight-1.8,{align:"center"});
+  doc.setProperties({title:"EIS NIN "+code+" Slip",author:"EIS Digital Services",subject:"EIS-generated NIN information slip using the administrator-approved template"});
+  return bytesToBase64(new Uint8Array(doc.output("arraybuffer") as ArrayBuffer));
+}
+
 function extractProviderPdf(data:any) {
   const sources:any[]=[];
   const add=(value:any,depth=0)=>{
@@ -239,6 +351,7 @@ function stripProviderPdfTransport(value:any,remote:string):any {
     if(/^(pdf_base64|file_base64|base64_pdf|document_base64|slip_base64)$/i.test(key)) continue;
     if(/^(file_url|nin_slip_url|pdf_url|download_url|document_url|slip_url|result_url)$/i.test(key)) continue;
     if(key.toLowerCase()==="pdf") continue;
+    if(key.toLowerCase()==="provider_original_pdf_base64") continue;
     out[key]=stripProviderPdfTransport(item,remote);
   }
   return out;
@@ -249,6 +362,9 @@ async function saveResultFiles(userId:string,requestId:string,data:any,token:str
   const pdf=extractProviderPdf(data);
   const cleanData=stripProviderPdfTransport(data&&typeof data==="object"?data:{result:data},pdf.remote);
   const encodedPdf=pdf.encoded;
+  const providerOriginalEncoded=typeof data?.provider_original_pdf_base64==="string"
+    ? data.provider_original_pdf_base64.replace(/\s+/g,"")
+    : "";
   const jsonBytes=new TextEncoder().encode(JSON.stringify(cleanData));
   if(jsonBytes.byteLength>8*1024*1024) throw new Error("Verification result is too large to store.");
   const dataPath=root+"/result.json";
@@ -274,6 +390,14 @@ async function saveResultFiles(userId:string,requestId:string,data:any,token:str
     if(isIpe) providerPdfPath=target;
     else pdfPath=target;
   };
+  if(providerOriginalEncoded) {
+    let originalBytes:Uint8Array;
+    try { originalBytes=base64Bytes(providerOriginalEncoded); } catch { throw new Error("Provider original PDF is invalid."); }
+    if(originalBytes.length<5||originalBytes[0]!==0x25||originalBytes[1]!==0x50||originalBytes[2]!==0x44||originalBytes[3]!==0x46||originalBytes[4]!==0x2d||originalBytes.length>14*1024*1024) throw new Error("Provider original PDF is invalid.");
+    const originalPath=root+"/provider-original.pdf";
+    await uploadVerificationObject(originalPath,originalBytes,"application/pdf",key);
+    providerPdfPath=originalPath;
+  }
   if(encodedPdf) {
     await savePdf(base64Bytes(encodedPdf));
     filename=String(data.filename||filename).replace(/[^a-zA-Z0-9._-]/g,"-").slice(0,120);
@@ -1057,6 +1181,18 @@ Deno.serve(async(req:Request)=>{
         }:d;
     let stored:any;
     try {
+      if(config.kind==="nin_slip"&&["S701","S702","S703"].includes(String(config.code).toUpperCase())) {
+        if(!providerPdf?.encoded) throw new Error("The original provider slip PDF was not returned for secure internal retention.");
+        const providerOriginalSnapshot={...resultData};
+        delete providerOriginalSnapshot.pdf_base64;
+        delete providerOriginalSnapshot.file_url;
+        providerOriginalSnapshot.provider_original_pdf_base64=providerPdf.encoded;
+        const originalStored=await saveResultFiles(user.id,requestId,providerOriginalSnapshot,token,serviceKey,config.kind);
+        if(!originalStored.providerPdfPath) throw new Error("The provider original slip PDF could not be retained privately.");
+        resultData.pdf_base64=await generateEisTemplateNinSlipPdf(resultData,String(config.code),serviceKey);
+        resultData.filename="EIS-NIN-"+String(config.code).toUpperCase()+"-Slip.pdf";
+        resultData.slip_generated_by="EIS";
+      }
       if(config.kind==="nin_retrieval") {
         resultData.slip_code="NIN-RETRIEVAL";
         resultData.filename="EIS-NIN-Retrieval-Information.pdf";
@@ -1099,7 +1235,7 @@ Deno.serve(async(req:Request)=>{
         provider:"Arewa Smart",service_name:service.name,service_type:config.kind,
         verification_confirmed:config.kind==="nin_retrieval" ? true : Boolean(verificationPayload),
          result_saved:true,
-        slip_generated_by:config.kind==="nin_retrieval"?"EIS":"provider",
+        slip_generated_by:config.kind==="nin_retrieval"||config.kind==="nin_slip"&&["S701","S702","S703"].includes(String(config.code).toUpperCase())?"EIS":"provider",
         result_data_path:stored.dataPath,
         has_pdf:Boolean(stored.pdfPath)
       }
