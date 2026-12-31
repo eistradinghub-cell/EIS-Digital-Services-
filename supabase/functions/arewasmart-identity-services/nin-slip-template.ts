@@ -250,12 +250,90 @@ export function formatNinSlipDate(value: unknown): string {
   return iso ? iso[3] + "/" + iso[2] + "/" + iso[1] : text;
 }
 
+/**
+ * Extract a date from provider fields whose values may be plain strings,
+ * numbers, or wrapper objects such as { value: "1992-06-06" }.
+ * Only unwrap well-known scalar/date properties to avoid selecting unrelated
+ * values from a provider response object.
+ */
+function unwrapNinSlipDateValue(value: unknown, depth = 0): string {
+  if (depth > 5 || value === null || value === undefined) return "";
+  if (typeof value === "string" || typeof value === "number") {
+    const text = String(value).trim();
+    return /^(?:|n\/?a|none|null|undefined|not available|not provided)$/i.test(text) ? "" : text;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = unwrapNinSlipDateValue(item, depth + 1);
+      if (found) return found;
+    }
+    return "";
+  }
+  if (typeof value !== "object") return "";
+  const record = value as Record<string, unknown>;
+  for (const key of ["value", "date", "formatted", "display", "text", "datetime", "dateValue", "result", "data", "response"]) {
+    if (Object.prototype.hasOwnProperty.call(record, key)) {
+      const found = unwrapNinSlipDateValue(record[key], depth + 1);
+      if (found) return found;
+    }
+  }
+  const day = record.day ?? record.dd;
+  const month = record.month ?? record.mm;
+  const year = record.year ?? record.yyyy;
+  if (day !== undefined && month !== undefined && year !== undefined) {
+    const d = String(day).trim().padStart(2, "0");
+    const m = String(month).trim().padStart(2, "0");
+    const y = String(year).trim();
+    if (/^\d{1,2}$/.test(d) && /^\d{1,2}$/.test(m) && /^\d{4}$/.test(y)) return d + "/" + m + "/" + y;
+  }
+  return "";
+}
+
+/** Resolve provider DOB/issue-date aliases, including object-wrapped values. */
+export function findNestedNinSlipDateValue(source: unknown, aliases: string[]): string {
+  const wanted = new Set(aliases.map(normalizeNinSlipKey));
+  const roots = Array.isArray(source) ? source : [source];
+  const seen = new Set<object>();
+  const visit = (value: unknown, depth: number): string => {
+    if (!value || typeof value !== "object" || depth > 10 || seen.has(value as object)) return "";
+    seen.add(value as object);
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const found = visit(item, depth + 1);
+        if (found) return found;
+      }
+      return "";
+    }
+    const entries = Object.entries(value as Record<string, unknown>);
+    for (const [key, child] of entries) {
+      if (wanted.has(normalizeNinSlipKey(key))) {
+        const found = unwrapNinSlipDateValue(child);
+        if (found) return found;
+      }
+    }
+    for (const [key, child] of entries) {
+      if (/pdf|document|signature|token|credential|secret/i.test(key)) continue;
+      if (child && typeof child === "object") {
+        const found = visit(child, depth + 1);
+        if (found) return found;
+      }
+    }
+    return "";
+  };
+  for (const root of roots) {
+    const found = visit(root, 0);
+    if (found) return found;
+  }
+  return "";
+}
+
 /** Resolve DOB and issue-date values for template keys saved in different naming styles. */
 export function resolveNinSlipTemplateDateValue(fieldName: string, values: Record<string, string>): string {
-  const key = String(fieldName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const key = normalizeNinSlipKey(fieldName);
   const aliases: Record<string, string> = {
-    dateofbirth: "dateOfBirth", dob: "dateOfBirth", birthdate: "dateOfBirth",
-    issuedate: "issueDate", dateofissue: "issueDate", dateissued: "issueDate", issueddate: "issueDate"
+    dateofbirth: "dateOfBirth", dob: "dateOfBirth", birthdate: "dateOfBirth", birth_date: "dateOfBirth",
+    issuedate: "issueDate", dateofissue: "issueDate", dateissued: "issueDate",
+    issueddate: "issueDate", issuance_date: "issueDate", dateofissuance: "issueDate"
   };
   const mapped = aliases[key];
   return mapped ? String(values[mapped] || "") : "";
