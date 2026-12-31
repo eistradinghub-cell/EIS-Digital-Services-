@@ -113,8 +113,8 @@ export function parseNinSlipImageDimensions(
 /** Format an 11-digit NIN for human-readable PDF display only. Stored and submitted values remain unmodified. */
 export function formatNinSlipNumber(value: unknown): string {
   const original = String(value ?? "").trim();
-  const digits = original.replace(/\\D/g, "");
-  return /^\\d{11}$/.test(digits)
+  const digits = original.replace(/\D/g, "");
+  return /^\d{11}$/.test(digits)
     ? digits.slice(0, 4) + " " + digits.slice(4, 7) + " " + digits.slice(7)
     : original;
 }
