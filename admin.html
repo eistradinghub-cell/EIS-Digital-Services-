@@ -73,8 +73,11 @@
     <link rel="stylesheet" href="css/shared-navigation.css?v=8">
     <link rel="stylesheet" href="css/admin-sidebar-light.css?v=23">
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="css/admin-typography.css?v=2">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Nunito+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700;900&display=swap">
+    <link rel="stylesheet" href="css/admin-typography.css?v=3">
+    <link rel="stylesheet" href="css/admin-font-settings.css?v=1">
 
         <link rel="stylesheet" href="css/eis-typography.css?v=1">
     <link rel="stylesheet" href="css/admin-responsive.css?v=3">
@@ -1957,6 +1960,55 @@ body.admin-page .global-admin-notice-item time {
     </div>
 
     <div id="site-settings-feedback" class="admin-settings-notice" role="status" aria-live="polite" hidden></div>
+
+    <div class="admin-panel admin-font-settings-panel">
+        <div class="admin-panel-header">
+            <div class="site-settings-panel-heading">
+                <span class="site-settings-icon" aria-hidden="true">Aa</span>
+                <div><h3>Admin font settings</h3><p>Choose the fonts used across the administrator dashboard. These settings do not affect customer pages or verification PDFs.</p></div>
+            </div>
+        </div>
+        <form id="admin-font-settings-form" class="admin-form">
+            <div class="admin-font-settings-grid">
+                <div class="admin-form-group">
+                    <label for="admin-font-body">Main text font</label>
+                    <select id="admin-font-body">
+                        <option value="Inter">Inter — clean and balanced</option>
+                        <option value="Manrope">Manrope — modern and polished</option>
+                        <option value="DM Sans">DM Sans — clear and friendly</option>
+                        <option value="Plus Jakarta Sans">Plus Jakarta Sans — premium and contemporary</option>
+                        <option value="Nunito Sans">Nunito Sans — soft and readable</option>
+                        <option value="Roboto">Roboto — familiar and neutral</option>
+                        <option value="system">System default</option>
+                    </select>
+                </div>
+                <div class="admin-form-group">
+                    <label for="admin-font-heading">Headings font</label>
+                    <select id="admin-font-heading">
+                        <option value="Manrope">Manrope — strong and refined</option>
+                        <option value="Inter">Inter — clean and balanced</option>
+                        <option value="Plus Jakarta Sans">Plus Jakarta Sans — premium and contemporary</option>
+                        <option value="DM Sans">DM Sans — clear and friendly</option>
+                        <option value="Nunito Sans">Nunito Sans — soft and readable</option>
+                        <option value="Roboto">Roboto — familiar and neutral</option>
+                        <option value="system">System default</option>
+                    </select>
+                </div>
+            </div>
+            <div class="admin-font-preview" id="admin-font-preview" aria-live="polite">
+                <span class="admin-font-preview-label">LIVE PREVIEW</span>
+                <strong>Clear information. Better administration.</strong>
+                <p>Applications, customer details and reports will use your selected font settings.</p>
+                <div class="admin-font-preview-meta"><span>Customer details</span><b>₦25,000.00</b></div>
+            </div>
+            <div class="admin-font-actions">
+                <button type="submit" class="admin-primary-button" id="admin-font-save">Save font settings</button>
+                <button type="button" class="admin-secondary-button" id="admin-font-reset">Restore default fonts</button>
+            </div>
+            <p id="admin-font-feedback" class="admin-font-feedback" role="status" aria-live="polite">Loading saved font preferences…</p>
+        </form>
+    </div>
+
 
     <div class="admin-panel maintenance-mode-panel">
         <div class="admin-panel-header">
