@@ -9,7 +9,7 @@ import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, fitImageContain, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, fitImageContain, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -137,7 +137,7 @@ function generateEisNinSlipPdf(data:any):string {
     doc.setTextColor(...muted);doc.setFont("helvetica","bold");doc.setFontSize(6.5);doc.text("FULL NAME",48,46);
     doc.setTextColor(...navy);doc.setFontSize(13);doc.text(doc.splitTextToSize(fullName,143).slice(0,2),48,54);
     doc.setTextColor(...muted);doc.setFontSize(6.5);doc.text("NATIONAL IDENTIFICATION NUMBER",48,66);
-    doc.setTextColor(...navy);doc.setFontSize(16);doc.text(nin,48,73);
+    doc.setTextColor(...navy);doc.setFontSize(16);doc.text(code==="S703"?formatNinSlipNumber(nin):nin,48,73);
     doc.setFillColor(255,255,255);doc.setDrawColor(...line);doc.roundedRect(15,40,25,31,1.5,1.5,"FD");
     if(photoData){try{doc.addImage(photoData,photoData.startsWith("data:image/png")?"PNG":"JPEG",16,41,23,29,undefined,"FAST");}catch(_){}}
     else{doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(5.5);doc.text("PHOTO NOT",27.5,55,{align:"center"});doc.text("PROVIDED",27.5,60,{align:"center"});}
@@ -156,7 +156,7 @@ function generateEisNinSlipPdf(data:any):string {
     return bytesToBase64(new Uint8Array(doc.output("arraybuffer") as ArrayBuffer));
   }
   const fields=[
-    ["NATIONAL IDENTIFICATION NUMBER",nin],["SURNAME",surname],["FIRST NAME",firstName],
+    ["NATIONAL IDENTIFICATION NUMBER",["S701","S703"].includes(code)?formatNinSlipNumber(nin):nin],["SURNAME",surname],["FIRST NAME",firstName],
     ["MIDDLE NAME",middleName],["DATE OF BIRTH",pick("birthdate","date_of_birth","dateOfBirth","dob","birthDate")],
     ["GENDER",pick("gender")],["TELEPHONE NUMBER",pick("telephoneno","phone_number","phoneNumber","phone")],
     ["STATE OF ORIGIN",pick("state_of_origin","stateOfOrigin","state")],["LGA OF ORIGIN",pick("lga_of_origin","lgaOfOrigin")],
@@ -405,7 +405,8 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       doc.text(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,pw-1),lineHeightFactor:1.15});
       continue;
     }
-    const value=(layout.sourceField?getPath(layout.sourceField):"")||resolveNinSlipTemplateDateValue(fieldName,values)||values[fieldName];
+    const rawValue=(layout.sourceField?getPath(layout.sourceField):"")||resolveNinSlipTemplateDateValue(fieldName,values)||values[fieldName];
+    const value=String(fieldName||"").toLowerCase().replace(/[^a-z0-9]/g,"")==="nin"&&["S701","S703"].includes(code)?formatNinSlipNumber(rawValue):rawValue;
     if(!value) continue;
     const maxWidth=pw;
     const legacyFontUnits=Number(profile.version)<2;

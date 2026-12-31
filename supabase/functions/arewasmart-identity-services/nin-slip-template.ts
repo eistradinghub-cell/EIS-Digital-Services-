@@ -110,6 +110,15 @@ export function parseNinSlipImageDimensions(
   throw new Error("Could not read the saved NIN template image dimensions.");
 }
 
+/** Format an 11-digit NIN for human-readable PDF display only. Stored and submitted values remain unmodified. */
+export function formatNinSlipNumber(value: unknown): string {
+  const original = String(value ?? "").trim();
+  const digits = original.replace(/\D/g, "");
+  return /^\d{11}$/.test(digits)
+    ? digits.slice(0, 4) + " " + digits.slice(4, 7) + " " + digits.slice(7)
+    : original;
+}
+
 export function editorPixelsToPdfPoints(value: unknown, imageWidth: number, pageWidth: number, legacyPoints = false): number {
   const parsed = Number(value);
   const safe = Number.isFinite(parsed) && parsed > 0 ? parsed : 7;
