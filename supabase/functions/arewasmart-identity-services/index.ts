@@ -1013,7 +1013,7 @@ Deno.serve(async(req:Request)=>{
       return reply({success:false,refunded:true,status:"failed",error:"Arewa Smart returned an invalid PDF file. Your EIS wallet charge was reversed."},422,origin);
     }
     const hasProviderPdf=Boolean(providerPdf.encoded||providerPdf.remote);
-    if(config.slip && !isEisGeneratedNinSlip && !hasProviderPdf) {
+    if(config.slip && !hasProviderPdf) {
       await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"provider_did_not_return_pdf"},serviceKey);
       return reply({success:false,refunded:true,status:"failed",error:"Arewa Smart did not return a downloadable PDF. Your wallet charge was reversed."},422,origin);
     }
@@ -1103,7 +1103,7 @@ Deno.serve(async(req:Request)=>{
         provider:"Arewa Smart",service_name:service.name,service_type:config.kind,
         verification_confirmed:config.kind==="nin_retrieval" ? true : Boolean(verificationPayload),
          result_saved:true,
-        slip_generated_by:isEisGeneratedNinSlip?"EIS":"provider",
+        slip_generated_by:"provider",
         result_data_path:stored.dataPath,
         has_pdf:Boolean(stored.pdfPath)
       }
