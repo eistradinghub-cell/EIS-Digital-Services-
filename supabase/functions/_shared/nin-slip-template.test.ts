@@ -96,8 +96,9 @@ Deno.test("Nested provider photo objects resolve approved image URL or base64 va
   if (findNestedNinSlipPhoto(payload) !== "https://api.arewasmart.com.ng/photo/123.jpg") {
     throw new Error("Nested photo URL was not resolved");
   }
-  const base64Payload = { data: { photo: { base64: "aGVsbG8=" } } };
-  if (findNestedNinSlipPhoto(base64Payload) !== "aGVsbG8=") throw new Error("Nested photo base64 was not resolved");
+  const validPhotoBase64 = "A".repeat(128) + "==";
+  const base64Payload = { data: { photo: { base64: validPhotoBase64 } } };
+  if (findNestedNinSlipPhoto(base64Payload) !== validPhotoBase64) throw new Error("Nested photo base64 was not resolved");
 });
 
 Deno.test("Photo extraction skips blank placeholders and finds later provider photo candidates", () => {
