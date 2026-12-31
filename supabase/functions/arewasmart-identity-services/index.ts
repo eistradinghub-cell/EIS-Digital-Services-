@@ -10,7 +10,7 @@ import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } f
 import { jsPDF } from "npm:jspdf@2.5.2";
 import { OCR_B_TTF_BASE64 } from "./ocr-b-font.ts";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipGender, formatNinSlipQrFullName, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText, enrichNinSlipIdentityWithPdfDates } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, normalizeNinSlipApiDate, findNinSlipDobKeyPaths, formatNinSlipGender, formatNinSlipQrFullName, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText , enrichNinSlipIdentityWithPdfDates } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -287,7 +287,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     sex:formatNinSlipGender(get(["sex","gender"])),
     address:get(["residential_address","residentialAddress","address"]),
     trackingId:get(["tracking_id","trackingId","reference","transaction_ref","transaction_reference"]),
-    dateOfBirth:formatNinSlipDate(findNestedNinSlipDateValue(roots,["birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth","date_of_birth_value","dob_value","birth_date_value"])),
+    dateOfBirth:normalizeNinSlipApiDate(findNestedNinSlipDateValue(roots,["birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth","date_of_birth_value","dob_value","birth_date_value","birth_date_formatted","birthDateFormatted","date_of_birth_formatted","dateOfBirthFormatted","dob_formatted","dobFormatted","birth_date_text","birthDateText","date_of_birth_text","dateOfBirthText"])),
     // Use the original verification request timestamp for the existing date slot.
     // Re-downloads and regenerations therefore retain the same date.
     issueDate:formatNinSlipVerificationDate(verificationCreatedAt),
@@ -1369,7 +1369,10 @@ Deno.serve(async(req:Request)=>{
       // normalized demographic fields alongside data.
       const apiDateOfBirth=findNestedNinSlipDateValue([vd,vpData,vpRaw],[
         "birthdate","birth_date","birthDate","date_of_birth","dateOfBirth","dob","dateofbirth",
-        "birth_date_value","date_of_birth_value","dob_value","birthdate_value","birthDateValue","dateOfBirthValue"
+        "birth_date_value","date_of_birth_value","dob_value","birthdate_value","birthDateValue","dateOfBirthValue",
+        "birth_date_formatted","birthDateFormatted","date_of_birth_formatted","dateOfBirthFormatted",
+        "dob_formatted","dobFormatted","birth_date_text","birthDateText","date_of_birth_text",
+        "dateOfBirthText","date_of_birth_date","birth_date_of_birth"
       ]);
       const apiIssueDate=findNestedNinSlipDateValue(vd,[
         "issue_date","issueDate","date_of_issue","dateOfIssue","issued_date","date_issued",
@@ -1394,8 +1397,12 @@ Deno.serve(async(req:Request)=>{
         ...(apiDateOfBirth?{dateOfBirth:apiDateOfBirth}:{})
       };
       console.info("Arewa Smart NIN DOB normalization",{
+        endpoint:verifyPath,
+        http_status:verified.response.status,
         dob_returned:Boolean(apiDateOfBirth),
-        dob_source_keys:apiDateOfBirth?["birthDate/birthdate/date_of_birth/dob"]:[]
+        dob_source_key_paths:findNinSlipDobKeyPaths([vd,vpData,vpRaw]),
+        dob_format_valid:Boolean(normalizeNinSlipApiDate(apiDateOfBirth))
+        // Key names only: never log NIN, name, photo, DOB values or raw response.
       });
       // Save the verified identity data before making the separate paid slip
       // request. If the slip endpoint times out or returns an uncertain response,
