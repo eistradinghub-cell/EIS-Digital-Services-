@@ -661,10 +661,10 @@ function vtParseSetting(value){
  return value&&typeof value==="object"&&!Array.isArray(value)?value:{};
 }
 function vtRendererFieldToEditor(field){
- return ({surname:"lastName",firstName:"firstName",middleName:"middleName",nin:"nin",gender:"gender",sex:"gender",address:"residentialAddress",trackingId:"trackingId",dateOfBirth:"birthDate",issueDate:"issueDate"})[field]||"";
+ return ({surname:"lastName",firstName:"firstName",middleName:"middleName",nin:"nin",gender:"gender",sex:"gender",address:"residentialAddress",trackingId:"trackingId",dateOfBirth:"birthDate",issueDate:"issueDate",photo:"photo",fullName:"fullName",phoneNumber:"phoneNumber",stateOfOrigin:"stateOfOrigin",lgaOfOrigin:"lgaOfOrigin",nationality:"nationality"})[field]||"";
 }
 function vtEditorFieldToRenderer(field,code){
- return ({lastName:"surname",firstName:"firstName",middleName:"middleName",nin:"nin",gender:code==="S703"?"sex":"gender",residentialAddress:"address",trackingId:"trackingId",birthDate:"dateOfBirth",issueDate:"issueDate"})[field]||"";
+ return ({lastName:"surname",firstName:"firstName",middleName:"middleName",nin:"nin",gender:code==="S703"?"sex":"gender",residentialAddress:"address",trackingId:"trackingId",birthDate:"dateOfBirth",issueDate:"issueDate",photo:"photo",fullName:"fullName",phoneNumber:"phoneNumber",stateOfOrigin:"stateOfOrigin",lgaOfOrigin:"lgaOfOrigin",nationality:"nationality"})[field]||"";
 }
 function vtRgbToHex(value){
  if(typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value))return value;
@@ -680,7 +680,7 @@ async function vtLoadActiveNinProfile(){
  const code=vtActiveNinCode();
  if(!code)return false;
  const loadSequence=++vtActiveNinLoadSequence;
- $("vt-image-file").hidden=true;$("vt-add-photo").hidden=true;$("vt-add-qr").hidden=true;$("vt-add-text").hidden=true;
+ $("vt-image-file").hidden=true;$("vt-add-photo").hidden=false;$("vt-add-qr").hidden=false;$("vt-add-text").hidden=false;
  const preview=$("vt-preview-image"),emptyPreview=$("vt-preview-empty");preview.removeAttribute("src");preview.style.display="none";emptyPreview.style.display="block";
  vtElements=[];vtSelectedId=null;vtActiveNinLoadedTemplatePath="";vtActiveNinLoadedOrientation="";vtLoadElementControls();vtRenderElements();
  const [{data:libraryRow,error:libraryError},{data:profileRow,error:profileError}]=await Promise.all([
@@ -699,12 +699,12 @@ async function vtLoadActiveNinProfile(){
  const {data:signed,error:signedError}=await supabase.storage.from("verification-templates").createSignedUrl(saved.path,600);
  if(signedError||!signed?.signedUrl)throw signedError||new Error("The private template preview could not be opened.");
  if(loadSequence!==vtActiveNinLoadSequence||code!==vtActiveNinCode())return false;
- const fieldOptions=VT_FIELDS.filter(([key])=>["firstName","middleName","lastName","nin","birthDate","gender","residentialAddress","issueDate","trackingId"].includes(key));
+ const fieldOptions=VT_FIELDS.filter(([key])=>["firstName","middleName","lastName","fullName","nin","birthDate","gender","residentialAddress","phoneNumber","stateOfOrigin","lgaOfOrigin","nationality","issueDate","trackingId","photo","custom"].includes(key));
  $("vt-el-field").innerHTML=fieldOptions.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("");
  $("vt-image-file").hidden=true;
- $("vt-add-photo").hidden=true;
- $("vt-add-qr").hidden=true;
- $("vt-add-text").hidden=true;
+ $("vt-add-photo").hidden=false;
+ $("vt-add-qr").hidden=false;
+ $("vt-add-text").hidden=false;
  $("vt-add-field").hidden=false;
  const img=$("vt-preview-image"),empty=$("vt-preview-empty");
  img.style.display="block";empty.style.display="none";
@@ -715,10 +715,12 @@ async function vtLoadActiveNinProfile(){
  const orientationChanged=Boolean(profile.orientation&&profile.orientation!==vtActiveNinLoadedOrientation);
  vtDraftImage=null;vtDraftPath=saved.path;vtDraftMime=saved.mimeType;vtDraftName=saved.filename||code;vtActiveNinLoadedTemplatePath=saved.path;
  vtElements=Object.entries(profile.fields).map(([rendererField,layout])=>{
-  const field=vtRendererFieldToEditor(rendererField);
-  if(!field||!layout||typeof layout!=="object")return null;
+  if(!layout||typeof layout!=="object")return null;
+  const kind=["photo","qr","text"].includes(layout.kind)?layout.kind:"field";
+  const field=kind==="photo"?(layout.sourceField?"custom":"photo"):layout.sourceField?"custom":vtRendererFieldToEditor(rendererField);
+  if(kind==="field"&&!field)return null;
   const fontSize=Math.max(4,Math.min(24,Number(layout.fontSize)||7));
-  return {id:vtId(),kind:"field",field,rendererField,label:rendererField.replace(/([A-Z])/g," $1"),x:Number(layout.x)||0,y:Number(layout.y)||0,width:Number(layout.width)||20,height:5,fontSize,color:vtRgbToHex(layout.color),align:["left","center","right"].includes(layout.align)?layout.align:"left",bold:String(layout.fontStyle||"normal")==="bold",visible:layout.visible!==false,minFontSize:Number(layout.minFontSize)||fontSize,maxLines:Number(layout.maxLines)||1};
+  return {id:vtId(),kind,field,customField:layout.sourceField||"",rendererField,label:layout.label||rendererField.replace(/([A-Z])/g," $1"),text:layout.text||"",qrContent:layout.qrContent||"",x:Number(layout.x)||0,y:Number(layout.y)||0,width:Number(layout.width)||20,height:Number(layout.height)||5,fontSize,color:vtRgbToHex(layout.color),align:["left","center","right"].includes(layout.align)?layout.align:"left",bold:String(layout.fontStyle||"normal")==="bold",visible:layout.visible!==false,minFontSize:Number(layout.minFontSize)||fontSize,maxLines:Number(layout.maxLines)||1};
  }).filter(Boolean);
  vtSelectedId=vtElements[0]?.id||null;
  vtLoadElementControls();vtRenderElements();
@@ -746,12 +748,16 @@ async function vtSaveActiveNinProfile(){
   if(saved.path!==vtActiveNinLoadedTemplatePath)throw new Error("The uploaded artwork changed while the editor was open. Reload it before saving.");
   const fields={};
   for(const element of vtElements){
-   const rendererField=vtEditorFieldToRenderer(element.field,code);
-   if(element.kind!=="field"||!rendererField)throw new Error("This element is not supported by the active NIN slip PDF renderer.");
-   const x=Number(element.x),y=Number(element.y),width=Number(element.width),fontSize=Math.max(4,Math.min(24,Number(element.fontSize)||7));
-   if(![x,y,width,fontSize].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<=0||width>100||x+width>100)throw new Error("A field position or size is outside the allowed template area.");
-   if(fields[rendererField])throw new Error("A data field can only be placed once on this template: "+rendererField+".");
-   fields[rendererField]={x,y,width,fontSize,minFontSize:Math.max(4,Math.min(fontSize,Number(element.minFontSize)||Math.min(6,fontSize))),maxLines:Math.max(1,Math.min(5,Number(element.maxLines)||1)),color:vtHexToRgb(element.color),align:["left","center","right"].includes(element.align)?element.align:"left",fontStyle:element.bold?"bold":"normal",fontFamily:"helvetica",visible:element.visible!==false};
+   const rendererField=element.kind==="field"?(element.field==="custom"?"__custom_"+String(element.customField||"").replace(/[^a-z0-9_-]/gi,"_").slice(0,48):vtEditorFieldToRenderer(element.field,code)):element.kind==="photo"?"__photo":element.kind==="qr"?"__qr":element.kind==="text"?"__text_"+String(element.id||"").replace(/[^a-z0-9_-]/gi,"").slice(-24):"";
+   if(!rendererField)throw new Error("Unsupported template element type.");
+   const x=Number(element.x),y=Number(element.y),width=Number(element.width),height=Number(element.height),fontSize=Math.max(4,Math.min(24,Number(element.fontSize)||7));
+   if(![x,y,width,height,fontSize].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<=0||width>100||height<=0||height>100||x+width>100||y+height>100)throw new Error("An element position or size is outside the allowed template area.");
+   if(fields[rendererField])throw new Error("This element is already placed on the template: "+rendererField+".");
+   if(element.kind==="field"&&!element.field)throw new Error("Choose a verified data field before saving.");
+   if(element.kind==="field"&&element.field==="custom"&&!String(element.customField||"").trim())throw new Error("Enter the exact verified provider response key for this custom field.");
+   if(element.kind==="qr"&&!String(element.qrContent||"").trim())throw new Error("Enter the content or reference token for the QR code.");
+   if(element.kind==="text"&&!String(element.text||"").trim())throw new Error("Enter the custom text before saving.");
+   fields[rendererField]={kind:element.kind,x,y,width,height,fontSize,minFontSize:Math.max(4,Math.min(fontSize,Number(element.minFontSize)||Math.min(6,fontSize))),maxLines:Math.max(1,Math.min(5,Number(element.maxLines)||1)),color:vtHexToRgb(element.color),align:["left","center","right"].includes(element.align)?element.align:"left",fontStyle:element.bold?"bold":"normal",fontFamily:"helvetica",visible:element.visible!==false,label:String(element.label||"").slice(0,80),sourceField:element.field==="custom"?String(element.customField||"").trim():element.kind==="photo"&&element.field==="custom"?String(element.customField||"").trim():"",text:String(element.text||"").slice(0,300),qrContent:String(element.qrContent||"").slice(0,500)};
   }
   const nextProfiles={...profiles,[code]:{...current,template:saved.path,orientation:vtActiveNinLoadedOrientation,units:"normalized_percent",fields,version:Math.max(1,Number(current.version)||1)+1}};
   const {error:saveError}=await supabase.from("site_settings").upsert({setting_key:"nin_slip_render_profiles",setting_value:nextProfiles,updated_at:new Date().toISOString(),updated_by:currentUser.id},{onConflict:"setting_key"});
@@ -788,9 +794,9 @@ function vtLoadElementControls(){
  if(!e){panel.hidden=true;empty.hidden=false;return;}
  panel.hidden=false;empty.hidden=true;
  $("vt-el-label").value=e.label||"";
- $("vt-el-field-wrap").hidden=e.kind!=="field";
- $("vt-el-field").value=e.field||"firstName";
- $("vt-el-custom-field-wrap").hidden=e.kind!=="field"||e.field!=="custom";
+ $("vt-el-field-wrap").hidden=!["field","photo"].includes(e.kind);
+ $("vt-el-field").value=e.field||(e.kind==="photo"?"photo":"firstName");
+ $("vt-el-custom-field-wrap").hidden=!["field","photo"].includes(e.kind)||e.field!=="custom";
  $("vt-el-custom-field").value=e.customField||"";
  $("vt-el-text-wrap").hidden=e.kind!=="text";
  $("vt-el-text").value=e.text||"";
@@ -803,15 +809,15 @@ function vtLoadElementControls(){
 function vtUpdateElement(){
  const e=vtCurrent();if(!e)return;
  e.label=$("vt-el-label").value;e.field=$("vt-el-field").value;e.customField=$("vt-el-custom-field").value.trim();e.text=$("vt-el-text").value;e.qrContent=$("vt-el-qr").value;
- $("vt-el-custom-field-wrap").hidden=e.kind!=="field"||e.field!=="custom";
+ $("vt-el-custom-field-wrap").hidden=!["field","photo"].includes(e.kind)||e.field!=="custom";
  ["x","y","width","height","fontSize"].forEach(k=>{const n=Number($("vt-el-"+k).value);e[k]=Math.max(k==="fontSize"?5:0,Math.min(100,Number.isFinite(n)?n:0));});
  e.color=$("vt-el-color").value;e.align=$("vt-el-align").value;e.bold=$("vt-el-bold").checked;e.visible=$("vt-el-visible").checked;
  vtRenderElements();
 }
 function vtSample(e){
  if(e.kind==="field")return (VT_FIELDS.find(x=>x[0]===e.field)?.[1]||e.field)+" · sample";
- if(e.kind==="photo")return "PHOTO";
- if(e.kind==="qr")return "QR";
+ if(e.kind==="photo")return "CUSTOMER PHOTO";
+ if(e.kind==="qr")return "EIS QR CODE";
  return e.text||"Custom text";
 }
 function vtRenderElements(){
@@ -820,8 +826,8 @@ function vtRenderElements(){
   const node=document.createElement("div");node.className="vt-canvas-element"+(e.id===vtSelectedId?" selected":"");
   Object.assign(node.style,{left:e.x+"%",top:e.y+"%",width:e.width+"%",height:e.height+"%",color:e.color,fontSize:Math.max(7,Math.min(30,e.fontSize))+"px",textAlign:e.align,fontWeight:e.bold?"700":"400",display:e.visible===false?"none":"flex"});
   node.textContent=vtSample(e);node.dataset.id=e.id;node.title="Drag to move · select to edit";
-  node.addEventListener("pointerdown",ev=>{if(ev.target.classList.contains("vt-resize"))return;ev.preventDefault();vtSelectedId=e.id;vtLoadElementControls();vtRenderElements();const rect=$("vt-preview-stage").getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,ox=e.x,oy=e.y;node.setPointerCapture(ev.pointerId);node.onpointermove=mv=>{e.x=Math.max(0,Math.min(100,ox+(mv.clientX-sx)/rect.width*100));e.y=Math.max(0,Math.min(100,oy+(mv.clientY-sy)/rect.height*100));$("vt-el-x").value=e.x.toFixed(1);$("vt-el-y").value=e.y.toFixed(1);node.style.left=e.x+"%";node.style.top=e.y+"%";};node.onpointerup=()=>{node.onpointermove=null;};});
-  const handle=document.createElement("span");handle.className="vt-resize";handle.addEventListener("pointerdown",ev=>{ev.preventDefault();ev.stopPropagation();vtSelectedId=e.id;vtLoadElementControls();const rect=$("vt-preview-stage").getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,ow=e.width,oh=e.height;handle.setPointerCapture(ev.pointerId);handle.onpointermove=mv=>{e.width=Math.max(2,Math.min(100,ow+(mv.clientX-sx)/rect.width*100));e.height=Math.max(2,Math.min(100,oh+(mv.clientY-sy)/rect.height*100));$("vt-el-width").value=e.width.toFixed(1);$("vt-el-height").value=e.height.toFixed(1);node.style.width=e.width+"%";node.style.height=e.height+"%";};handle.onpointerup=()=>{handle.onpointermove=null;};});
+  node.addEventListener("pointerdown",ev=>{if(ev.target.classList.contains("vt-resize"))return;ev.preventDefault();vtSelectedId=e.id;vtLoadElementControls();layer.querySelectorAll(".vt-canvas-element").forEach(item=>item.classList.toggle("selected",item===node));const rect=$("vt-preview-stage").getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,ox=e.x,oy=e.y;node.setPointerCapture(ev.pointerId);node.onpointermove=mv=>{e.x=Math.max(0,Math.min(100-e.width,ox+(mv.clientX-sx)/rect.width*100));e.y=Math.max(0,Math.min(100-e.height,oy+(mv.clientY-sy)/rect.height*100));$("vt-el-x").value=e.x.toFixed(1);$("vt-el-y").value=e.y.toFixed(1);node.style.left=e.x+"%";node.style.top=e.y+"%";};const finish=()=>{node.onpointermove=null;node.onpointerup=null;node.onpointercancel=null;};node.onpointerup=finish;node.onpointercancel=finish;});
+  const handle=document.createElement("span");handle.className="vt-resize";handle.addEventListener("pointerdown",ev=>{ev.preventDefault();ev.stopPropagation();vtSelectedId=e.id;vtLoadElementControls();const rect=$("vt-preview-stage").getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,ow=e.width,oh=e.height;handle.setPointerCapture(ev.pointerId);handle.onpointermove=mv=>{e.width=Math.max(2,Math.min(100-e.x,ow+(mv.clientX-sx)/rect.width*100));e.height=Math.max(2,Math.min(100-e.y,oh+(mv.clientY-sy)/rect.height*100));$("vt-el-width").value=e.width.toFixed(1);$("vt-el-height").value=e.height.toFixed(1);node.style.width=e.width+"%";node.style.height=e.height+"%";};const finish=()=>{handle.onpointermove=null;handle.onpointerup=null;handle.onpointercancel=null;};handle.onpointerup=finish;handle.onpointercancel=finish;});
   node.append(handle);node.addEventListener("click",()=>{vtSelectedId=e.id;vtLoadElementControls();vtRenderElements();});layer.append(node);
  });
 }
