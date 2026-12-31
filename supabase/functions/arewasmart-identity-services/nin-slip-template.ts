@@ -151,7 +151,7 @@ function findNestedNinSlipNode(source: unknown, aliases: string[]): unknown {
       }
       const entries = Object.entries(value as Record<string, unknown>);
       for (const [key, child] of entries) {
-        if (normalizeNinSlipKey(key) === alias && child !== undefined && child !== null) return child;
+        if (normalizeNinSlipKey(key) === alias && child !== undefined && child !== null && typeof child !== "object" && !(typeof child === "string" && !child.trim())) return child;
       }
       for (const [key, child] of entries) {
         if (/pdf|document|signature|token|credential|secret/i.test(key)) continue;
