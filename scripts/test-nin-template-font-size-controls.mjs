@@ -17,7 +17,7 @@ assert.match(admin, /previewStage\.clientWidth\/previewImage\.naturalWidth/,
   "the preview must continue scaling text against the original artwork width");
 assert.match(html, /id="vt-el-fontSize"[^>]*max="70"/,
   "the Admin font-size input must expose the expanded range");
-assert.match(html, /js\/admin\.js\?v=84/,
+assert.match(html, /js\/admin\.js\?v=85/,
   "the browser must load the updated template editor script");
 assert.match(renderer, /editorPixelsToPdfPoints\(layout\.fontSize,imageWidth,pageWidth,legacyFontUnits\)/,
   "the PDF renderer must convert the saved template-pixel font using the real artwork and page dimensions");
@@ -25,3 +25,11 @@ assert.match(renderer, /editorPixelsToPdfPoints\(layout\.minFontSize\|\|layout\.
   "the PDF auto-fit minimum must use the same artwork-aware physical scale");
 
 console.log("NIN template font-size editor and PDF scaling contract passed.");
+
+assert.match(html, /id="vt-el-fontFamily"/, "the NIN Template Studio must expose PDF font family selection");
+assert.match(html, /id="vt-apply-font-all"/, "the editor must allow applying one selected family to all text elements");
+assert.match(admin, /pdfFontFamily:vtPdfFontFamily\(element\.fontFamily/, "the selected font must be persisted in each renderer field profile");
+assert.match(admin, /function vtApplyFontToAll\(\)/, "the editor must support a consistent font across the complete slip");
+assert.match(renderer, /resolveNinSlipPdfFontFamily\(layout\.pdfFontFamily,isGroupedNinField\?"courier":"helvetica"\)/, "the PDF renderer must honor the saved font and preserve the readable Courier default for grouped NIN numbers");
+assert.match(renderer, /resolveNinSlipPdfFontFamily\(layout\.pdfFontFamily\)/, "custom text elements must use the selected PDF font");
+console.log("NIN PDF font-family selection contract passed.");

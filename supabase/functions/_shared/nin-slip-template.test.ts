@@ -1,5 +1,6 @@
 import {
   editorPixelsToPdfPoints,
+  resolveNinSlipPdfFontFamily,
   fitImageContain,
   formatNinSlipDate,
   getNinSlipLayout,
@@ -235,4 +236,13 @@ Deno.test("NIN API date fields are found when nested inside the provider respons
   const issue = findNestedNinSlipDateValue(response, ["issueDate","issue_date","date_of_issue"]);
   if (formatNinSlipDate(dob) !== "01/01/1990") throw new Error("Nested API DOB was not resolved");
   if (formatNinSlipDate(issue) !== "18/11/2024") throw new Error("Nested API issue date was not resolved");
+});
+
+Deno.test("NIN slip PDF font family accepts only supported jsPDF standard fonts", () => {
+  if (resolveNinSlipPdfFontFamily("helvetica") !== "helvetica") throw new Error("Helvetica selection failed");
+  if (resolveNinSlipPdfFontFamily("times") !== "times") throw new Error("Times selection failed");
+  if (resolveNinSlipPdfFontFamily("courier") !== "courier") throw new Error("Courier selection failed");
+  if (resolveNinSlipPdfFontFamily("TIMES") !== "times") throw new Error("Font selection should be case-insensitive");
+  if (resolveNinSlipPdfFontFamily("unsupported", "courier") !== "courier") throw new Error("Unsupported font must use a safe service-specific fallback");
+  if (resolveNinSlipPdfFontFamily("helvetica;alert(1)" as unknown) !== "helvetica") throw new Error("Untrusted font input must not reach jsPDF");
 });

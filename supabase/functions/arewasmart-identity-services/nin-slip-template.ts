@@ -390,3 +390,13 @@ export function resolveNinSlipTemplateDateValue(fieldName: string, values: Recor
   const mapped = aliases[key];
   return mapped ? String(values[mapped] || "") : "";
 }
+
+/** Restrict PDF text rendering to the three built-in jsPDF font families. */
+export type NinSlipPdfFontFamily = "helvetica" | "times" | "courier";
+export function resolveNinSlipPdfFontFamily(value: unknown, fallback: NinSlipPdfFontFamily = "helvetica"): NinSlipPdfFontFamily {
+  const allowed = new Set<NinSlipPdfFontFamily>(["helvetica", "times", "courier"]);
+  const candidate = String(value ?? "").trim().toLowerCase();
+  return allowed.has(candidate as NinSlipPdfFontFamily)
+    ? candidate as NinSlipPdfFontFamily
+    : allowed.has(fallback) ? fallback : "helvetica";
+}
