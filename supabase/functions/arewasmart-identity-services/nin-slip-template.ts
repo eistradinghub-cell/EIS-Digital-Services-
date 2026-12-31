@@ -10,7 +10,7 @@ export interface NinSlipFieldLayout {
   fontSize: number;
   minFontSize?: number;
   maxLines?: number;
-  fontFamily?: "helvetica" | "times" | "courier";
+  fontFamily?: "helvetica" | "times" | "courier" | "ocrb";
   fontStyle?: "normal" | "bold" | "italic" | "bolditalic";
   color?: [number, number, number];
   align?: "left" | "center" | "right";
