@@ -661,10 +661,10 @@ function vtParseSetting(value){
  return value&&typeof value==="object"&&!Array.isArray(value)?value:{};
 }
 function vtRendererFieldToEditor(field){
- return ({surname:"lastName",firstName:"firstName",middleName:"middleName",nin:"nin",gender:"gender",sex:"gender",address:"residentialAddress",trackingId:"trackingId",dateOfBirth:"birthDate",issueDate:"issueDate",photo:"photo"})[field]||"";
+ return ({surname:"lastName",firstName:"firstName",middleName:"middleName",nin:"nin",gender:"gender",sex:"gender",address:"residentialAddress",trackingId:"trackingId",dateOfBirth:"birthDate",issueDate:"issueDate",photo:"photo",fullName:"fullName",phoneNumber:"phoneNumber",stateOfOrigin:"stateOfOrigin",lgaOfOrigin:"lgaOfOrigin",nationality:"nationality"})[field]||"";
 }
 function vtEditorFieldToRenderer(field,code){
- return ({lastName:"surname",firstName:"firstName",middleName:"middleName",nin:"nin",gender:code==="S703"?"sex":"gender",residentialAddress:"address",trackingId:"trackingId",birthDate:"dateOfBirth",issueDate:"issueDate",photo:"photo"})[field]||"";
+ return ({lastName:"surname",firstName:"firstName",middleName:"middleName",nin:"nin",gender:code==="S703"?"sex":"gender",residentialAddress:"address",trackingId:"trackingId",birthDate:"dateOfBirth",issueDate:"issueDate",photo:"photo",fullName:"fullName",phoneNumber:"phoneNumber",stateOfOrigin:"stateOfOrigin",lgaOfOrigin:"lgaOfOrigin",nationality:"nationality"})[field]||"";
 }
 function vtRgbToHex(value){
  if(typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value))return value;
@@ -699,7 +699,7 @@ async function vtLoadActiveNinProfile(){
  const {data:signed,error:signedError}=await supabase.storage.from("verification-templates").createSignedUrl(saved.path,600);
  if(signedError||!signed?.signedUrl)throw signedError||new Error("The private template preview could not be opened.");
  if(loadSequence!==vtActiveNinLoadSequence||code!==vtActiveNinCode())return false;
- const fieldOptions=VT_FIELDS.filter(([key])=>["firstName","middleName","lastName","nin","birthDate","gender","residentialAddress","issueDate","trackingId","photo"].includes(key));
+ const fieldOptions=VT_FIELDS.filter(([key])=>["firstName","middleName","lastName","fullName","nin","birthDate","gender","residentialAddress","phoneNumber","stateOfOrigin","lgaOfOrigin","nationality","issueDate","trackingId","photo"].includes(key));
  $("vt-el-field").innerHTML=fieldOptions.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("");
  $("vt-image-file").hidden=true;
  $("vt-add-photo").hidden=false;
