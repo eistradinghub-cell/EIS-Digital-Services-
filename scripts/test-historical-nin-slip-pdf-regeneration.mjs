@@ -35,7 +35,7 @@ assert.ok(creationStart >= 0 && creationEnd > creationStart, "new NIN slip PDF g
 const creation = edge.slice(creationStart, creationEnd);
 assert.match(creation, /generateEisTemplateNinSlipPdf\(resultData,String\(config\.code\),serviceKey,verificationCreatedAt\)/, "new S701-S703 requests must use the active admin-managed template renderer and original verification timestamp");
 assert.match(edge, /issueDate:formatNinSlipVerificationDate\(verificationCreatedAt\)/, "the existing PDF date field must use the verification request timestamp, not provider issue-date data");
-assert.match(edge, /timeZone:"Africa\\/Lagos"/, "verification dates must be rendered in the Nigeria timezone");
+assert.ok(edge.includes('timeZone:"Africa/Lagos"'), "verification dates must be rendered in the Nigeria timezone");
 assert.match(edge, /return day\+"-"\+month\+"-"\+year/, "the date must use DD-MM-YYYY formatting");
 const dateParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "2-digit", month: "2-digit", year: "numeric" }).formatToParts(new Date("2026-06-24T11:00:00Z"));
 const formattedDate = ["day", "month", "year"].map((part) => dateParts.find((item) => item.type === part)?.value).join("-");
