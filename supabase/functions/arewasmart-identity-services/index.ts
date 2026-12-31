@@ -8,7 +8,6 @@ import { resolveVerificationServiceModule } from "../_shared/verification-servic
 import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
-import { formatNinSlipDate, getNinSlipLayout, parseNinSlipImageDimensions } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -94,147 +93,6 @@ function bytesToBase64(bytes:Uint8Array):string {
   return btoa(binary);
 }
 
-
-async function loadOfficialNinSlipTemplate(code:string,key:string) {
-  const settingsResponse=await rest("site_settings?setting_key=eq.nin_slip_template_library&select=setting_value",key);
-  if(!settingsResponse.ok) throw new Error("The approved NIN slip template settings could not be read.");
-  const rows=await readJson(settingsResponse);
-  const storedValue=Array.isArray(rows)?rows[0]?.setting_value:null;
-  let settings:any=storedValue;
-  if(typeof settings==="string") {
-    try { settings=JSON.parse(settings); }
-    catch { throw new Error("The saved NIN slip template settings are invalid."); }
-  }
-  const saved=settings&&typeof settings==="object"?settings[code]:null;
-  const path=String(saved?.path||"");
-  const prefix="nin/"+code.toLowerCase()+"/";
-  if(!path.startsWith(prefix)||path.includes("..")||path.startsWith("/")||path.includes("\\")) {
-    throw new Error("The approved "+code+" template is not configured in the private template library.");
-  }
-  const mime=String(saved?.mimeType||"").toLowerCase();
-  if(mime!=="image/jpeg"&&mime!=="image/png") {
-    throw new Error("The approved "+code+" template must be a JPG or PNG image.");
-  }
-  const encodedPath=path.split("/").map(encodeURIComponent).join("/");
-  const base=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"");
-  const response=await fetch(base+"/storage/v1/object/verification-templates/"+encodedPath,{
-    headers:{apikey:key,Authorization:"Bearer "+key,Accept:mime},
-    signal:AbortSignal.timeout(15000)
-  });
-  if(!response.ok) throw new Error("The approved "+code+" template could not be loaded from private storage.");
-  const bytes=new Uint8Array(await response.arrayBuffer());
-  if(!bytes.length||bytes.byteLength>15*1024*1024) throw new Error("The approved "+code+" template has an invalid file size.");
-  const dimensions=parseNinSlipImageDimensions(bytes,mime);
-  return {
-    dataUrl:"data:"+mime+";base64,"+bytesToBase64(bytes),
-    format:dimensions.format,
-    width:dimensions.width,
-    height:dimensions.height
-  };
-}
-
-async function generateOfficialNinSlipPdf(data:any,key:string):Promise<string> {
-  const code=String(data?.slip_code||"").toUpperCase();
-  const layout=getNinSlipLayout(code);
-  if(!layout) throw new Error("Only S701, S702 and S703 are supported by the official template renderer.");
-  const raw=data?.identity_data&&typeof data.identity_data==="object"?data.identity_data:{};
-  const pick=(...keys:string[])=>{
-    for(const source of [raw,data?.verification_data&&typeof data.verification_data==="object"?data.verification_data:{},data||{}]) {
-      for(const name of keys) {
-        const value=source?.[name];
-        if(value!==undefined&&value!==null&&typeof value!=="object"&&String(value).trim()) return String(value).trim();
-      }
-    }
-    return "";
-  };
-  const values:Record<string,string>={
-    trackingId:pick("tracking_id","trackingId","trackingID","trackingid","tracking_number","trackingNumber","tracking_no","trackingNo"),
-    nin:pick("nin","NIN"),
-    surname:pick("surname","last_name","lastName"),
-    firstName:pick("firstname","first_name","firstName","given_name","givenNames"),
-    middleName:pick("middlename","middle_name","middleName"),
-    gender:pick("gender","sex","SEX"),
-    sex:pick("sex","SEX","gender"),
-    address:pick("residential_address","residentialAddress","address"),
-    dateOfBirth:formatNinSlipDate(pick("birthdate","date_of_birth","dateOfBirth","dob","birthDate")),
-    issueDate:formatNinSlipDate(pick("issue_date","issueDate","date_issued","dateIssued","issued_at"))
-  };
-  if(!/^\d{11}$/.test(values.nin)) throw new Error("Verified NIN is missing from the provider result.");
-  if(!values.surname&&!values.firstName) throw new Error("Verified name is missing from the provider result.");
-
-  const template=await loadOfficialNinSlipTemplate(code,key);
-  const renderProfileResponse=await rest("site_settings?setting_key=eq.nin_slip_render_profiles&select=setting_value",key);
-  if(!renderProfileResponse.ok) throw new Error("The approved NIN slip layout settings could not be read.");
-  const renderProfileRows=await readJson(renderProfileResponse);
-  let renderProfiles=Array.isArray(renderProfileRows)?renderProfileRows[0]?.setting_value:null;
-  if(typeof renderProfiles==="string") {
-    try { renderProfiles=JSON.parse(renderProfiles); }
-    catch { throw new Error("The approved NIN slip layout settings are invalid."); }
-  }
-  const renderProfile=renderProfiles&&typeof renderProfiles==="object"?renderProfiles[code]:null;
-  if(!renderProfile||renderProfile.version!==1||!renderProfile.fields||typeof renderProfile.fields!=="object") {
-    throw new Error("The approved "+code+" layout has not been configured in the secure template library.");
-  }
-  const configuredFields=layout.fields.map(field=>{
-    const saved=renderProfile.fields[field.key];
-    if(!saved||typeof saved!=="object") throw new Error("The "+code+" layout is missing the "+field.key+" field.");
-    const x=Number(saved.x), y=Number(saved.y), width=Number(saved.width);
-    const fontSize=Number(saved.fontSize), minFontSize=Number(saved.minFontSize);
-    const maxLines=Number(saved.maxLines??field.maxLines??1);
-    if(![x,y,width,fontSize,minFontSize,maxLines].every(Number.isFinite)||
-      x<0||x>100||y<=0||y>100||width<=0||width>100||fontSize<3||fontSize>24||
-      minFontSize<3||minFontSize>fontSize||maxLines<1||maxLines>4) {
-      throw new Error("The "+code+" layout contains invalid dimensions for "+field.key+".");
-    }
-    const color=Array.isArray(saved.color)&&saved.color.length===3&&saved.color.every((v:number)=>Number.isInteger(v)&&v>=0&&v<=255)
-      ? saved.color as [number,number,number] : [20,20,20] as [number,number,number];
-    const fontFamily=["helvetica","times","courier"].includes(saved.fontFamily)?saved.fontFamily:"helvetica";
-    const fontStyle=["normal","bold","italic","bolditalic"].includes(saved.fontStyle)?saved.fontStyle:"normal";
-    const align=["left","center","right"].includes(saved.align)?saved.align:"left";
-    return {...field,x,y,width,fontSize,minFontSize,maxLines,color,fontFamily,fontStyle,align};
-  });
-  const landscape=template.width>=template.height;
-  const pageWidth=landscape?210:148;
-  const pageHeight=pageWidth*template.height/template.width;
-  const doc=new jsPDF({
-    orientation:landscape?"landscape":"portrait",
-    unit:"mm",
-    format:[pageWidth,pageHeight],
-    compress:true
-  });
-  doc.addImage(template.dataUrl,template.format,0,0,pageWidth,pageHeight,undefined,"FAST");
-  doc.setLineHeightFactor(1);
-  for(const field of configuredFields) {
-    const value=values[field.key]||"";
-    if(!value) continue;
-    const maxWidth=pageWidth*field.width/100;
-    const maxLines=field.maxLines||1;
-    let fittedLines:string[]=[];
-    let fittedSize=field.fontSize;
-    for(let size=field.fontSize;size>=field.minFontSize;size-=0.25) {
-      doc.setFont(field.fontFamily,field.fontStyle);
-      doc.setFontSize(size);
-      const candidate=doc.splitTextToSize(value,maxWidth) as string[];
-      if(candidate.length<=maxLines) {
-        fittedLines=candidate;
-        fittedSize=size;
-        break;
-      }
-    }
-    if(!fittedLines.length) throw new Error("Verified "+field.key+" does not fit the approved "+code+" slip layout.");
-    doc.setFont(field.fontFamily,field.fontStyle);
-    doc.setFontSize(fittedSize);
-    doc.setTextColor(...field.color);
-    const x=pageWidth*field.x/100;
-    const y=pageHeight*field.y/100;
-    doc.text(fittedLines,x,y,{align:field.align});
-  }
-  doc.setProperties({
-    title:"EIS "+code+" NIN Slip",
-    subject:"NIN slip generated using the Super Admin-approved private template"
-  });
-  return bytesToBase64(new Uint8Array(doc.output("arraybuffer") as ArrayBuffer));
-}
 
 function generateEisNinSlipPdf(data:any):string {
   const raw=data?.identity_data&&typeof data.identity_data==="object"?data.identity_data:{};
@@ -533,8 +391,7 @@ Deno.serve(async(req:Request)=>{
           if(!prerequisite) throw new Error("SLIP_PREREQUISITE_NOT_CONFIGURED");
           prerequisiteCost=await getProviderPrice(prerequisite,token,providerRoute.providerId);
         }
-        const localNinSlip=config.kind==="nin_slip"&&["S701","S702","S703"].includes(String(config.code||"").toUpperCase());
-        const providerCost=localNinSlip?0:await getProviderPrice(config,token,providerRoute.providerId);
+        const providerCost=await getProviderPrice(config,token,providerRoute.providerId);
         const retail=Number(service.price);
         const estimatedCost=providerCost+prerequisiteCost;
         if(!Number.isFinite(retail)||retail<=0||estimatedCost>retail) {
@@ -603,12 +460,8 @@ Deno.serve(async(req:Request)=>{
       for(const [name,config] of Object.entries(SERVICES)) {
         const code=String(config.code??"").trim().toUpperCase();
         let providerCost:number|null=null;
-        if(["S701","S702","S703"].includes(code)) {
-          // EIS generates these information PDFs after the paid V606 identity check;
-          // no Arewa Smart slip-download code or charge is required.
-          providerCost=priceFor("V606");
-        } else if(code==="S704") {
-          const verification=priceFor("V606"),slip=slipPriceFor(code);
+        if(config.kind==="nin_slip") {
+          const verification=priceFor(AREWASMART_SLIP_PREREQUISITES.nin.code),slip=slipPriceFor(code);
           providerCost=verification===null||slip===null?null:verification+slip;
         } else if(config.kind==="bvn_slip") {
           const verification=priceFor(AREWASMART_SLIP_PREREQUISITES.bvn.code),slip=slipPriceFor(code);
@@ -616,10 +469,8 @@ Deno.serve(async(req:Request)=>{
         } else providerCost=priceFor(code);
         const retail=retailPrices.get(name);
         const serviceEnabled=enabledServiceIds.has(config.catalogId);
-        const providerListed=["S701","S702","S703"].includes(code)
-          ? activePriceCodes.has("V606")
-          : code==="S704" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has("V606")
-          : config.kind==="bvn_slip" ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has(AREWASMART_SLIP_PREREQUISITES.bvn.code)
+        const providerListed=config.slip
+          ? slipsAvailable&&activeSlipCodes.has(code)&&activePriceCodes.has(config.kind==="nin_slip"?AREWASMART_SLIP_PREREQUISITES.nin.code:AREWASMART_SLIP_PREREQUISITES.bvn.code)
           : activePriceCodes.has(code);
         const priceCovered=providerCost!==null&&typeof retail==="number"&&Number.isFinite(retail)&&retail>=providerCost;
         availability[name]=serviceEnabled&&providerListed&&priceCovered;
@@ -773,7 +624,6 @@ Deno.serve(async(req:Request)=>{
     const isTin=config.kind==="tin" || config.kind==="tin_corporate";
     const value=isCac?rawValue.toUpperCase().replace(/[\s-]/g,""):rawValue;
     const isVnin=config.code==="S704";
-    const isEisGeneratedNinSlip=config.kind==="nin_slip" && ["S701","S702","S703"].includes(String(config.code||"").toUpperCase()); // S701-S703 use the Super Admin-approved private NIN templates; S704 remains unchanged.
     // Arewa's documented /nin/phone/v2 retrieval response contains identity data,
     // not a PDF. EIS creates a clearly labelled information-copy PDF from that
     // verified response rather than leaving a successful lookup unresolved.
@@ -789,12 +639,7 @@ Deno.serve(async(req:Request)=>{
       catch { return reply({error:"Arewa Smart could not confirm the live identity verification price. No wallet debit was made."},409,origin); }
     }
     let providerCost:number;
-    if(isEisGeneratedNinSlip) {
-      // No paid Arewa Smart slip-download request is made for S701-S703.
-      providerCost=0;
-    } else {
-      try{providerCost=await getProviderPrice(config,token,providerRoute!.providerId);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin); }
-    }
+    try{providerCost=await getProviderPrice(config,token,providerRoute!.providerId);}catch{return reply({error:"Arewa Smart has not confirmed an active provider price for this service. No wallet debit was made."},409,origin); }
     const totalEstimatedCost=providerCost+verificationCost;
     if(totalEstimatedCost>retail) return reply({error:"This service is temporarily unavailable because its EIS price does not cover the current provider charges. No wallet debit was made."},409,origin);
     const reqHash=await hmac(token,user.id+"|"+serviceId+"|"+config.kind+"|"+value+"|"+reference);
@@ -980,13 +825,7 @@ Deno.serve(async(req:Request)=>{
       const providerReference=String(
         vd?.reference||vpData?.reference||vpRaw?.transaction_ref||vpRaw?.reference||""
       ).trim();
-      if(isEisGeneratedNinSlip) {
-        // EIS creates the S701-S703 PDF locally from the verified identity data.
-        reference=/^[A-Za-z0-9_-]{6,80}$/.test(providerReference)
-          ? providerReference
-          : "EISLOCAL-"+requestId.replace(/-/g,"").slice(0,18);
-      } else {
-        if(!/^[A-Za-z0-9_-]{6,80}$/.test(providerReference)) {
+      if(!/^[A-Za-z0-9_-]{6,80}$/.test(providerReference)) {
           console.warn("Arewa Smart confirmed "+identityLabel+" verification without a usable reference",{
             http_status:verified.response.status,
             provider_status:providerStatus||null,
@@ -1043,14 +882,9 @@ Deno.serve(async(req:Request)=>{
       providerBody={field_code:config.code,reference,[config.providerInput]:value};
     }
     try{
-      if(isEisGeneratedNinSlip) {
-        const identity=verificationPayload?.data && typeof verificationPayload.data==="object" ? verificationPayload.data : {};
-        upstream={response:{ok:true,status:200},payload:{status:"success",data:identity,transaction_ref:reference,charge:0}};
-      } else {
-        upstream=config.slip
-          ? await providerSlipFetch(config.endpoint,token,providerRoute!.providerId,providerBody)
-          : await providerFetch(config.endpoint,token,providerRoute!.providerId,"POST",providerBody);
-      }
+      upstream=config.slip
+        ? await providerSlipFetch(config.endpoint,token,providerRoute!.providerId,providerBody)
+        : await providerFetch(config.endpoint,token,providerRoute!.providerId,"POST",providerBody);
     }
     catch{await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"The provider response is uncertain. Do not submit this request again."},202,origin);}
     const p=upstream.payload;
@@ -1184,15 +1018,13 @@ Deno.serve(async(req:Request)=>{
       return reply({success:false,refunded:true,status:"failed",error:"Arewa Smart did not return a downloadable PDF. Your wallet charge was reversed."},422,origin);
     }
     const reported=p.charge??d.charge;
-    const slipActual=isEisGeneratedNinSlip?0:(reported===undefined||reported===null?providerCost:Number(reported));
+    const slipActual=reported===undefined||reported===null?providerCost:Number(reported);
     const verifyActual=verificationPayload?Number(verificationPayload.charge??verificationPayload.data?.charge??verificationCost):0;
     const actual=slipActual+verifyActual;
     if(!Number.isFinite(actual)||actual<0||actual>retail){await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);return reply({success:true,pending:true,status:"unknown",message:"Provider charge needs reconciliation. Do not submit again."},202,origin);}
     const ref=String(p.transaction_ref||d.reference||reference||"");
     providerPdf=extractProviderPdf(p);
-    const resultData=isEisGeneratedNinSlip
-      ? {eis_generated_slip:true,slip_code:config.code,slip_name:service.name,identity_data:verificationPayload?.data||{},nin:value,reference,eis_reference:"EIS-"+requestId,request_id:requestId,transaction_ref:ref||reference}
-      : config.kind==="nin_retrieval"
+    const resultData=config.kind==="nin_retrieval"
         ? {
           // NIN Retrieval must deliver the original Arewa Smart PDF, not an
           // EIS-rendered information sheet. Merge the full provider envelope
@@ -1227,10 +1059,6 @@ Deno.serve(async(req:Request)=>{
         }:d;
     let stored:any;
     try {
-      if(isEisGeneratedNinSlip) {
-        resultData.filename="EIS-"+config.code+"-NIN-verification-slip.pdf";
-        resultData.pdf_base64=await generateOfficialNinSlipPdf(resultData,serviceKey);
-      }
       if(config.kind==="nin_retrieval") {
         resultData.slip_code="NIN-RETRIEVAL";
         resultData.filename="EIS-NIN-Retrieval-Information.pdf";
@@ -1248,15 +1076,12 @@ Deno.serve(async(req:Request)=>{
       Object.assign(resultData,safeResult);
     }
     catch {
-      if(isEisGeneratedNinSlip) {
         try {
           await rpc("wallet_refund_verification",{p_request_id:requestId,p_failure_code:"eis_nin_slip_pdf_generation_or_storage_failed"},serviceKey);
           return reply({success:false,refunded:true,status:"failed",error:"EIS could not create or securely save the NIN slip PDF. Your EIS wallet charge has been reversed."},422,origin);
         } catch {
           await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
           return reply({success:true,pending:true,status:"unknown",request_id:requestId,message:"The NIN verification succeeded, but PDF storage and wallet reconciliation need EIS support. Do not submit again."},202,origin);
-        }
-      }
       await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId),serviceKey,"PATCH",{provider_reference:ref||reference||null,provider_name:"Arewa Smart",progress_message:"Arewa Smart completed the request. EIS is saving the result securely before releasing it."}).catch(()=>null);
       await rpc("wallet_mark_verification_unknown",{p_request_id:requestId},serviceKey).catch(()=>null);
       return reply({success:true,pending:true,status:"unknown",request_id:requestId,charged_amount:Number(reservation.charged_amount),message:"Your provider result is ready. EIS is saving it securely; do not submit again."},202,origin);
