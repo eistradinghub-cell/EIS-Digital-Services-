@@ -373,20 +373,18 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       // the PDF so any standard phone scanner can display the identity fields
       // offline without opening a browser.
       const qrValue=(value:unknown)=>String(value??"").replace(/[\r\n\t\u0000-\u001f\u007f]+/g," ").replace(/\s+/g," ").trim();
-      const normalizedGender=qrValue(values.gender||values.sex).toUpperCase();
+      const normalizedGender=qrValue(values.gender||values.sex).toUpperCase()||"NOT AVAILABLE";
       const normalizedIssueDate=qrValue(values.issueDate).replace(/-/g,"/");
+      const normalizedDob=qrValue(values.dateOfBirth).replace(/-/g,"/")||"NOT AVAILABLE";
       const content=[
         "NAME: "+qrValue(values.fullName),
         "NIN: "+qrValue(values.nin),
-        "DATE OF BIRTH: "+qrValue(values.dateOfBirth).replace(/-/g,"/"),
+        "DATE OF BIRTH: "+normalizedDob,
         "GENDER: "+normalizedGender,
-        "ISSUE DATE: "+normalizedIssueDate
+        "ISSUE DATE: "+(normalizedIssueDate||"NOT AVAILABLE")
       ].join("\n");
       if(!/^\d{11}$/.test(qrValue(values.nin))) throw new Error("The verified NIN is missing; EIS cannot create the identity QR code.");
       if(!qrValue(values.fullName)) throw new Error("The verified customer name is missing; EIS cannot create the identity QR code.");
-      if(!qrValue(values.dateOfBirth)) throw new Error("The verified date of birth is missing; EIS cannot create the identity QR code.");
-      if(!normalizedGender) throw new Error("The verified gender is missing; EIS cannot create the identity QR code.");
-      if(!normalizedIssueDate) throw new Error("The issue date is missing; EIS cannot create the identity QR code.");
       // Render QR modules directly as PDF vector cells for crisp printing.
       // A four-module quiet zone is retained for reliable scanner detection.
       const qr=QRCode.create(content,{errorCorrectionLevel:"M"});
