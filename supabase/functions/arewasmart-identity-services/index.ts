@@ -10,7 +10,7 @@ import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } f
 import { jsPDF } from "npm:jspdf@2.5.2";
 import { OCR_B_TTF_BASE64 } from "./ocr-b-font.ts";
 import QRCode from "npm:qrcode@1.5.4";
-import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, fitImageContain, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
+import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
 
 const providerDispatcher = createVerificationProviderDispatcher();
 const ORIGINS = new Set(["https://eis-digital-services1.pages.dev","http://localhost:8788","http://127.0.0.1:8788"]);
@@ -202,11 +202,11 @@ function formatNinSlipVerificationDate(value:unknown):string {
   const timestamp=typeof value==="string"||typeof value==="number"?new Date(value):new Date(NaN);
   if(!Number.isFinite(timestamp.getTime())) return "";
   const parts=new Intl.DateTimeFormat("en-GB",{
-    timeZone:"Africa/Lagos",day:"2-digit",month:"2-digit",year:"numeric"
+    timeZone:"Africa/Lagos",day:"2-digit",month:"short",year:"numeric"
   }).formatToParts(timestamp);
   const part=(type:string)=>parts.find(item=>item.type===type)?.value||"";
-  const day=part("day"),month=part("month"),year=part("year");
-  return day&&month&&year?day+"-"+month+"-"+year:"";
+  const day=part("day"),month=part("month").toUpperCase(),year=part("year");
+  return day&&month&&year?day+" "+month+" "+year:"";
 }
 
 async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:string,verificationCreatedAt?:string):Promise<string> {
@@ -355,9 +355,23 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
           if(!isPng&&!isJpeg)throw new Error("Photo image signature is unsupported.");
           const photoData="data:image/"+(isPng?"png":"jpeg")+";base64,"+bytesToBase64(photoBytes);
           const photoInfo=doc.getImageProperties(photoData);
-          const fit=fitImageContain(Number(photoInfo.width),Number(photoInfo.height),px,py,pw,ph);
-          doc.setFillColor(255,255,255);doc.rect(px,py,pw,ph,"F");
-          doc.addImage(photoData,isPng?"PNG":"JPEG",fit.x,fit.y,fit.width,fit.height,undefined,"FAST");
+          // Fill the entire customer-photo frame without stretching the face.
+          // The clipping path crops only the overflow, so no white letterbox
+          // strips can appear when the source photo has a different aspect ratio.
+          const coverScale=Math.max(pw/Number(photoInfo.width),ph/Number(photoInfo.height));
+          const coverWidth=Number(photoInfo.width)*coverScale;
+          const coverHeight=Number(photoInfo.height)*coverScale;
+          const coverX=px+(pw-coverWidth)/2;
+          const coverY=py+(ph-coverHeight)/2;
+          doc.saveGraphicsState();
+          try{
+            doc.rect(px,py,pw,ph);
+            doc.clip();
+            doc.discardPath();
+            doc.addImage(photoData,isPng?"PNG":"JPEG",coverX,coverY,coverWidth,coverHeight,undefined,"FAST");
+          }finally{
+            doc.restoreGraphicsState();
+          }
           doc.setDrawColor(210,218,216);doc.setLineWidth(.2);doc.rect(px,py,pw,ph,"S");
           photoRendered=true;break;
         }catch(error){lastPhotoIssue=error instanceof Error?error.message:"Photo candidate could not be rendered.";}
