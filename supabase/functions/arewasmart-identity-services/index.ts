@@ -271,9 +271,15 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     dateOfBirth:get(["birthdate","birthDate","date_of_birth","dateOfBirth","dob"]),
     issueDate:get(["issue_date","issueDate","date_of_issue","dateOfIssue"]),
     phoneNumber:get(["telephoneno","phone_number","phoneNumber","phone"]),
-    stateOfOrigin:get(["state_of_origin","stateOfOrigin","state"]),
-    lgaOfOrigin:get(["lga_of_origin","lgaOfOrigin"]),
+    email:get(["email","email_address","emailAddress"]),
+    stateOfOrigin:get(["state_of_origin","stateOfOrigin","origin_state"]),
+    lgaOfOrigin:get(["lga_of_origin","lgaOfOrigin","origin_lga"]),
+    stateOfResidence:get(["state_of_residence","stateOfResidence","residence_state"]),
+    lgaOfResidence:get(["lga_of_residence","lgaOfResidence","residence_lga"]),
     nationality:get(["nationality"]),
+    reference:get(["reference","transaction_ref","transaction_reference","eis_reference"]),
+    providerReference:get(["provider_reference","providerReference","provider_ref"]),
+    status:get(["verification_status","status"]),
     photo:get(["photo","photograph","image","picture","passport_photo","passportPhoto"])
   };
   values.fullName=[values.surname,values.firstName,values.middleName].filter(Boolean).join(" ").toUpperCase();
