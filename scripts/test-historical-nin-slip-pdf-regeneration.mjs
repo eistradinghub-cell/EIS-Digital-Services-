@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const edge = fs.readFileSync("supabase/functions/arewasmart-identity-services/index.ts", "utf8");
+const history = fs.readFileSync("verification-history.html", "utf8");
+const dashboard = fs.readFileSync("js/dashboard.js", "utf8");
+
+const actionStart = edge.indexOf('if(action==="regenerate_nin_slip_pdf")');
+const actionEnd = edge.indexOf('const idem=String(req.headers.get("Idempotency-Key")', actionStart);
+assert.ok(actionStart >= 0 && actionEnd > actionStart, "historical PDF regeneration action must exist");
+const action = edge.slice(actionStart, actionEnd);
+
+assert.match(action, /user_id=eq\."?\+encodeURIComponent\(String\(user\.id\)\)/, "request lookup must be scoped to the authenticated customer");
+assert.match(action, /row\.status!=="succeeded"/, "only completed requests may be regenerated");
+assert.match(action, /row\.service_type!=="nin_slip"/, "only NIN slip requests may be regenerated");
+assert.match(action, /expectedDataPath=root\+"\/result\.json"/, "only the request's saved result JSON may be used");
+assert.match(action, /\["S701","S702","S703"\]\.includes\(code\)/, "only S701-S703 templates may be regenerated");
+assert.match(action, /generateEisTemplateNinSlipPdf\(savedData,code,serviceKey\)/, "regeneration must use the active EIS renderer");
+assert.match(action, /provider-original\.pdf/, "legacy PDF must be preserved separately before replacement");
+assert.match(action, /wallet_debit:false,provider_submission:false/, "response must explicitly confirm no wallet debit or provider submission");
+assert.doesNotMatch(action, /providerFetch\(|wallet_reserve|wallet_complete|wallet_refund|rpc\(/, "regeneration must not call provider or wallet operations");
+
+assert.match(history, /function isTemplateNinSlip\(row\)/, "history must identify supported template slips");
+assert.match(history, /data-nin-slip-pdf=/, "history must offer a dedicated updated-PDF action");
+assert.match(history, /action:"regenerate_nin_slip_pdf",request_id:row\.id/, "history must request regeneration by the existing request id");
+assert.match(history, /canRebuildNinSlip = isTemplateNinSlip\(row\) && Boolean\(row\?\.result_data_path\)/, "historical verified requests with saved result data remain completed even if their old PDF is missing");
+assert.match(history, /downloadPrivatePdf\(data\.result_storage_path,data\.result_filename/, "customer must download the newly generated stored PDF");
+
+assert.match(dashboard, /ipe_pdf_template=20261231-1/, "history iframe route currently has a stable version token");
+console.log("Historical S701-S703 PDF regeneration safety contract passed.");

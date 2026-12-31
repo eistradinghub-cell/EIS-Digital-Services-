@@ -624,6 +624,108 @@ Deno.serve(async(req:Request)=>{
       }
       return reply({success:true,availability,availability_reasons:availabilityReasons,active_price_count:activePriceCodes.size,active_slip_count:activeSlipCodes.size},200,origin);
     }
+    if(action==="regenerate_nin_slip_pdf") {
+      // Rebuild a completed customer's S701-S703 PDF from the already-saved
+      // verification payload. This path never contacts the identity provider,
+      // reserves wallet funds, or changes verification settlement.
+      const requestId=String(body.request_id||"").trim();
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        return reply({success:false,error:"A valid completed verification reference is required."},400,origin);
+      }
+      const requestLookup=await rest(
+        "wallet_verification_requests?id=eq."+encodeURIComponent(requestId)+
+        "&user_id=eq."+encodeURIComponent(String(user.id))+
+        "&select=id,user_id,service_id,service_type,status,result_data_path,result_storage_path,provider_pdf_storage_path,result_filename",
+        serviceKey
+      );
+      const requestRows=await readJson(requestLookup);
+      const row=Array.isArray(requestRows)?requestRows[0]:null;
+      if(!requestLookup.ok||!row) return reply({success:false,error:"Completed verification request not found."},404,origin);
+      if(row.status!=="succeeded"||row.service_type!=="nin_slip"||!row.result_data_path) {
+        return reply({success:false,error:"This request does not have a saved completed NIN slip result that can be regenerated."},409,origin);
+      }
+      const root=String(user.id)+"/"+String(row.id);
+      const expectedDataPath=root+"/result.json";
+      const expectedPdfPath=root+"/result.pdf";
+      const expectedProviderPath=root+"/provider-original.pdf";
+      if(row.result_data_path!==expectedDataPath ||
+        (row.result_storage_path&&row.result_storage_path!==expectedPdfPath) ||
+        (row.provider_pdf_storage_path&&row.provider_pdf_storage_path!==expectedProviderPath)) {
+        return reply({success:false,error:"The saved result files do not match this verification request. EIS must review this record before replacing a document."},409,origin);
+      }
+      const serviceLookup=await rest("services?id=eq."+encodeURIComponent(String(row.service_id))+"&select=id,name",serviceKey);
+      const serviceRows=await readJson(serviceLookup);
+      const service=Array.isArray(serviceRows)?serviceRows[0]:null;
+      const moduleResolution=service?resolveVerificationServiceModule(service.id):null;
+      const providerRoute=moduleResolution?resolveIdentityProviderRoute(service.id):null;
+      const config=providerRoute?.service||null;
+      const code=String(config?.code||"").toUpperCase();
+      if(!service||config?.kind!=="nin_slip"||!["S701","S702","S703"].includes(code)||providerRoute?.catalogId!==service.id) {
+        return reply({success:false,error:"This completed request is not linked to a supported EIS NIN slip template."},409,origin);
+      }
+      const savedData=await loadStoredResult(expectedDataPath,serviceKey);
+      if(!savedData||typeof savedData!=="object"||Array.isArray(savedData)) {
+        return reply({success:false,error:"The saved verification result could not be read. The existing PDF has not been changed."},409,origin);
+      }
+      let preservedProviderPath=String(row.provider_pdf_storage_path||"");
+      // Older completed slips may have the provider's original PDF at result.pdf.
+      // Preserve that file privately before replacing the customer download.
+      if(!preservedProviderPath&&row.result_storage_path===expectedPdfPath) {
+        const encoded=expectedPdfPath.split("/").map(encodeURIComponent).join("/");
+        const oldResponse=await fetch(
+          String(Deno.env.get("SUPABASE_URL")||"").replace(/\/+$/,"")+
+          "/storage/v1/object/verification-results/"+encoded,
+          {headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey},signal:AbortSignal.timeout(15000)}
+        );
+        if(!oldResponse.ok) {
+          return reply({success:false,error:"The previous PDF could not be safely preserved. The existing customer document has not been replaced."},409,origin);
+        }
+        const oldBytes=new Uint8Array(await oldResponse.arrayBuffer());
+        const validOldPdf=oldBytes.length>=5&&oldBytes[0]===0x25&&oldBytes[1]===0x50&&oldBytes[2]===0x44&&oldBytes[3]===0x46&&oldBytes[4]===0x2d;
+        if(!validOldPdf||oldBytes.byteLength>14*1024*1024) {
+          return reply({success:false,error:"The previous document is not a valid PDF and cannot be safely archived. No existing document was replaced."},409,origin);
+        }
+        await uploadVerificationObject(expectedProviderPath,oldBytes,"application/pdf",serviceKey);
+        preservedProviderPath=expectedProviderPath;
+        const archiveAttached=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId)+"&user_id=eq."+encodeURIComponent(String(user.id)),serviceKey,"PATCH",{
+          provider_pdf_storage_path:preservedProviderPath,
+          updated_at:new Date().toISOString()
+        });
+        if(!archiveAttached.ok) return reply({success:false,error:"The previous PDF was archived but its internal record could not be updated. Retry safely or contact EIS Support."},409,origin);
+      }
+      let encodedPdf="";
+      try {
+        encodedPdf=await generateEisTemplateNinSlipPdf(savedData,code,serviceKey);
+      } catch {
+        return reply({success:false,error:"The latest EIS NIN slip could not be generated from the saved verification result. The previous PDF has not been replaced."},422,origin);
+      }
+      let pdfBytes:Uint8Array;
+      try { pdfBytes=base64Bytes(encodedPdf); }
+      catch { return reply({success:false,error:"The generated EIS PDF was invalid. The previous PDF has not been replaced."},422,origin); }
+      if(pdfBytes.length<1000||pdfBytes.length>14*1024*1024||
+        pdfBytes[0]!==0x25||pdfBytes[1]!==0x50||pdfBytes[2]!==0x44||pdfBytes[3]!==0x46||pdfBytes[4]!==0x2d) {
+        return reply({success:false,error:"The generated EIS PDF failed document validation. The previous PDF has not been replaced."},422,origin);
+      }
+      await uploadVerificationObject(expectedPdfPath,pdfBytes,"application/pdf",serviceKey);
+      const filename="EIS-NIN-"+code+"-Slip.pdf";
+      const attached=await rest("wallet_verification_requests?id=eq."+encodeURIComponent(requestId)+"&user_id=eq."+encodeURIComponent(String(user.id)),serviceKey,"PATCH",{
+        result_storage_path:expectedPdfPath,
+        result_filename:filename,
+        result_mime_type:"application/pdf",
+        provider_pdf_storage_path:preservedProviderPath||null,
+        progress_message:"Your completed NIN verification is ready. Your latest EIS PDF has been prepared.",
+        updated_at:new Date().toISOString()
+      });
+      if(!attached.ok) return reply({success:false,error:"The latest EIS PDF was generated but its request record could not be updated. Please retry the download."},500,origin);
+      return reply({
+        success:true,regenerated:true,request_id:requestId,
+        result_storage_path:expectedPdfPath,result_filename:filename,
+        result_mime_type:"application/pdf",slip_generated_by:"EIS",
+        provider_original_preserved:Boolean(preservedProviderPath),
+        wallet_debit:false,provider_submission:false
+      },200,origin);
+    }
+
     const idem=String(req.headers.get("Idempotency-Key")||body.idempotency_key||"");
     if(!/^[A-Za-z0-9._:-]{16,128}$/.test(idem)) return reply({error:"A valid request reference is required."},400,origin);
 

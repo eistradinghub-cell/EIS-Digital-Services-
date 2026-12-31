@@ -41,6 +41,8 @@ jobs:
         run: node --experimental-default-type=module scripts/test-verification-duplicate-recovery.mjs
       - name: Test provider evidence capture safety boundary
         run: node --experimental-default-type=module scripts/test-provider-evidence-capture.mjs
+      - name: Test historical NIN slip PDF regeneration safety boundary
+        run: node --experimental-default-type=module scripts/test-historical-nin-slip-pdf-regeneration.mjs
 
       - name: Test isolated customer application form renderer
         run: node --experimental-default-type=module --test js/features/customer-applications/generic-form-renderer.test.js

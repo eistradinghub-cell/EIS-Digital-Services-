@@ -726,12 +726,16 @@ function escapeHtml(value) {
   })[char]);
 }
 const ASYNC_TYPES = new Set(["nin_ipe","nin_personalisation","bvn_retrieval"]);
+function isTemplateNinSlip(row) {
+  return row?.service_type === "nin_slip" && /\bS70[123]\b/i.test(String(serviceNames[row.service_id] || ""));
+}
 function displayStatus(row) {
-  // Keep customer status consistent with the verification page.
-  // IPE creates its EIS PDF on demand, so it does not require a stored PDF/result file.
+  // S701-S703 can rebuild their customer PDF from the saved verified result.
+  // This keeps historical completed records downloadable after template updates.
   const status = String(row?.status || "unknown").toLowerCase();
   const needsAttachedResult = ["nin_personalisation","bvn_retrieval","nin_retrieval"].includes(row?.service_type);
-  const missingSlipPdf = ["nin_slip","bvn_slip"].includes(row?.service_type) && !row?.result_storage_path;
+  const canRebuildNinSlip = isTemplateNinSlip(row) && Boolean(row?.result_data_path);
+  const missingSlipPdf = ["nin_slip","bvn_slip"].includes(row?.service_type) && !row?.result_storage_path && !canRebuildNinSlip;
   const missingNinDocumentPdf = ["nin_retrieval","nin_personalisation"].includes(row?.service_type) && !row?.result_storage_path;
   const missingIpeResult = row?.service_type === "nin_ipe" && !row?.result_data_path;
   const missingNinVerificationResult = row?.service_type === "nin" && !row?.result_data_path;
@@ -914,11 +918,13 @@ async function render() {
     const viewStatus = displayStatus(row);
     const isAsync = ASYNC_TYPES.has(row.service_type);
     const resultActions = viewStatus === "succeeded"
-      ? (row.service_type === "nin_ipe"
-          ? '<button class="action primary" type="button" data-ipe-pdf="' + escapeHtml(row.id) + '">Download IPE Clearance PDF</button>'
-          : row.result_storage_path
-            ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "EIS-verification-result.pdf")) + '" href="#">View / Download PDF</a>'
-            : '') +
+      ? (isTemplateNinSlip(row)
+          ? '<button class="action primary" type="button" data-nin-slip-pdf="' + escapeHtml(row.id) + '">Download updated NIN Slip PDF</button>'
+          : row.service_type === "nin_ipe"
+            ? '<button class="action primary" type="button" data-ipe-pdf="' + escapeHtml(row.id) + '">Download IPE Clearance PDF</button>'
+            : row.result_storage_path
+              ? '<a class="action primary" data-pdf="' + escapeHtml(row.result_storage_path) + '" data-filename="' + escapeHtml(customerSafeText(row.result_filename || "EIS-verification-result.pdf")) + '" href="#">View / Download PDF</a>'
+              : '') +
         (row.result_data_path ? '<button class="action" type="button" data-result="' + escapeHtml(row.id) + '">' + (expandedResults.has(row.id) ? 'Hide result' : 'View result details') + '</button>' : '')
       : "";
     const resultPanel = expandedResults.has(row.id)
@@ -1062,17 +1068,17 @@ async function loadRequests() {
   requests.forEach(row => {
     row.refund_confirmed = confirmedRefunds.has("verification-refund:" + row.id);
   });
+  const ids = [...new Set(requests.map(r => r.service_id).filter(Boolean))];
+  if (ids.length) {
+    const {data:services,error:serviceError} = await supabase.from("services").select("id,name").in("id",ids);
+    if (!serviceError) serviceNames = Object.fromEntries((services || []).map(s => [s.id,s.name]));
+  }
   const categoryRequests = selectedCategory
     ? requests.filter(row => typeForRequest(row) === selectedCategory)
     : requests;
   $("count-progress").textContent = categoryRequests.filter(r => ["processing","unknown"].includes(displayStatus(r))).length;
   $("count-completed").textContent = categoryRequests.filter(r => displayStatus(r) === "succeeded").length;
   $("count-attention").textContent = categoryRequests.filter(r => ["failed","attention"].includes(displayStatus(r))).length;
-  const ids = [...new Set(requests.map(r => r.service_id).filter(Boolean))];
-  if (ids.length) {
-    const {data:services,error:serviceError} = await supabase.from("services").select("id,name").in("id",ids);
-    if (!serviceError) serviceNames = Object.fromEntries((services || []).map(s => [s.id,s.name]));
-  }
   await render();
 }
 $("refresh").addEventListener("click", async () => {
@@ -1086,7 +1092,38 @@ document.querySelectorAll("[data-filter]").forEach(button => button.addEventList
   document.querySelectorAll("[data-filter]").forEach(b => b.setAttribute("aria-pressed",String(b===button)));
   await render();
 }));
+async function downloadRegeneratedNinSlipPdf(row,button) {
+  if(!row||!button||button.dataset.downloading==="true")return;
+  button.dataset.downloading="true";button.disabled=true;button.textContent="Preparing updated NIN PDF…";
+  try {
+    const {data,error}=await supabase.functions.invoke("arewasmart-identity-services",{
+      body:{action:"regenerate_nin_slip_pdf",request_id:row.id}
+    });
+    if(error)throw error;
+    if(!data?.success||!data?.regenerated||!data?.result_storage_path)throw new Error(data?.error||"The updated NIN PDF could not be prepared.");
+    await downloadPrivatePdf(data.result_storage_path,data.result_filename||"EIS-NIN-Slip.pdf");
+    row.result_storage_path=data.result_storage_path;row.result_filename=data.result_filename;row.result_mime_type="application/pdf";
+    row.provider_pdf_storage_path=row.provider_pdf_storage_path|| (data.provider_original_preserved?String(currentUser.id)+"/"+String(row.id)+"/provider-original.pdf":null);
+    button.textContent="Download updated NIN Slip PDF";
+    button.title="Downloaded the latest EIS-generated NIN slip from the saved verification result.";
+    await loadRequests().catch(()=>{});
+  } catch(error) {
+    button.textContent="Retry updated NIN PDF";
+    button.title=customerSafeText(error?.message||"The updated NIN PDF could not be prepared.");
+    alert(button.title);
+  } finally {
+    button.disabled=false;delete button.dataset.downloading;
+  }
+}
+
 $("requests-list").addEventListener("click", async event => {
+  const ninSlipButton=event.target.closest("[data-nin-slip-pdf]");
+  if(ninSlipButton){
+    const row=requests.find(item=>item.id===ninSlipButton.dataset.ninSlipPdf);
+    if(!row){alert("This NIN verification request could not be found. Refresh the page and try again.");return;}
+    await downloadRegeneratedNinSlipPdf(row,ninSlipButton);
+    return;
+  }
   const ipeButton = event.target.closest("[data-ipe-pdf]");
   if(ipeButton){
     const row=requests.find(item=>item.id===ipeButton.dataset.ipePdf);
