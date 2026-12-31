@@ -640,6 +640,7 @@ async function runArewaSmartCheck(action) {
 }
 
 
+const VT_MAX_TEMPLATE_FONT_SIZE = 48;
 const VT_FIELDS = [
  ["firstName","First name"],["middleName","Middle name"],["lastName","Last name"],["fullName","Full name"],
  ["nin","NIN number"],["bvn","BVN number"],["birthDate","Date of birth"],["gender","Gender"],
@@ -719,7 +720,7 @@ async function vtLoadActiveNinProfile(){
   const kind=["photo","qr","text"].includes(layout.kind)?layout.kind:"field";
   const field=kind==="photo"?(layout.sourceField?"custom":"photo"):layout.sourceField?"custom":vtRendererFieldToEditor(rendererField);
   if(kind==="field"&&!field)return null;
-  const fontSize=Math.max(4,Math.min(24,Number(layout.fontSize)||7));
+  const fontSize=Math.max(4,Math.min(VT_MAX_TEMPLATE_FONT_SIZE,Number(layout.fontSize)||7));
   return {id:vtId(),kind,field,customField:layout.sourceField||"",rendererField,label:layout.label||rendererField.replace(/([A-Z])/g," $1"),text:layout.text||"",qrContent:layout.qrContent||"",x:Number(layout.x)||0,y:Number(layout.y)||0,width:Number(layout.width)||20,height:Number(layout.height)||5,fontSize,color:vtRgbToHex(layout.color),align:["left","center","right"].includes(layout.align)?layout.align:"left",bold:String(layout.fontStyle||"normal")==="bold",visible:layout.visible!==false,minFontSize:Number(layout.minFontSize)||fontSize,maxLines:Number(layout.maxLines)||1};
  }).filter(Boolean);
  vtSelectedId=vtElements[0]?.id||null;
@@ -750,7 +751,7 @@ async function vtSaveActiveNinProfile(){
   for(const element of vtElements){
    const rendererField=element.kind==="field"?(element.field==="custom"?"__custom_"+String(element.customField||"").replace(/[^a-z0-9_-]/gi,"_").slice(0,48):vtEditorFieldToRenderer(element.field,code)):element.kind==="photo"?"__photo":element.kind==="qr"?"__qr":element.kind==="text"?"__text_"+String(element.id||"").replace(/[^a-z0-9_-]/gi,"").slice(-24):"";
    if(!rendererField)throw new Error("Unsupported template element type.");
-   const x=Number(element.x),y=Number(element.y),width=Number(element.width),height=Number(element.height),fontSize=Math.max(4,Math.min(24,Number(element.fontSize)||7));
+   const x=Number(element.x),y=Number(element.y),width=Number(element.width),height=Number(element.height),fontSize=Math.max(4,Math.min(VT_MAX_TEMPLATE_FONT_SIZE,Number(element.fontSize)||7));
    if(![x,y,width,height,fontSize].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<=0||width>100||height<=0||height>100||x+width>100||y+height>100)throw new Error("An element position or size is outside the allowed template area.");
    if(fields[rendererField])throw new Error("This element is already placed on the template: "+rendererField+".");
    if(element.kind==="field"&&!element.field)throw new Error("Choose a verified data field before saving.");
@@ -810,7 +811,7 @@ function vtUpdateElement(){
  const e=vtCurrent();if(!e)return;
  e.label=$("vt-el-label").value;e.field=$("vt-el-field").value;e.customField=$("vt-el-custom-field").value.trim();e.text=$("vt-el-text").value;e.qrContent=$("vt-el-qr").value;
  $("vt-el-custom-field-wrap").hidden=!["field","photo"].includes(e.kind)||e.field!=="custom";
- ["x","y","width","height","fontSize"].forEach(k=>{const n=Number($("vt-el-"+k).value);e[k]=Math.max(k==="fontSize"?5:0,Math.min(k==="fontSize"?24:100,Number.isFinite(n)?n:0));});
+ ["x","y","width","height","fontSize"].forEach(k=>{const n=Number($("vt-el-"+k).value);e[k]=Math.max(k==="fontSize"?5:0,Math.min(k==="fontSize"?VT_MAX_TEMPLATE_FONT_SIZE:100,Number.isFinite(n)?n:0));});
  e.color=$("vt-el-color").value;e.align=$("vt-el-align").value;e.bold=$("vt-el-bold").checked;e.visible=$("vt-el-visible").checked;
  vtRenderElements();
 }
