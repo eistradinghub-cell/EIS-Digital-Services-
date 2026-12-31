@@ -1,6 +1,7 @@
 import {
   editorPixelsToPdfPoints,
   formatNinSlipGender,
+  formatNinSlipQrFullName,
   resolveNinSlipPdfFontFamily,
   fitImageContain,
   formatNinSlipDate,
@@ -260,4 +261,11 @@ Deno.test("NIN slip gender values render as uppercase M or F", () => {
       throw new Error("Unexpected NIN gender formatting for " + String(input));
     }
   }
+});
+
+Deno.test("NIN QR full name uses given name first, then middle and family names", () => {
+  const actual = formatNinSlipQrFullName(" Ada ", " Lovelace ", " Byron ");
+  if (actual !== "ADA LOVELACE BYRON") throw new Error("QR name must use given-name-first order");
+  if (formatNinSlipQrFullName("Ada", "", "Byron") !== "ADA BYRON") throw new Error("Missing middle name must not add an empty segment");
+  if (formatNinSlipQrFullName("", "", "Byron") !== "BYRON") throw new Error("Single available name must be preserved");
 });
