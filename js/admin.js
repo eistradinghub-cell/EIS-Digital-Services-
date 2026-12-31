@@ -679,6 +679,9 @@ function vtHexToRgb(value){
 async function vtLoadActiveNinProfile(){
  const code=vtActiveNinCode();
  if(!code)return false;
+ $("vt-image-file").hidden=true;$("vt-add-photo").hidden=true;$("vt-add-qr").hidden=true;$("vt-add-text").hidden=true;
+ const preview=$("vt-preview-image"),emptyPreview=$("vt-preview-empty");preview.removeAttribute("src");preview.style.display="none";emptyPreview.style.display="block";
+ vtElements=[];vtSelectedId=null;vtLoadElementControls();vtRenderElements();
  const [{data:libraryRow,error:libraryError},{data:profileRow,error:profileError}]=await Promise.all([
   supabase.from("site_settings").select("setting_value").eq("setting_key","nin_slip_template_library").maybeSingle(),
   supabase.from("site_settings").select("setting_value").eq("setting_key","nin_slip_render_profiles").maybeSingle()
