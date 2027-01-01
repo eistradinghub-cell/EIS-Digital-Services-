@@ -127,7 +127,7 @@ assert.match(html, /fonts\.gstatic\.com/, "the font asset host must be preconnec
 assert.match(admin, /ocrb:'"Roboto Mono", monospace'/, "the OCR-B preview must use a visibly distinct monospaced specimen face instead of an unavailable local font");
 assert.match(admin, /helvetica:'Arimo, Arial, sans-serif'/, "the Helvetica preview must use a bundled web-safe visual equivalent on Android");
 assert.match(admin, /sample\.dataset\.fontReady="loading"/, "the live specimen must expose its actual font-loading state");
-assert.match(admin, /sample\.dataset\.fontLoadedFamily=safeFamily/, "the live specimen must record which selected font actually finished loading");
+assert.match(admin, /sample\.dataset\.fontLoadedFamily=loaded\?safeFamily:""/, "the live specimen must record the selected font only after the real face has loaded");
 
 assert.match(html, /family=Arimo:wght@400;700/, "Android preview must load a real Arial-compatible face for Helvetica");
 assert.match(html, /family=Cousine:wght@400;700/, "Android preview must load a real Courier-compatible face");
