@@ -360,7 +360,7 @@
 #section-verification-templates .vt-font-live-preview{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:16px 18px;border:1px solid #d8e5e1;border-radius:12px;background:#fff;box-shadow:0 3px 12px rgba(20,39,78,.045)}
 #section-verification-templates .vt-font-live-copy{min-width:0}
 #section-verification-templates .vt-font-live-label{display:block;margin:0 0 7px;color:#71817d;font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
-#section-verification-templates .vt-font-live-sample{display:block;overflow-wrap:anywhere;color:#14274e;font-size:clamp(21px,3vw,30px);line-height:1.25;letter-spacing:-.025em;transition:font-family .12s ease,font-weight .12s ease}
+#section-verification-templates .vt-font-live-sample{display:block;white-space:pre-line;overflow-wrap:anywhere;color:#14274e;font-size:clamp(18px,2.6vw,27px);line-height:1.42;letter-spacing:-.025em;transition:font-family .12s ease,font-weight .12s ease}
 #section-verification-templates .vt-font-live-meta{display:block;margin-top:6px;color:#687b77;font-size:11px;line-height:1.5}
 #section-verification-templates .vt-font-live-chip{align-self:start;padding:6px 9px;border:1px solid #dce8e5;border-radius:20px;background:#f5faf8;color:#16857a;font-size:10px;font-weight:750;white-space:nowrap}
 @media(max-width:520px){#section-verification-templates .vt-font-live-preview{grid-template-columns:1fr;gap:8px}#section-verification-templates .vt-font-live-chip{justify-self:start}}
@@ -2468,7 +2468,10 @@ body.admin-page .global-admin-notice-item time {
 
    </div>
    <div class="vt-font-live-preview" id="vt-font-live-preview" aria-live="polite">
-    <div class="vt-font-live-copy"><span class="vt-font-live-label">Live typeface preview</span><span class="vt-font-live-sample" id="vt-font-live-sample">Aa Gg Qq 012345</span><span class="vt-font-live-meta" id="vt-font-live-meta">AMINA Yusuf · NIN 123 456 7890 · 01 Jan 1998</span></div>
+    <div class="vt-font-live-copy"><span class="vt-font-live-label">Live typeface preview</span><span class="vt-font-live-sample" id="vt-font-live-sample">EIS Digital Services
+EIS DIGITAL SERVICES
+eis digital services
+1234 567 890</span><span class="vt-font-live-meta" id="vt-font-live-meta">Mixed case · UPPERCASE · lowercase · numbers</span></div>
     <span class="vt-font-live-chip" id="vt-font-live-family">OCR-B · REGULAR</span>
    </div>
    <div class="vt-font-actions"><label class="vt-font-bold"><input id="vt-global-font-bold" type="checkbox"> Apply bold weight to all text fields</label><button type="button" id="vt-apply-global-font" class="admin-primary-button">Apply to entire PDF</button></div>
@@ -2513,7 +2516,7 @@ body.admin-page .global-admin-notice-item time {
 <script type="module" src="js/features/admin/nin-slip-template-library.js?v=3"></script>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=93"></script>
+<script type="module" src="js/admin.js?v=94"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
