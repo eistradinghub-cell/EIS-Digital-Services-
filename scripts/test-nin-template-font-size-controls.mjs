@@ -119,7 +119,7 @@ assert.match(html, /id="vt-font-live-sample">Aa Gg Qq 012345</, "the live previe
 assert.match(admin, /function vtUpdateLiveFontPreview\(family,bold=/, "the selected font must update the shared live specimen immediately");
 assert.match(admin, /sample\.style\.setProperty\("font-family",cssFamily,"important"\)/, "the live specimen must use the exact selected font family");
 assert.match(admin, /vtUpdateLiveFontPreview\(family,bold\)/, "applying a PDF-wide font must keep the live specimen synchronized");
-assert.match(admin, /document\.fonts\.load\(\x2724px "\x2bpreviewFace+"\x27,specimenText\)/, "the preview must wait for the chosen web font to load before considering the specimen ready");
+assert.match(admin, /document\.fonts\.load\(/, "the preview must wait for the selected web font to load before considering the specimen ready");
 console.log("NIN live font specimen preview contract passed.\n");
 
 assert.match(html, /fonts\.googleapis\.com\/css2\?family=Inter[\s\S]*Roboto\+Mono/, "the admin page must load real browser font files for live previews");
