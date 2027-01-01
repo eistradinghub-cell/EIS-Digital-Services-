@@ -13,7 +13,9 @@ import {
   findNestedNinSlipPhotoCandidates,
   resolveNinSlipTemplateDateValue,
   extractNinSlipDatesFromPdfText,
-  enrichNinSlipIdentityWithPdfDates
+  enrichNinSlipIdentityWithPdfDates,
+  normalizeNinSlipApiDate,
+  findNinSlipDobKeyPaths
 } from "../arewasmart-identity-services/nin-slip-template.ts";
 
 Deno.test("NIN slip layouts are restricted to the three approved template codes", () => {
@@ -284,4 +286,25 @@ Deno.test("Premium slip DOB is recovered from provider PDF only when the verifie
     { dateOfBirth: "06/06/1992" }
   );
   if (preferred.birthDate !== "1990-01-01") throw new Error("Verified API DOB must take precedence over PDF fallback");
+});
+
+
+Deno.test("Arewa NIN V2 API DOB is normalized and calendar-validated", () => {
+  if (normalizeNinSlipApiDate("1990-01-02") !== "02/01/1990") throw new Error("Documented ISO birthDate was not normalized");
+  if (normalizeNinSlipApiDate("1990-02-30") !== "") throw new Error("Impossible DOB must be rejected");
+  if (normalizeNinSlipApiDate("12/06/1994") !== "12/06/1994") throw new Error("Day-first provider DOB must be preserved");
+  if (normalizeNinSlipApiDate("not returned") !== "") throw new Error("Missing DOB must remain empty");
+});
+
+Deno.test("Arewa NIN V2 API DOB supports nested aliases and object wrappers", () => {
+  const payload = { data: { identity: { date_of_birth: { value: "1994-06-12" } } } };
+  const raw = findNestedNinSlipDateValue(payload, ["birthDate", "birthdate", "date_of_birth", "dob"]);
+  if (normalizeNinSlipApiDate(raw) !== "12/06/1994") throw new Error("Nested wrapped API DOB was not resolved");
+});
+
+Deno.test("DOB diagnostics return key paths only and never personal values", () => {
+  const payload = { data: { birthDate: "1990-01-02", identity: { dob: "private-date" } } };
+  const paths = findNinSlipDobKeyPaths(payload);
+  if (!paths.includes("data.birthDate") || !paths.includes("data.identity.dob")) throw new Error("DOB key paths were not detected");
+  if (paths.includes("private-date")) throw new Error("DOB values must never be exposed in diagnostics");
 });
