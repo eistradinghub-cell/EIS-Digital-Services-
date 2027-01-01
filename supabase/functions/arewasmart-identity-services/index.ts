@@ -954,10 +954,22 @@ Deno.serve(async(req:Request)=>{
       try {
         encodedPdf=await generateEisTemplateNinSlipPdf(savedData,code,serviceKey,String(row.created_at||""));
       } catch(error) {
+        const detail=error instanceof Error?error.message:String(error);
+        const dobMissing=/verified date of birth is missing/i.test(detail);
         console.error("EIS NIN slip template generation failed",{
           code,
-          error:error instanceof Error?error.message:String(error)
+          failure_code:dobMissing?"nin_dob_missing":"nin_pdf_generation_failed",
+          error_name:error instanceof Error?error.name:"unexpected_error"
         });
+        // A missing saved DOB is a recoverable business condition, not an
+        // Edge Function transport failure. Return structured JSON with HTTP
+        // 200 so Supabase clients can display the actual reason instead of
+        // the generic "Edge function returned a non-2xx status code" error.
+        if(dobMissing) return reply({
+          success:false,
+          code:"NIN_DOB_NOT_AVAILABLE",
+          error:"This saved verification record does not contain a confirmed date of birth from the identity API. EIS has not generated or replaced the PDF. Contact EIS Support to review this existing request."
+        },200,origin);
         return reply({success:false,error:"The latest EIS NIN slip could not be generated from the saved verification result. The previous PDF has not been replaced."},422,origin);
       }
       let pdfBytes:Uint8Array;
