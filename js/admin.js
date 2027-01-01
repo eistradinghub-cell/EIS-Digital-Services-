@@ -651,13 +651,13 @@ const VT_FIELDS = [
  ["issueDate","Issue date"],["trackingId","Tracking / document ID"],["custom","Other provider field"]
 ];
 let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null, vtActiveNinLoadedTemplatePath="", vtActiveNinLoadedOrientation="", vtActiveNinLoadSequence=0;
-const VT_PDF_FONT_FAMILIES = new Set(["helvetica","times","courier","ocrb"]);
+const VT_PDF_FONT_FAMILIES = new Set(["helvetica","times","courier","ocrb","roboto","lato","montserrat","merriweather"]);
 function vtPdfFontFamily(value,fallback="helvetica"){
  const family=String(value||"").toLowerCase();
  return VT_PDF_FONT_FAMILIES.has(family)?family:fallback;
 }
 function vtPdfFontCss(value){
- return ({ocrb:'"OCR-B", monospace',helvetica:'Arial, Helvetica, sans-serif',times:'"Times New Roman", Times, serif',courier:'"Courier New", Courier, monospace'})[vtPdfFontFamily(value)]||'Arial, Helvetica, sans-serif';
+ return ({ocrb:'"OCR-B", monospace',helvetica:'Arial, Helvetica, sans-serif',times:'"Times New Roman", Times, serif',courier:'"Courier New", Courier, monospace',roboto:'Roboto, Arial, sans-serif',lato:'Lato, Arial, sans-serif',montserrat:'Montserrat, Arial, sans-serif',merriweather:'Merriweather, Georgia, serif'})[vtPdfFontFamily(value)]||'Arial, Helvetica, sans-serif';
 }
 const vtDefaultStyle={x:8,y:12,width:32,height:5,fontSize:10,color:"#14274e",align:"left",visible:true,bold:false,fontFamily:"ocrb"};
 
@@ -745,6 +745,9 @@ async function vtLoadActiveNinProfile(){
   return {id:vtId(),kind,field,customField:layout.sourceField||"",rendererField,label:layout.label||rendererField.replace(/([A-Z])/g," $1"),text:layout.text||"",qrContent:layout.qrContent||"",x:Number(layout.x)||0,y:Number(layout.y)||0,width:Number(layout.width)||20,height:Number(layout.height)||5,fontSize,color:vtRgbToHex(layout.color),fontFamily:vtPdfFontFamily(profile.fontFamilyVersion>=1?layout.pdfFontFamily:undefined,["S701","S703"].includes(code)&&["field","text"].includes(kind)?"ocrb":"helvetica"),align:["left","center","right"].includes(layout.align)?layout.align:"left",bold:String(layout.fontStyle||"normal")==="bold",visible:layout.visible!==false,minFontSize:Number(layout.minFontSize)||fontSize,maxLines:Number(layout.maxLines)||1};
  }).filter(Boolean);
  vtSelectedId=vtElements[0]?.id||null;
+ const globalFont=vtElements.find(element=>["field","text"].includes(element.kind))?.fontFamily||"ocrb";
+ document.querySelectorAll("[data-vt-global-font]").forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.vtGlobalFont===globalFont)));
+ if($("vt-global-font-bold"))$("vt-global-font-bold").checked=Boolean(vtElements.find(element=>["field","text"].includes(element.kind))?.bold);
  vtLoadElementControls();vtRenderElements();
  vtFeedback(templateChanged||orientationChanged?code+" artwork or orientation needs review. Carefully recalibrate every field, then save to reactivate PDF generation.":code+" artwork loaded from the secure library. Changes here update the active PDF renderer profile.");
  return true;
@@ -840,11 +843,19 @@ function vtUpdateElement(){
  e.fontFamily=vtPdfFontFamily($("vt-el-fontFamily").value);
  vtRenderElements();
 }
-function vtApplyFontToAll(){
- const selected=vtCurrent();if(!selected||!["field","text"].includes(selected.kind))return;
- const family=vtPdfFontFamily($("vt-el-fontFamily").value);
- vtElements.forEach(element=>{if(["field","text"].includes(element.kind))element.fontFamily=family;});
+function vtApplyFontToAll(familyOverride){
+ const selected=vtCurrent();
+ const family=vtPdfFontFamily(familyOverride||$("vt-el-fontFamily").value);
+ if(!familyOverride&&(!selected||!["field","text"].includes(selected.kind)))return;
+ const bold=familyOverride?Boolean($("vt-global-font-bold")?.checked):Boolean(selected?.bold);
+ let count=0;
+ vtElements.forEach(element=>{
+  if(["field","text"].includes(element.kind)){element.fontFamily=family;element.bold=bold;count++;}
+ });
  vtRenderElements();vtLoadElementControls();
+ const status=$("vt-global-font-status");
+ if(status)status.textContent=family+" "+(bold?"Bold":"Regular")+" has been applied to "+count+" text/data fields. Save and activate the template to use it in customer PDFs.";
+ document.querySelectorAll("[data-vt-global-font]").forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.vtGlobalFont===family)));
  vtFeedback("The "+family+" font has been applied to all text and data fields. Save to activate it in customer PDFs.");
 }
 function vtSample(e){
@@ -884,6 +895,10 @@ async function loadVerificationTemplateEditor(){
   ["label","field","custom-field","text","qr","x","y","width","height","fontSize","color","align","bold","visible","fontFamily"].forEach(k=>$( "vt-el-"+k)?.addEventListener("input",vtUpdateElement));
   ["field","align","bold","visible","fontFamily"].forEach(k=>$("vt-el-"+k)?.addEventListener("change",vtUpdateElement));
   $("vt-apply-font-all").addEventListener("click",vtApplyFontToAll);
+  $("vt-apply-global-font")?.addEventListener("click",()=>{const chosen=document.querySelector("[data-vt-global-font][aria-pressed=true]")?.dataset.vtGlobalFont||vtCurrent()?.fontFamily||"helvetica";vtApplyFontToAll(chosen);});
+  document.querySelectorAll("[data-vt-global-font]").forEach(card=>card.addEventListener("click",()=>{const family=card.dataset.vtGlobalFont;document.querySelectorAll("[data-vt-global-font]").forEach(item=>item.setAttribute("aria-pressed",String(item===card)));const current=vtCurrent();if(current&&["field","text"].includes(current.kind))$("vt-el-fontFamily").value=family;vtApplyFontToAll(family);}));
+  $("vt-global-font-bold")?.addEventListener("change",()=>{const chosen=document.querySelector("[data-vt-global-font][aria-pressed=true]")?.dataset.vtGlobalFont||"helvetica";vtApplyFontToAll(chosen);});
+
   $("vt-save-button").addEventListener("click",vtSaveTemplate);
  }
  try{

@@ -4,6 +4,7 @@ import fs from "node:fs";
 const admin = fs.readFileSync("js/admin.js", "utf8");
 const html = fs.readFileSync("admin.html", "utf8");
 const renderer = fs.readFileSync("supabase/functions/arewasmart-identity-services/index.ts", "utf8");
+const pdfFonts = fs.readFileSync("supabase/functions/arewasmart-identity-services/pdf-fonts.ts", "utf8");
 
 assert.match(admin, /const VT_MAX_TEMPLATE_FONT_SIZE\s*=\s*70\s*;/,
   "the NIN Template Studio must define the expanded 70px template-font limit");
@@ -15,7 +16,7 @@ assert.match(admin, /k==="fontSize"\?VT_MAX_TEMPLATE_FONT_SIZE:100/,
   "the live font-size editor must accept values through the expanded limit");
 assert.match(admin, /previewCanvas\.clientWidth\/previewImage\.naturalWidth/,
   "the preview must continue scaling text against the original artwork width");
-assert.match(html, /js\/admin\.js\?v=89/,
+assert.match(html, /js\/admin\.js\?v=90/,
   "the browser must load the updated template editor script");
 assert.match(renderer, /trackingId:get\(\["tracking_id","trackingId","trackingID","tracking_no","trackingNo","tracking_number","trackingNumber","nin_tracking_id","ninTrackingId","enrolment_tracking_id","enrolmentTrackingId","enrollment_tracking_id","enrollmentTrackingId","tracking_code","trackingCode"\]\)/, "the slip Tracking ID must come only from explicit NIN tracking fields");
 assert.doesNotMatch(renderer.match(/trackingId:get\(\[[^\]]+\]\)/)?.[0] || "", /reference|transaction_ref|transaction_reference/i, "EIS transaction references must never be substituted for the NIMC Tracking ID");
@@ -28,17 +29,28 @@ console.log("NIN template font-size editor and PDF scaling contract passed.");
 
 assert.match(html, /id="vt-el-fontFamily"/, "the NIN Template Studio must expose PDF font family selection");
 assert.match(html, /id="vt-apply-font-all"/, "the editor must allow applying one selected family to all text elements");
+assert.match(html, /id="vt-font-library"/, "the NIN Studio must provide a dedicated PDF-wide typography library");
+assert.match(html, /data-vt-global-font="ocrb"/, "the font library must offer OCR-B");
+assert.match(html, /data-vt-global-font="helvetica"/, "the font library must offer Helvetica");
+assert.match(html, /data-vt-global-font="times"/, "the font library must offer Times New Roman");
+assert.match(html, /data-vt-global-font="courier"/, "the font library must offer Courier New");
+assert.match(html, /id="vt-apply-global-font"/, "the Studio must expose a one-click apply-to-entire-PDF action");
+assert.match(html, /style="font-family:'Times New Roman',Times,serif"/, "font specimens must be shown using their own typeface styling");
+assert.match(admin, /function vtApplyFontToAll\(familyOverride\)/, "the global font action must work independently of the currently selected field");
+assert.match(admin, /element\.fontFamily=family;element\.bold=bold/, "the global font action must apply consistently to every text and data field");
+assert.match(html, /js\/admin\.js\?v=90/, "the browser must load the updated typography controls");
+
 assert.match(admin, /pdfFontFamily:vtPdfFontFamily\(element\.fontFamily/, "the selected font must be persisted in each renderer field profile");
-assert.match(admin, /function vtApplyFontToAll\(\)/, "the editor must support a consistent font across the complete slip");
+assert.match(admin, /function vtApplyFontToAll\(familyOverride\)/, "the editor must support a consistent font across the complete slip without requiring a selected field");
 assert.match(renderer, /resolveNinSlipPdfFontFamily\(profile\.fontFamilyVersion>=1\?layout\.pdfFontFamily:undefined,\["S701","S703"\]\.includes\(code\)\?"ocrb":"helvetica"\)/, "the PDF renderer must honor saved font choices and default S701/S703 to embedded OCR-B");
 assert.match(renderer, /const renderFontFamily=resolveNinSlipPdfFontFamily\(profile\.fontFamilyVersion>=1\?layout\.pdfFontFamily:undefined,\["S701","S703"\]\.includes\(code\)\?"ocrb":"helvetica"\)/, "the generated NIN PDF fields must use the selected font family");
 console.log("NIN PDF font-family selection contract passed.");
 
 assert.match(html, /<option value="ocrb">OCR-B/, "the Admin editor must offer OCR-B");
-assert.match(admin, /new Set\(\["helvetica","times","courier","ocrb"\]\)/, "the editor must validate OCR-B selection");
+assert.match(admin, /new Set\(\["helvetica","times","courier","ocrb","roboto","lato","montserrat","merriweather"\]\)/, "the editor must validate OCR-B and the expanded PDF font family selection");
 assert.match(renderer, /addFileToVFS\("OCR-B.ttf",OCR_B_TTF_BASE64\)/, "the generated PDF must embed the OCR-B font");
 assert.match(renderer, /addFont\("OCR-B.ttf","OCR-B","normal"\)/, "the PDF renderer must register OCR-B");
-assert.match(renderer, /renderFontFace=renderFontFamily==="ocrb"\?"OCR-B"/, "regular and premium customer fields must render with OCR-B");
+assert.match(renderer, /renderFontFace=\(\{ocrb:"OCR-B",roboto:"Roboto",lato:"Lato",montserrat:"Montserrat",merriweather:"Merriweather"\} as Record<string,string>\)\[renderFontFamily\]\|\|renderFontFamily/, "the renderer must resolve exact registered font face names for every PDF family");
 console.log("NIN OCR-B embedded-font contract passed.");
 
 assert.match(renderer, /drawTemplateText\(lines,anchorX,baselineY,[\s\S]*?renderFontFamily,renderFontStyle\)/, "the PDF renderer must apply the Bold setting to selected fonts");
@@ -74,3 +86,30 @@ assert.match(renderer, /px=pageWidth\*x\/100,py=templatePageHeight\*y\/100,pw=pa
   "PDF positions and sizes must use the same normalized artwork coordinate system as the Admin canvas");
 console.log("NIN template artwork-coordinate alignment contract passed.");
 
+
+assert.match(html, /data-vt-global-font="roboto"/, "the Studio must offer Roboto");
+assert.match(html, /data-vt-global-font="lato"/, "the Studio must offer Lato");
+assert.match(html, /data-vt-global-font="montserrat"/, "the Studio must offer Montserrat");
+assert.match(html, /data-vt-global-font="merriweather"/, "the Studio must offer Merriweather");
+assert.match(admin, /"roboto","lato","montserrat","merriweather"/, "the editor must validate the expanded PDF font families");
+assert.match(renderer, /addFileToVFS\("Roboto-Regular.ttf",ROBOTO_TTF_BASE64\)/, "the PDF must embed Roboto");
+assert.match(renderer, /addFileToVFS\("Lato-Regular.ttf",LATO_TTF_BASE64\)/, "the PDF must embed Lato");
+assert.match(renderer, /addFileToVFS\("Montserrat-Regular.ttf",MONTSERRAT_TTF_BASE64\)/, "the PDF must embed Montserrat");
+assert.match(renderer, /addFileToVFS\("Merriweather-Regular.ttf",MERRIWEATHER_TTF_BASE64\)/, "the PDF must embed Merriweather");
+
+assert.match(html, /<span class="vt-font-name" style="font-family:Arial,Helvetica,sans-serif">Helvetica<\/span>/, "font names must be rendered in their corresponding typeface");
+assert.match(html, /family=Lato:wght@400;700/, "Admin Studio must load Lato for live font specimens");
+assert.match(admin, /const globalFont=vtElements\.find\(element=>\["field","text"\]\.includes\(element\.kind\)\)\?\.fontFamily/, "the global font picker must reflect the saved template typography when loaded");
+assert.match(renderer, /\["roboto","lato","montserrat","merriweather"\]\.includes\(fontFamily\)&&fontStyle==="bold"/, "bundled font families must retain the bold appearance in generated PDFs");
+assert.match(renderer, /doc\.setFont\(renderFontFace,\["roboto","lato","montserrat","merriweather"\]\.includes\(renderFontFamily\)\?"normal":renderFontStyle\)/, "embedded regular faces must be registered safely before synthetic bold rendering");
+
+assert.match(renderer, /from "\.\/pdf-fonts\.ts"/, "the PDF renderer must import the bundled font asset module");
+assert.match(pdfFonts, /export const ROBOTO_TTF_BASE64 = "[A-Za-z0-9+/=]+";/, "Roboto TTF must be bundled as valid base64");
+assert.match(pdfFonts, /export const LATO_TTF_BASE64 = "[A-Za-z0-9+/=]+";/, "Lato TTF must be bundled as valid base64");
+assert.match(pdfFonts, /export const MONTSERRAT_TTF_BASE64 = "[A-Za-z0-9+/=]+";/, "Montserrat TTF must be bundled as valid base64");
+assert.match(pdfFonts, /export const MERRIWEATHER_TTF_BASE64 = "[A-Za-z0-9+/=]+";/, "Merriweather TTF must be bundled as valid base64");
+
+assert.match(admin, /card\.addEventListener\("click",\(\)=>\{const family=card\.dataset\.vtGlobalFont[\s\S]*?vtApplyFontToAll\(family\);\}\)/, "tapping a font specimen must apply that font to the entire PDF immediately");
+assert.match(admin, /vt-global-font-bold.*?addEventListener\("change"/, "changing the global bold option must apply the selected typeface weight to every PDF field");
+
+assert.match(renderer, /roboto:"Roboto",lato:"Lato",montserrat:"Montserrat",merriweather:"Merriweather"/, "the PDF renderer must use the exact registered case-sensitive font face names");

@@ -75,7 +75,7 @@
     <link rel="stylesheet" href="css/site-settings-responsive.css?v=9">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Nunito+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700;900&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Nunito+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700;900&family=Lato:wght@400;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;700&display=swap">
     <link rel="stylesheet" href="css/admin-typography.css?v=3">
     <link rel="stylesheet" href="css/admin-font-settings.css?v=1">
 
@@ -340,6 +340,22 @@
 #section-verification-templates .vt-resize{position:absolute;right:-5px;bottom:-5px;width:12px;height:12px;border-radius:3px;background:#16857a;border:1px solid white;cursor:nwse-resize}
 #section-verification-templates .vt-add-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 #section-verification-templates #vt-properties{display:grid;gap:10px;min-width:0}
+#section-verification-templates .vt-font-library{display:grid;gap:12px;padding:15px;margin:14px 0 18px;border:1px solid #dce8e5;border-radius:12px;background:linear-gradient(135deg,#fbfdfc,#f3f8f6)}
+#section-verification-templates .vt-font-library-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#section-verification-templates .vt-font-library-title{font-size:14px;font-weight:750;color:#14274e;margin:0}
+#section-verification-templates .vt-font-library-note{font-size:11px;line-height:1.55;color:#667a75;margin:4px 0 0}
+#section-verification-templates .vt-font-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#section-verification-templates .vt-font-card{min-width:0;text-align:left;border:1px solid #dce5e3;border-radius:10px;padding:10px;background:#fff;color:#24364a;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
+#section-verification-templates .vt-font-card:hover{border-color:#16857a;transform:translateY(-1px)}
+#section-verification-templates .vt-font-card[aria-pressed=true]{border:2px solid #16857a;padding:9px;box-shadow:0 0 0 3px rgba(22,133,122,.09)}
+#section-verification-templates .vt-font-specimen{display:block;overflow:hidden;white-space:nowrap;font-size:23px;line-height:1.2;color:#14274e;letter-spacing:-.5px}
+#section-verification-templates .vt-font-name{display:block;margin-top:7px;font-size:11px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#section-verification-templates .vt-font-style{display:block;margin-top:2px;font-size:10px;color:#71817d}
+#section-verification-templates .vt-font-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#section-verification-templates .vt-font-bold{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650;color:#34445b}
+@media(max-width:720px){#section-verification-templates .vt-font-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){#section-verification-templates .vt-font-specimen{font-size:20px}}
+
 #section-verification-templates #vt-properties label{display:grid;gap:5px;font-size:12px;font-weight:650;color:#34445b}
 #section-verification-templates #vt-properties input:not([type=checkbox]),#section-verification-templates #vt-properties select,#section-verification-templates #vt-properties textarea{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid #dce5e3;border-radius:7px;font:inherit;background:#fff}
 #section-verification-templates #vt-properties input[type=color]{height:38px;padding:3px}
@@ -2426,6 +2442,22 @@ body.admin-page .global-admin-notice-item time {
   <h3>Template artwork and field positioning</h3><p>For S701–S703, the approved artwork loads automatically from the private template library. Add and position identity fields, customer photo, QR code or custom text. The QR code supports {reference}, {trackingId}, {nin}, {fullName} and {dateOfBirth}; use only the minimum information required. Preview and verify the layout before activation.</p>
   <input id="vt-image-file" type="file" accept="image/png,image/jpeg,image/webp" style="margin:12px 0">
   <div id="vt-image-status" role="status" style="font-size:12px;margin-bottom:12px">No template loaded.</div>
+  <div class="vt-font-library" id="vt-font-library">
+   <div class="vt-font-library-head"><div><h4 class="vt-font-library-title">PDF-wide typography</h4><p class="vt-font-library-note">Tap any typeface card to apply it instantly to every text and data field in this slip. Each font name is shown in its own typeface. Your existing field positions and sizes will remain unchanged.</p></div><span style="font-size:10px;color:#16857a;font-weight:750">ONE-CLICK PDF STYLE</span></div>
+   <div class="vt-font-cards" role="group" aria-label="Choose a PDF typeface">
+    <button type="button" class="vt-font-card" data-vt-global-font="ocrb" aria-pressed="false"><span class="vt-font-specimen" style="font-family:monospace;font-weight:600;letter-spacing:1px">NIN 0123</span><span class="vt-font-name" style="font-family:monospace;letter-spacing:1px">OCR-B</span><span class="vt-font-style">Identity / machine-readable</span></button>
+    <button type="button" class="vt-font-card" data-vt-global-font="helvetica" aria-pressed="false"><span class="vt-font-specimen" style="font-family:Arial,Helvetica,sans-serif">Aa 0123</span><span class="vt-font-name" style="font-family:Arial,Helvetica,sans-serif">Helvetica</span><span class="vt-font-style">Modern / clean sans-serif</span></button>
+    <button type="button" class="vt-font-card" data-vt-global-font="times" aria-pressed="false"><span class="vt-font-specimen" style="font-family:'Times New Roman',Times,serif">Aa 0123</span><span class="vt-font-name" style="font-family:'Times New Roman',Times,serif">Times New Roman</span><span class="vt-font-style">Classic / formal serif</span></button>
+    <button type="button" class="vt-font-card" data-vt-global-font="courier" aria-pressed="false"><span class="vt-font-specimen" style="font-family:'Courier New',Courier,monospace">Aa 0123</span><span class="vt-font-name" style="font-family:'Courier New',Courier,monospace">Courier New</span><span class="vt-font-style">Technical / monospaced</span></button>
+    <button type="button" class="vt-font-card" data-vt-global-font="roboto" aria-pressed="false"><span class="vt-font-specimen" style="font-family:Roboto,Arial,sans-serif">Aa 0123</span><span class="vt-font-name" style="font-family:Roboto,Arial,sans-serif">Roboto</span><span class="vt-font-style">Balanced / modern sans-serif</span></button>
+    <button type="button" class="vt-font-card" data-vt-global-font="lato" aria-pressed="false"><span class="vt-font-specimen" style="font-family:Lato,Arial,sans-serif">Aa 0123</span><span class="vt-font-name" style="font-family:Lato,Arial,sans-serif">Lato</span><span class="vt-font-style">Humanist / highly readable</span></button>
+    <button type="button" class="vt-font-card" data-vt-global-font="montserrat" aria-pressed="false"><span class="vt-font-specimen" style="font-family:Montserrat,Arial,sans-serif">Aa 0123</span><span class="vt-font-name" style="font-family:Montserrat,Arial,sans-serif">Montserrat</span><span class="vt-font-style">Geometric / contemporary</span></button>
+    <button type="button" class="vt-font-card" data-vt-global-font="merriweather" aria-pressed="false"><span class="vt-font-specimen" style="font-family:Merriweather,Georgia,serif">Aa 0123</span><span class="vt-font-name" style="font-family:Merriweather,Georgia,serif">Merriweather</span><span class="vt-font-style">Editorial / refined serif</span></button>
+
+   </div>
+   <div class="vt-font-actions"><label class="vt-font-bold"><input id="vt-global-font-bold" type="checkbox"> Apply bold weight to all text fields</label><button type="button" id="vt-apply-global-font" class="admin-primary-button">Apply to entire PDF</button></div>
+   <p class="vt-font-library-note" id="vt-global-font-status" role="status" aria-live="polite">Choose a font, then apply it. Save and activate the template to use the selected style in customer PDFs.</p>
+  </div>
   <div class="vt-editor-grid">
    <div><div id="vt-preview-stage"><div id="vt-artwork-canvas"><img id="vt-preview-image" alt="Template background"><div id="vt-element-layer"></div></div><span id="vt-preview-empty">Upload a template image to start.</span></div>
     <div class="vt-add-actions"><button id="vt-add-field" type="button" class="admin-secondary-button">+ Data field</button><button id="vt-add-photo" type="button" class="admin-secondary-button">+ Customer photo</button><button id="vt-add-qr" type="button" class="admin-secondary-button">+ QR code</button><button id="vt-add-text" type="button" class="admin-secondary-button">+ Custom text</button><button id="vt-delete-element" type="button" class="admin-secondary-button">Delete selected</button></div>
@@ -2441,7 +2473,7 @@ body.admin-page .global-admin-notice-item time {
      <p style="font-size:11px;color:#687a76;margin:-3px 0 5px">For provider-specific fields choose “Other provider field” and enter the exact response key. Use dot notation for nested values, e.g. identity.photo.</p>
      <div class="vt-two-col"><label>Left (%)<input id="vt-el-x" type="number" min="0" max="100" step=".1"></label><label>Top (%)<input id="vt-el-y" type="number" min="0" max="100" step=".1"></label><label>Width (%)<input id="vt-el-width" type="number" min="1" max="100" step=".1"></label><label>Height (%)<input id="vt-el-height" type="number" min="1" max="100" step=".1"></label></div>
      <label>Font size (template px)<input id="vt-el-fontSize" type="number" min="5" max="70" step="1"></label>
-     <label id="vt-el-fontFamily-wrap">PDF font family<select id="vt-el-fontFamily"><option value="ocrb">OCR-B — reference-matched typeface</option><option value="helvetica">Helvetica — clean and modern</option><option value="times">Times — classic and formal</option><option value="courier">Courier — precise and monospaced</option></select></label>
+     <label id="vt-el-fontFamily-wrap">PDF font family<select id="vt-el-fontFamily"><option value="ocrb">OCR-B — reference-matched typeface</option><option value="helvetica">Helvetica — clean and modern</option><option value="times">Times — classic and formal</option><option value="courier">Courier — precise and monospaced</option><option value="roboto">Roboto — balanced and modern</option><option value="lato">Lato — humanist and readable</option><option value="montserrat">Montserrat — geometric and contemporary</option><option value="merriweather">Merriweather — refined serif</option></select></label>
      <button type="button" id="vt-apply-font-all" class="admin-secondary-button" style="width:100%;margin:0 0 10px">Apply font to all text fields</button><p style="margin:-4px 0 10px;color:#687b77;font-size:11px;line-height:1.5">Font size is measured against the uploaded artwork (up to 70 px). The PDF renderer converts it to the same physical scale when generating the customer document. OCR-B is a single-weight typeface; Bold uses a controlled heavier PDF rendering. The canvas preview is approximate, while the generated PDF uses the embedded font.</p>
      <label>Text colour<input id="vt-el-color" type="color"></label>
      <label>Alignment<select id="vt-el-align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
@@ -2465,7 +2497,7 @@ body.admin-page .global-admin-notice-item time {
 <script type="module" src="js/features/admin/nin-slip-template-library.js?v=3"></script>
 
 <!-- Main administration functionality -->
-<script type="module" src="js/admin.js?v=89"></script>
+<script type="module" src="js/admin.js?v=90"></script>
 <script type="module" src="js/service-form-admin.js?v=1"></script>
 
 <!-- Marketplace product management -->
