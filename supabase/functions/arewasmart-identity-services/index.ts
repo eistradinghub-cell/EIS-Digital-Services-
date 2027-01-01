@@ -902,8 +902,32 @@ Deno.serve(async(req:Request)=>{
       }
       let savedData=await loadStoredResult(expectedDataPath,serviceKey);
       if(!savedData||typeof savedData!=="object"||Array.isArray(savedData)) {
+
         return reply({success:false,error:"The saved verification result could not be read. The existing PDF has not been changed."},409,origin);
       }
+      const storedResultKeyPaths:string[]=[];
+      const scanStoredResultKeys=(value:unknown,path="$",depth=0):void=>{
+        if(depth>8||!value||typeof value!=="object") return;
+        if(Array.isArray(value)){
+          value.slice(0,30).forEach((item,index)=>scanStoredResultKeys(item,path+"["+index+"]",depth+1));
+          return;
+        }
+        for(const [field,child] of Object.entries(value as Record<string,unknown>)){
+          const safeField=field.replace(/[^a-zA-Z0-9_$-]/g,"").slice(0,80);
+          const childPath=path+"."+safeField;
+          storedResultKeyPaths.push(childPath);
+          scanStoredResultKeys(child,childPath,depth+1);
+          if(storedResultKeyPaths.length>=250) return;
+        }
+      };
+      scanStoredResultKeys(savedData);
+      const dobKeyPaths=storedResultKeyPaths.filter(path=>/(^|[._-])(dob|birth.?date|date.?of.?birth)(\[|$|[._-])/i.test(path));
+      console.info("EIS NIN stored result field-path diagnostic",{
+        code,
+        total_key_paths:storedResultKeyPaths.length,
+        dob_key_paths:dobKeyPaths.slice(0,30),
+        has_dob_key_path:dobKeyPaths.length>0
+      });
       let preservedProviderPath=String(row.provider_pdf_storage_path||"");
       // Older completed slips may have the provider's original PDF at result.pdf.
       // Preserve that file privately before replacing the customer download.
