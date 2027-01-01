@@ -122,7 +122,7 @@ assert.match(admin, /vtUpdateLiveFontPreview\(family,bold\)/, "applying a PDF-wi
 assert.match(admin, /document\.fonts\.load\(/, "the preview must wait for the selected web font to load before considering the specimen ready");
 console.log("NIN live font specimen preview contract passed.\n");
 
-assert.match(html, /fonts\.googleapis\.com\/css2\?family=Inter[\s\S]*Roboto\+Mono/, "the admin page must load real browser font files for live previews");
+assert.match(html, /fonts\\.googleapis\\.com\\/css2\\?family=Arimo[\\s\\S]*Roboto\\+Mono/, "the admin page must load actual browser font files for live previews");
 assert.match(html, /fonts\.gstatic\.com/, "the font asset host must be preconnected for reliable loading");
 assert.match(admin, /ocrb:'"Roboto Mono", monospace'/, "the OCR-B preview must use a visibly distinct monospaced specimen face instead of an unavailable local font");
 assert.match(admin, /helvetica:'Arimo, Arial, sans-serif'/, "the Helvetica preview must use a bundled web-safe visual equivalent on Android");
