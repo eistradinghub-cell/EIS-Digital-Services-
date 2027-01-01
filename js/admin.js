@@ -665,6 +665,19 @@ function vtActiveNinCode(){
  const match=/^NIN-(S701|S702|S703)$/.exec(vtKey());
  return match?match[1]:"";
 }
+function vtUpdateStudioHeading(){
+ const code=vtActiveNinCode();
+ const title=$("vt-studio-title"),description=$("vt-studio-description");
+ const service=$("vt-service")?.selectedOptions?.[0]?.textContent||"Selected service";
+ const copy={
+  S701:{title:"Regular NIN Slip Template Studio",description:"You are editing the Regular NIN Slip (S701). Its artwork and field positions are saved independently from Standard and Premium. Changes here affect S701 only."},
+  S702:{title:"Standard NIN Slip Template Studio",description:"You are editing the Standard NIN Slip (S702). Its uploaded artwork and field positions are saved independently from Regular and Premium. The current Standard artwork has no dedicated photo or QR placeholder, so position any new element only after confirming clear space on the artwork."},
+  S703:{title:"Premium NIN Slip Template Studio",description:"You are editing the Premium NIN Slip (S703). Its artwork, customer photo, QR code, fonts and field positions are saved independently from Regular and Standard."}
+ };
+ const selected=copy[code];
+ if(title)title.textContent=selected?.title||"Verification Template Studio";
+ if(description)description.textContent=selected?.description||"Edit the "+service+" artwork and its own renderer layout. Changes are kept separate from other service templates.";
+}
 function vtParseSetting(value){
  if(typeof value==="string"){try{return JSON.parse(value)}catch{return {};}}
  return value&&typeof value==="object"&&!Array.isArray(value)?value:{};
@@ -859,6 +872,7 @@ function vtRenderElements(){
 }
 async function loadVerificationTemplateEditor(){
  if(!$("vt-service")||String(currentProfile?.role||"").toLowerCase()!=="super_admin")return;
+ vtUpdateStudioHeading();
  if($("vt-service").dataset.ready!=="true"){
   $("vt-service").dataset.ready="true";$("vt-el-field").innerHTML=VT_FIELDS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");$("vt-image-file").addEventListener("change",vtChooseImage);
   $("vt-service").addEventListener("change",loadVerificationTemplateEditor);
