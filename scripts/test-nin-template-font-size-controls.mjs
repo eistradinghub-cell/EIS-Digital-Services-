@@ -28,6 +28,17 @@ console.log("NIN template font-size editor and PDF scaling contract passed.");
 
 assert.match(html, /id="vt-el-fontFamily"/, "the NIN Template Studio must expose PDF font family selection");
 assert.match(html, /id="vt-apply-font-all"/, "the editor must allow applying one selected family to all text elements");
+assert.match(html, /id="vt-font-library"/, "the NIN Studio must provide a dedicated PDF-wide typography library");
+assert.match(html, /data-vt-global-font="ocrb"/, "the font library must offer OCR-B");
+assert.match(html, /data-vt-global-font="helvetica"/, "the font library must offer Helvetica");
+assert.match(html, /data-vt-global-font="times"/, "the font library must offer Times New Roman");
+assert.match(html, /data-vt-global-font="courier"/, "the font library must offer Courier New");
+assert.match(html, /id="vt-apply-global-font"/, "the Studio must expose a one-click apply-to-entire-PDF action");
+assert.match(html, /style="font-family:'Times New Roman',Times,serif"/, "font specimens must be shown using their own typeface styling");
+assert.match(admin, /function vtApplyFontToAll\(familyOverride\)/, "the global font action must work independently of the currently selected field");
+assert.match(admin, /element\.fontFamily=family;element\.bold=bold/, "the global font action must apply consistently to every text and data field");
+assert.match(html, /js\/admin\.js\?v=90/, "the browser must load the updated typography controls");
+
 assert.match(admin, /pdfFontFamily:vtPdfFontFamily\(element\.fontFamily/, "the selected font must be persisted in each renderer field profile");
 assert.match(admin, /function vtApplyFontToAll\(\)/, "the editor must support a consistent font across the complete slip");
 assert.match(renderer, /resolveNinSlipPdfFontFamily\(profile\.fontFamilyVersion>=1\?layout\.pdfFontFamily:undefined,\["S701","S703"\]\.includes\(code\)\?"ocrb":"helvetica"\)/, "the PDF renderer must honor saved font choices and default S701/S703 to embedded OCR-B");
