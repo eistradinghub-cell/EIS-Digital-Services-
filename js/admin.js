@@ -747,7 +747,8 @@ async function vtLoadActiveNinProfile(){
  vtSelectedId=vtElements[0]?.id||null;
  const globalFont=vtElements.find(element=>["field","text"].includes(element.kind))?.fontFamily||"ocrb";
  document.querySelectorAll("[data-vt-global-font]").forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.vtGlobalFont===globalFont)));
- if($("vt-global-font-bold"))$("vt-global-font-bold").checked=Boolean(vtElements.find(element=>["field","text"].includes(element.kind))?.bold);\n vtUpdateLiveFontPreview(globalFont,Boolean(vtElements.find(element=>["field","text"].includes(element.kind))?.bold));
+ if($("vt-global-font-bold"))$("vt-global-font-bold").checked=Boolean(vtElements.find(element=>["field","text"].includes(element.kind))?.bold);
+ vtUpdateLiveFontPreview(globalFont,Boolean(vtElements.find(element=>["field","text"].includes(element.kind))?.bold));
  vtLoadElementControls();vtRenderElements();
  vtFeedback(templateChanged||orientationChanged?code+" artwork or orientation needs review. Carefully recalibrate every field, then save to reactivate PDF generation.":code+" artwork loaded from the secure library. Changes here update the active PDF renderer profile.");
  return true;
@@ -864,7 +865,8 @@ function vtApplyFontToAll(familyOverride){
   if(["field","text"].includes(element.kind)){element.fontFamily=family;element.bold=bold;count++;}
  });
  vtRenderElements();vtLoadElementControls();
- vtUpdateLiveFontPreview(family,bold);\n const status=$("vt-global-font-status");
+ vtUpdateLiveFontPreview(family,bold);
+ const status=$("vt-global-font-status");
  if(status)status.textContent=family+" "+(bold?"Bold":"Regular")+" has been applied to "+count+" text/data fields. Save and activate the template to use it in customer PDFs.";
  document.querySelectorAll("[data-vt-global-font]").forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.vtGlobalFont===family)));
  vtFeedback("The "+family+" font has been applied to all text and data fields. Save to activate it in customer PDFs.");
@@ -2368,7 +2370,8 @@ const lines = [
 getApplicationFields(app).forEach(field => {
 lines.push(field.label + ": " + field.value);
 });
-return lines.join("\n");
+return lines.join("
+");
 }
 
 function formatApplicationReference(value) {
@@ -2657,7 +2660,8 @@ Number(app.amount || 0).toFixed(2),
 app.status || "In review",
 app.created_at || "",
 app.payment_reference || ""
-])].map(row => row.map(quote).join(",")).join("\r\n");
+])].map(row => row.map(quote).join(",")).join("\r
+");
 const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
 const url = URL.createObjectURL(blob);
 const link = document.createElement("a");
@@ -2986,7 +2990,8 @@ function exportReportsCsv() {
     ["Verification service", "Requests", "Completed", "Needs attention"],
     ...data.serviceRows
   ];
-  const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+  const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r
+");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -3367,7 +3372,8 @@ customer.full_name || "",
 customer.email || "",
 customer.phone || "",
 customer.created_at || ""
-])].map(row => row.map(quote).join(",")).join("\r\n");
+])].map(row => row.map(quote).join(",")).join("\r
+");
 const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
 const url = URL.createObjectURL(blob);
 const link = document.createElement("a");
@@ -3641,7 +3647,8 @@ async function exportPaymentsCSV() {
         const csv = "\uFEFF" + csvRows.map(row => row.map(value => {
             const safe = csvSafePaymentCell(value);
             return `"${safe.replace(/"/g, '""')}"`;
-        }).join(",")).join("\r\n");
+        }).join(",")).join("\r
+");
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -4145,7 +4152,8 @@ function exportCurrentChatTranscript() {
             ""
         ])
     ];
-    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/plain;charset=utf-8" });
+    const blob = new Blob(["\uFEFF" + lines.join("\r
+")], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
