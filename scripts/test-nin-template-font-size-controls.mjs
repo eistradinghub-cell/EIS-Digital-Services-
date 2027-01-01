@@ -16,7 +16,7 @@ assert.match(admin, /k==="fontSize"\?VT_MAX_TEMPLATE_FONT_SIZE:100/,
   "the live font-size editor must accept values through the expanded limit");
 assert.match(admin, /previewCanvas\.clientWidth\/previewImage\.naturalWidth/,
   "the preview must continue scaling text against the original artwork width");
-assert.match(html, /js\/admin\.js\?v=93/,
+assert.match(html, /js\/admin\.js\?v=94/,
   "the browser must load the updated template editor script");
 assert.match(renderer, /trackingId:get\(\["tracking_id","trackingId","trackingID","tracking_no","trackingNo","tracking_number","trackingNumber","nin_tracking_id","ninTrackingId","enrolment_tracking_id","enrolmentTrackingId","enrollment_tracking_id","enrollmentTrackingId","tracking_code","trackingCode"\]\)/, "the slip Tracking ID must come only from explicit NIN tracking fields");
 assert.doesNotMatch(renderer.match(/trackingId:get\(\[[^\]]+\]\)/)?.[0] || "", /reference|transaction_ref|transaction_reference/i, "EIS transaction references must never be substituted for the NIMC Tracking ID");
@@ -115,7 +115,7 @@ assert.match(admin, /vt-global-font-bold.*?addEventListener\("change"/, "changin
 assert.match(renderer, /roboto:"Roboto",lato:"Lato",montserrat:"Montserrat",merriweather:"Merriweather"/, "the PDF renderer must use the exact registered case-sensitive font face names");
 
 assert.match(html, /id="vt-font-live-preview"/, "the font library must include a dedicated live typeface preview");
-assert.match(html, /id="vt-font-live-sample">Aa Gg Qq 012345</, "the live preview must show a readable sample line");
+assert.match(html, /id="vt-font-live-sample">EIS Digital Services\\nEIS DIGITAL SERVICES\\neis digital services\\n1234 567 890</, "the live preview must show the four requested EIS brand and number specimens");
 assert.match(admin, /function vtUpdateLiveFontPreview\(family,bold=/, "the selected font must update the shared live specimen immediately");
 assert.match(admin, /sample\.style\.setProperty\("font-family",cssFamily,"important"\)/, "the live specimen must use the exact selected font family");
 assert.match(admin, /vtUpdateLiveFontPreview\(family,bold\)/, "applying a PDF-wide font must keep the live specimen synchronized");
