@@ -111,3 +111,5 @@ assert.match(pdfFonts, /export const MERRIWEATHER_TTF_BASE64 = "[A-Za-z0-9+/=]+"
 
 assert.match(admin, /card\.addEventListener\("click",\(\)=>\{const family=card\.dataset\.vtGlobalFont[\s\S]*?vtApplyFontToAll\(family\);\}\)/, "tapping a font specimen must apply that font to the entire PDF immediately");
 assert.match(admin, /vt-global-font-bold.*?addEventListener\("change"/, "changing the global bold option must apply the selected typeface weight to every PDF field");
+
+assert.match(renderer, /roboto:"Roboto",lato:"Lato",montserrat:"Montserrat",merriweather:"Merriweather"/, "the PDF renderer must use the exact registered case-sensitive font face names");
