@@ -4,6 +4,7 @@ import fs from "node:fs";
 const admin = fs.readFileSync("js/admin.js", "utf8");
 const html = fs.readFileSync("admin.html", "utf8");
 const renderer = fs.readFileSync("supabase/functions/arewasmart-identity-services/index.ts", "utf8");
+const pdfFonts = fs.readFileSync("supabase/functions/arewasmart-identity-services/source/pdf-fonts.ts", "utf8");
 
 assert.match(admin, /const VT_MAX_TEMPLATE_FONT_SIZE\s*=\s*70\s*;/,
   "the NIN Template Studio must define the expanded 70px template-font limit");
@@ -101,3 +102,9 @@ assert.match(html, /fonts.googleapis.com\/css2\?family=Lato/, "Admin Studio must
 assert.match(admin, /const globalFont=vtElements\.find\(element=>\["field","text"\]\.includes\(element\.kind\)\)\?\.fontFamily/, "the global font picker must reflect the saved template typography when loaded");
 assert.match(renderer, /\["roboto","lato","montserrat","merriweather"\]\.includes\(fontFamily\)&&fontStyle==="bold"/, "bundled font families must retain the bold appearance in generated PDFs");
 assert.match(renderer, /doc\.setFont\(renderFontFace,\["roboto","lato","montserrat","merriweather"\]\.includes\(renderFontFamily\)\?"normal":renderFontStyle\)/, "embedded regular faces must be registered safely before synthetic bold rendering");
+
+assert.match(renderer, /from "\.\/pdf-fonts\.ts"/, "the PDF renderer must import the bundled font asset module");
+assert.match(pdfFonts, /export const ROBOTO_TTF_BASE64 = "[A-Za-z0-9+/=]+";/, "Roboto TTF must be bundled as valid base64");
+assert.match(pdfFonts, /export const LATO_TTF_BASE64 = "[A-Za-z0-9+/=]+";/, "Lato TTF must be bundled as valid base64");
+assert.match(pdfFonts, /export const MONTSERRAT_TTF_BASE64 = "[A-Za-z0-9+/=]+";/, "Montserrat TTF must be bundled as valid base64");
+assert.match(pdfFonts, /export const MERRIWEATHER_TTF_BASE64 = "[A-Za-z0-9+/=]+";/, "Merriweather TTF must be bundled as valid base64");
