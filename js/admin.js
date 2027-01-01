@@ -747,7 +747,7 @@ async function vtLoadActiveNinProfile(){
  vtSelectedId=vtElements[0]?.id||null;
  const globalFont=vtElements.find(element=>["field","text"].includes(element.kind))?.fontFamily||"ocrb";
  document.querySelectorAll("[data-vt-global-font]").forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.vtGlobalFont===globalFont)));
- if($("vt-global-font-bold"))$("vt-global-font-bold").checked=Boolean(vtElements.find(element=>["field","text"].includes(element.kind))?.bold);
+ if($("vt-global-font-bold"))$("vt-global-font-bold").checked=Boolean(vtElements.find(element=>["field","text"].includes(element.kind))?.bold);\n vtUpdateLiveFontPreview(globalFont,Boolean(vtElements.find(element=>["field","text"].includes(element.kind))?.bold));
  vtLoadElementControls();vtRenderElements();
  vtFeedback(templateChanged||orientationChanged?code+" artwork or orientation needs review. Carefully recalibrate every field, then save to reactivate PDF generation.":code+" artwork loaded from the secure library. Changes here update the active PDF renderer profile.");
  return true;
@@ -843,6 +843,17 @@ function vtUpdateElement(){
  e.fontFamily=vtPdfFontFamily($("vt-el-fontFamily").value);
  vtRenderElements();
 }
+function vtUpdateLiveFontPreview(family,bold=Boolean($("vt-global-font-bold")?.checked)){
+ const safeFamily=vtPdfFontFamily(family,"ocrb");
+ const sample=$("vt-font-live-sample"),meta=$("vt-font-live-meta"),chip=$("vt-font-live-family");
+ if(!sample||!meta||!chip)return;
+ const cssFamily=vtPdfFontCss(safeFamily);
+ sample.style.fontFamily=cssFamily;sample.style.fontWeight=bold?"700":"400";
+ meta.style.fontFamily=cssFamily;meta.style.fontWeight=bold?"700":"400";
+ chip.textContent=safeFamily.toUpperCase()+" · "+(bold?"BOLD":"REGULAR");
+ const specimenText=sample.textContent+" "+meta.textContent;
+ if(document.fonts?.load)document.fonts.load("24px "+cssFamily,specimenText).then(()=>{sample.dataset.fontReady="true";}).catch(()=>{sample.dataset.fontReady="fallback";});
+}
 function vtApplyFontToAll(familyOverride){
  const selected=vtCurrent();
  const family=vtPdfFontFamily(familyOverride||$("vt-el-fontFamily").value);
@@ -853,7 +864,7 @@ function vtApplyFontToAll(familyOverride){
   if(["field","text"].includes(element.kind)){element.fontFamily=family;element.bold=bold;count++;}
  });
  vtRenderElements();vtLoadElementControls();
- const status=$("vt-global-font-status");
+ vtUpdateLiveFontPreview(family,bold);\n const status=$("vt-global-font-status");
  if(status)status.textContent=family+" "+(bold?"Bold":"Regular")+" has been applied to "+count+" text/data fields. Save and activate the template to use it in customer PDFs.";
  document.querySelectorAll("[data-vt-global-font]").forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.vtGlobalFont===family)));
  vtFeedback("The "+family+" font has been applied to all text and data fields. Save to activate it in customer PDFs.");
@@ -896,8 +907,8 @@ async function loadVerificationTemplateEditor(){
   ["field","align","bold","visible","fontFamily"].forEach(k=>$("vt-el-"+k)?.addEventListener("change",vtUpdateElement));
   $("vt-apply-font-all").addEventListener("click",vtApplyFontToAll);
   $("vt-apply-global-font")?.addEventListener("click",()=>{const chosen=document.querySelector("[data-vt-global-font][aria-pressed=true]")?.dataset.vtGlobalFont||vtCurrent()?.fontFamily||"helvetica";vtApplyFontToAll(chosen);});
-  document.querySelectorAll("[data-vt-global-font]").forEach(card=>card.addEventListener("click",()=>{const family=card.dataset.vtGlobalFont;document.querySelectorAll("[data-vt-global-font]").forEach(item=>item.setAttribute("aria-pressed",String(item===card)));const current=vtCurrent();if(current&&["field","text"].includes(current.kind))$("vt-el-fontFamily").value=family;vtApplyFontToAll(family);}));
-  $("vt-global-font-bold")?.addEventListener("change",()=>{const chosen=document.querySelector("[data-vt-global-font][aria-pressed=true]")?.dataset.vtGlobalFont||"helvetica";vtApplyFontToAll(chosen);});
+  document.querySelectorAll("[data-vt-global-font]").forEach(card=>card.addEventListener("click",()=>{const family=card.dataset.vtGlobalFont;vtUpdateLiveFontPreview(family,Boolean($("vt-global-font-bold")?.checked));document.querySelectorAll("[data-vt-global-font]").forEach(item=>item.setAttribute("aria-pressed",String(item===card)));const current=vtCurrent();if(current&&["field","text"].includes(current.kind))$("vt-el-fontFamily").value=family;vtApplyFontToAll(family);}));
+  $("vt-global-font-bold")?.addEventListener("change",()=>{const chosen=document.querySelector("[data-vt-global-font][aria-pressed=true]")?.dataset.vtGlobalFont||"helvetica";vtUpdateLiveFontPreview(chosen,Boolean($("vt-global-font-bold")?.checked));vtApplyFontToAll(chosen);});
 
   $("vt-save-button").addEventListener("click",vtSaveTemplate);
  }
