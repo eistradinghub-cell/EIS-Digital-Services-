@@ -246,8 +246,12 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
   if(!Number.isFinite(imageWidth)||!Number.isFinite(imageHeight)||imageWidth<1||imageHeight<1) throw new Error("The approved NIN template dimensions are invalid.");
   const actualOrientation=imageWidth>=imageHeight?"landscape":"portrait";
   const pageWidth=actualOrientation==="landscape"?297:210;
-  const pageHeight=pageWidth*imageHeight/imageWidth;
-  if(!Number.isFinite(pageHeight)||pageHeight<30||pageHeight>600) throw new Error("The approved NIN template dimensions are invalid.");
+  const templatePageHeight=pageWidth*imageHeight/imageWidth;
+  if(!Number.isFinite(templatePageHeight)||templatePageHeight<30||templatePageHeight>600) throw new Error("The approved NIN template dimensions are invalid.");
+  // Reserve a separate footer band below the administrator-approved slip artwork.
+  // This keeps the EIS disclosure outside the card instead of covering its contents.
+  const footerHeight=10;
+  const pageHeight=templatePageHeight+footerHeight;
   if(profile.orientation&&String(profile.orientation)!==actualOrientation) throw new Error("The saved NIN template orientation does not match the uploaded artwork. Layout review is required.");
   const doc=new jsPDF({orientation:actualOrientation,unit:"mm",format:[pageWidth,pageHeight],compress:true});
   // Embed OCR-B in every generated PDF so customer devices never need the font installed.
@@ -259,7 +263,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     doc.text(value,x,y,options);
     if(fontFamily==="ocrb"&&fontStyle==="bold")doc.text(value,x+0.07,y,options);
   };
-  doc.addImage(imageData,format,0,0,pageWidth,pageHeight,undefined,"FAST");
+  doc.addImage(imageData,format,0,0,pageWidth,templatePageHeight,undefined,"FAST");
   // Provider identity payloads are not consistent: some return the identity
   // fields directly, others wrap them several levels deep in data/result/identity.
   // Resolve approved field aliases recursively so valid DOB/issue-date values
@@ -311,7 +315,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     if(!layout||layout.visible===false) continue;
     const x=Number(layout.x),y=Number(layout.y),width=Number(layout.width),height=Number(layout.height)||5;
     if(![x,y,width,height].every(Number.isFinite)||x<0||x>100||y<0||y>100||width<=0||width>100||height<=0||height>100||x+width>100||y+height>100) throw new Error("The saved EIS template element layout is invalid: "+fieldName);
-    const px=pageWidth*x/100,py=pageHeight*y/100,pw=pageWidth*width/100,ph=pageHeight*height/100;
+    const px=pageWidth*x/100,py=templatePageHeight*y/100,pw=pageWidth*width/100,ph=templatePageHeight*height/100;
     const color=Array.isArray(layout.color)&&layout.color.length===3?layout.color.map((v:number)=>Math.max(0,Math.min(255,Number(v)||0))):[20,20,20];
     const fontStyle=String(layout.fontStyle||"normal")==="bold"?"bold":"normal";
     const kind=String(layout.kind||"field");
@@ -494,11 +498,11 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
   }
   // A visible EIS-only footer prevents the uploaded background from being mistaken for an official NIMC-issued slip.
   doc.setFillColor(255,255,255);
-  doc.rect(0,pageHeight-10,pageWidth,10,"F");
+  doc.rect(0,templatePageHeight,pageWidth,footerHeight,"F");
   doc.setTextColor(135,35,35);
   doc.setFont("helvetica","bold");
   doc.setFontSize(8);
-  doc.text("EIS INFORMATION COPY — NOT AN OFFICIAL NIMC DOCUMENT",pageWidth/2,pageHeight-3.6,{align:"center"});
+  doc.text("EIS INFORMATION COPY — NOT AN OFFICIAL NIMC DOCUMENT",pageWidth/2,templatePageHeight+6.4,{align:"center"});
   doc.setProperties({title:"EIS NIN "+code+" Slip",author:"EIS Digital Services",subject:"EIS-generated NIN information slip using the administrator-approved template"});
   return bytesToBase64(new Uint8Array(doc.output("arraybuffer") as ArrayBuffer));
 }
