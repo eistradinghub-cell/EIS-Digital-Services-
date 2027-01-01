@@ -263,11 +263,13 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
   doc.addFileToVFS("Lato-Regular.ttf",LATO_TTF_BASE64);doc.addFont("Lato-Regular.ttf","Lato","normal");
   doc.addFileToVFS("Montserrat-Regular.ttf",MONTSERRAT_TTF_BASE64);doc.addFont("Montserrat-Regular.ttf","Montserrat","normal");
   doc.addFileToVFS("Merriweather-Regular.ttf",MERRIWEATHER_TTF_BASE64);doc.addFont("Merriweather-Regular.ttf","Merriweather","normal");
-  // OCR-B is a single-weight typeface. Simulate a heavier weight when Bold is requested.
+  // Some bundled families currently ship with a regular face only. The previous
+  // 0.055–0.07 mm overprint was too subtle to survive normal phone/PDF rendering.
+  // Use a deliberate, consistent offset so Bold remains visibly heavier in downloaded PDFs.
   const drawTemplateText=(value:any,x:number,y:number,options:any,fontFamily:string,fontStyle:string)=>{
     doc.text(value,x,y,options);
-    if(fontFamily==="ocrb"&&fontStyle==="bold")doc.text(value,x+0.07,y,options);
-    if(["roboto","lato","montserrat","merriweather"].includes(fontFamily)&&fontStyle==="bold")doc.text(value,x+0.055,y,options);
+    if(fontStyle==="bold"&&fontFamily==="ocrb")doc.text(value,x+0.16,y,options);
+    else if(fontStyle==="bold"&&["roboto","lato","montserrat","merriweather"].includes(fontFamily))doc.text(value,x+0.14,y,options);
   };
   doc.addImage(imageData,format,0,0,pageWidth,templatePageHeight,undefined,"FAST");
   // Provider identity payloads are not consistent: some return the identity
