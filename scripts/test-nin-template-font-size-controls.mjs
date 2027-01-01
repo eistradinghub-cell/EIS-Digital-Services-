@@ -4,7 +4,7 @@ import fs from "node:fs";
 const admin = fs.readFileSync("js/admin.js", "utf8");
 const html = fs.readFileSync("admin.html", "utf8");
 const renderer = fs.readFileSync("supabase/functions/arewasmart-identity-services/index.ts", "utf8");
-const pdfFonts = fs.readFileSync("supabase/functions/arewasmart-identity-services/source/pdf-fonts.ts", "utf8");
+const pdfFonts = fs.readFileSync("supabase/functions/arewasmart-identity-services/pdf-fonts.ts", "utf8");
 
 assert.match(admin, /const VT_MAX_TEMPLATE_FONT_SIZE\s*=\s*70\s*;/,
   "the NIN Template Studio must define the expanded 70px template-font limit");
