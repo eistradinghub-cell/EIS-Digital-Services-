@@ -38,7 +38,7 @@ assert.match(html, /id="vt-apply-global-font"/, "the Studio must expose a one-cl
 assert.match(html, /style="font-family:Tinos,serif"/, "font specimens must be shown using their own typeface styling");
 assert.match(admin, /function vtApplyFontToAll\(familyOverride\)/, "the global font action must work independently of the currently selected field");
 assert.match(admin, /element\.fontFamily=family;element\.bold=bold/, "the global font action must apply consistently to every text and data field");
-assert.match(html, /js\/admin\.js\?v=93/, "the browser must load the updated typography controls");
+assert.match(html, /js\/admin\.js\?v=94/, "the browser must load the updated typography controls");
 
 assert.match(admin, /pdfFontFamily:vtPdfFontFamily\(element\.fontFamily/, "the selected font must be persisted in each renderer field profile");
 assert.match(admin, /function vtApplyFontToAll\(familyOverride\)/, "the editor must support a consistent font across the complete slip without requiring a selected field");
