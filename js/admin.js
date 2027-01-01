@@ -657,7 +657,7 @@ function vtPdfFontFamily(value,fallback="helvetica"){
  return VT_PDF_FONT_FAMILIES.has(family)?family:fallback;
 }
 function vtPdfFontCss(value){
- return ({ocrb:'"OCR-B", monospace',helvetica:'Arial, Helvetica, sans-serif',times:'"Times New Roman", Times, serif',courier:'"Courier New", Courier, monospace',roboto:'Roboto, Arial, sans-serif',lato:'Lato, Arial, sans-serif',montserrat:'Montserrat, Arial, sans-serif',merriweather:'Merriweather, Georgia, serif'})[vtPdfFontFamily(value)]||'Arial, Helvetica, sans-serif';
+ return ({ocrb:'"Roboto Mono", "Courier New", monospace',helvetica:'Inter, Arial, sans-serif',times:'"Times New Roman", Times, serif',courier:'"Courier New", Courier, monospace',roboto:'Roboto, Arial, sans-serif',lato:'Lato, Arial, sans-serif',montserrat:'Montserrat, Arial, sans-serif',merriweather:'Merriweather, Georgia, serif'})[vtPdfFontFamily(value)]||'Arial, Helvetica, sans-serif';
 }
 const vtDefaultStyle={x:8,y:12,width:32,height:5,fontSize:10,color:"#14274e",align:"left",visible:true,bold:false,fontFamily:"ocrb"};
 
@@ -853,7 +853,18 @@ function vtUpdateLiveFontPreview(family,bold=Boolean($("vt-global-font-bold")?.c
  meta.style.fontFamily=cssFamily;meta.style.fontWeight=bold?"700":"400";
  chip.textContent=safeFamily.toUpperCase()+" · "+(bold?"BOLD":"REGULAR");
  const specimenText=sample.textContent+" "+meta.textContent;
- if(document.fonts?.load)document.fonts.load("24px "+cssFamily,specimenText).then(()=>{sample.dataset.fontReady="true";}).catch(()=>{sample.dataset.fontReady="fallback";});
+ if(document.fonts?.load){
+  sample.dataset.fontReady="loading";
+  document.fonts.load("24px "+cssFamily,specimenText).then(()=>{
+   sample.dataset.fontReady="true";
+   sample.dataset.fontLoadedFamily=safeFamily;
+  }).catch(()=>{
+   sample.dataset.fontReady="fallback";
+   sample.dataset.fontLoadedFamily="";
+  });
+ }else{
+  sample.dataset.fontReady="system-fallback";
+ }
 }
 function vtApplyFontToAll(familyOverride){
  const selected=vtCurrent();
