@@ -113,3 +113,11 @@ assert.match(admin, /card\.addEventListener\("click",\(\)=>\{const family=card\.
 assert.match(admin, /vt-global-font-bold.*?addEventListener\("change"/, "changing the global bold option must apply the selected typeface weight to every PDF field");
 
 assert.match(renderer, /roboto:"Roboto",lato:"Lato",montserrat:"Montserrat",merriweather:"Merriweather"/, "the PDF renderer must use the exact registered case-sensitive font face names");
+
+assert.match(html, /id="vt-font-live-preview"/, "the font library must include a dedicated live typeface preview");
+assert.match(html, /id="vt-font-live-sample">EIS DIGITAL SERVICES</, "the live preview must show a readable sample line");
+assert.match(admin, /function vtUpdateLiveFontPreview\(family,bold=/, "the selected font must update the shared live specimen immediately");
+assert.match(admin, /sample\.style\.fontFamily=cssFamily/, "the live specimen must use the exact selected font family");
+assert.match(admin, /vtUpdateLiveFontPreview\(family,bold\)/, "applying a PDF-wide font must keep the live specimen synchronized");
+assert.match(admin, /document\.fonts\.load\("24px "\+cssFamily,specimenText\)/, "the preview must wait for the chosen web font to load before considering the specimen ready");
+console.log("NIN live font specimen preview contract passed.\n");
