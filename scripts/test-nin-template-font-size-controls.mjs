@@ -16,7 +16,7 @@ assert.match(admin, /k==="fontSize"\?VT_MAX_TEMPLATE_FONT_SIZE:100/,
   "the live font-size editor must accept values through the expanded limit");
 assert.match(admin, /previewCanvas\.clientWidth\/previewImage\.naturalWidth/,
   "the preview must continue scaling text against the original artwork width");
-assert.match(html, /js\/admin\.js\?v=90/,
+assert.match(html, /js\/admin\.js\?v=91/,
   "the browser must load the updated template editor script");
 assert.match(renderer, /trackingId:get\(\["tracking_id","trackingId","trackingID","tracking_no","trackingNo","tracking_number","trackingNumber","nin_tracking_id","ninTrackingId","enrolment_tracking_id","enrolmentTrackingId","enrollment_tracking_id","enrollmentTrackingId","tracking_code","trackingCode"\]\)/, "the slip Tracking ID must come only from explicit NIN tracking fields");
 assert.doesNotMatch(renderer.match(/trackingId:get\(\[[^\]]+\]\)/)?.[0] || "", /reference|transaction_ref|transaction_reference/i, "EIS transaction references must never be substituted for the NIMC Tracking ID");
@@ -38,7 +38,7 @@ assert.match(html, /id="vt-apply-global-font"/, "the Studio must expose a one-cl
 assert.match(html, /style="font-family:'Times New Roman',Times,serif"/, "font specimens must be shown using their own typeface styling");
 assert.match(admin, /function vtApplyFontToAll\(familyOverride\)/, "the global font action must work independently of the currently selected field");
 assert.match(admin, /element\.fontFamily=family;element\.bold=bold/, "the global font action must apply consistently to every text and data field");
-assert.match(html, /js\/admin\.js\?v=90/, "the browser must load the updated typography controls");
+assert.match(html, /js\/admin\.js\?v=91/, "the browser must load the updated typography controls");
 
 assert.match(admin, /pdfFontFamily:vtPdfFontFamily\(element\.fontFamily/, "the selected font must be persisted in each renderer field profile");
 assert.match(admin, /function vtApplyFontToAll\(familyOverride\)/, "the editor must support a consistent font across the complete slip without requiring a selected field");
@@ -113,3 +113,11 @@ assert.match(admin, /card\.addEventListener\("click",\(\)=>\{const family=card\.
 assert.match(admin, /vt-global-font-bold.*?addEventListener\("change"/, "changing the global bold option must apply the selected typeface weight to every PDF field");
 
 assert.match(renderer, /roboto:"Roboto",lato:"Lato",montserrat:"Montserrat",merriweather:"Merriweather"/, "the PDF renderer must use the exact registered case-sensitive font face names");
+
+assert.match(html, /id="vt-font-live-preview"/, "the font library must include a dedicated live typeface preview");
+assert.match(html, /id="vt-font-live-sample">EIS DIGITAL SERVICES</, "the live preview must show a readable sample line");
+assert.match(admin, /function vtUpdateLiveFontPreview\(family,bold=/, "the selected font must update the shared live specimen immediately");
+assert.match(admin, /sample\.style\.fontFamily=cssFamily/, "the live specimen must use the exact selected font family");
+assert.match(admin, /vtUpdateLiveFontPreview\(family,bold\)/, "applying a PDF-wide font must keep the live specimen synchronized");
+assert.match(admin, /document\.fonts\.load\("24px "\+cssFamily,specimenText\)/, "the preview must wait for the chosen web font to load before considering the specimen ready");
+console.log("NIN live font specimen preview contract passed.\n");
