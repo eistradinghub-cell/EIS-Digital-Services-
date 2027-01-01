@@ -54,7 +54,7 @@ assert.match(renderer, /renderFontFace=\(\{ocrb:"OCR-B",roboto:"Roboto",lato:"La
 console.log("NIN OCR-B embedded-font contract passed.");
 
 assert.match(renderer, /drawTemplateText\(lines,anchorX,baselineY,[\s\S]*?renderFontFamily,renderFontStyle\)/, "the PDF renderer must apply the Bold setting to selected fonts");
-assert.match(renderer, /fontFamily==="ocrb"&&fontStyle==="bold"/, "OCR-B bold must use the documented synthetic-weight rendering");
+assert.match(renderer, /fontStyle==="bold"&&fontFamily==="ocrb"\)doc\.text\(value,x\+0\.16,y,options\)/, "OCR-B bold must use a clearly visible synthetic weight in generated PDFs");
 assert.match(admin, /textShadow:\(e\.bold&&previewFamily==="ocrb"\)/, "the canvas preview must visibly reflect OCR-B bold selection");
 assert.match(admin, /addEventListener\("change",vtUpdateElement\)/, "font, alignment and bold controls must also commit on change events");
 
@@ -100,7 +100,7 @@ assert.match(renderer, /addFileToVFS\("Merriweather-Regular.ttf",MERRIWEATHER_TT
 assert.match(html, /<span class="vt-font-name" style="font-family:Arimo,Arial,sans-serif">Helvetica<\/span>/, "font names must be rendered in their corresponding typeface");
 assert.match(html, /family=Lato:wght@400;700/, "Admin Studio must load Lato for live font specimens");
 assert.match(admin, /const globalFont=vtElements\.find\(element=>\["field","text"\]\.includes\(element\.kind\)\)\?\.fontFamily/, "the global font picker must reflect the saved template typography when loaded");
-assert.match(renderer, /\["roboto","lato","montserrat","merriweather"\]\.includes\(fontFamily\)&&fontStyle==="bold"/, "bundled font families must retain the bold appearance in generated PDFs");
+assert.match(renderer, /fontStyle==="bold"&&\["roboto","lato","montserrat","merriweather"\]\.includes\(fontFamily\)\)doc\.text\(value,x\+0\.14,y,options\)/, "bundled font families must use a clearly visible synthetic bold weight in generated PDFs");
 assert.match(renderer, /doc\.setFont\(renderFontFace,\["roboto","lato","montserrat","merriweather"\]\.includes\(renderFontFamily\)\?"normal":renderFontStyle\)/, "embedded regular faces must be registered safely before synthetic bold rendering");
 
 assert.match(renderer, /from "\.\/pdf-fonts\.ts"/, "the PDF renderer must import the bundled font asset module");
