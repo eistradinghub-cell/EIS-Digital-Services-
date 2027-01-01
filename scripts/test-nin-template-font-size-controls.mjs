@@ -35,7 +35,7 @@ assert.match(html, /data-vt-global-font="helvetica"/, "the font library must off
 assert.match(html, /data-vt-global-font="times"/, "the font library must offer Times New Roman");
 assert.match(html, /data-vt-global-font="courier"/, "the font library must offer Courier New");
 assert.match(html, /id="vt-apply-global-font"/, "the Studio must expose a one-click apply-to-entire-PDF action");
-assert.match(html, /style="font-family:'Times New Roman',Times,serif"/, "font specimens must be shown using their own typeface styling");
+assert.match(html, /style="font-family:Tinos,serif"/, "font specimens must be shown using their own typeface styling");
 assert.match(admin, /function vtApplyFontToAll\(familyOverride\)/, "the global font action must work independently of the currently selected field");
 assert.match(admin, /element\.fontFamily=family;element\.bold=bold/, "the global font action must apply consistently to every text and data field");
 assert.match(html, /js\/admin\.js\?v=92/, "the browser must load the updated typography controls");
@@ -115,16 +115,24 @@ assert.match(admin, /vt-global-font-bold.*?addEventListener\("change"/, "changin
 assert.match(renderer, /roboto:"Roboto",lato:"Lato",montserrat:"Montserrat",merriweather:"Merriweather"/, "the PDF renderer must use the exact registered case-sensitive font face names");
 
 assert.match(html, /id="vt-font-live-preview"/, "the font library must include a dedicated live typeface preview");
-assert.match(html, /id="vt-font-live-sample">EIS DIGITAL SERVICES</, "the live preview must show a readable sample line");
+assert.match(html, /id="vt-font-live-sample">Aa Gg Qq 012345</, "the live preview must show a readable sample line");
 assert.match(admin, /function vtUpdateLiveFontPreview\(family,bold=/, "the selected font must update the shared live specimen immediately");
-assert.match(admin, /sample\.style\.fontFamily=cssFamily/, "the live specimen must use the exact selected font family");
+assert.match(admin, /sample\.style\.setProperty\("font-family",cssFamily,"important"\)/, "the live specimen must use the exact selected font family");
 assert.match(admin, /vtUpdateLiveFontPreview\(family,bold\)/, "applying a PDF-wide font must keep the live specimen synchronized");
-assert.match(admin, /document\.fonts\.load\("24px "\+cssFamily,specimenText\)/, "the preview must wait for the chosen web font to load before considering the specimen ready");
+assert.match(admin, /document\.fonts\.load\(\x2724px "\x2bpreviewFace+"\x27,specimenText\)/, "the preview must wait for the chosen web font to load before considering the specimen ready");
 console.log("NIN live font specimen preview contract passed.\n");
 
 assert.match(html, /fonts\.googleapis\.com\/css2\?family=Inter[\s\S]*Roboto\+Mono/, "the admin page must load real browser font files for live previews");
 assert.match(html, /fonts\.gstatic\.com/, "the font asset host must be preconnected for reliable loading");
-assert.match(admin, /ocrb:'"Roboto Mono", "Courier New", monospace'/, "the OCR-B preview must use a visibly distinct monospaced specimen face instead of an unavailable local font");
-assert.match(admin, /helvetica:'Inter, Arial, sans-serif'/, "the Helvetica preview must use a bundled web-safe visual equivalent on Android");
+assert.match(admin, /ocrb:'"Roboto Mono", monospace'/, "the OCR-B preview must use a visibly distinct monospaced specimen face instead of an unavailable local font");
+assert.match(admin, /helvetica:'Arimo, Arial, sans-serif'/, "the Helvetica preview must use a bundled web-safe visual equivalent on Android");
 assert.match(admin, /sample\.dataset\.fontReady="loading"/, "the live specimen must expose its actual font-loading state");
 assert.match(admin, /sample\.dataset\.fontLoadedFamily=safeFamily/, "the live specimen must record which selected font actually finished loading");
+
+assert.match(html, /family=Arimo:wght@400;700/, "Android preview must load a real Arial-compatible face for Helvetica");
+assert.match(html, /family=Cousine:wght@400;700/, "Android preview must load a real Courier-compatible face");
+assert.match(html, /family=Tinos:wght@400;700/, "Android preview must load a real Times-compatible face");
+assert.match(admin, /times:'Tinos, serif'/, "Times New Roman preview must use a loaded Times-compatible font");
+assert.match(admin, /courier:'Cousine, monospace'/, "Courier New preview must use a loaded Courier-compatible font");
+assert.match(admin, /sample\.style\.setProperty\("font-family",cssFamily,"important"\)/, "the selected font must override conflicting Admin typography styles");
+assert.match(admin, /const loaded=loadedFaces\.some\(face=>face\.status==="loaded"/, "the preview must confirm a real font face loaded instead of treating an empty fallback as success");
