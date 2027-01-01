@@ -108,3 +108,6 @@ assert.match(pdfFonts, /export const ROBOTO_TTF_BASE64 = "[A-Za-z0-9+/=]+";/, "R
 assert.match(pdfFonts, /export const LATO_TTF_BASE64 = "[A-Za-z0-9+/=]+";/, "Lato TTF must be bundled as valid base64");
 assert.match(pdfFonts, /export const MONTSERRAT_TTF_BASE64 = "[A-Za-z0-9+/=]+";/, "Montserrat TTF must be bundled as valid base64");
 assert.match(pdfFonts, /export const MERRIWEATHER_TTF_BASE64 = "[A-Za-z0-9+/=]+";/, "Merriweather TTF must be bundled as valid base64");
+
+assert.match(admin, /card\.addEventListener\("click",\(\)=>\{const family=card\.dataset\.vtGlobalFont[\s\S]*?vtApplyFontToAll\(family\);\}\)/, "tapping a font specimen must apply that font to the entire PDF immediately");
+assert.match(admin, /vt-global-font-bold.*?addEventListener\("change"/, "changing the global bold option must apply the selected typeface weight to every PDF field");
