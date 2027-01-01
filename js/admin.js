@@ -651,13 +651,13 @@ const VT_FIELDS = [
  ["issueDate","Issue date"],["trackingId","Tracking / document ID"],["custom","Other provider field"]
 ];
 let verificationTemplates = {}, vtObjectUrl="", vtDraftImage=null, vtDraftMime="", vtDraftName="", vtDraftPath="", vtElements=[], vtSelectedId=null, vtActiveNinLoadedTemplatePath="", vtActiveNinLoadedOrientation="", vtActiveNinLoadSequence=0;
-const VT_PDF_FONT_FAMILIES = new Set(["helvetica","times","courier","ocrb"]);
+const VT_PDF_FONT_FAMILIES = new Set(["helvetica","times","courier","ocrb","roboto","lato","montserrat","merriweather"]);
 function vtPdfFontFamily(value,fallback="helvetica"){
  const family=String(value||"").toLowerCase();
  return VT_PDF_FONT_FAMILIES.has(family)?family:fallback;
 }
 function vtPdfFontCss(value){
- return ({ocrb:'"OCR-B", monospace',helvetica:'Arial, Helvetica, sans-serif',times:'"Times New Roman", Times, serif',courier:'"Courier New", Courier, monospace'})[vtPdfFontFamily(value)]||'Arial, Helvetica, sans-serif';
+ return ({ocrb:'"OCR-B", monospace',helvetica:'Arial, Helvetica, sans-serif',times:'"Times New Roman", Times, serif',courier:'"Courier New", Courier, monospace',roboto:'Roboto, Arial, sans-serif',lato:'Lato, Arial, sans-serif',montserrat:'Montserrat, Arial, sans-serif',merriweather:'Merriweather, Georgia, serif'})[vtPdfFontFamily(value)]||'Arial, Helvetica, sans-serif';
 }
 const vtDefaultStyle={x:8,y:12,width:32,height:5,fontSize:10,color:"#14274e",align:"left",visible:true,bold:false,fontFamily:"ocrb"};
 
