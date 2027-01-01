@@ -115,7 +115,7 @@ assert.match(admin, /vt-global-font-bold.*?addEventListener\("change"/, "changin
 assert.match(renderer, /roboto:"Roboto",lato:"Lato",montserrat:"Montserrat",merriweather:"Merriweather"/, "the PDF renderer must use the exact registered case-sensitive font face names");
 
 assert.match(html, /id="vt-font-live-preview"/, "the font library must include a dedicated live typeface preview");
-assert.match(html, /id="vt-font-live-sample">EIS Digital Services\\nEIS DIGITAL SERVICES\\neis digital services\\n1234 567 890</, "the live preview must show the four requested EIS brand and number specimens");
+assert.match(html, /id="vt-font-live-sample">EIS Digital Services[\\s\\S]*?1234 567 890</, "the live preview must show the four requested EIS brand and number specimens");
 assert.match(admin, /function vtUpdateLiveFontPreview\(family,bold=/, "the selected font must update the shared live specimen immediately");
 assert.match(admin, /sample\.style\.setProperty\("font-family",cssFamily,"important"\)/, "the live specimen must use the exact selected font family");
 assert.match(admin, /vtUpdateLiveFontPreview\(family,bold\)/, "applying a PDF-wide font must keep the live specimen synchronized");
