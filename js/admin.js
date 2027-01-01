@@ -657,7 +657,7 @@ function vtPdfFontFamily(value,fallback="helvetica"){
  return VT_PDF_FONT_FAMILIES.has(family)?family:fallback;
 }
 function vtPdfFontCss(value){
- return ({ocrb:'"Roboto Mono", "Courier New", monospace',helvetica:'Inter, Arial, sans-serif',times:'"Times New Roman", Times, serif',courier:'"Courier New", Courier, monospace',roboto:'Roboto, Arial, sans-serif',lato:'Lato, Arial, sans-serif',montserrat:'Montserrat, Arial, sans-serif',merriweather:'Merriweather, Georgia, serif'})[vtPdfFontFamily(value)]||'Arial, Helvetica, sans-serif';
+ return ({ocrb:'"Roboto Mono", monospace',helvetica:'Arimo, Arial, sans-serif',times:'Tinos, serif',courier:'Cousine, monospace',roboto:'Roboto, sans-serif',lato:'Lato, sans-serif',montserrat:'Montserrat, sans-serif',merriweather:'Merriweather, serif'})[vtPdfFontFamily(value)]||'Arimo, Arial, sans-serif';
 }
 const vtDefaultStyle={x:8,y:12,width:32,height:5,fontSize:10,color:"#14274e",align:"left",visible:true,bold:false,fontFamily:"ocrb"};
 
@@ -849,21 +849,29 @@ function vtUpdateLiveFontPreview(family,bold=Boolean($("vt-global-font-bold")?.c
  const sample=$("vt-font-live-sample"),meta=$("vt-font-live-meta"),chip=$("vt-font-live-family");
  if(!sample||!meta||!chip)return;
  const cssFamily=vtPdfFontCss(safeFamily);
- sample.style.fontFamily=cssFamily;sample.style.fontWeight=bold?"700":"400";
- meta.style.fontFamily=cssFamily;meta.style.fontWeight=bold?"700":"400";
+ sample.style.setProperty("font-family",cssFamily,"important");
+ sample.style.setProperty("font-weight",bold?"700":"400","important");
+ meta.style.setProperty("font-family",cssFamily,"important");
+ meta.style.setProperty("font-weight",bold?"700":"400","important");
+ sample.style.fontSynthesis="none";meta.style.fontSynthesis="none";
  chip.textContent=safeFamily.toUpperCase()+" · "+(bold?"BOLD":"REGULAR");
  const specimenText=sample.textContent+" "+meta.textContent;
- if(document.fonts?.load){
+ const previewFace=({ocrb:"Roboto Mono",helvetica:"Arimo",times:"Tinos",courier:"Cousine",roboto:"Roboto",lato:"Lato",montserrat:"Montserrat",merriweather:"Merriweather"})[safeFamily];
+ if(document.fonts?.load&&previewFace){
   sample.dataset.fontReady="loading";
-  document.fonts.load("24px "+cssFamily,specimenText).then(()=>{
-   sample.dataset.fontReady="true";
-   sample.dataset.fontLoadedFamily=safeFamily;
+  document.fonts.load('24px "'+previewFace+'"',specimenText).then(loadedFaces=>{
+   const loaded=loadedFaces.some(face=>face.status==="loaded"&&face.family.replace(/^["']|["']$/g,"")===previewFace);
+   sample.dataset.fontReady=loaded?"true":"fallback";
+   sample.dataset.fontLoadedFamily=loaded?safeFamily:"";
+   sample.dataset.fontResolvedFace=loaded?previewFace:"";
   }).catch(()=>{
    sample.dataset.fontReady="fallback";
    sample.dataset.fontLoadedFamily="";
+   sample.dataset.fontResolvedFace="";
   });
  }else{
   sample.dataset.fontReady="system-fallback";
+  sample.dataset.fontLoadedFamily="";
  }
 }
 function vtApplyFontToAll(familyOverride){
