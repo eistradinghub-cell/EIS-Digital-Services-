@@ -17,6 +17,8 @@ assert.match(admin, /previewCanvas\.clientWidth\/previewImage\.naturalWidth/,
   "the preview must continue scaling text against the original artwork width");
 assert.match(html, /js\/admin\.js\?v=89/,
   "the browser must load the updated template editor script");
+assert.match(renderer, /trackingId:get\(\["tracking_id","trackingId","trackingID","tracking_no","trackingNo","tracking_number","trackingNumber","nin_tracking_id","ninTrackingId","enrolment_tracking_id","enrolmentTrackingId","enrollment_tracking_id","enrollmentTrackingId","tracking_code","trackingCode"\]\)/, "the slip Tracking ID must come only from explicit NIN tracking fields");
+assert.doesNotMatch(renderer.match(/trackingId:get\(\[[^\]]+\]\)/)?.[0] || "", /reference|transaction_ref|transaction_reference/i, "EIS transaction references must never be substituted for the NIMC Tracking ID");
 assert.match(renderer, /editorPixelsToPdfPoints\(layout\.fontSize,imageWidth,pageWidth,legacyFontUnits\)/,
   "the PDF renderer must convert the saved template-pixel font using the real artwork and page dimensions");
 assert.match(renderer, /editorPixelsToPdfPoints\(layout\.minFontSize\|\|layout\.fontSize,imageWidth,pageWidth,legacyFontUnits\)/,
