@@ -50,7 +50,7 @@ assert.match(html, /<option value="ocrb">OCR-B/, "the Admin editor must offer OC
 assert.match(admin, /new Set\(\["helvetica","times","courier","ocrb","roboto","lato","montserrat","merriweather"\]\)/, "the editor must validate OCR-B and the expanded PDF font family selection");
 assert.match(renderer, /addFileToVFS\("OCR-B.ttf",OCR_B_TTF_BASE64\)/, "the generated PDF must embed the OCR-B font");
 assert.match(renderer, /addFont\("OCR-B.ttf","OCR-B","normal"\)/, "the PDF renderer must register OCR-B");
-assert.match(renderer, /renderFontFace=renderFontFamily==="ocrb"\?"OCR-B"/, "regular and premium customer fields must render with OCR-B");
+assert.match(renderer, /renderFontFace=\(\{ocrb:"OCR-B",roboto:"Roboto",lato:"Lato",montserrat:"Montserrat",merriweather:"Merriweather"\} as Record<string,string>\)\[renderFontFamily\]\|\|renderFontFamily/, "the renderer must resolve exact registered font face names for every PDF family");
 console.log("NIN OCR-B embedded-font contract passed.");
 
 assert.match(renderer, /drawTemplateText\(lines,anchorX,baselineY,[\s\S]*?renderFontFamily,renderFontStyle\)/, "the PDF renderer must apply the Bold setting to selected fonts");
