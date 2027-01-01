@@ -15,7 +15,7 @@ assert.match(admin, /k==="fontSize"\?VT_MAX_TEMPLATE_FONT_SIZE:100/,
   "the live font-size editor must accept values through the expanded limit");
 assert.match(admin, /previewStage\.clientWidth\/previewImage\.naturalWidth/,
   "the preview must continue scaling text against the original artwork width");
-assert.match(html, /js\/admin\.js\?v=87/,
+assert.match(html, /js\/admin\.js\?v=88/,
   "the browser must load the updated template editor script");
 assert.match(renderer, /editorPixelsToPdfPoints\(layout\.fontSize,imageWidth,pageWidth,legacyFontUnits\)/,
   "the PDF renderer must convert the saved template-pixel font using the real artwork and page dimensions");
@@ -43,3 +43,15 @@ assert.match(renderer, /drawTemplateText\(lines,anchorX,baselineY,[\s\S]*?render
 assert.match(renderer, /fontFamily==="ocrb"&&fontStyle==="bold"/, "OCR-B bold must use the documented synthetic-weight rendering");
 assert.match(admin, /textShadow:\(e\.bold&&previewFamily==="ocrb"\)/, "the canvas preview must visibly reflect OCR-B bold selection");
 assert.match(admin, /addEventListener\("change",vtUpdateElement\)/, "font, alignment and bold controls must also commit on change events");
+
+assert.match(html, /id="vt-studio-title"/, "the NIN Studio must expose a service-specific title");
+assert.match(admin, /function vtUpdateStudioHeading\(\)/, "the Studio heading and guidance must follow the selected service");
+assert.match(admin, /Standard NIN Slip Template Studio/, "Standard must have its own clearly identified Studio view");
+assert.match(admin, /S702:\{title:"Standard NIN Slip Template Studio"/, "Standard-specific guidance must explain its separate artwork and layout");
+assert.match(admin, /\^NIN-\(S701\|S702\|S703\)\$/, "Standard must use the same managed-template editor path as Regular and Premium");
+assert.match(admin, /const nextProfiles=\{\.\.\.profiles,\[code\]:/, "saving Standard must update only its own S702 renderer profile");
+assert.match(admin, /surname:"lastName"/, "the Standard surname field must load into the editable Studio");
+assert.match(admin, /dateOfBirth:"birthDate"/, "the Standard DOB field must load into the editable Studio");
+assert.match(admin, /birthDate:"dateOfBirth"/, "the Standard DOB field must save back to the renderer contract");
+assert.match(renderer, /\["S701","S702","S703"\]\.includes\(code\)/, "the PDF renderer must continue using the admin-managed artwork for Standard slips");
+console.log("Standard NIN Slip Studio isolation and renderer contract passed.");
