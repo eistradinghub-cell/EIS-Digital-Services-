@@ -85,3 +85,13 @@ assert.match(renderer, /px=pageWidth\*x\/100,py=templatePageHeight\*y\/100,pw=pa
   "PDF positions and sizes must use the same normalized artwork coordinate system as the Admin canvas");
 console.log("NIN template artwork-coordinate alignment contract passed.");
 
+
+assert.match(html, /data-vt-global-font="roboto"/, "the Studio must offer Roboto");
+assert.match(html, /data-vt-global-font="lato"/, "the Studio must offer Lato");
+assert.match(html, /data-vt-global-font="montserrat"/, "the Studio must offer Montserrat");
+assert.match(html, /data-vt-global-font="merriweather"/, "the Studio must offer Merriweather");
+assert.match(admin, /"roboto","lato","montserrat","merriweather"/, "the editor must validate the expanded PDF font families");
+assert.match(renderer, /addFileToVFS\("Roboto-Regular.ttf",ROBOTO_TTF_BASE64\)/, "the PDF must embed Roboto");
+assert.match(renderer, /addFileToVFS\("Lato-Regular.ttf",LATO_TTF_BASE64\)/, "the PDF must embed Lato");
+assert.match(renderer, /addFileToVFS\("Montserrat-Regular.ttf",MONTSERRAT_TTF_BASE64\)/, "the PDF must embed Montserrat");
+assert.match(renderer, /addFileToVFS\("Merriweather-Regular.ttf",MERRIWEATHER_TTF_BASE64\)/, "the PDF must embed Merriweather");
