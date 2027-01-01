@@ -745,6 +745,9 @@ async function vtLoadActiveNinProfile(){
   return {id:vtId(),kind,field,customField:layout.sourceField||"",rendererField,label:layout.label||rendererField.replace(/([A-Z])/g," $1"),text:layout.text||"",qrContent:layout.qrContent||"",x:Number(layout.x)||0,y:Number(layout.y)||0,width:Number(layout.width)||20,height:Number(layout.height)||5,fontSize,color:vtRgbToHex(layout.color),fontFamily:vtPdfFontFamily(profile.fontFamilyVersion>=1?layout.pdfFontFamily:undefined,["S701","S703"].includes(code)&&["field","text"].includes(kind)?"ocrb":"helvetica"),align:["left","center","right"].includes(layout.align)?layout.align:"left",bold:String(layout.fontStyle||"normal")==="bold",visible:layout.visible!==false,minFontSize:Number(layout.minFontSize)||fontSize,maxLines:Number(layout.maxLines)||1};
  }).filter(Boolean);
  vtSelectedId=vtElements[0]?.id||null;
+ const globalFont=vtElements.find(element=>["field","text"].includes(element.kind))?.fontFamily||"ocrb";
+ document.querySelectorAll("[data-vt-global-font]").forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.vtGlobalFont===globalFont)));
+ if($("vt-global-font-bold"))$("vt-global-font-bold").checked=Boolean(vtElements.find(element=>["field","text"].includes(element.kind))?.bold);
  vtLoadElementControls();vtRenderElements();
  vtFeedback(templateChanged||orientationChanged?code+" artwork or orientation needs review. Carefully recalibrate every field, then save to reactivate PDF generation.":code+" artwork loaded from the secure library. Changes here update the active PDF renderer profile.");
  return true;
