@@ -451,7 +451,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const minLines=Math.max(1,Math.min(5,Number(layout.maxLines)||1));
       let lines:string[]=[];
       const textFontFamily=resolveNinSlipPdfFontFamily(profile.fontFamilyVersion>=1?layout.pdfFontFamily:undefined,["S701","S703"].includes(code)?"ocrb":"helvetica");
-      const textFontFace=textFontFamily==="ocrb"?"OCR-B":textFontFamily;
+      const textFontFace=({ocrb:"OCR-B",roboto:"Roboto",lato:"Lato",montserrat:"Montserrat",merriweather:"Merriweather"} as Record<string,string>)[textFontFamily]||textFontFamily;
       do{
         doc.setFont(textFontFace,["roboto","lato","montserrat","merriweather"].includes(textFontFamily)?"normal":fontStyle);doc.setFontSize(size);
         lines=doc.splitTextToSize(text,Math.max(1,pw-1)).map((line:string)=>String(line));
@@ -472,7 +472,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     const value=isGroupedNinField?formatNinSlipNumber(rawValue):rawValue;
     if(!value) continue;
     const renderFontFamily=resolveNinSlipPdfFontFamily(profile.fontFamilyVersion>=1?layout.pdfFontFamily:undefined,["S701","S703"].includes(code)?"ocrb":"helvetica");
-    const renderFontFace=renderFontFamily==="ocrb"?"OCR-B":renderFontFamily;
+    const renderFontFace=({ocrb:"OCR-B",roboto:"Roboto",lato:"Lato",montserrat:"Montserrat",merriweather:"Merriweather"} as Record<string,string>)[renderFontFamily]||renderFontFamily;
     const renderFontStyle=isGroupedNinField?"bold":fontStyle;
     const maxWidth=pw;
     const legacyFontUnits=Number(profile.version)<2;
