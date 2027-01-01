@@ -13,9 +13,9 @@ assert.match(admin, /Math\.min\(VT_MAX_TEMPLATE_FONT_SIZE,Number\(element\.fontS
   "saving a template must preserve the expanded font-size range");
 assert.match(admin, /k==="fontSize"\?VT_MAX_TEMPLATE_FONT_SIZE:100/,
   "the live font-size editor must accept values through the expanded limit");
-assert.match(admin, /previewStage\.clientWidth\/previewImage\.naturalWidth/,
+assert.match(admin, /previewCanvas\.clientWidth\/previewImage\.naturalWidth/,
   "the preview must continue scaling text against the original artwork width");
-assert.match(html, /js\/admin\.js\?v=88/,
+assert.match(html, /js\/admin\.js\?v=89/,
   "the browser must load the updated template editor script");
 assert.match(renderer, /editorPixelsToPdfPoints\(layout\.fontSize,imageWidth,pageWidth,legacyFontUnits\)/,
   "the PDF renderer must convert the saved template-pixel font using the real artwork and page dimensions");
@@ -55,3 +55,20 @@ assert.match(admin, /dateOfBirth:"birthDate"/, "the Standard DOB field must load
 assert.match(admin, /birthDate:"dateOfBirth"/, "the Standard DOB field must save back to the renderer contract");
 assert.match(renderer, /\["S701","S702","S703"\]\.includes\(code\)/, "the PDF renderer must continue using the admin-managed artwork for Standard slips");
 console.log("Standard NIN Slip Studio isolation and renderer contract passed.");
+
+assert.match(html, /id="vt-artwork-canvas"[\s\S]*?id="vt-element-layer"/,
+  "the editor overlay must be a child of the exact artwork canvas, not the padded preview stage");
+assert.match(html, /#vt-artwork-canvas\{position:relative;display:block;width:100%/,
+  "the artwork canvas must size itself from the rendered template image");
+assert.match(admin, /previewCanvas=\$\("vt-artwork-canvas"\)/,
+  "preview font scaling must use the exact artwork width");
+assert.equal((admin.match(/getBoundingClientRect\(\)/g)||[]).length >= 2, true,
+  "drag and resize must use a measured artwork coordinate surface");
+assert.match(admin, /getBoundingClientRect\(\),sx=ev\.clientX,sy=ev\.clientY,ox=e\.x,oy=e\.y/,
+  "drag movement must be normalized against the artwork canvas");
+assert.match(admin, /getBoundingClientRect\(\),sx=ev\.clientX,sy=ev\.clientY,ow=e\.width,oh=e\.height/,
+  "resize movement must be normalized against the artwork canvas");
+assert.match(renderer, /px=pageWidth\*x\/100,py=templatePageHeight\*y\/100,pw=pageWidth\*width\/100,ph=templatePageHeight\*height\/100/,
+  "PDF positions and sizes must use the same normalized artwork coordinate system as the Admin canvas");
+console.log("NIN template artwork-coordinate alignment contract passed.");
+
