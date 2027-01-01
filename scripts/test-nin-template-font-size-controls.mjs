@@ -97,7 +97,7 @@ assert.match(renderer, /addFileToVFS\("Lato-Regular.ttf",LATO_TTF_BASE64\)/, "th
 assert.match(renderer, /addFileToVFS\("Montserrat-Regular.ttf",MONTSERRAT_TTF_BASE64\)/, "the PDF must embed Montserrat");
 assert.match(renderer, /addFileToVFS\("Merriweather-Regular.ttf",MERRIWEATHER_TTF_BASE64\)/, "the PDF must embed Merriweather");
 
-assert.match(html, /<span class="vt-font-name" style="font-family:Arial,Helvetica,sans-serif">Helvetica<\/span>/, "font names must be rendered in their corresponding typeface");
+assert.match(html, /<span class="vt-font-name" style="font-family:Arimo,Arial,sans-serif">Helvetica<\/span>/, "font names must be rendered in their corresponding typeface");
 assert.match(html, /family=Lato:wght@400;700/, "Admin Studio must load Lato for live font specimens");
 assert.match(admin, /const globalFont=vtElements\.find\(element=>\["field","text"\]\.includes\(element\.kind\)\)\?\.fontFamily/, "the global font picker must reflect the saved template typography when loaded");
 assert.match(renderer, /\["roboto","lato","montserrat","merriweather"\]\.includes\(fontFamily\)&&fontStyle==="bold"/, "bundled font families must retain the bold appearance in generated PDFs");
