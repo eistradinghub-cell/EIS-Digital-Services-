@@ -896,7 +896,8 @@ async function loadVerificationTemplateEditor(){
   ["field","align","bold","visible","fontFamily"].forEach(k=>$("vt-el-"+k)?.addEventListener("change",vtUpdateElement));
   $("vt-apply-font-all").addEventListener("click",vtApplyFontToAll);
   $("vt-apply-global-font")?.addEventListener("click",()=>{const chosen=document.querySelector("[data-vt-global-font][aria-pressed=true]")?.dataset.vtGlobalFont||vtCurrent()?.fontFamily||"helvetica";vtApplyFontToAll(chosen);});
-  document.querySelectorAll("[data-vt-global-font]").forEach(card=>card.addEventListener("click",()=>{document.querySelectorAll("[data-vt-global-font]").forEach(item=>item.setAttribute("aria-pressed",String(item===card)));const family=card.dataset.vtGlobalFont;const current=vtCurrent();if(current&&["field","text"].includes(current.kind))$("vt-el-fontFamily").value=family;const status=$("vt-global-font-status");if(status)status.textContent=card.querySelector(".vt-font-name")?.textContent+" selected. Press “Apply to entire PDF” to update every text field at once."; }));
+  document.querySelectorAll("[data-vt-global-font]").forEach(card=>card.addEventListener("click",()=>{const family=card.dataset.vtGlobalFont;document.querySelectorAll("[data-vt-global-font]").forEach(item=>item.setAttribute("aria-pressed",String(item===card)));const current=vtCurrent();if(current&&["field","text"].includes(current.kind))$("vt-el-fontFamily").value=family;vtApplyFontToAll(family);}));
+  $("vt-global-font-bold")?.addEventListener("change",()=>{const chosen=document.querySelector("[data-vt-global-font][aria-pressed=true]")?.dataset.vtGlobalFont||"helvetica";vtApplyFontToAll(chosen);});
 
   $("vt-save-button").addEventListener("click",vtSaveTemplate);
  }
