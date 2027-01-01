@@ -902,6 +902,7 @@ Deno.serve(async(req:Request)=>{
       }
       let savedData=await loadStoredResult(expectedDataPath,serviceKey);
       if(!savedData||typeof savedData!=="object"||Array.isArray(savedData)) {
+
         return reply({success:false,error:"The saved verification result could not be read. The existing PDF has not been changed."},409,origin);
       }
       let preservedProviderPath=String(row.provider_pdf_storage_path||"");
