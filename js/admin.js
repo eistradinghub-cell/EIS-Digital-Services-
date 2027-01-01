@@ -2370,8 +2370,7 @@ const lines = [
 getApplicationFields(app).forEach(field => {
 lines.push(field.label + ": " + field.value);
 });
-return lines.join("
-");
+return lines.join("\n");
 }
 
 function formatApplicationReference(value) {
@@ -2660,8 +2659,7 @@ Number(app.amount || 0).toFixed(2),
 app.status || "In review",
 app.created_at || "",
 app.payment_reference || ""
-])].map(row => row.map(quote).join(",")).join("\r
-");
+])].map(row => row.map(quote).join(",")).join("\r\n");
 const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
 const url = URL.createObjectURL(blob);
 const link = document.createElement("a");
@@ -2990,8 +2988,7 @@ function exportReportsCsv() {
     ["Verification service", "Requests", "Completed", "Needs attention"],
     ...data.serviceRows
   ];
-  const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r
-");
+  const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -3372,8 +3369,7 @@ customer.full_name || "",
 customer.email || "",
 customer.phone || "",
 customer.created_at || ""
-])].map(row => row.map(quote).join(",")).join("\r
-");
+])].map(row => row.map(quote).join(",")).join("\r\n");
 const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
 const url = URL.createObjectURL(blob);
 const link = document.createElement("a");
@@ -3647,8 +3643,7 @@ async function exportPaymentsCSV() {
         const csv = "\uFEFF" + csvRows.map(row => row.map(value => {
             const safe = csvSafePaymentCell(value);
             return `"${safe.replace(/"/g, '""')}"`;
-        }).join(",")).join("\r
-");
+        }).join(",")).join("\r\n");
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -4152,8 +4147,7 @@ function exportCurrentChatTranscript() {
             ""
         ])
     ];
-    const blob = new Blob(["\uFEFF" + lines.join("\r
-")], { type: "text/plain;charset=utf-8" });
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
