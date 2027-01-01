@@ -463,7 +463,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const align=["left","center","right"].includes(String(layout.align))?layout.align:"left";
       const anchorX=align==="center"?px+pw/2:align==="right"?px+pw:px;
       const baselineY=py+Math.max(0,(ph-lines.length*lineHeight)/2)+size*.352778;
-      doc.setTextColor(color[0],color[1],color[2]);doc.setFont(textFontFace,fontStyle);doc.setFontSize(size);
+      doc.setTextColor(color[0],color[1],color[2]);doc.setFont(textFontFace,["roboto","lato","montserrat","merriweather"].includes(textFontFamily)?"normal":fontStyle);doc.setFontSize(size);
       drawTemplateText(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,pw-1),lineHeightFactor:1.15},textFontFamily,fontStyle);
       continue;
     }
@@ -482,7 +482,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     let fontSize=configuredSize;
     let lines:string[]=[];
     do{
-      doc.setFont(renderFontFace,renderFontStyle);doc.setFontSize(fontSize);
+      doc.setFont(renderFontFace,["roboto","lato","montserrat","merriweather"].includes(renderFontFamily)?"normal":renderFontStyle);doc.setFontSize(fontSize);
       lines=doc.splitTextToSize(value,Math.max(1,maxWidth-1)).map((line:string)=>String(line));
       const textHeight=lines.length*fontSize*.352778*1.15;
       if((lines.length<=maxLines&&textHeight<=ph)||fontSize<=minimumSize)break;
