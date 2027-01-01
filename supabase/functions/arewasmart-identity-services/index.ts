@@ -9,6 +9,7 @@ import { classifyArewaStatus } from "../_shared/arewasmart-status.ts";
 import { activeProviderPriceCodes, providerRowIsActive, resolveProviderPrice } from "../_shared/arewasmart-provider-pricing.ts";
 import { jsPDF } from "npm:jspdf@2.5.2";
 import { OCR_B_TTF_BASE64 } from "./ocr-b-font.ts";
+import { ROBOTO_TTF_BASE64, LATO_TTF_BASE64, MONTSERRAT_TTF_BASE64, MERRIWEATHER_TTF_BASE64 } from "./pdf-fonts.ts";
 import QRCode from "npm:qrcode@1.5.4";
 import { editorPixelsToPdfPoints, resolveNinSlipPdfFontFamily, findNestedNinSlipValue, findNestedNinSlipDateValue, findNestedNinSlipPhoto, findNestedNinSlipPhotoCandidates, formatNinSlipDate, formatNinSlipGender, formatNinSlipQrFullName, formatNinSlipNumber, resolveNinSlipTemplateDateValue, extractNinSlipDatesFromPdfText } from "./nin-slip-template.ts";
 
@@ -258,10 +259,15 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
   doc.addFileToVFS("OCR-B.ttf",OCR_B_TTF_BASE64);
   doc.addFont("OCR-B.ttf","OCR-B","normal");
   doc.addFont("OCR-B.ttf","OCR-B","bold");
+  doc.addFileToVFS("Roboto-Regular.ttf",ROBOTO_TTF_BASE64);doc.addFont("Roboto-Regular.ttf","Roboto","normal");
+  doc.addFileToVFS("Lato-Regular.ttf",LATO_TTF_BASE64);doc.addFont("Lato-Regular.ttf","Lato","normal");
+  doc.addFileToVFS("Montserrat-Regular.ttf",MONTSERRAT_TTF_BASE64);doc.addFont("Montserrat-Regular.ttf","Montserrat","normal");
+  doc.addFileToVFS("Merriweather-Regular.ttf",MERRIWEATHER_TTF_BASE64);doc.addFont("Merriweather-Regular.ttf","Merriweather","normal");
   // OCR-B is a single-weight typeface. Simulate a heavier weight when Bold is requested.
   const drawTemplateText=(value:any,x:number,y:number,options:any,fontFamily:string,fontStyle:string)=>{
     doc.text(value,x,y,options);
     if(fontFamily==="ocrb"&&fontStyle==="bold")doc.text(value,x+0.07,y,options);
+    if(["roboto","lato","montserrat","merriweather"].includes(fontFamily)&&fontStyle==="bold")doc.text(value,x+0.055,y,options);
   };
   doc.addImage(imageData,format,0,0,pageWidth,templatePageHeight,undefined,"FAST");
   // Provider identity payloads are not consistent: some return the identity
@@ -447,7 +453,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
       const textFontFamily=resolveNinSlipPdfFontFamily(profile.fontFamilyVersion>=1?layout.pdfFontFamily:undefined,["S701","S703"].includes(code)?"ocrb":"helvetica");
       const textFontFace=textFontFamily==="ocrb"?"OCR-B":textFontFamily;
       do{
-        doc.setFont(textFontFace,fontStyle);doc.setFontSize(size);
+        doc.setFont(textFontFace,["roboto","lato","montserrat","merriweather"].includes(textFontFamily)?"normal":fontStyle);doc.setFontSize(size);
         lines=doc.splitTextToSize(text,Math.max(1,pw-1)).map((line:string)=>String(line));
         if((lines.length<=minLines&&lines.length*size*.352778*1.15<=ph)||size<=4)break;
         size=Math.max(4,size-.5);
@@ -493,7 +499,7 @@ async function generateEisTemplateNinSlipPdf(data:any,codeValue:string,key:strin
     const align=["left","center","right"].includes(String(layout.align))?layout.align:"left";
     const anchorX=align==="center"?px+pw/2:align==="right"?px+pw:px;
     const baselineY=py+Math.max(0,(ph-lines.length*lineHeight)/2)+fontSize*.352778;
-    doc.setTextColor(color[0],color[1],color[2]);doc.setFont(renderFontFace,renderFontStyle);doc.setFontSize(fontSize);
+    doc.setTextColor(color[0],color[1],color[2]);doc.setFont(renderFontFace,["roboto","lato","montserrat","merriweather"].includes(renderFontFamily)?"normal":renderFontStyle);doc.setFontSize(fontSize);
     drawTemplateText(lines,anchorX,baselineY,{align,maxWidth:Math.max(1,maxWidth-1),lineHeightFactor:1.15},renderFontFamily,renderFontStyle);
   }
   // A visible EIS-only footer prevents the uploaded background from being mistaken for an official NIMC-issued slip.
