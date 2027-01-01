@@ -13,7 +13,7 @@ assert.match(admin, /Math\.min\(VT_MAX_TEMPLATE_FONT_SIZE,Number\(element\.fontS
   "saving a template must preserve the expanded font-size range");
 assert.match(admin, /k==="fontSize"\?VT_MAX_TEMPLATE_FONT_SIZE:100/,
   "the live font-size editor must accept values through the expanded limit");
-assert.match(admin, /previewStage\.clientWidth\/previewImage\.naturalWidth/,
+assert.match(admin, /previewCanvas\.clientWidth\/previewImage\.naturalWidth/,
   "the preview must continue scaling text against the original artwork width");
 assert.match(html, /js\/admin\.js\?v=89/,
   "the browser must load the updated template editor script");
